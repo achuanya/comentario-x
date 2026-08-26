@@ -5,6 +5,12 @@ package main
 
 import (
 	"embed"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net"
+	"os"
+	"time"
 
 	"github.com/go-openapi/loads"
 	"github.com/op/go-logging"
@@ -53,6 +59,11 @@ func main() {
 	// Initialise the service manager
 	svc.Services.Initialise()
 
+	// Open the listening sockets
+	if err := listen(server); err != nil {
+		logger.Fatalf("Failed to open listener: %v", err)
+	}
+
 	// Serve the API
 	if err := server.Serve(); err != nil {
 		logger.Fatalf("Serve() failed: %v", err)
@@ -78,6 +89,62 @@ func initConfig() {
 	logger.Infof("Using configuration:\n%s", config.ServerConfig)
 }
 
+// listen makes the server open its listening sockets, additionally taking care of the Unix domain socket, if enabled
+func listen(server *restapi.Server) error {
+	c := config.ServerConfig
+	useSocket := c.Scheme == config.SchemeUnix
+
+	// Get rid of a stale socket file, otherwise listening on it fails with "address already in use"
+	if useSocket {
+		if err := removeStaleSocket(c.SocketPath); err != nil {
+			return err
+		}
+	}
+
+	// Open the sockets
+	if err := server.Listen(); err != nil {
+		return err
+	}
+
+	// Go creates the socket with the mode 0777 masked by the umask, which usually makes it inaccessible to a reverse
+	// proxy running as another user, so apply the configured permissions
+	if useSocket {
+		if err := os.Chmod(c.SocketPath, c.SocketMode()); err != nil {
+			return fmt.Errorf("failed to set permissions on socket %q: %w", c.SocketPath, err)
+		}
+		logger.Infof("Set permissions on socket %q to %#o", c.SocketPath, c.SocketMode())
+	}
+	return nil
+}
+
+// removeStaleSocket removes the socket file at the given path, if it's left over from a previous, uncleanly terminated
+// server instance
+func removeStaleSocket(path string) error {
+	// Nothing to do if there's no such file
+	fi, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+
+	// Refuse to touch anything that isn't a socket
+	if fi.Mode().Type() != fs.ModeSocket {
+		return fmt.Errorf("path %q already exists and isn't a socket", path)
+	}
+
+	// The socket is only stale if nothing is accepting connections on it anymore
+	//goland:noinspection GoResourceLeak
+	if conn, err := net.DialTimeout("unix", path, time.Second); err == nil {
+		defer util.LogError(conn.Close, "conn.Close()")
+		return fmt.Errorf("socket %q is already in use by another process", path)
+	}
+
+	// Remove the stale socket
+	logger.Warningf("Removing stale socket file %q", path)
+	return os.Remove(path)
+}
+
 // createServer instantiates and configures a new API server
 func createServer() *restapi.Server {
 	// Load the embedded Swagger file
@@ -91,6 +158,8 @@ func createServer() *restapi.Server {
 
 	// Configure the server
 	c := config.ServerConfig
+	server.EnabledListeners = []string{c.Scheme}
+	server.SocketPath = c.SocketPath
 	server.CleanupTimeout = c.CleanupTimeout
 	server.GracefulTimeout = c.GracefulTimeout
 	server.MaxHeaderSize = c.MaxHeaderSize
@@ -100,14 +169,17 @@ func createServer() *restapi.Server {
 	server.KeepAlive = c.KeepAlive
 	server.ReadTimeout = c.ReadTimeout
 	server.WriteTimeout = c.WriteTimeout
-	server.TLSHost = c.TLS.Host
-	server.TLSPort = c.TLS.Port
+
+	// The "https" listener is configured with a separate set of properties, which all apply to the same, single
+	// listener here
+	server.TLSHost = c.Host
+	server.TLSPort = c.Port
+	server.TLSListenLimit = c.MaxListen
+	server.TLSKeepAlive = c.KeepAlive
+	server.TLSReadTimeout = c.ReadTimeout
+	server.TLSWriteTimeout = c.WriteTimeout
 	server.TLSCertificate = string(c.TLS.Certificate)
 	server.TLSCertificateKey = string(c.TLS.CertificateKey)
 	server.TLSCACertificate = string(c.TLS.CACertificate)
-	server.TLSListenLimit = c.TLS.MaxListen
-	server.TLSKeepAlive = c.TLS.KeepAlive
-	server.TLSReadTimeout = c.TLS.ReadTimeout
-	server.TLSWriteTimeout = c.TLS.WriteTimeout
 	return server
 }

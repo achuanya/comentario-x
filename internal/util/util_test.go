@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -247,6 +248,33 @@ func TestDecompressZip(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("DecompressZip() got = %x, want %x", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFileExists(t *testing.T) {
+	// Create a file and a directory to refer to
+	dir := t.TempDir()
+	file := dir + "/file.txt"
+	if err := os.WriteFile(file, []byte("test"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name    string
+		path    string
+		wantErr bool
+	}{
+		{"existing file", file, false},
+		{"directory    ", dir, true},
+		{"nonexistent  ", dir + "/nope.txt", true},
+		{"empty path   ", "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := FileExists(tt.path); (err != nil) != tt.wantErr {
+				t.Errorf("FileExists() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
 	}

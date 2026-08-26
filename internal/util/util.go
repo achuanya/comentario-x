@@ -188,6 +188,16 @@ func DirExists(s string) error {
 	return nil
 }
 
+// FileExists checks if the given path refers to an existing regular file
+func FileExists(s string) error {
+	if fi, err := os.Stat(s); err != nil {
+		return err
+	} else if !fi.Mode().IsRegular() {
+		return fmt.Errorf("path %q isn't a regular file", s)
+	}
+	return nil
+}
+
 // FormatVersion renders the given uasurfer.Version as a string
 func FormatVersion(v *uasurfer.Version) string {
 	return fmt.Sprintf("%d.%d.%d", v.Major, v.Minor, v.Patch)

@@ -4,8 +4,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
+	"strings"
 	"testing"
 
+	"github.com/jessevdk/go-flags"
 	"gitlab.com/comentario/comentario/internal/util"
 )
 
@@ -156,6 +159,87 @@ func Test_configureMailer(t *testing.T) {
 			configureMailer()
 			if mo := util.TheMailer.Operational(); mo != tt.wantMailerOp {
 				t.Errorf("TheMailer.Operational = %v, wanted %v", mo, tt.wantMailerOp)
+			}
+		})
+	}
+}
+
+func TestServerConfiguration_validateListener(t *testing.T) {
+	longPath := "/tmp/" + strings.Repeat("x", maxSocketPathLen)
+	tests := []struct {
+		name        string
+		scheme      string
+		socketPath  string
+		socketPerms string
+		wantErr     bool
+		wantMode    os.FileMode
+	}{
+		{"no scheme           ", "", "", "", true, 0},
+		{"unknown scheme      ", "ftp", "", "", true, 0},
+		{"http                ", SchemeHTTP, "", "", false, 0},
+		{"https               ", SchemeHTTPS, "", "", false, 0},
+		{"unix, no path       ", SchemeUnix, "", "0660", true, 0},
+		{"unix, path too long ", SchemeUnix, longPath, "0660", true, 0},
+		{"unix, bad perms     ", SchemeUnix, "/run/c.sock", "rw-rw----", true, 0},
+		{"unix, perms too wide", SchemeUnix, "/run/c.sock", "07777", true, 0},
+		{"unix, default perms ", SchemeUnix, "/run/c.sock", "0660", false, 0o660},
+		{"unix, perms w/o zero", SchemeUnix, "/run/c.sock", "666", false, 0o666},
+		{"unix, restricted    ", SchemeUnix, "/run/c.sock", "0600", false, 0o600},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sc := ServerConfiguration{Scheme: tt.scheme, SocketPath: tt.socketPath, SocketPerms: tt.socketPerms}
+			err := sc.validateListener()
+			if (err != nil) != tt.wantErr {
+				t.Errorf("validateListener() error = %v, wantErr %v", err, tt.wantErr)
+			} else if err == nil {
+				if sc.socketMode != tt.wantMode {
+					t.Errorf("validateListener() socketMode = %#o, want %#o", sc.socketMode, tt.wantMode)
+				}
+				if want := tt.scheme == SchemeHTTPS; sc.TLS.required != want {
+					t.Errorf("validateListener() TLS.required = %v, want %v", sc.TLS.required, want)
+				}
+			}
+		})
+	}
+}
+
+func TestTLSConfiguration_Validate(t *testing.T) {
+	// Create a certificate and a key file to refer to
+	dir := t.TempDir()
+	cert := flags.Filename(dir + "/cert.pem")
+	key := flags.Filename(dir + "/key.pem")
+	for _, fn := range []flags.Filename{cert, key} {
+		if err := os.WriteFile(string(fn), []byte("dummy"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	missing := flags.Filename(dir + "/nonexistent.pem")
+
+	tests := []struct {
+		name     string
+		required bool
+		cert     flags.Filename
+		key      flags.Filename
+		ca       flags.Filename
+		wantErr  bool
+	}{
+		{"not required, nothing set", false, "", "", "", false},
+		{"required, nothing set    ", true, "", "", "", true},
+		{"cert without key         ", false, cert, "", "", true},
+		{"key without cert         ", false, "", key, "", true},
+		{"cert and key             ", false, cert, key, "", false},
+		{"required, cert and key   ", true, cert, key, "", false},
+		{"cert and key, and CA     ", false, cert, key, cert, false},
+		{"nonexistent cert and key ", false, missing, missing, "", true},
+		{"nonexistent CA           ", false, cert, key, missing, true},
+		{"cert is a directory      ", false, flags.Filename(dir), flags.Filename(dir), "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := TLSConfiguration{required: tt.required, Certificate: tt.cert, CertificateKey: tt.key, CACertificate: tt.ca}
+			if err := c.Validate(); (err != nil) != tt.wantErr {
+				t.Errorf("Validate() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
 	}

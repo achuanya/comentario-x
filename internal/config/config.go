@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -22,7 +23,16 @@ import (
 const (
 	EmbedDBMigrationPath = "resources/db"        // Base path to DB migrations in the embedded filesystem
 	EmbedTemplatePath    = "resources/templates" // Base path to templates in the embedded filesystem
+
+	SchemeHTTP  = "http"  // Listener scheme: plain HTTP over TCP
+	SchemeHTTPS = "https" // Listener scheme: HTTPS over TCP
+	SchemeUnix  = "unix"  // Listener scheme: HTTP over a Unix domain socket
+
+	maxSocketPathLen = 107 // Max. length of a Unix socket path, in bytes
 )
+
+// Schemes contains all supported listener schemes
+var Schemes = []string{SchemeHTTP, SchemeHTTPS, SchemeUnix}
 
 // Validatable allows to validate the given instance
 type Validatable interface {
@@ -47,21 +57,43 @@ func (c *LoggingConfiguration) Validate() error {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// TLSConfiguration stores TLS server configuration
+// TLSConfiguration stores TLS server configuration. The server runs a single listener, so its address and its timeouts
+// are configured with the corresponding ServerConfiguration options, and only the credentials are TLS-specific
 type TLSConfiguration struct {
-	Host           string         `long:"host"          yaml:"host"           description:"IP to listen on for TLS (default: value of host)"  env:"HOST"`
-	Port           int            `long:"port"          yaml:"port"           description:"Port to listen on for TLS (default: random value)" env:"PORT"`
-	Certificate    flags.Filename `long:"certificate"   yaml:"certificate"    description:"Certificate to use for TLS"                        env:"CERTIFICATE"`
-	CertificateKey flags.Filename `long:"key"           yaml:"certificateKey" description:"Private key to use for TLS"                        env:"PRIVATE_KEY"`
-	CACertificate  flags.Filename `long:"ca"            yaml:"CACertificate"  description:"Certificate authority file for mutual TLS auth"    env:"CA_CERTIFICATE"`
-	MaxListen      int            `long:"maxListen"     yaml:"maxListen"      description:"Max. number of outstanding TLS requests"           env:"MAX_LISTEN"`
-	KeepAlive      time.Duration  `long:"keep-alive"    yaml:"keepAlive"      description:"TCP keepalive timeout on accepted connections"     env:"KEEP_ALIVE"`
-	ReadTimeout    time.Duration  `long:"read-timeout"  yaml:"readTimeout"    description:"Max. duration before request read times out"       env:"READ_TIMEOUT"`
-	WriteTimeout   time.Duration  `long:"write-timeout" yaml:"writeTimeout"   description:"Max. duration before response write times out"     env:"WRITE_TIMEOUT"`
+	Certificate    flags.Filename `long:"certificate"     yaml:"certificate,omitempty"    description:"Path to certificate file"             env:"CERTIFICATE"`
+	CertificateKey flags.Filename `long:"certificate-key" yaml:"certificateKey,omitempty" description:"Path to certificate private key file" env:"CERTIFICATE_KEY"`
+	CACertificate  flags.Filename `long:"ca"              yaml:"ca,omitempty"             description:"Path to certificate authority file"   env:"CA"`
+
+	required bool // Whether the "https" listener scheme is in use, which makes a certificate mandatory
 }
 
 // Validate the configuration
 func (c *TLSConfiguration) Validate() error {
+	// The certificate and the key always come in pairs
+	if (c.Certificate == "") != (c.CertificateKey == "") {
+		return errors.New("both tls.certificate and tls.key must be provided")
+	}
+
+	// A certificate is mandatory when the "https" scheme is enabled
+	if c.required && c.Certificate == "" {
+		return fmt.Errorf("listener scheme %q requires tls.certificate and tls.key", SchemeHTTPS)
+	}
+
+	// Verify all provided files are readable
+	for _, f := range []struct {
+		name string
+		fn   flags.Filename
+	}{
+		{"tls.certificate", c.Certificate},
+		{"tls.certificate-key", c.CertificateKey},
+		{"tls.ca", c.CACertificate},
+	} {
+		if f.fn != "" {
+			if err := util.FileExists(string(f.fn)); err != nil {
+				return fmt.Errorf("%s %q: %w", f.name, f.fn, err)
+			}
+		}
+	}
 	return nil
 }
 
@@ -133,8 +165,11 @@ type ServerConfiguration struct {
 	ConfigWriteTo     string           `long:"config-write-to"      yaml:"-"                    description:"Save current config to given YAML file and exit"`
 	SecretsFile       string           `long:"secrets"              yaml:"secrets"              description:"Path to YAML file with secrets"            env:"SECRETS_FILE"`
 	Verbose           []bool           `short:"v" long:"verbose"    yaml:"-"                    description:"Verbose logging (-vv for debug; see also log.level)"`
+	Scheme            string           `long:"scheme"               yaml:"scheme"               description:"Listener scheme"                           env:"SCHEME"               default:"http" choice:"http" choice:"https" choice:"unix"`
 	Host              string           `long:"host"                 yaml:"host"                 description:"IP to listen on"                           env:"HOST"                 default:"localhost"`
 	Port              int              `long:"port"                 yaml:"port"                 description:"Port to listen on"                         env:"PORT"                 default:"8080"`
+	SocketPath        string           `long:"socket-path"          yaml:"socketPath"           description:"Unix socket to listen on"                  env:"SOCKET_PATH"          default:"/var/run/comentario.sock"`
+	SocketPerms       string           `long:"socket-perms"         yaml:"socketPerms"          description:"Permission bits of the Unix socket"        env:"SOCKET_PERMS"         default:"0660"`
 	MaxListen         int              `long:"max-listen"           yaml:"maxListen,omitempty"  description:"Max. number of outstanding requests"       env:"MAX_LISTEN"`
 	CleanupTimeout    time.Duration    `long:"cleanup-timeout"      yaml:"cleanupTimeout"       description:"Grace period before killing an idle connection"                       default:"10s"`
 	GracefulTimeout   time.Duration    `long:"graceful-timeout"     yaml:"gracefulTimeout"      description:"Grace period before shutting down server"                             default:"15s"`
@@ -164,9 +199,10 @@ type ServerConfiguration struct {
 	// Dynamic config defaults
 	DynCfgDefaults map[string]any `no-flag:"true" yaml:"dynamicConfigDefaults,omitempty"`
 
-	parsedBaseURL *url.URL // The parsed base URL
-	parsedCDNURL  *url.URL // The parsed CDN URL
-	useHTTPS      bool     // Whether the base URL is an HTTPS one
+	parsedBaseURL *url.URL    // The parsed base URL
+	parsedCDNURL  *url.URL    // The parsed CDN URL
+	useHTTPS      bool        // Whether the base URL is an HTTPS one
+	socketMode    os.FileMode // The parsed SocketPerms
 }
 
 var (
@@ -205,6 +241,11 @@ func (sc *ServerConfiguration) String() string {
 	return string(jc)
 }
 
+// SocketMode returns the permission bits to apply to the Unix socket, parsed from SocketPerms
+func (sc *ServerConfiguration) SocketMode() os.FileMode {
+	return sc.socketMode
+}
+
 // URLFor returns the complete absolute URL for the given path, with optional query params
 func (sc *ServerConfiguration) URLFor(path string, queryParams map[string]string) string {
 	if path == "" {
@@ -231,6 +272,42 @@ func (sc *ServerConfiguration) UseHTTPS() bool {
 	return sc.useHTTPS
 }
 
+// validateListener validates the listener scheme and the settings it requires
+func (sc *ServerConfiguration) validateListener() error {
+	// Verify the scheme is a known one: unlike the command line, a YAML config file bypasses the "choice" validation
+	if !slices.Contains(Schemes, sc.Scheme) {
+		return fmt.Errorf("invalid listener scheme %q. Allowed values are: %v", sc.Scheme, Schemes)
+	}
+
+	// Verify the Unix socket settings
+	if sc.Scheme == SchemeUnix {
+		if sc.SocketPath == "" {
+			return fmt.Errorf("listener scheme %q requires socketPath", SchemeUnix)
+		}
+
+		// The kernel imposes a hard limit on the socket path length (sizeof(sockaddr_un.sun_path), NUL byte included),
+		// and violating it only earns a rather cryptic "bind: invalid argument"
+		if len(sc.SocketPath) > maxSocketPathLen {
+			return fmt.Errorf("socket path %q is too long: at most %d bytes allowed", sc.SocketPath, maxSocketPathLen)
+		}
+		perms, err := strconv.ParseUint(sc.SocketPerms, 8, 32)
+		if err != nil || perms > 0o777 {
+			return fmt.Errorf("invalid socket permissions %q: an octal value between 0 and 0777 expected", sc.SocketPerms)
+		}
+		sc.socketMode = os.FileMode(perms)
+	}
+
+	// A TLS certificate is only mandatory when the server terminates TLS itself
+	sc.TLS.required = sc.Scheme == SchemeHTTPS
+
+	// Warn about a base URL the listener can't possibly serve. The opposite case (an HTTPS base URL with a plain HTTP
+	// listener) is the perfectly normal "TLS terminated by a reverse proxy" setup
+	if sc.Scheme == SchemeHTTPS && !sc.useHTTPS {
+		logger.Warningf("Listener scheme is %q, but the base URL %q isn't an HTTPS one", SchemeHTTPS, sc.BaseURL)
+	}
+	return nil
+}
+
 // Validate the configuration
 func (sc *ServerConfiguration) Validate() error {
 	// Parse the base URL
@@ -239,6 +316,11 @@ func (sc *ServerConfiguration) Validate() error {
 		return fmt.Errorf("invalid Base URL: %w", err)
 	}
 	sc.useHTTPS = sc.parsedBaseURL.Scheme == "https"
+
+	// Validate the listener configuration
+	if err := sc.validateListener(); err != nil {
+		return err
+	}
 
 	// Validate the base docs URL
 	if !util.IsValidURL(sc.BaseDocsURL, true) {

@@ -23,7 +23,7 @@ func LoadEnv(prefix string, out any) error {
 func (ep *envProcessor) load(prefix string, out any) error {
 	// Sanity check: a *struct is expected
 	vpOut := reflect.ValueOf(out)
-	if vpOut.Kind() != reflect.Ptr || vpOut.IsNil() || vpOut.Elem().Kind() != reflect.Struct {
+	if vpOut.Kind() != reflect.Pointer || vpOut.IsNil() || vpOut.Elem().Kind() != reflect.Struct {
 		return fmt.Errorf("*struct expected, %T was given", out)
 	}
 
@@ -125,7 +125,7 @@ func (ep *envProcessor) setString(v reflect.Value, s string) error {
 			v.SetFloat(f)
 		}
 	// Ptr
-	case reflect.Ptr:
+	case reflect.Pointer:
 		// If it's a nil pointer, allocate a zero value first
 		if v.IsNil() {
 			v.Set(reflect.New(t.Elem()))

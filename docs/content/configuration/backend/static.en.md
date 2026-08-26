@@ -65,8 +65,11 @@ Below is a list of available configuration settings (options).
 |                          | `-c` VALUE<br>`--config`=VALUE | `$CONFIG_FILE`              |                                   | Path to a YAML file to load the configuration from.                                                                                                                                                                | 
 |                          | `--config-write-to`=VALUE      |                             |                                   | When specified, causes Comentario to save its current config to given YAML file and exit.                                                                                                                          |
 | `secrets`                | `--secrets`=VALUE              | `$SECRETS_FILE`             |                                   | Path to YAML file with [secrets](secrets).                                                                                                                                                                         |
-| `host`                   | `--host`=VALUE                 | `$HOST`                     | `localhost`                       | The IP to listen on. If you want to accept connections from any network interface, use value `0.0.0.0`.                                                                                                            |
-| `port`                   | `--port`=VALUE                 | `$PORT`                     | `8080`                            | The port to listen on.                                                                                                                                                                                             |
+| `scheme`                 | `--scheme`=VALUE               | `$SCHEME`                   | `http`                            | Scheme of the listener: `http`, `https`, or `unix`. See [Listener](#listener) below.                                                                                                                               |
+| `host`                   | `--host`=VALUE                 | `$HOST`                     | `localhost`                       | The IP to listen on. If you want to accept connections from any network interface, use value `0.0.0.0`. Only used with the `http` and `https` schemes.                                                             |
+| `port`                   | `--port`=VALUE                 | `$PORT`                     | `8080`                            | The port to listen on. Only used with the `http` and `https` schemes.                                                                                                                                              |
+| `socketPath`             | `--socket-path`=VALUE          | `$SOCKET_PATH`              | `/var/run/comentario.sock`        | Path of the Unix domain socket to listen on. Only used with the `unix` scheme; at most 107 bytes long.                                                                                                             |
+| `socketPerms`            | `--socket-perms`=VALUE         | `$SOCKET_PERMS`             | `0660`                            | Octal permission bits to apply to the Unix domain socket. Only used with the `unix` scheme.                                                                                                                        |
 | `maxListen`              | `--max-listen`=VALUE           |                             | `0`                               | Maximum number of outstanding requests. `0` means no limit.                                                                                                                                                        |
 | `cleanupTimeout`         | `--cleanup-timeout`=VALUE      |                             | `10s`                             | Grace period for which to wait before killing idle connections.                                                                                                                                                    |
 | `gracefulTimeout`        | `--graceful-timeout`=VALUE     |                             | `15s`                             | Grace period for which to wait before shutting down the server.                                                                                                                                                    |
@@ -91,6 +94,10 @@ Below is a list of available configuration settings (options).
 | **Database options**     |                                |                             |                                   |                                                                                                                                                                                                                    |
 | `db.maxIdleConns`        | `--db.max-idle-conns`=VALUE    | `$DB_MAX_IDLE_CONNS`        | `10`                              | Maximum number of idle DB connections.                                                                                                                                                                             |
 | `db.debug`               | `--db.debug`                   |                             |                                   | Enable database debug logging (meant for development purposes).                                                                                                                                                    |
+| **TLS options**          |                                |                             |                                   | Only used with the `https` scheme. The address and the timeouts of the TLS listener are those of the server itself, configured with the options above.                                                             |
+| `tls.certificate`        | `--tls.certificate`=VALUE      | `$TLS_CERTIFICATE`          |                                   | Path to the certificate file to use for TLS. Required with the `https` scheme.                                                                                                                                     |
+| `tls.certificateKey`     | `--tls.certificate-key`=VALUE  | `$TLS_CERTIFICATE_KEY`      |                                   | Path to the certificate private key file to use for TLS. Required with the `https` scheme.                                                                                                                         |
+| `tls.ca`                 | `--tls.ca`=VALUE               | `$TLS_CA`                   |                                   | Path to the certificate authority file, for mutual TLS authentication.                                                                                                                                             |
 | **Statistics options**   |                                |                             |                                   |                                                                                                                                                                                                                    |
 | `stats.disablePageViews` | `--stats.disable-page-views`   | `$STATS_DISABLE_PAGE_VIEWS` |                                   | Disable page view statistics gathering and reporting.                                                                                                                                                              |
 | `stats.maxDays`          | `--stats.max-days`             | `$STATS_MAX_DAYS`           | `30`                              | Statistics retention and reporting period, in days.                                                                                                                                                                |
@@ -103,6 +110,38 @@ Below is a list of available configuration settings (options).
 | `dev.e2e`                | `--dev.e2e`                    |                             |                                   | Start server in the end-to-end testing mode. This option is meant for development purposes only.                                                                                                                   |
 {.table .table-striped}
 </div>
+
+## Listener
+
+Comentario serves a single listener, whose kind is chosen with the `scheme` option:
+
+* `http` (the default) — plain HTTP on `host`:`port`.
+* `https` — HTTPS on `host`:`port`, using `tls.certificate` and `tls.certificateKey`.
+* `unix` — HTTP over the Unix domain socket at `socketPath`.
+
+Plain HTTP is the right choice whenever Comentario runs behind a reverse proxy, an ingress controller, or a load balancer: that component terminates TLS, and Comentario only has to be reachable from it.
+
+Use `https` only if there's no TLS-terminating proxy in front of Comentario, since certificate renewal then becomes your responsibility. The certificate is read once, at startup, so the server needs a restart to pick up a renewed one.
+
+The `unix` scheme is handy when the reverse proxy runs on the same host: no TCP port is occupied, and access is governed by the socket's file permissions (`socketPerms`, `0660` by default — the proxy has to run as a user that these permissions grant access to). For example, to serve over a socket that the proxy's group can access:
+
+```yaml
+scheme: unix
+socketPath: /run/comentario/comentario.sock
+socketPerms: "0660"
+```
+
+or, on the command line:
+
+```bash
+comentario --scheme=unix --socket-path=/run/comentario/comentario.sock --socket-perms=0660
+```
+
+A socket left behind by a server that terminated uncleanly is removed on the next startup. If another process is still listening on it, Comentario refuses to start instead.
+
+{{< callout >}}
+Whichever scheme is in use, [](/kb/base-url) has to spell out the URL Comentario is reachable at *from the outside* — that is, the address of the proxy, and not that of the listener. It's the URL that ends up in links in emails, in redirects, and in the origin checks of the embedded comments.
+{{< /callout >}}
 
 ## Legal pages
 

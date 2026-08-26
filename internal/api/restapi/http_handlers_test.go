@@ -106,6 +106,7 @@ func setupServerConfig(t *testing.T, baseURL, cdnURL, staticPath string) {
 		staticPath = t.TempDir()
 	}
 	config.ServerConfig = &config.ServerConfiguration{
+		Scheme:      config.SchemeHTTP,
 		BaseURL:     baseURL,
 		CDNURL:      cdnURL,
 		BaseDocsURL: "https://docs.example.com/",
