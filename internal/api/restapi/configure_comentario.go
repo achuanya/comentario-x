@@ -229,12 +229,11 @@ func configureTLS(_ *tls.Config) {
 }
 
 // configureServer is a callback that is invoked before the server startup with the protocol it's supposed to be
-// handling (http, https, or unix)
-func configureServer(_ *http.Server, scheme, _ string) {
-	if scheme != "http" {
-		return
-	}
-
+// handling (http, https, or unix). Since Comentario supports only a single listener, this function gets called exactly
+// once
+//
+//goland:noinspection GoUnusedParameter
+func configureServer(*http.Server, string, string) {
 	// Init the e2e handler, if in the e2e testing mode
 	if config.ServerConfig.Dev.E2e {
 		if err := handlers.E2eInit(); err != nil {
