@@ -360,6 +360,11 @@ func (db *Database) Shutdown() error {
 	return nil
 }
 
+// SupportsSkipLocked returns whether the database understands the "for update skip locked" row locking clause
+func (db *Database) SupportsSkipLocked() bool {
+	return db.dialect == dbPostgres
+}
+
 // StartOfDay returns an expression for truncating the given datetime column to the start of day
 func (db *Database) StartOfDay(col string) exp.LiteralExpression {
 	switch db.dialect {

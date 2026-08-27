@@ -14,6 +14,11 @@ import (
 
 // CleanupService is a service that cleans up stale data and deals with data inconsistencies
 type CleanupService interface {
+	// Active returns whether the service is running
+	Active() bool
+	// Resume the service after a Shutdown. Unlike Run, it doesn't kick the cleaners off right away, but only lets each
+	// of them run once its interval has elapsed
+	Resume() error
 	// Run the service
 	Run() error
 	// Shutdown the service
@@ -84,19 +89,32 @@ func (c *cleaner) run() (i int64, err error) {
 // cleanupService is a blueprint CleanupService implementation
 type cleanupService struct {
 	dbTxAware
-	cl   []*cleaner     // List of available cleaners
-	stop chan bool      // Service stop signal
-	wg   sync.WaitGroup // Wait group for shutting down cleaners
+	cl     []*cleaner     // List of available cleaners
+	stop   chan bool      // Service stop signal
+	wg     sync.WaitGroup // Wait group for shutting down the cleaners and their startup routine
+	active bool           // Whether the service is running
+}
+
+func (svc *cleanupService) Active() bool {
+	return svc.active
+}
+
+func (svc *cleanupService) Resume() error {
+	logger.Debugf("cleanupService.Resume()")
+	return svc.run(true)
 }
 
 func (svc *cleanupService) Run() error {
 	logger.Debugf("cleanupService.Run()")
-	go svc.startCleaners()
-	return nil
+	return svc.run(false)
 }
 
 func (svc *cleanupService) Shutdown() {
 	logger.Debugf("cleanupService.Shutdown()")
+	if !svc.active {
+		return
+	}
+	svc.active = false
 
 	// Interrupt cleaner startup, if it's running
 	svc.stop <- true
@@ -165,12 +183,17 @@ func (svc *cleanupService) updateDomainPageCommentCounts() persistence.Executabl
 			goqu.C("count_comments").Neq(goqu.I("cc.cnt")))
 }
 
-// runCleaner runs the given cleaner in an endless loop, sleeping between the runs
-func (svc *cleanupService) runCleaner(c *cleaner) {
+// runCleaner runs the given cleaner in an endless loop, sleeping between the runs. If delay is true, the very first
+// run is preceded by a sleep, too
+func (svc *cleanupService) runCleaner(c *cleaner, delay bool) {
 	defer svc.wg.Done()
 	for {
 		// Run the cleaner, ignoring any errors
-		_, _ = c.run()
+		if delay {
+			delay = false
+		} else {
+			_, _ = c.run()
+		}
 
 		select {
 		// Pause for the given duration
@@ -184,15 +207,33 @@ func (svc *cleanupService) runCleaner(c *cleaner) {
 	}
 }
 
+// run starts all cleaners, optionally postponing their first run, and returns
+func (svc *cleanupService) run(delay bool) error {
+	// Recreate the stop channels: the service can be restarted after a shutdown, and a signal left over from its
+	// previous incarnation would stop the new one right away. Reassigning them is safe here because Shutdown() has
+	// waited for every routine reading them to exit
+	svc.stop = make(chan bool, 1)
+	for _, c := range svc.cl {
+		c.stop = make(chan bool, 1)
+	}
+
+	svc.active = true
+	svc.wg.Add(1)
+	go svc.startCleaners(delay)
+	return nil
+}
+
 // startCleaners starts all cleaner routines
-func (svc *cleanupService) startCleaners() {
+func (svc *cleanupService) startCleaners(delay bool) {
+	defer svc.wg.Done()
 	logger.Info("Starting up cleaners")
 	for _, c := range svc.cl {
 		logger.Debugf("Starting cleaner: %s", c.title)
-		go svc.runCleaner(c)
 
-		// Register the cleaner in the wait group
+		// Register the cleaner in the wait group before starting it, otherwise Shutdown() could get past its Wait()
+		// while the routine is still coming up
 		svc.wg.Add(1)
+		go svc.runCleaner(c, delay)
 
 		// Space the processes out a bit
 		select {

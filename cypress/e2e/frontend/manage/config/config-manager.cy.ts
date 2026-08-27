@@ -175,6 +175,7 @@ context('Config Manager', () => {
                     ['Maximum comment text length',                         '1,024'],
                 ['Integrations'],
                     ['Use Gravatar for user avatars',                       ''],
+                    ['Enable outbound webhooks',                            '✔'],
                 ['Markdown'],
                     ['Enable images in comments',                           '✔'],
                     ['Enable links in comments',                            '✔'],
@@ -220,6 +221,7 @@ context('Config Manager', () => {
             cy.get('@configEdit').find('#domain_defaults_signup_enableFederated')        .should('be.checked')    .clickLabel().should('not.be.checked');
             cy.get('@configEdit').find('#domain_defaults_signup_enableSso')              .should('be.checked')    .clickLabel().should('not.be.checked');
             cy.get('@configEdit').find('#integrations_useGravatar')                      .should('not.be.checked').clickLabel().should('be.checked');
+            cy.get('@configEdit').find('#integrations_webhooks_enabled')                 .should('be.checked')    .clickLabel().should('not.be.checked');
             cy.get('@configEdit').find('#domain_defaults_embed_origins_allowed')         .should('have.value', '$,null').setValue('null,*');
             cy.get('@configEdit').find('#operation_newOwner_enabled')                    .should('not.be.checked').clickLabel().should('be.checked');
 
@@ -259,6 +261,7 @@ context('Config Manager', () => {
                     ['Maximum comment text length',                         '876'],
                 ['Integrations'],
                     ['Use Gravatar for user avatars',                       '✔'],
+                    ['Enable outbound webhooks',                            ''],
                 ['Markdown'],
                     ['Enable images in comments',                           ''],
                     ['Enable links in comments',                            ''],
@@ -297,6 +300,7 @@ context('Config Manager', () => {
                     ['Maximum comment text length',                         '4,096'],
                 ['Integrations'],
                     ['Use Gravatar for user avatars',                       '✔'],
+                    ['Enable outbound webhooks',                            '✔'],
                 ['Markdown'],
                     ['Enable images in comments',                           ''],
                     ['Enable links in comments',                            '✔'],
@@ -334,6 +338,7 @@ context('Config Manager', () => {
                 [InstanceConfigKey.domainDefaultsSsoSignupEnabled]:           false,
                 [InstanceConfigKey.domainDefaultsEmbedOriginsAllowed]:        'whatever.org',
                 [InstanceConfigKey.integrationsUseGravatar]:                  false,
+                [InstanceConfigKey.integrationsWebhooksEnabled]:              false,
                 [InstanceConfigKey.operationNewOwnerEnabled]:                 true,
             });
 
@@ -363,6 +368,7 @@ context('Config Manager', () => {
                     ['Maximum comment text length',                         '516'],
                 ['Integrations'],
                     ['Use Gravatar for user avatars',                       ''],
+                    ['Enable outbound webhooks',                            ''],
                 ['Markdown'],
                     ['Enable images in comments',                           '✔'],
                     ['Enable links in comments',                            ''],

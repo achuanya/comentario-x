@@ -433,6 +433,9 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 	// Notify websocket subscribers
 	commentWebSocketNotify(page, comment, "new")
 
+	// Notify webhook subscribers
+	svc.Services.WebhookService(nil).EmitCommentCreated(domain, page, comment, user, domainUser)
+
 	// Succeeded
 	return api_embed.NewEmbedCommentNewOK().WithPayload(&api_embed.EmbedCommentNewOKBody{
 		Comment: comment.ToDTO(domain.IsHTTPS, domain.Host, page.Path),

@@ -66,6 +66,14 @@ func ConfigExtensionsGet(api_general.ConfigExtensionsGetParams, *data.User) midd
 }
 
 //goland:noinspection GoUnusedParameter
+func ConfigWebhookEventsGet(api_general.ConfigWebhookEventsGetParams, *data.User) middleware.Responder {
+	// Serve the event type registry
+	return api_general.NewConfigWebhookEventsGetOK().WithPayload(&api_general.ConfigWebhookEventsGetOKBody{
+		EventTypes: data.SliceToDTOs[*data.WebhookEventTypeMeta, *models.WebhookEventTypeMeta](data.SubscribableWebhookEventTypes()),
+	})
+}
+
+//goland:noinspection GoUnusedParameter
 func ConfigGet(api_general.ConfigGetParams) middleware.Responder {
 	// Prepare a slice of IdP IDs
 	var idps []*models.FederatedIdentityProvider

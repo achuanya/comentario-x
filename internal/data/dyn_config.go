@@ -166,13 +166,14 @@ const (
 
 // Instance (global) settings
 const (
-	ConfigKeyAuthEmailUpdateEnabled     DynConfigItemKey = "auth.emailUpdate.enabled"
-	ConfigKeyAuthLoginLocalMaxAttempts  DynConfigItemKey = "auth.login.local.maxAttempts"
-	ConfigKeyAuthSignupConfirmCommenter DynConfigItemKey = "auth.signup.confirm.commenter"
-	ConfigKeyAuthSignupConfirmUser      DynConfigItemKey = "auth.signup.confirm.user"
-	ConfigKeyAuthSignupEnabled          DynConfigItemKey = "auth.signup.enabled"
-	ConfigKeyIntegrationsUseGravatar    DynConfigItemKey = "integrations.useGravatar"
-	ConfigKeyOperationNewOwnerEnabled   DynConfigItemKey = "operation.newOwner.enabled"
+	ConfigKeyAuthEmailUpdateEnabled      DynConfigItemKey = "auth.emailUpdate.enabled"
+	ConfigKeyAuthLoginLocalMaxAttempts   DynConfigItemKey = "auth.login.local.maxAttempts"
+	ConfigKeyAuthSignupConfirmCommenter  DynConfigItemKey = "auth.signup.confirm.commenter"
+	ConfigKeyAuthSignupConfirmUser       DynConfigItemKey = "auth.signup.confirm.user"
+	ConfigKeyAuthSignupEnabled           DynConfigItemKey = "auth.signup.enabled"
+	ConfigKeyIntegrationsUseGravatar     DynConfigItemKey = "integrations.useGravatar"
+	ConfigKeyIntegrationsWebhooksEnabled DynConfigItemKey = "integrations.webhooks.enabled"
+	ConfigKeyOperationNewOwnerEnabled    DynConfigItemKey = "operation.newOwner.enabled"
 )
 
 // Domain settings
@@ -209,6 +210,7 @@ var DefaultDynInstanceConfig = DynConfigMap{
 	ConfigKeyAuthSignupConfirmUser:                                            {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyAuthSignupEnabled:                                                {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyIntegrationsUseGravatar:                                          {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionIntegrations},
+	ConfigKeyIntegrationsWebhooksEnabled:                                      {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionIntegrations},
 	ConfigKeyOperationNewOwnerEnabled:                                         {DefaultValue: "false", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionMisc},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCommentDeletionAuthor:      {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionComments},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCommentDeletionModerator:   {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionComments},

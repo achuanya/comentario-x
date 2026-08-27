@@ -228,6 +228,7 @@ export enum InstanceConfigKey {
     authSignupConfirmUser                    = 'auth.signup.confirm.user',
     authSignupEnabled                        = 'auth.signup.enabled',
     integrationsUseGravatar                  = 'integrations.useGravatar',
+    integrationsWebhooksEnabled              = 'integrations.webhooks.enabled',
     operationNewOwnerEnabled                 = 'operation.newOwner.enabled',
     // Domain defaults
     domainDefaultsCommentDeletionAuthor      = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.commentDeletionAuthor,

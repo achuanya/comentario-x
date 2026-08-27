@@ -94,6 +94,10 @@ type ServiceManager interface {
 	WebAvatarProcessor() AvatarProcessor[*WebAvatarRequest]
 	// WebSocketsService returns an instance of WebSocketsService
 	WebSocketsService() WebSocketsService
+	// WebhookDispatcher returns an instance of WebhookDispatcher
+	WebhookDispatcher() WebhookDispatcher
+	// WebhookService returns an instance of WebhookService
+	WebhookService(tx *persistence.DatabaseTx) WebhookService
 	// WithTx executes the given function in the context of a newly-created transaction (passed to the function)
 	WithTx(func(tx *persistence.DatabaseTx) error) error
 	// WithTxEx is like WithTx, but takes a function that returns a *exmodels.Error instead of error
@@ -138,6 +142,7 @@ type serviceManager struct {
 	plugMgr       PluginManager                      // Plugin manager singleton
 	verSvc        intf.VersionService                // Version service singleton
 	wsSvc         WebSocketsService                  // WebSockets service singleton
+	whDisp        *webhookDispatcher                 // Webhook dispatcher singleton
 	domainAttrs   *attrStore                         // Cached domain attribute store singleton
 	userAttrs     *attrStore                         // Cached user attribute store singleton
 }
@@ -151,6 +156,7 @@ func newServiceManager() *serviceManager {
 		plugMgr:     newPluginManager(),
 		verSvc:      &versionService{},
 		wsSvc:       newWebSocketsService(),
+		whDisp:      newWebhookDispatcher(),
 		domainAttrs: newAttrStore("domain", "cm_domain_attrs", "domain_id", false),
 		userAttrs:   newAttrStore("user", "cm_user_attrs", "user_id", true),
 	}
@@ -215,6 +221,17 @@ func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) error {
 		logger.Fatal("ServiceManager is not initialised")
 	}
 
+	// Quiesce the background services for the duration: they poll the database on their own routines, and would
+	// otherwise either trip over their tables vanishing or hold row locks that stall the schema drop
+	restartDispatcher := m.whDisp.Active()
+	if restartDispatcher {
+		m.whDisp.Shutdown()
+	}
+	restartCleanup := m.cleanSvc != nil && m.cleanSvc.Active()
+	if restartCleanup {
+		m.cleanSvc.Shutdown()
+	}
+
 	// Drop and recreate the current schema
 	if err := m.db.RecreateSchema(); err != nil {
 		return err
@@ -228,6 +245,20 @@ func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) error {
 	// Run post-init tasks
 	if err := m.postDBInit(); err != nil {
 		return err
+	}
+
+	// Bring the background services back up against the fresh schema. The cleaners are resumed rather than run: a
+	// regular start has each of them clean up right away, which would remove the deliberately expired rows the seed
+	// puts in place
+	if restartDispatcher {
+		if err := m.whDisp.Run(m.db); err != nil {
+			return err
+		}
+	}
+	if restartCleanup {
+		if err := m.cleanSvc.Resume(); err != nil {
+			return err
+		}
 	}
 
 	// Succeeded
@@ -325,6 +356,16 @@ func (m *serviceManager) Run() {
 			logger.Fatalf("Failed to start websockets service: %v", err)
 		}
 	}
+
+	// Start the webhook dispatcher, if enabled
+	if config.ServerConfig.Webhooks.Disable {
+		logger.Info("Webhooks are disabled")
+	} else {
+		logger.Info("Webhooks are enabled, starting the webhook dispatcher")
+		if err := m.whDisp.Run(m.db); err != nil {
+			logger.Fatalf("Failed to start webhook dispatcher: %v", err)
+		}
+	}
 }
 
 func (m *serviceManager) Shutdown() {
@@ -336,6 +377,7 @@ func (m *serviceManager) Shutdown() {
 	}
 
 	// Shut down the services
+	m.whDisp.Shutdown()
 	m.wsSvc.Shutdown()
 	m.cleanSvc.Shutdown()
 	_ = m.WithTx(m.plugMgr.Shutdown)
@@ -380,6 +422,14 @@ func (m *serviceManager) WebAvatarProcessor() AvatarProcessor[*WebAvatarRequest]
 
 func (m *serviceManager) WebSocketsService() WebSocketsService {
 	return m.wsSvc
+}
+
+func (m *serviceManager) WebhookDispatcher() WebhookDispatcher {
+	return m.whDisp
+}
+
+func (m *serviceManager) WebhookService(tx *persistence.DatabaseTx) WebhookService {
+	return &webhookService{dbTxAware{tx: tx, db: m.db}}
 }
 
 func (m *serviceManager) WithTx(f func(tx *persistence.DatabaseTx) error) error {

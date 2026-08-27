@@ -144,6 +144,40 @@ func (c *LiveUpdateConfiguration) Validate() error {
 
 //----------------------------------------------------------------------------------------------------------------------
 
+// WebhookConfiguration stores configuration of the outbound webhooks
+type WebhookConfiguration struct {
+	Disable             bool          `long:"disable"               yaml:"disable"             description:"Disable outbound webhooks"                                         env:"DISABLE"`
+	Workers             int           `long:"workers"               yaml:"workers"             description:"Number of concurrently attempted webhook deliveries"               env:"WORKERS"               default:"4"`
+	Timeout             time.Duration `long:"timeout"               yaml:"timeout"             description:"Timeout of a single webhook delivery attempt"                      env:"TIMEOUT"               default:"10s"`
+	MaxAttempts         int           `long:"max-attempts"          yaml:"maxAttempts"         description:"Max. number of delivery attempts, the first one included"          env:"MAX_ATTEMPTS"          default:"5"`
+	PollInterval        time.Duration `long:"poll-interval"         yaml:"pollInterval"        description:"Interval of polling the database for due webhook deliveries"       env:"POLL_INTERVAL"         default:"15s"`
+	MaxPerDomain        int           `long:"max-per-domain"        yaml:"maxPerDomain"        description:"Max. number of webhooks that can be registered on a domain"        env:"MAX_PER_DOMAIN"        default:"10"`
+	AllowInsecure       bool          `long:"allow-insecure"        yaml:"allowInsecure"       description:"Allow insecure (plain HTTP) webhook target URLs"                   env:"ALLOW_INSECURE"`
+	AllowPrivateTargets bool          `long:"allow-private-targets" yaml:"allowPrivateTargets" description:"Allow webhook target URLs resolving to private/loopback addresses" env:"ALLOW_PRIVATE_TARGETS"`
+}
+
+// Validate the configuration
+func (c *WebhookConfiguration) Validate() error {
+	if c.Workers < 1 {
+		return fmt.Errorf("wh.workers must be positive (%d provided)", c.Workers)
+	}
+	if c.Timeout <= 0 {
+		return fmt.Errorf("wh.timeout must be positive (%s provided)", c.Timeout)
+	}
+	if c.MaxAttempts < 1 {
+		return fmt.Errorf("wh.maxAttempts must be positive (%d provided)", c.MaxAttempts)
+	}
+	if c.PollInterval <= 0 {
+		return fmt.Errorf("wh.pollInterval must be positive (%s provided)", c.PollInterval)
+	}
+	if c.MaxPerDomain < 1 {
+		return fmt.Errorf("wh.maxPerDomain must be positive (%d provided)", c.MaxPerDomain)
+	}
+	return nil
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
 // DevConfiguration stores development configuration
 type DevConfiguration struct {
 	DisableXSRF bool `long:"disable-xsrf" yaml:"disableXSRF,omitempty" description:"Disable XSRF protection"`
@@ -194,6 +228,7 @@ type ServerConfiguration struct {
 	TLS        TLSConfiguration        `group:"TLS Options"         namespace:"tls"   env-namespace:"TLS"   yaml:"tls,omitempty"`
 	Stats      StatsConfiguration      `group:"Statistics Options"  namespace:"stats" env-namespace:"STATS" yaml:"stats"`
 	LiveUpdate LiveUpdateConfiguration `group:"LiveUpdate Options"  namespace:"lu"                          yaml:"liveUpdate"`
+	Webhooks   WebhookConfiguration    `group:"Webhook Options"     namespace:"wh"    env-namespace:"WH"    yaml:"webhooks"`
 	Dev        DevConfiguration        `group:"Development Options" namespace:"dev"                         yaml:"dev,omitempty"`
 
 	// Dynamic config defaults
@@ -360,7 +395,7 @@ func (sc *ServerConfiguration) Validate() error {
 	}
 
 	// Validate nested configs
-	return validate(&sc.Logging, &sc.DB, &sc.TLS, &sc.Stats, &sc.LiveUpdate, &sc.Dev)
+	return validate(&sc.Logging, &sc.DB, &sc.TLS, &sc.Stats, &sc.LiveUpdate, &sc.Webhooks, &sc.Dev)
 }
 
 // setupLogging sets the correct logging level and format according to this configuration

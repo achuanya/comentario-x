@@ -13,6 +13,7 @@ export class DynConfigItemNamePipe implements PipeTransform {
         [InstanceConfigItemKey.authSignupConfirmUser]:                    $localize`New users must confirm their email`,
         [InstanceConfigItemKey.authSignupEnabled]:                        $localize`Enable registration of new users`,
         [InstanceConfigItemKey.integrationsUseGravatar]:                  $localize`Use Gravatar for user avatars`,
+        [InstanceConfigItemKey.integrationsWebhooksEnabled]:              $localize`Enable outbound webhooks`,
         [InstanceConfigItemKey.operationNewOwnerEnabled]:                 $localize`Non-owner users can add domains`,
         // Domain defaults
         [InstanceConfigItemKey.domainDefaultsCommentDeletionAuthor]:      $localize`Allow comment authors to delete comments`,

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/svc"
@@ -113,6 +114,7 @@ func setupServerConfig(t *testing.T, baseURL, cdnURL, staticPath string) {
 		StaticPath:  staticPath,
 		Logging:     config.LoggingConfiguration{Level: "warning"},
 		Stats:       config.StatsConfiguration{MaxDays: 30},
+		Webhooks:    config.WebhookConfiguration{Workers: 4, Timeout: 10 * time.Second, MaxAttempts: 5, PollInterval: 15 * time.Second, MaxPerDomain: 10},
 	}
 	if err := config.ServerConfig.Validate(); err != nil {
 		t.Fatalf("failed to validate the server config: %v", err)

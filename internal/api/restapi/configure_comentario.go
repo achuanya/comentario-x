@@ -88,6 +88,7 @@ func configureAPI(api *operations.ComentarioAPI) http.Handler {
 	api.APIGeneralConfigExtensionsGetHandler = api_general.ConfigExtensionsGetHandlerFunc(handlers.ConfigExtensionsGet)
 	api.APIGeneralConfigGetHandler = api_general.ConfigGetHandlerFunc(handlers.ConfigGet)
 	api.APIGeneralConfigVersionsGetHandler = api_general.ConfigVersionsGetHandlerFunc(handlers.ConfigVersionsGet)
+	api.APIGeneralConfigWebhookEventsGetHandler = api_general.ConfigWebhookEventsGetHandlerFunc(handlers.ConfigWebhookEventsGet)
 	// Mail
 	api.APIGeneralMailUnsubscribeHandler = api_general.MailUnsubscribeHandlerFunc(handlers.MailUnsubscribe)
 	// CurUser
@@ -116,6 +117,14 @@ func configureAPI(api *operations.ComentarioAPI) http.Handler {
 	api.APIGeneralDomainSsoSecretNewHandler = api_general.DomainSsoSecretNewHandlerFunc(handlers.DomainSsoSecretNew)
 	api.APIGeneralDomainReadonlyHandler = api_general.DomainReadonlyHandlerFunc(handlers.DomainReadonly)
 	api.APIGeneralDomainUpdateHandler = api_general.DomainUpdateHandlerFunc(handlers.DomainUpdate)
+	// Domain webhooks
+	api.APIGeneralDomainWebhookDeleteHandler = api_general.DomainWebhookDeleteHandlerFunc(handlers.DomainWebhookDelete)
+	api.APIGeneralDomainWebhookGetHandler = api_general.DomainWebhookGetHandlerFunc(handlers.DomainWebhookGet)
+	api.APIGeneralDomainWebhookListHandler = api_general.DomainWebhookListHandlerFunc(handlers.DomainWebhookList)
+	api.APIGeneralDomainWebhookNewHandler = api_general.DomainWebhookNewHandlerFunc(handlers.DomainWebhookNew)
+	api.APIGeneralDomainWebhookSecretNewHandler = api_general.DomainWebhookSecretNewHandlerFunc(handlers.DomainWebhookSecretNew)
+	api.APIGeneralDomainWebhookTestHandler = api_general.DomainWebhookTestHandlerFunc(handlers.DomainWebhookTest)
+	api.APIGeneralDomainWebhookUpdateHandler = api_general.DomainWebhookUpdateHandlerFunc(handlers.DomainWebhookUpdate)
 	// Domain pages
 	api.APIGeneralDomainPageDeleteHandler = api_general.DomainPageDeleteHandlerFunc(handlers.DomainPageDelete)
 	api.APIGeneralDomainPageGetHandler = api_general.DomainPageGetHandlerFunc(handlers.DomainPageGet)

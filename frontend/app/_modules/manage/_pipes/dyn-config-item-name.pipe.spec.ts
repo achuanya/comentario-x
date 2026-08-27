@@ -22,6 +22,7 @@ describe('DynConfigItemNamePipe', () => {
         {in: 'auth.signup.confirm.user',                       want: 'New users must confirm their email'},
         {in: 'auth.signup.enabled',                            want: 'Enable registration of new users'},
         {in: 'integrations.useGravatar',                       want: 'Use Gravatar for user avatars'},
+        {in: 'integrations.webhooks.enabled',                  want: 'Enable outbound webhooks'},
         {in: 'operation.newOwner.enabled',                     want: 'Non-owner users can add domains'},
         // Domain defaults
         {in: 'domain.defaults.comments.deletion.author',       want: 'Allow comment authors to delete comments'},

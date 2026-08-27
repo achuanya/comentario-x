@@ -511,6 +511,82 @@ definitions:
     x-omitempty: false
     x-isnullable: false
 
+  domainWebhook:
+    description: Webhook registered on a domain
+    type: object
+    required:
+      - url
+      - isEnabled
+      - events
+    properties:
+      id:
+        type: string
+        format: uuid
+        readOnly: true
+        description: Unique record ID
+      domainId:
+        type: string
+        format: uuid
+        readOnly: true
+        description: ID of the domain
+      url:
+        type: string
+        format: uri
+        maxLength: 2083
+        description: Target URL the event payload is POSTed to
+      name:
+        type: string
+        maxLength: 255
+        description: Optional user-provided label of the webhook
+      isEnabled:
+        type: boolean
+        description: Whether deliveries are attempted
+        x-omitempty: false
+      events:
+        type: array
+        items:
+          $ref: "#/definitions/webhookEventType"
+        description: Types of events the webhook is subscribed to
+      hasSecret:
+        type: boolean
+        readOnly: true
+        description: Whether a signing secret is configured. The secret itself is never returned by the API
+        x-omitempty: false
+      createdTime:
+        type: string
+        format: date-time
+        readOnly: true
+        description: When the record was created
+      userCreated:
+        type: string
+        format: uuid
+        readOnly: true
+        description: ID of the user who created the webhook
+      disabledTime:
+        type: string
+        format: date-time
+        readOnly: true
+        description: When the webhook was automatically disabled, if it was
+      disabledReason:
+        type: string
+        readOnly: true
+        description: Why the webhook was automatically disabled
+      countFailStreak:
+        type: integer
+        readOnly: true
+        description: Number of consecutive failed deliveries
+        x-omitempty: false
+      lastSuccessTime:
+        type: string
+        format: date-time
+        readOnly: true
+        description: When the last successful delivery occurred
+      lastFailureTime:
+        type: string
+        format: date-time
+        readOnly: true
+        description: When the last failed delivery occurred
+
   dynamicConfigItem:
     description: Dynamic configuration item
     type: object
@@ -1659,6 +1735,127 @@ definitions:
         description: User's device type
         x-isnullable: false
         x-omitempty: false
+
+  webhookEventSection:
+    description: Key of the section a webhook event type belongs to
+    type: string
+    enum:
+      - comments
+    x-isnullable: false
+    x-omitempty: false
+
+  webhookEventType:
+    description: Type of an event a webhook can be subscribed to, for example 'comment.created'
+    type: string
+    maxLength: 64
+    x-isnullable: false
+    x-omitempty: false
+
+  webhookEventTypeMeta:
+    description: Metadata of a webhook event type, describing an entry of the event type registry
+    type: object
+    readOnly: true
+    properties:
+      id:
+        $ref: "#/definitions/webhookEventType"
+        description: ID of the event type
+      section:
+        $ref: "#/definitions/webhookEventSection"
+        description: Section the event type belongs to
+      descriptionKey:
+        type: string
+        description: i18n message ID describing the event type, to be resolved by the client
+
+  webhookPayload:
+    description: >
+      Body of an outbound webhook delivery. The envelope is stable across event types: consumers switch on eventType and
+      read the matching property of data. Never contains personal data (author IP, author country, commenter email)
+    type: object
+    readOnly: true
+    properties:
+      specVersion:
+        type: string
+        description: Version of the payload specification
+      eventId:
+        type: string
+        format: uuid
+        description: ID of the event. The same for all webhooks receiving this event, and across all delivery attempts
+      eventType:
+        $ref: "#/definitions/webhookEventType"
+        description: Type of the event
+      eventTime:
+        type: string
+        format: date-time
+        description: When the event occurred
+      webhookId:
+        type: string
+        format: uuid
+        description: ID of the webhook the payload is delivered to
+      domain:
+        $ref: "#/definitions/webhookPayloadDomain"
+        description: Domain the event occurred on
+      data:
+        $ref: "#/definitions/webhookPayloadData"
+        description: Event-type-specific data
+
+  webhookPayloadDomain:
+    description: Domain an event occurred on, as part of a webhook payload
+    type: object
+    readOnly: true
+    properties:
+      id:
+        type: string
+        format: uuid
+        description: Unique domain ID
+      host:
+        $ref: "#/definitions/host"
+        description: Domain host
+      name:
+        type: string
+        description: Domain display name
+
+  webhookPayloadData:
+    description: >
+      Event-type-specific data of a webhook payload. Only the properties relevant for the event type in question are
+      present
+    type: object
+    readOnly: true
+    properties:
+      comment:
+        $ref: "#/definitions/comment"
+        description: The comment in question. Never carries authorIP or authorCountry
+      page:
+        $ref: "#/definitions/domainPage"
+        description: The page the comment resides on
+      commenter:
+        $ref: "#/definitions/commenter"
+        description: >
+          Author of the comment. Never carries an email address. An all-zero ID means the comment was posted
+          anonymously
+
+  webhookTestResult:
+    description: Outcome of a test delivery to a webhook
+    type: object
+    readOnly: true
+    properties:
+      succeeded:
+        type: boolean
+        description: Whether the endpoint accepted the delivery
+        x-omitempty: false
+      responseCode:
+        type: integer
+        description: HTTP status code returned by the endpoint, 0 if no response was received
+        x-omitempty: false
+      elapsedMs:
+        type: integer
+        description: Round-trip duration of the request, in milliseconds
+        x-omitempty: false
+      responseBody:
+        type: string
+        description: Response body returned by the endpoint, truncated to 1 KB
+      error:
+        type: string
+        description: Description of the failure, if any
 
 parameters:
 
@@ -3486,6 +3683,143 @@ paths:
                 x-omitempty: false
 
   #---------------------------------------------------------------------------------------------------------------------
+  # Domain webhooks
+  #---------------------------------------------------------------------------------------------------------------------
+
+  /domain-webhooks:
+    get:
+      operationId: DomainWebhookList
+      summary: Get a list of webhooks registered on a specific domain. Only available to domain owners and superusers
+      tags:
+        - ApiGeneral
+      parameters:
+        - $ref: "#/parameters/queryDomainId"
+        - $ref: "#/parameters/queryFilter"
+        - $ref: "#/parameters/queryPageNumber"
+      responses:
+        200:
+          description: List of domain webhooks
+          schema:
+            type: object
+            properties:
+              webhooks:
+                type: array
+                items:
+                  $ref: "#/definitions/domainWebhook"
+                description: List of domain webhooks
+
+    post:
+      operationId: DomainWebhookNew
+      summary: >
+        Register a new webhook on a domain. Only available to domain owners and superusers. The generated signing secret
+        is returned once and never again
+      tags:
+        - ApiGeneral
+      parameters:
+        - $ref: "#/parameters/queryDomainId"
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/definitions/domainWebhook"
+      responses:
+        200:
+          description: Webhook has been registered
+          schema:
+            type: object
+            properties:
+              webhook:
+                $ref: "#/definitions/domainWebhook"
+                description: The newly created webhook
+              secret:
+                type: string
+                description: The generated signing secret. This is the only time it's disclosed
+
+  /domain-webhooks/{uuid}:
+    parameters:
+      - $ref: "#/parameters/pathUuid"
+
+    get:
+      operationId: DomainWebhookGet
+      summary: Get properties of a domain webhook. Only available to domain owners and superusers
+      tags:
+        - ApiGeneral
+      responses:
+        200:
+          description: Domain webhook properties
+          schema:
+            type: object
+            properties:
+              webhook:
+                $ref: "#/definitions/domainWebhook"
+                description: Domain webhook properties
+
+    put:
+      operationId: DomainWebhookUpdate
+      summary: Update properties of the specified domain webhook. Only available to domain owners and superusers
+      tags:
+        - ApiGeneral
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/definitions/domainWebhook"
+      responses:
+        204:
+          description: Domain webhook properties have been updated
+
+    delete:
+      operationId: DomainWebhookDelete
+      summary: >
+        Delete the specified domain webhook, including its delivery log. Only available to domain owners and superusers
+      tags:
+        - ApiGeneral
+      responses:
+        204:
+          description: Domain webhook has been deleted
+
+  /domain-webhooks/{uuid}/secret:
+    post:
+      operationId: DomainWebhookSecretNew
+      summary: >
+        Generate a new signing secret for the specified webhook, invalidating the previous one. Only available to domain
+        owners and superusers
+      tags:
+        - ApiGeneral
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+      responses:
+        200:
+          description: A new signing secret has been generated for the webhook
+          schema:
+            type: object
+            properties:
+              secret:
+                type: string
+                description: The generated signing secret. This is the only time it's disclosed
+
+  /domain-webhooks/{uuid}/test:
+    post:
+      operationId: DomainWebhookTest
+      summary: >
+        Synchronously deliver a 'ping' event to the specified webhook and report the outcome. Only available to domain
+        owners and superusers
+      tags:
+        - ApiGeneral
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+      responses:
+        200:
+          description: Test delivery has been attempted
+          schema:
+            type: object
+            properties:
+              result:
+                $ref: "#/definitions/webhookTestResult"
+                description: Outcome of the test delivery
+
+  #---------------------------------------------------------------------------------------------------------------------
   # Comments
   #---------------------------------------------------------------------------------------------------------------------
 
@@ -4131,6 +4465,24 @@ paths:
                 items:
                   $ref: "#/definitions/domainExtension"
                 description: List of extensions, with a default configuration
+
+  /config/webhook-events:
+    get:
+      operationId: ConfigWebhookEventsGet
+      summary: Obtain the registry of event types a webhook can be subscribed to
+      tags:
+        - ApiGeneral
+      responses:
+        200:
+          description: List of known webhook event types
+          schema:
+            type: object
+            properties:
+              eventTypes:
+                type: array
+                items:
+                  $ref: "#/definitions/webhookEventTypeMeta"
+                description: List of webhook event types, in a stable order
 
   #---------------------------------------------------------------------------------------------------------------------
   # RSS

@@ -45,6 +45,8 @@ Deploy Comentario using a cloud provider:
   Comentario supports avatars from external identity providers, including SSO, as well as Gravatar. Users can also upload their own image.
 * **Email notifications**\
   Users can choose to get notified about replies to their comments. Moderators can also get notified about a comment pending moderation, or every comment.
+* **Webhooks**\
+  Other own services can get notified of events on a domain, such as a new comment.
 * **Multiple domains in one UI**\
   Comentario offers the so-called Administration UI, allowing to manage all your domains, pages, comments, users in a single interface.
 * **Flexible moderation rules**\

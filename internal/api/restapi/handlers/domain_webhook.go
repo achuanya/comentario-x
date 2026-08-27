@@ -1,0 +1,271 @@
+package handlers
+
+import (
+	"database/sql"
+	"time"
+
+	"github.com/go-openapi/runtime/middleware"
+	"github.com/go-openapi/strfmt"
+	"github.com/go-openapi/swag/conv"
+	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/internal/api/exmodels"
+	"gitlab.com/comentario/comentario/internal/api/models"
+	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
+	"gitlab.com/comentario/comentario/internal/config"
+	"gitlab.com/comentario/comentario/internal/data"
+	"gitlab.com/comentario/comentario/internal/persistence"
+	"gitlab.com/comentario/comentario/internal/svc"
+	"gitlab.com/comentario/comentario/internal/util"
+)
+
+func DomainWebhookDelete(params api_general.DomainWebhookDeleteParams, user *data.User) middleware.Responder {
+	// Fetch the webhook, verifying the user can manage the domain
+	w, _, errm := domainWebhookGet(params.UUID, user)
+	if errm != nil {
+		return errm
+	}
+
+	// Delete the webhook
+	if err := svc.Services.WebhookService(nil).Delete(&w.ID); err != nil {
+		return newError(err)
+	}
+
+	// Succeeded
+	return api_general.NewDomainWebhookDeleteNoContent()
+}
+
+func DomainWebhookGet(params api_general.DomainWebhookGetParams, user *data.User) middleware.Responder {
+	// Fetch the webhook, verifying the user can manage the domain
+	w, _, errm := domainWebhookGet(params.UUID, user)
+	if errm != nil {
+		return errm
+	}
+
+	// Succeeded
+	return api_general.NewDomainWebhookGetOK().WithPayload(&api_general.DomainWebhookGetOKBody{Webhook: w.ToDTO()})
+}
+
+func DomainWebhookList(params api_general.DomainWebhookListParams, user *data.User) middleware.Responder {
+	// Find the domain and verify the user's privileges
+	d, _, errm := domainGetWithUser(params.Domain, user, true)
+	if errm != nil {
+		return errm
+	}
+
+	// Fetch the domain's webhooks
+	ws, err := svc.Services.WebhookService(nil).ListByDomain(&d.ID, conv.Value(params.Filter), data.PageIndex(params.Page))
+	if err != nil {
+		return newError(err)
+	}
+
+	// Succeeded
+	return api_general.NewDomainWebhookListOK().
+		WithPayload(&api_general.DomainWebhookListOKBody{
+			Webhooks: data.SliceToDTOs[*data.DomainWebhook, *models.DomainWebhook](ws),
+		})
+}
+
+func DomainWebhookNew(params api_general.DomainWebhookNewParams, user *data.User) middleware.Responder {
+	// Make sure the feature is switched on
+	if errm := verifyWebhooksEnabled(); errm != nil {
+		return errm
+	}
+
+	// Find the domain and verify the user's privileges
+	d, _, errm := domainGetWithUser(params.Domain, user, true)
+	if errm != nil {
+		return errm
+	}
+
+	// Verify the domain hasn't run out of webhook slots
+	whSvc := svc.Services.WebhookService(nil)
+	if cnt, err := whSvc.CountByDomain(&d.ID); err != nil {
+		return newError(err)
+	} else if maxCnt := config.ServerConfig.Webhooks.MaxPerDomain; cnt >= maxCnt {
+		return exmodels.ErrorInvalidPropertyValue.WithDetails(
+			util.If(maxCnt == 1, "only one webhook is allowed per domain", "the maximum number of webhooks per domain is reached"))
+	}
+
+	// Fill in a new webhook from the request
+	w := &data.DomainWebhook{
+		ID:          uuid.New(),
+		DomainID:    d.ID,
+		CreatedTime: time.Now().UTC(),
+		UserCreated: uuid.NullUUID{UUID: user.ID, Valid: true},
+	}
+	w.FromDTO(params.Body)
+
+	// Validate the webhook
+	if errm := domainWebhookValidate(w); errm != nil {
+		return errm
+	}
+
+	// Generate a signing secret. It's returned exactly once, right here, and never again by any endpoint
+	secret, err := w.SecretNew()
+	if err != nil {
+		return newError(err)
+	}
+
+	// Persist the webhook and its subscriptions
+	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+		return svc.Services.WebhookService(tx).Create(w)
+	}); err != nil {
+		return newError(err)
+	}
+
+	// Succeeded
+	return api_general.NewDomainWebhookNewOK().
+		WithPayload(&api_general.DomainWebhookNewOKBody{Webhook: w.ToDTO(), Secret: secret})
+}
+
+func DomainWebhookSecretNew(params api_general.DomainWebhookSecretNewParams, user *data.User) middleware.Responder {
+	// Make sure the feature is switched on
+	if errm := verifyWebhooksEnabled(); errm != nil {
+		return errm
+	}
+
+	// Fetch the webhook, verifying the user can manage the domain
+	w, _, errm := domainWebhookGet(params.UUID, user)
+	if errm != nil {
+		return errm
+	}
+
+	// Generate and store a new secret, invalidating the previous one
+	var secret string
+	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+		var e error
+		secret, e = svc.Services.WebhookService(tx).UpdateSecret(w)
+		return e
+	}); err != nil {
+		return newError(err)
+	}
+
+	// Succeeded
+	return api_general.NewDomainWebhookSecretNewOK().
+		WithPayload(&api_general.DomainWebhookSecretNewOKBody{Secret: secret})
+}
+
+func DomainWebhookTest(params api_general.DomainWebhookTestParams, user *data.User) middleware.Responder {
+	// Make sure the feature is switched on
+	if errm := verifyWebhooksEnabled(); errm != nil {
+		return errm
+	}
+
+	// Fetch the webhook, verifying the user can manage the domain
+	w, d, errm := domainWebhookGet(params.UUID, user)
+	if errm != nil {
+		return errm
+	}
+
+	// Render a ping payload. It carries no data beyond the envelope: its point is to answer "is my endpoint reachable
+	// and does it verify my signature", not to exercise any specific event type
+	eventID := uuid.New()
+	p := data.NewWebhookPayload(eventID, w.ID, data.WebhookEventPing, time.Now().UTC(), d)
+	body, err := p.MarshalBinary()
+	if err != nil {
+		return newError(err)
+	}
+
+	// Deliver it synchronously. Unlike a queued delivery, a test is neither persisted nor retried, and it leaves the
+	// webhook's health counters alone
+	res := svc.Services.WebhookDispatcher().Attempt(w, data.WebhookEventPing, eventID, uuid.New(), 1, body)
+
+	// Succeeded
+	return api_general.NewDomainWebhookTestOK().
+		WithPayload(&api_general.DomainWebhookTestOKBody{Result: res.ToDTO()})
+}
+
+func DomainWebhookUpdate(params api_general.DomainWebhookUpdateParams, user *data.User) middleware.Responder {
+	// Make sure the feature is switched on
+	if errm := verifyWebhooksEnabled(); errm != nil {
+		return errm
+	}
+
+	// Fetch the webhook, verifying the user can manage the domain
+	w, _, errm := domainWebhookGet(params.UUID, user)
+	if errm != nil {
+		return errm
+	}
+
+	// Apply the request. Re-enabling a webhook that was switched off clears the reason it was switched off for
+	wasEnabled := w.IsEnabled
+	w.FromDTO(params.Body)
+	if w.IsEnabled && !wasEnabled {
+		w.CountFailStreak = 0
+		w.DisabledTime = sql.NullTime{}
+		w.DisabledReason = ""
+	}
+
+	// Validate the webhook
+	if errm := domainWebhookValidate(w); errm != nil {
+		return errm
+	}
+
+	// Persist the changes
+	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+		return svc.Services.WebhookService(tx).Update(w)
+	}); err != nil {
+		return newError(err)
+	}
+
+	// Succeeded
+	return api_general.NewDomainWebhookUpdateNoContent()
+}
+
+// domainWebhookGet parses a string UUID and fetches the corresponding webhook and its domain, verifying the current
+// user is allowed to manage that domain. Anything short of a domain owner has no business seeing a webhook: it's an
+// export channel for everything on the domain
+func domainWebhookGet(webhookID strfmt.UUID, user *data.User) (*data.DomainWebhook, *data.Domain, *exmodels.Error) {
+	// Extract the webhook ID
+	whUUID, errm := parseUUID(webhookID)
+	if errm != nil {
+		return nil, nil, errm
+	}
+
+	// Fetch the webhook
+	w, err := svc.Services.WebhookService(nil).FindByID(whUUID)
+	if err != nil {
+		return nil, nil, newError(err)
+	}
+
+	// Find the webhook's domain and verify the user's privileges
+	domain, _, errm := domainGetWithUser(strfmt.UUID(w.DomainID.String()), user, true)
+	if errm != nil {
+		return nil, nil, errm
+	}
+
+	// Succeeded
+	return w, domain, nil
+}
+
+// domainWebhookValidate verifies the given webhook can be stored as-is
+func domainWebhookValidate(w *data.DomainWebhook) *exmodels.Error {
+	// Validate the target URL. This is a usability nicety rather than a control: the actual SSRF guard sits in the
+	// dialer of the webhook HTTP client, because a hostname that resolves to a legal address today can be re-pointed
+	// at a link-local one a second later
+	allowInsecure := config.ServerConfig.Webhooks.AllowInsecure
+	if len(w.URL) > data.MaxWebhookURLLength {
+		return exmodels.ErrorInvalidPropertyValue.WithDetails("url is too long")
+	} else if _, err := util.ParseAbsoluteURL(w.URL, allowInsecure, false); err != nil {
+		return exmodels.ErrorInvalidPropertyValue.WithDetails(
+			util.If(allowInsecure, "url must be a valid absolute URL", "url must be a valid absolute HTTPS URL"))
+	}
+
+	// A webhook subscribed to nothing would never fire
+	if len(w.Events) == 0 {
+		return exmodels.ErrorMissingPropertyValue.WithDetails("events: at least one event type must be selected")
+	}
+
+	// Succeeded
+	return nil
+}
+
+// verifyWebhooksEnabled checks the instance-wide webhook kill switches. Read-only and delete operations deliberately
+// don't use it, so that existing webhooks stay inspectable and removable while the feature is switched off
+func verifyWebhooksEnabled() *exmodels.Error {
+	if config.ServerConfig.Webhooks.Disable ||
+		!svc.Services.DynConfigService().GetBool(data.ConfigKeyIntegrationsWebhooksEnabled) {
+		return exmodels.ErrorFeatureDisabled
+	}
+	return nil
+}
