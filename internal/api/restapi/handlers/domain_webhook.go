@@ -240,15 +240,9 @@ func domainWebhookGet(webhookID strfmt.UUID, user *data.User) (*data.DomainWebho
 
 // domainWebhookValidate verifies the given webhook can be stored as-is
 func domainWebhookValidate(w *data.DomainWebhook) *exmodels.Error {
-	// Validate the target URL. This is a usability nicety rather than a control: the actual SSRF guard sits in the
-	// dialer of the webhook HTTP client, because a hostname that resolves to a legal address today can be re-pointed
-	// at a link-local one a second later
-	allowInsecure := config.ServerConfig.Webhooks.AllowInsecure
-	if len(w.URL) > data.MaxWebhookURLLength {
-		return exmodels.ErrorInvalidPropertyValue.WithDetails("url is too long")
-	} else if _, err := util.ParseAbsoluteURL(w.URL, allowInsecure, false); err != nil {
-		return exmodels.ErrorInvalidPropertyValue.WithDetails(
-			util.If(allowInsecure, "url must be a valid absolute URL", "url must be a valid absolute HTTPS URL"))
+	// Validate the target URL
+	if errm := Verifier.AbsoluteURL(w.URL, config.ServerConfig.Webhooks.AllowInsecure); errm != nil {
+		return errm
 	}
 
 	// A webhook subscribed to nothing would never fire

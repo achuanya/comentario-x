@@ -412,11 +412,7 @@ func (d *webhookDispatcher) processBatch() int {
 	// Deliver them concurrently, waiting for the whole batch to finish before claiming the next one
 	var wg sync.WaitGroup
 	for _, dl := range ds {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			d.deliver(dl)
-		}()
+		wg.Go(func() { d.deliver(dl) })
 	}
 	wg.Wait()
 	return len(ds)

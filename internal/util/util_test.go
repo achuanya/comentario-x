@@ -831,6 +831,57 @@ func TestMaskIP(t *testing.T) {
 	}
 }
 
+func TestParseAbsoluteURL(t *testing.T) {
+	// A URL exactly at the length limit, and one byte over it
+	maxLenURL := "https://example.org/" + strings.Repeat("a", MaxURLLength-20)
+	tooLongURL := maxLenURL + "a"
+
+	tests := []struct {
+		name      string
+		s         string
+		allowHTTP bool
+		trimSlash bool
+		want      string
+		wantErr   bool
+	}{
+		{"empty                      ", "", true, false, "", true},
+		{"max length                 ", maxLenURL, false, false, maxLenURL, false},
+		{"too long                   ", tooLongURL, false, false, "", true},
+		{"unparseable                ", "https://example.org/\x7f", true, false, "", true},
+		{"path only                  ", "/path", true, false, "", true},
+		{"schemaless                 ", "//example.org/path", true, false, "", true},
+		{"ftp scheme                 ", "ftp://example.org/path", true, false, "", true},
+		{"no host                    ", "https:///path", true, false, "", true},
+		{"http, http off             ", "http://example.org/", false, false, "", true},
+		{"http, http on              ", "http://example.org/", true, false, "http://example.org/", false},
+		{"https, http off            ", "https://example.org/", false, false, "https://example.org/", false},
+		{"no path                    ", "https://example.org", false, false, "https://example.org/", false},
+		{"no path, trim              ", "https://example.org", false, true, "https://example.org/", false},
+		{"no path, fragment          ", "https://example.org#foo", false, false, "https://example.org/#foo", false},
+		{"root path, trim            ", "https://example.org/", false, true, "https://example.org/", false},
+		{"path                       ", "https://example.org/path", false, false, "https://example.org/path", false},
+		{"path, trim                 ", "https://example.org/path", false, true, "https://example.org/path", false},
+		{"trailing slash             ", "https://example.org/path/", false, false, "https://example.org/path/", false},
+		{"trailing slash, trim       ", "https://example.org/path/", false, true, "https://example.org/path", false},
+		{"port, query, fragment, trim", "https://example.org:8443/path/?a=b&c=42#foo", false, true, "https://example.org:8443/path?a=b&c=42#foo", false},
+	}
+	for _, tt := range tests {
+		t.Run(strings.TrimSpace(tt.name), func(t *testing.T) {
+			u, err := ParseAbsoluteURL(tt.s, tt.allowHTTP, tt.trimSlash)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("ParseAbsoluteURL() error = %v, wantErr %v", err, tt.wantErr)
+				return
+			}
+			if err != nil {
+				return
+			}
+			if got := u.String(); got != tt.want {
+				t.Errorf("ParseAbsoluteURL() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestRandomBytesLength(t *testing.T) {
 	tests := []struct {
 		name string

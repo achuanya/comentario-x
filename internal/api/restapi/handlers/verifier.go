@@ -23,6 +23,9 @@ var Verifier VerifierService = &verifier{}
 
 // VerifierService is an API service interface for data and permission verification
 type VerifierService interface {
+	// AbsoluteURL verifies the provided string represents a valid absoluteURL. If allowHTTP is false, it must also be a
+	// secure one
+	AbsoluteURL(s string, allowHTTP bool) *exmodels.Error
 	// DomainConfigItems verifies the passed config items are valid
 	DomainConfigItems(items []*models.DynamicConfigItem) *exmodels.Error
 	// DomainHostCanBeAdded verifies the given host is valid and not existing yet
@@ -77,6 +80,15 @@ type VerifierService interface {
 // ----------------------------------------------------------------------------------------------------------------------
 // verifier is a blueprint VerifierService implementation
 type verifier struct{}
+
+func (v *verifier) AbsoluteURL(s string, allowHTTP bool) *exmodels.Error {
+	if _, err := util.ParseAbsoluteURL(s, allowHTTP, false); err != nil {
+		return exmodels.ErrorInvalidURL.WithDetails(err.Error())
+	}
+
+	// Succeeded
+	return nil
+}
 
 func (v *verifier) DomainConfigItems(items []*models.DynamicConfigItem) *exmodels.Error {
 	// Iterate every item from the list
@@ -179,27 +191,27 @@ func (v *verifier) DomainHostCanBeAdded(host string) *exmodels.Error {
 func (v *verifier) DomainSSOConfig(domain *data.Domain) *exmodels.Error {
 	// Verify there's a domain
 	if domain == nil {
-		exmodels.ErrorMissingPropertyValue.WithDetails("domain")
+		return exmodels.ErrorMissingPropertyValue.WithDetails("domain")
 
 		// Verify SSO is at all enabled
 	} else if !domain.AuthSSO {
-		exmodels.ErrorSSOMisconfigured.WithDetails("SSO isn't enabled")
+		return exmodels.ErrorSSOMisconfigured.WithDetails("SSO isn't enabled")
 
 		// Verify SSO URL is set
 	} else if domain.SSOURL == "" {
-		exmodels.ErrorSSOMisconfigured.WithDetails("SSO URL is missing")
+		return exmodels.ErrorSSOMisconfigured.WithDetails("SSO URL is missing")
 
 		// Verify SSO URL is valid and secure (allow insecure in e2e-testing mode)
 	} else if _, err := util.ParseAbsoluteURL(domain.SSOURL, config.ServerConfig.Dev.E2e, false); err != nil {
-		exmodels.ErrorSSOMisconfigured.WithDetails(err.Error())
+		return exmodels.ErrorSSOMisconfigured.WithDetails(err.Error())
 
 		// Verify SSO secret is encoded properly
 	} else if sec, err := domain.SSOSecretBytes(); err != nil {
-		exmodels.ErrorSSOMisconfigured.WithDetails("SSO secret is invalid")
+		return exmodels.ErrorSSOMisconfigured.WithDetails("SSO secret is invalid")
 
 		// Verify SSO secret is set
 	} else if sec == nil {
-		exmodels.ErrorSSOMisconfigured.WithDetails("SSO secret isn't configured")
+		return exmodels.ErrorSSOMisconfigured.WithDetails("SSO secret isn't configured")
 	}
 
 	// Succeeded

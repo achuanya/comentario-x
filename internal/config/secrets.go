@@ -115,8 +115,8 @@ func (p *OIDCProvider) Validate() error {
 	// Discovery URL
 	if p.URL == "" {
 		return errors.New("provider server URL must be specified")
-	} else if !util.IsValidURL(p.URL, false) {
-		return errors.New("invalid provider server URL")
+	} else if _, err := util.ParseAbsoluteURL(p.URL, false, false); err != nil {
+		return fmt.Errorf("invalid provider server URL: %w", err)
 	}
 	return nil
 }

@@ -2,7 +2,6 @@ package svc
 
 import (
 	"database/sql"
-	"encoding/json"
 	"strings"
 	"time"
 
@@ -173,7 +172,7 @@ func (svc *webhookService) Emit(e *WebhookEvent) {
 		// Render the payload for this specific webhook
 		p := data.NewWebhookPayload(eventID, w.ID, e.Type, e.Time, e.Domain)
 		p.Data = e.Data
-		body, err := json.Marshal(p)
+		body, err := p.MarshalBinary()
 		if err != nil {
 			logger.Errorf("webhookService.Emit: failed to render payload for %s: %v", w, err)
 			continue

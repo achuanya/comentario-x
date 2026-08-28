@@ -485,6 +485,13 @@ func MD5ToHex(checksum *[16]byte) string {
 // enforced. If trimTrailingSlash == true, any trailing slash is removed except when the path consists of a single
 // slash
 func ParseAbsoluteURL(s string, allowHTTP, trimTrailingSlash bool) (*url.URL, error) {
+	// Verify the length first
+	if l := len(s); l == 0 {
+		return nil, fmt.Errorf("no URL provided")
+	} else if l > MaxURLLength {
+		return nil, fmt.Errorf("URL string too long (%d bytes, max. %d allowed)", l, MaxURLLength)
+	}
+
 	// Parse the base URL
 	var u *url.URL
 	var err error

@@ -41,8 +41,8 @@ func AuthConfirm(_ api_general.AuthConfirmParams, user *data.User) middleware.Re
 		u = svc.Services.I18nService().FrontendURL(user.LangID, "auth/login", map[string]string{"confirmed": "true"})
 
 		// If there's a signup URL, make sure it's a valid URL and redirect to it
-	} else if !util.IsValidURL(u, true) {
-		return exmodels.ErrorInvalidPropertyValue.WithDetailsf("SignupURL=%q", u)
+	} else if errm := Verifier.AbsoluteURL(u, true); errm != nil {
+		return errm
 	}
 
 	// Redirect the user's browser

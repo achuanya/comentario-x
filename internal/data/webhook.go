@@ -21,7 +21,6 @@ const (
 	WebhookSpecVersion    = "1.0" // Version of the webhook payload specification
 	WebhookSecretBytes    = 32    // Length of a webhook signing secret, in bytes
 	MaxWebhookNameLength  = 255   // Maximum length allowed for DomainWebhook.Name
-	MaxWebhookURLLength   = 2083  // Maximum length allowed for DomainWebhook.URL
 	MaxWebhookRespBodyLen = 1000  // Maximum number of response body bytes read from, and stored for, a delivery
 	MaxWebhookErrorLength = 1000  // Maximum length allowed for WebhookDelivery.ErrorText
 )
@@ -165,7 +164,7 @@ func (w *DomainWebhook) SecretNew() (string, error) {
 // Sign returns the value of the signature header for the given timestamp and request body. The signature is an
 // HMAC-SHA256 over "<timestamp>.<body>", which binds the payload to the moment it was signed and thus makes a captured
 // delivery useless for a later replay
-func (w *DomainWebhook) Sign(ts int64, body []byte) (string, error) {
+func (w *DomainWebhook) Sign(timestamp int64, body []byte) (string, error) {
 	// Decode the secret
 	key, err := hex.DecodeString(w.Secret)
 	if err != nil {
@@ -174,7 +173,7 @@ func (w *DomainWebhook) Sign(ts int64, body []byte) (string, error) {
 
 	// Compute the HMAC over "<timestamp>.<body>"
 	mac := hmac.New(sha256.New, key)
-	_, _ = fmt.Fprintf(mac, "%d.", ts)
+	_, _ = fmt.Fprintf(mac, "%d.", timestamp)
 	_, _ = mac.Write(body)
 	return "sha256=" + hex.EncodeToString(mac.Sum(nil)), nil
 }
