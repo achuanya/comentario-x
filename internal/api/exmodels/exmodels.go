@@ -13,7 +13,7 @@ type validationStub struct{}
 func (s *validationStub) Validate(strfmt.Registry) error                         { return nil }
 func (s *validationStub) ContextValidate(context.Context, strfmt.Registry) error { return nil }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // KeyValueMap represents a typed string-to-string map used
 type KeyValueMap map[string]string
@@ -24,7 +24,7 @@ func (m KeyValueMap) Validate(strfmt.Registry) error { return nil }
 // ContextValidate is a part of interfaces.ContextValidatable implementation
 func (m KeyValueMap) ContextValidate(context.Context, strfmt.Registry) error { return nil }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // StatsDimensionItem is an element name (string) coupled with a count
 type StatsDimensionItem struct {
@@ -33,7 +33,7 @@ type StatsDimensionItem struct {
 	Element string `json:"element" db:"el"`
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 type StatsDimensionCounts []StatsDimensionItem
 
@@ -43,7 +43,7 @@ func (s StatsDimensionCounts) Validate(strfmt.Registry) error { return nil }
 // ContextValidate is a part of interfaces.ContextValidatable implementation
 func (s StatsDimensionCounts) ContextValidate(context.Context, strfmt.Registry) error { return nil }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainStatsItem contains a domain reference coupled with a count
 type DomainStatsItem struct {
@@ -53,7 +53,7 @@ type DomainStatsItem struct {
 	Count int64     `json:"count" db:"cnt"`  // Count of related elements in the domain (views/comments)
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // PageStatsItem contains a domain page reference coupled with a count
 type PageStatsItem struct {

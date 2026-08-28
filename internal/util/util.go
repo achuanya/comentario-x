@@ -53,7 +53,7 @@ var (
 	TheMailer intf.Mailer = &noOpMailer{}
 )
 
-// ----------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // noOpMailer is an intf.Mailer implementation that doesn't send any emails
 type noOpMailer struct{}
@@ -67,7 +67,7 @@ func (m *noOpMailer) Mail(_, recipient, subject, _ string, _ map[string][]byte) 
 	return nil
 }
 
-// ----------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // pathRegistry is a PathRegistry implementation
 type pathRegistry struct {
@@ -89,7 +89,7 @@ func (p *pathRegistry) Has(path string) bool {
 	return false
 }
 
-// ----------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // CheckErrors picks and returns the first non-nil error, or nil if there's none
 func CheckErrors(errs ...error) error {

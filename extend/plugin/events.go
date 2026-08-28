@@ -37,7 +37,7 @@ type ActivateEvent struct{}
 // the server is about to shut down
 type ShutdownEvent struct{}
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // UserEvent is an event related to user, which implements UserPayload
 type UserEvent struct {
@@ -52,7 +52,7 @@ func (e *UserEvent) SetUser(u *intf.User) {
 	e.user = u
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // UserBeforeCreateEvent is fired before user creation
 type UserBeforeCreateEvent struct {
@@ -117,7 +117,7 @@ type UserMadeSuperuserEvent struct {
 	UserUpdateEvent
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainEvent is an event related to domain, which implements DomainPayload
 type DomainEvent struct {
@@ -132,7 +132,7 @@ func (e *DomainEvent) SetDomain(d *intf.Domain) {
 	e.d = d
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainBeforeCreateEvent is fired before domain creation
 type DomainBeforeCreateEvent struct {
@@ -164,7 +164,7 @@ type DomainAfterDeleteEvent struct {
 	DomainEvent
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainPageEvent is an event related to domain page, which implements DomainPayload
 type DomainPageEvent struct {
@@ -180,7 +180,7 @@ func (e *DomainPageEvent) SetDomainPage(p *intf.DomainPage) {
 	e.p = p
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainBeforeEmbedCommentListEvent is fired before serving an embedded comment list
 type DomainBeforeEmbedCommentListEvent struct {

@@ -22,7 +22,7 @@ const spoilerParserPriority = 799
 // spoilerRendererPriority is the priority of the spoiler node renderer
 const spoilerRendererPriority = 500
 
-// ----------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // KindSpoiler is a NodeKind of the SpoilerBlock node
 var KindSpoiler = gmast.NewNodeKind("Spoiler")
@@ -47,7 +47,7 @@ func NewSpoilerBlock() *SpoilerBlock {
 	return &SpoilerBlock{}
 }
 
-// ----------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // spoilerParser is a parser.BlockParser that parses spoiler blocks, whose lines are prefixed with a '>!' marker, for
 // example:
@@ -115,7 +115,7 @@ func (p *spoilerParser) CanAcceptIndentedLine() bool {
 	return false
 }
 
-// ----------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // spoilerHTMLRenderer is a renderer.NodeRenderer implementation that renders SpoilerBlock nodes
 type spoilerHTMLRenderer struct{}
@@ -143,7 +143,7 @@ func (r *spoilerHTMLRenderer) renderSpoiler(w gmutil.BufWriter, _ []byte, _ gmas
 	return gmast.WalkContinue, nil
 }
 
-// ----------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // spoiler is a goldmark extension adding support for the '>!'-prefixed spoiler blocks
 type spoiler struct{}

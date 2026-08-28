@@ -70,7 +70,7 @@ func (f goquLoggerFunc) Printf(format string, v ...any) {
 	f(format, v...)
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // Migration represents a database migration record
 type Migration struct {
@@ -84,7 +84,7 @@ func (m *Migration) MD5Bytes() ([]byte, error) {
 	return hex.DecodeString(m.MD5)
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // MigrationLogEntry represents a database migration log record
 type MigrationLogEntry struct {

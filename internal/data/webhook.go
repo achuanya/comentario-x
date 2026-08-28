@@ -87,7 +87,7 @@ func SubscribableWebhookEventTypes() []*WebhookEventTypeMeta {
 	return res
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // WebhookDeliveryStatus is a status of a single webhook delivery
 type WebhookDeliveryStatus string
@@ -100,7 +100,7 @@ const (
 	WebhookDeliveryDropped WebhookDeliveryStatus = "dropped" // Never sent, for example blocked by the SSRF guard (terminal)
 )
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainWebhook represents a webhook registered on a domain
 type DomainWebhook struct {
@@ -210,7 +210,7 @@ func (w *DomainWebhook) ToDTO() *models.DomainWebhook {
 	}
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // WebhookDelivery represents a single delivery of an event to a single webhook: a queue entry while it's pending, an
 // audit log record once it reached a terminal state
@@ -245,7 +245,7 @@ func (d *WebhookDelivery) String() string {
 	return fmt.Sprintf("*WebhookDelivery[ID=%s, WebhookID=%s, EventType=%q, Status=%q]", d.ID, d.WebhookID, d.EventType, d.Status)
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // NewWebhookPayload creates a payload envelope for the given event. The data part is filled in by the caller
 func NewWebhookPayload(eventID, webhookID uuid.UUID, eventType WebhookEventType, eventTime time.Time, domain *Domain) *models.WebhookPayload {

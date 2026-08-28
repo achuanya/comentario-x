@@ -77,7 +77,8 @@ type VerifierService interface {
 	UserIsSuperuser(user *data.User) *exmodels.Error
 }
 
-// ----------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
+
 // verifier is a blueprint VerifierService implementation
 type verifier struct{}
 

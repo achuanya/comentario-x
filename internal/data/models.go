@@ -39,7 +39,7 @@ type DTOAware[T any] interface {
 	ToDTO() T
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // Attribute represents a key-value pair with a timestamp
 type Attribute struct {
@@ -48,7 +48,7 @@ type Attribute struct {
 	UpdatedTime time.Time `db:"ts_updated"`            // Timestamp when the record was last updated
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 type SortDirection bool
 
@@ -71,7 +71,7 @@ func (sd SortDirection) ToOrderedExpression(ident string) exp.OrderedExpression 
 	return i.Desc()
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // FederatedIdentityProvider describes a federated identity provider
 type FederatedIdentityProvider struct {
@@ -88,7 +88,7 @@ func (p *FederatedIdentityProvider) ToDTO() *models.FederatedIdentityProvider {
 	}
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 type TokenScope string
 
@@ -148,7 +148,7 @@ func (t *Token) ValueBytes() ([]byte, error) {
 	return hex.DecodeString(t.Value)
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // AuthSession holds information about federated authentication session
 type AuthSession struct {
@@ -173,7 +173,7 @@ func NewAuthSession(data, host string, token string) *AuthSession {
 	}
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // User represents an authenticated or an anonymous user
 type User struct {
@@ -566,7 +566,7 @@ func (u *User) WithWebsiteURL(s string) *User {
 	return u
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 type UserAvatarSize byte
 
@@ -656,7 +656,7 @@ func (ua *UserAvatar) WithUpdatedNow() *UserAvatar {
 	return ua
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // UserSession represents an authenticated user session
 type UserSession struct {
@@ -734,7 +734,7 @@ func (us *UserSession) ToDTO() *models.UserSession {
 	}
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainModNotifyPolicy describes moderator notification policy on a specific domain
 type DomainModNotifyPolicy string
@@ -916,7 +916,7 @@ func (d *Domain) ToPluginDomain() *intf.Domain {
 	}
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainUser represents user configuration in a specific domain
 type DomainUser struct {
@@ -1079,7 +1079,7 @@ func (du *DomainUser) WithRole(r models.DomainUserRole) *DomainUser {
 	return du
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // NullDomainUser is the same as DomainUser, but "optional", ie. having all fields nullable, and with the "du_" column
 // prefix meant for (outer) joins
@@ -1109,7 +1109,7 @@ func (n *NullDomainUser) ToDomainUser() *DomainUser {
 		WithCreated(n.CreatedTime.Time)
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainPage represents a page on a specific domain
 type DomainPage struct {
@@ -1202,7 +1202,7 @@ func (p *DomainPage) WithTitle(s string) *DomainPage {
 	return p
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainPageUser represents user configuration for a specific domain page
 type DomainPageUser struct {
@@ -1221,7 +1221,7 @@ func DefaultDomainPageUser(pageID, userID *uuid.UUID) *DomainPageUser {
 	}
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainPageView is a domain page view database record
 type DomainPageView struct {
@@ -1237,7 +1237,7 @@ type DomainPageView struct {
 	Device         string    `db:"ua_device"`          // User's device type
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // Comment represents a comment
 type Comment struct {
@@ -1377,7 +1377,7 @@ func (c *Comment) WithModerated(userID *uuid.UUID, pending, approved bool, reaso
 	return c
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // CommentVote represents a comment vote database record
 type CommentVote struct {
@@ -1387,7 +1387,7 @@ type CommentVote struct {
 	VotedTime  time.Time `db:"ts_voted"`                     // When the vote was created or updated
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainExtension represents a known domain extension
 type DomainExtension struct {
@@ -1460,7 +1460,7 @@ var DomainExtensions = map[models.DomainExtensionID]*DomainExtension{
 	},
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // DomainExtensionConfig represents a domain extension configured for a specific domain
 type DomainExtensionConfig struct {

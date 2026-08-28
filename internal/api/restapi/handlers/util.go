@@ -75,7 +75,7 @@ func (r *HTMLResponder) WriteResponse(w http.ResponseWriter, _ runtime.Producer)
 	_, _ = w.Write([]byte(r.html))
 }
 
-// ----------------------------------------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------------------------------------
 
 // CookieResponder is an implementation of middleware.Responder that wraps another responder and sets the provided
 // cookies before handing over to it
