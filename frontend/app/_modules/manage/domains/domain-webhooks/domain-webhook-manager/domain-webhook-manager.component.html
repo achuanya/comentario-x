@@ -1,0 +1,79 @@
+<!-- Header with the badge -->
+<header class="d-flex flex-wrap align-items-center">
+    <h1 class="mb-0 me-2" i18n="heading">Webhooks</h1>
+    <app-domain-badge/>
+</header>
+
+<!-- Info block -->
+<app-info-block>
+    <ng-container i18n>A webhook notifies an external service whenever something happens on this domain, by POSTing a signed JSON payload to a URL of your choosing.</ng-container>
+    <app-info-icon docLink="kb/webhooks/" class="ms-2"/>
+</app-info-block>
+
+<!-- Feature switched off warning -->
+@if (!webhooksEnabled()) {
+    <div class="alert alert-warning" id="webhooks-disabled-warning" i18n>Outbound webhooks are switched off on this instance. Existing webhooks stay visible and can be removed, but no new ones can be registered and nothing gets delivered.</div>
+}
+
+<!-- Toolbar -->
+<div class="mb-3">
+    <div class="row g-2 flex-grow-1">
+        <!-- New webhook -->
+        <div class="col">
+            <a [class.disabled]="!canAdd()" routerLink="new" class="btn btn-primary" id="btn-new-webhook">
+                <fa-icon [icon]="faPlus" class="me-1"/>
+                <ng-container i18n="action">New webhook</ng-container>
+            </a>
+        </div>
+
+        <!-- Filter form -->
+        <form class="col-12 col-sm-auto">
+            <!-- Pattern -->
+            <div class="col-sm-auto">
+                <input [formField]="filterForm.pattern" id="filterPattern" class="form-control skip-valid" type="search"
+                       placeholder="Filter" aria-label="Filter" i18n-placeholder i18n-aria-label>
+            </div>
+        </form>
+    </div>
+
+    <!-- Slots used up notice -->
+    @if (isFull()) {
+        <div class="form-text" id="webhooks-full-notice" i18n>This domain has reached the maximum of {{ maxPerDomain }} webhooks. Delete one to be able to add another.</div>
+    }
+</div>
+
+@let rows = webhookRows();
+<div *appLoader="!rows.length && rsWebhooksPage.isLoading()">
+    <!-- Webhook list -->
+    <div class="list-group" id="domain-webhook-list">
+        @for (row of rows; track row.webhook.id) {
+            @let w = row.webhook;
+            <a animate.enter="fade-in" [routerLink]="w.id" class="list-group-item list-group-item-action">
+                <div class="row flex-nowrap">
+                    <div class="col overflow-hidden">
+                        <!-- Label, if any -->
+                        @if (w.name) {
+                            <div class="fw-bold domain-webhook-name">{{ w.name }}</div>
+                        }
+                        <!-- Target URL -->
+                        <div class="domain-webhook-url" style="word-break: break-all">{{ w.url }}</div>
+                        <!-- Subscribed events -->
+                        <div class="small text-dimmed domain-webhook-events">
+                            @for (name of row.eventNames; track name) {
+                                <span class="badge bg-light-subtle text-body-secondary border me-1">{{ name }}</span>
+                            }
+                        </div>
+                    </div>
+                    <!-- Health -->
+                    <div class="col-auto col-sm-4 col-md-3 border-start domain-webhook-health">
+                        <app-domain-webhook-health [webhook]="w"/>
+                    </div>
+                </div>
+            </a>
+        }
+    </div>
+
+    <!-- List footer -->
+    <app-list-footer [canLoadMore]="canLoadMore()" [loading]="rsWebhooksPage.isLoading()" [count]="rows.length"
+                     (loadMore)="loadMore()"/>
+</div>

@@ -1,0 +1,114 @@
+@let w = webhook();
+
+<!-- Header -->
+<header class="mb-3">
+    <h1 i18n="heading">Webhook properties</h1>
+</header>
+
+<div [appSpinner]="rsWebhook.isLoading()" spinnerSize="lg">
+    @if (w) {
+        <div class="row">
+            <!-- Buttons -->
+            <div class="col-md-4 order-md-last pb-3">
+                <!-- Edit -->
+                <a [class.disabled]="!webhooksEnabled()" routerLink="edit" class="btn btn-secondary w-100 mb-2" id="btn-edit-webhook">
+                    <fa-icon [icon]="faEdit" class="me-1"/>
+                    <ng-container i18n>Edit</ng-container>
+                </a>
+                <!-- Send test event -->
+                <button [disable]="!webhooksEnabled()" [appSpinner]="testing()" (click)="test()"
+                        type="button" class="btn btn-outline-secondary w-100 mb-2" id="btn-test-webhook">
+                    <fa-icon [icon]="faPaperPlane" class="me-1"/>
+                    <ng-container i18n>Send test event</ng-container>
+                </button>
+                <!-- Rotate secret -->
+                <button [disable]="!webhooksEnabled()" [appSpinner]="rotating()"
+                        [appConfirm]="rotateConfirm" confirmAction="Generate new secret" confirmActionType="warning"
+                        (confirmed)="rotateSecret()"
+                        type="button" class="btn btn-outline-secondary w-100 mb-2" id="btn-rotate-secret"
+                        i18n-confirmAction>
+                    <fa-icon [icon]="faRotate" class="me-1"/>
+                    <ng-container i18n>Generate new secret</ng-container>
+                </button>
+                <!-- Delete -->
+                <button [appSpinner]="deleting()"
+                        [appConfirm]="deleteConfirm"
+                        confirmAction="Delete webhook"
+                        (confirmed)="delete()"
+                        type="button" class="btn btn-outline-danger w-100 mb-2" id="btn-delete-webhook"
+                        i18n-confirmAction>
+                    <fa-icon [icon]="faTrashAlt" class="me-1"/>
+                    <ng-container i18n>Delete</ng-container>
+                </button>
+            </div>
+
+            <!-- Detail table -->
+            <div class="col col-md-8">
+                <app-domain-webhook-details [webhook]="w"/>
+            </div>
+        </div>
+
+        <!-- Freshly generated secret, shown exactly once -->
+        @if (secret(); as sec) {
+            <section animate.enter="fade-in" id="webhook-secret-panel">
+                <app-domain-webhook-secret [secret]="sec"/>
+            </section>
+        }
+
+        <!-- Test delivery outcome -->
+        @if (testResult(); as res) {
+            <section animate.enter="fade-in">
+                <div [class]="res.succeeded ? 'alert alert-success' : 'alert alert-danger'" id="webhook-test-result">
+                    <!-- Verdict -->
+                    <div class="fw-bold" id="webhook-test-verdict">
+                        @if (res.succeeded) {
+                            <ng-container i18n>The endpoint accepted the test event.</ng-container>
+                        } @else {
+                            <ng-container i18n>The test event was not accepted.</ng-container>
+                        }
+                    </div>
+                    <!-- Details -->
+                    <div class="small">
+                        @if (res.responseCode) {
+                            <div id="webhook-test-code"><ng-container i18n>Response code</ng-container>:&ngsp;HTTP {{ res.responseCode }}</div>
+                        }
+                        <div id="webhook-test-elapsed"><ng-container i18n>Round-trip time</ng-container>:&ngsp;{{ res.elapsedMs }} ms</div>
+                        @if (res.error) {
+                            <div id="webhook-test-error"><ng-container i18n>Error</ng-container>:&ngsp;{{ res.error }}</div>
+                        }
+                    </div>
+                    <!-- Response body -->
+                    @if (res.responseBody) {
+                        <pre class="mb-0 mt-2 small" id="webhook-test-response">{{ res.responseBody }}</pre>
+                    }
+                </div>
+            </section>
+        }
+
+        <!-- Delivery log -->
+        <section>
+            <!-- Heading -->
+            <h2 i18n>Delivery log</h2>
+            <!-- Delivery list -->
+            <app-webhook-delivery-list [webhookId]="w.id"/>
+        </section>
+
+    <!-- Placeholder when no data -->
+    } @else {
+        <app-no-data/>
+    }
+</div>
+
+<!-- Secret rotation confirmation template -->
+<ng-template #rotateConfirm>
+    <p i18n>Are you sure you want to generate a new signing secret for this webhook?</p>
+    <p i18n>The current secret will stop working immediately, and you'll have to reconfigure the receiving end.</p>
+</ng-template>
+
+<!-- Delete confirmation template -->
+<ng-template #deleteConfirm>
+    <p i18n>Are you sure you want to delete this webhook?</p>
+    <p i18n>This will also delete its entire delivery log.</p>
+    <hr>
+    <p class="fw-bold" i18n>Please note: this action cannot be undone.</p>
+</ng-template>

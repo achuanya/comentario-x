@@ -66,6 +66,17 @@ import { StatsComponent } from './stats/stats/stats.component';
 import { EmailUpdateComponent } from './account/email-update/email-update.component';
 import { DomainPageEditComponent } from './domains/domain-pages/domain-page-edit/domain-page-edit.component';
 import { SuperuserBadgeComponent } from './badges/superuser-badge/superuser-badge.component';
+import { DomainWebhookManagerComponent } from './domains/domain-webhooks/domain-webhook-manager/domain-webhook-manager.component';
+import { DomainWebhookPropertiesComponent } from './domains/domain-webhooks/domain-webhook-properties/domain-webhook-properties.component';
+import { DomainWebhookEditComponent } from './domains/domain-webhooks/domain-webhook-edit/domain-webhook-edit.component';
+import { DomainWebhookDetailsComponent } from './domains/domain-webhooks/domain-webhook-details/domain-webhook-details.component';
+import { DomainWebhookHealthComponent } from './domains/domain-webhooks/domain-webhook-health/domain-webhook-health.component';
+import { DomainWebhookSecretComponent } from './domains/domain-webhooks/domain-webhook-secret/domain-webhook-secret.component';
+import { WebhookDeliveryListComponent } from './domains/domain-webhooks/webhook-delivery-list/webhook-delivery-list.component';
+import { WebhookDeliveryPropertiesComponent } from './domains/domain-webhooks/webhook-delivery-properties/webhook-delivery-properties.component';
+import { WebhookDeliveryStatusBadgeComponent } from './badges/webhook-delivery-status-badge/webhook-delivery-status-badge.component';
+import { WebhookEventNamePipe } from './_pipes/webhook-event-name.pipe';
+import { WebhookService } from './_services/webhook.service';
 
 @NgModule({
     imports: [
@@ -106,6 +117,12 @@ import { SuperuserBadgeComponent } from './badges/superuser-badge/superuser-badg
         DomainUserManagerComponent,
         DomainUserPropertiesComponent,
         DomainUserRoleBadgeComponent,
+        DomainWebhookDetailsComponent,
+        DomainWebhookEditComponent,
+        DomainWebhookHealthComponent,
+        DomainWebhookManagerComponent,
+        DomainWebhookPropertiesComponent,
+        DomainWebhookSecretComponent,
         DynamicConfigComponent,
         DynConfigItemNamePipe,
         DynConfigItemValueComponent,
@@ -137,11 +154,16 @@ import { SuperuserBadgeComponent } from './badges/superuser-badge/superuser-badg
         UserLinkComponent,
         UserManagerComponent,
         UserPropertiesComponent,
+        WebhookDeliveryListComponent,
+        WebhookDeliveryPropertiesComponent,
+        WebhookDeliveryStatusBadgeComponent,
+        WebhookEventNamePipe,
     ],
     providers: [
         CommentService,
         DomainSelectorService,
         ManageGuard,
+        WebhookService,
     ],
 })
 export class ManageModule {}

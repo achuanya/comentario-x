@@ -96,19 +96,6 @@ const sinkAwait = (count: number, attempt = 0): Cypress.Chainable<Cypress.Receiv
         return sinkAwait(count, attempt + 1);
     });
 
-/** Poll the delivery log of the given webhook until at least the given number of deliveries reached a final status. */
-const deliveryAwait = (webhookId: string, count = 1, attempt = 0): Cypress.Chainable<Delivery[]> =>
-    deliveryList(webhookId).then(ds => {
-        const finished = ds.filter(d => ['success', 'failed', 'dropped'].includes(d.status));
-        if (finished.length >= count) {
-            return cy.wrap<Delivery[]>(finished, {log: false});
-        } else if (attempt >= 50) {
-            throw new Error(`${finished.length} deliveries of webhook ${webhookId} are finished, expected ${count}`);
-        }
-        cy.wait(100);
-        return deliveryAwait(webhookId, count, attempt + 1);
-    });
-
 /** Parse the payload of a delivery received by the sink. */
 const payloadOf = (d: Cypress.ReceivedWebhook) => JSON.parse(d.body);
 
@@ -147,7 +134,6 @@ context('API / Webhooks', () => {
         login(USERS.ace);
     });
 
-    //------------------------------------------------------------------------------------------------------------------
     context('event type registry', () => {
 
         it('serves the subscribable event types', () =>
@@ -166,7 +152,6 @@ context('API / Webhooks', () => {
             }));
     });
 
-    //------------------------------------------------------------------------------------------------------------------
     context('webhook management', () => {
 
         it('registers a webhook, disclosing the secret exactly once', () =>
@@ -291,7 +276,7 @@ context('API / Webhooks', () => {
                 api('PUT', `/domain-webhooks/${webhook.id}`, {url: `${SINK_URL}?status=404`, isEnabled: true, events: ['comment.created']})
                     .its('status').should('eq', 204);
                 commentAdd(TEST_PATHS.comments, 'Doomed delivery');
-                deliveryAwait(webhook.id);
+                cy.webhookAwaitDelivery(webhook.id);
 
                 cy.then(() => api('GET', `/domain-webhooks/${webhook.id}`)).then(r => {
                     expect(r.body.webhook.isEnabled)      .false;
@@ -312,7 +297,6 @@ context('API / Webhooks', () => {
             }));
     });
 
-    //------------------------------------------------------------------------------------------------------------------
     context('authorisation', () => {
 
         let webhookId: string;
@@ -324,7 +308,7 @@ context('API / Webhooks', () => {
 
                 // Produce a delivery to run the delivery endpoints against
                 commentAdd(TEST_PATHS.comments, 'Authorisation test');
-                deliveryAwait(webhookId).then(ds => deliveryId = ds[0].id);
+                cy.webhookAwaitDelivery(webhookId).then(ds => deliveryId = ds[0].id);
             }));
 
         /** Every webhook endpoint, with the request that reaches it. */
@@ -375,7 +359,6 @@ context('API / Webhooks', () => {
         });
     });
 
-    //------------------------------------------------------------------------------------------------------------------
     context('instance kill switch', () => {
 
         beforeEach(() => cy.backendUpdateDynConfig({[InstanceConfigKey.integrationsWebhooksEnabled]: false}));
@@ -409,7 +392,6 @@ context('API / Webhooks', () => {
         });
     });
 
-    //------------------------------------------------------------------------------------------------------------------
     context('test delivery', () => {
 
         it('delivers a signed ping and reports the outcome', () =>
@@ -496,7 +478,6 @@ context('API / Webhooks', () => {
             }));
     });
 
-    //------------------------------------------------------------------------------------------------------------------
     context('comment.created', () => {
 
         it('delivers a new comment, carrying no personal data', () =>
@@ -611,7 +592,7 @@ context('API / Webhooks', () => {
         it('records a successful delivery in the log', () =>
             webhookCreate().then(({webhook}) => {
                 commentAdd(TEST_PATHS.comments, 'Log me');
-                deliveryAwait(webhook.id).then(ds => {
+                cy.webhookAwaitDelivery(webhook.id).then(ds => {
                     expect(ds).length(1);
                     const d = ds[0];
                     expect(d.status)          .eq('success');
@@ -639,7 +620,6 @@ context('API / Webhooks', () => {
             }));
     });
 
-    //------------------------------------------------------------------------------------------------------------------
     context('failure handling', () => {
 
         it('retries a server error without touching the health counters yet', () =>
@@ -666,7 +646,7 @@ context('API / Webhooks', () => {
         it('gives up on a client error, which retrying would not fix', () =>
             webhookCreate({url: `${SINK_URL}?status=404`}).then(({webhook}) => {
                 commentAdd(TEST_PATHS.comments, 'Endpoint is gone');
-                deliveryAwait(webhook.id).then(ds => {
+                cy.webhookAwaitDelivery(webhook.id).then(ds => {
                     expect(ds[0].status)       .eq('failed');
                     expect(ds[0].attempts)     .eq(1);
                     expect(ds[0].responseCode) .eq(404);
@@ -682,7 +662,7 @@ context('API / Webhooks', () => {
         it('does not follow a redirect', () =>
             webhookCreate({url: `${SINK_URL}?status=302`}).then(({webhook}) => {
                 commentAdd(TEST_PATHS.comments, 'Off you go');
-                deliveryAwait(webhook.id).then(ds => {
+                cy.webhookAwaitDelivery(webhook.id).then(ds => {
                     expect(ds[0].status)       .eq('failed');
                     expect(ds[0].responseCode) .eq(302);
                     expect(ds[0].errorText)    .contains('redirect');
@@ -693,7 +673,7 @@ context('API / Webhooks', () => {
             webhookCreate({url: SINK_URL_UNPOOLED}).then(({webhook}) => {
                 cy.backendUpdateWebhookConfig({allowPrivateTargets: false});
                 commentAdd(TEST_PATHS.comments, 'Blocked at dial time');
-                deliveryAwait(webhook.id).then(ds => {
+                cy.webhookAwaitDelivery(webhook.id).then(ds => {
                     expect(ds[0].status)     .eq('dropped');
                     expect(ds[0].errorText)  .contains('blocked');
                 });
@@ -707,7 +687,7 @@ context('API / Webhooks', () => {
                 cy.backendUpdateWebhookConfig({maxPerMinute: 1});
                 commentAdd(TEST_PATHS.comments, 'One');
                 commentAdd(TEST_PATHS.comments, 'Two');
-                deliveryAwait(webhook.id, 2).then(ds => {
+                cy.webhookAwaitDelivery(webhook.id, 2).then(ds => {
                     expect(ds.filter(d => d.status === 'success')).length(1);
 
                     const dropped = ds.filter(d => d.status === 'dropped');
@@ -726,9 +706,9 @@ context('API / Webhooks', () => {
             webhookCreate({name: 'Dead endpoint', url: `${SINK_URL}?status=404`}).then(({webhook}) => {
                 cy.backendUpdateWebhookConfig({maxFailStreak: 2});
                 commentAdd(TEST_PATHS.comments, 'Strike one');
-                deliveryAwait(webhook.id, 1);
+                cy.webhookAwaitDelivery(webhook.id, 1);
                 commentAdd(TEST_PATHS.comments, 'Strike two');
-                deliveryAwait(webhook.id, 2);
+                cy.webhookAwaitDelivery(webhook.id, 2);
 
                 // The webhook is switched off, with the reason recorded
                 cy.then(() => api('GET', `/domain-webhooks/${webhook.id}`)).then(r => {
@@ -757,15 +737,14 @@ context('API / Webhooks', () => {
             }));
     });
 
-    //------------------------------------------------------------------------------------------------------------------
     context('delivery log', () => {
 
         it('filters the deliveries by status and keeps them per webhook', () => {
             webhookCreate({name: 'Good'}).then(({webhook: good}) =>
                 webhookCreate({name: 'Bad', url: `${SINK_URL}?status=404`}).then(({webhook: bad}) => {
                     commentAdd(TEST_PATHS.comments, 'One for each');
-                    deliveryAwait(good.id);
-                    deliveryAwait(bad.id);
+                    cy.webhookAwaitDelivery(good.id);
+                    cy.webhookAwaitDelivery(bad.id);
 
                     // Each webhook only sees its own deliveries
                     deliveryList(good.id).should(ds => {
@@ -794,7 +773,7 @@ context('API / Webhooks', () => {
             webhookCreate().then(({webhook}) => {
                 commentAdd(TEST_PATHS.comments, 'Once more, with feeling');
                 sinkAwait(1);
-                deliveryAwait(webhook.id).then(ds => {
+                cy.webhookAwaitDelivery(webhook.id).then(ds => {
                     const original = ds[0];
 
                     // Redeliver the stored payload
@@ -822,7 +801,7 @@ context('API / Webhooks', () => {
                     });
 
                     // Both deliveries are in the log
-                    deliveryAwait(webhook.id, 2).should('have.length', 2);
+                    cy.webhookAwaitDelivery(webhook.id, 2).should('have.length', 2);
                 });
             }));
     });

@@ -1,0 +1,63 @@
+<!-- Toolbar -->
+<div class="mb-3">
+    <form class="row g-2">
+        <!-- Placeholder to push other items to the right -->
+        <div class="col"></div>
+
+        <!-- Status -->
+        <div class="col-12 col-sm-auto">
+            <select [formField]="filterForm.status" id="filterDeliveryStatus" class="form-select skip-valid"
+                    aria-label="Filter by status" i18n-aria-label>
+                <option value=""        i18n>Any status</option>
+                <option value="pending" i18n>Pending</option>
+                <option value="sending" i18n>Sending</option>
+                <option value="success" i18n>Delivered</option>
+                <option value="failed"  i18n>Failed</option>
+                <option value="dropped" i18n>Dropped</option>
+            </select>
+        </div>
+    </form>
+</div>
+
+@let rows = deliveryRows();
+<div *appLoader="!rows.length && rsDeliveriesPage.isLoading()">
+    <!-- Delivery list -->
+    <div class="list-group" id="webhook-delivery-list">
+        @for (row of rows; track row.delivery.id) {
+            @let dl = row.delivery;
+            <a animate.enter="fade-in" [routerLink]="['deliveries', dl.id]" class="list-group-item list-group-item-action">
+                <div class="row flex-nowrap align-items-center">
+                    <div class="col overflow-hidden">
+                        <!-- Event type and status -->
+                        <div>
+                            <span class="fw-bold webhook-delivery-event">{{ row.eventName }}</span>
+                            <app-webhook-delivery-status-badge [status]="dl.status" class="ms-2"/>
+                        </div>
+                        <!-- Time -->
+                        <div class="small text-dimmed webhook-delivery-time">{{ (dl.lastAttemptTime || dl.createdTime) | datetime }}</div>
+                        <!-- Error, if any -->
+                        @if (dl.errorText) {
+                            <div class="small text-danger text-truncate webhook-delivery-error">{{ dl.errorText }}</div>
+                        }
+                    </div>
+                    <!-- HTTP status and duration -->
+                    <div class="col-auto text-end text-dimmed small">
+                        @if (dl.responseCode) {
+                            <div class="webhook-delivery-code">HTTP {{ dl.responseCode }}</div>
+                        }
+                        @if (dl.responseMs) {
+                            <div class="webhook-delivery-ms">{{ dl.responseMs }} ms</div>
+                        }
+                        @if (dl.attempts! > 1) {
+                            <div class="webhook-delivery-attempts" i18n>{ dl.attempts, plural, =1 {1 attempt} other {{{ dl.attempts }} attempts} }</div>
+                        }
+                    </div>
+                </div>
+            </a>
+        }
+    </div>
+
+    <!-- List footer -->
+    <app-list-footer [canLoadMore]="canLoadMore()" [loading]="rsDeliveriesPage.isLoading()" [count]="rows.length"
+                     (loadMore)="loadMore()"/>
+</div>

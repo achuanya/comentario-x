@@ -206,6 +206,7 @@ func (d *webhookDispatcher) Attempt(w *data.DomainWebhook, eventType data.Webhoo
 
 	// Fire it off
 	start := time.Now()
+	//goland:noinspection GoResourceLeak
 	resp, err := d.httpClient().Do(req)
 	elapsed := time.Since(start)
 
@@ -389,7 +390,7 @@ func (d *webhookDispatcher) finalise(dl *data.WebhookDelivery, res *WebhookAttem
 		"error_text":      util.TruncateStr(res.Error, data.MaxWebhookErrorLength),
 		"response_body":   util.TruncateStr(res.Body, data.MaxWebhookRespBodyLen),
 		"response_code":   sql.NullInt32{Int32: int32(res.StatusCode), Valid: res.StatusCode > 0},
-		"response_ms":     sql.NullInt32{Int32: int32(res.Elapsed.Milliseconds()), Valid: true},
+		"response_ms":     sql.NullInt32{Int32: int32(res.ElapsedMillis()), Valid: true},
 	}
 
 	// Work out the new status and, if the delivery is to be retried, when

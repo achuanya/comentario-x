@@ -1,0 +1,73 @@
+<!-- Heading -->
+@if (isNew) {
+    <h1 class="mb-3" i18n="heading">New webhook</h1>
+} @else {
+    <h1 class="mb-3" i18n="heading">Edit webhook</h1>
+}
+
+<!-- Webhook edit form -->
+<form [formRoot]="webhookEditForm" appSubmitForm [appSpinner]="loading()" spinnerSize="lg" id="domainWebhookEditForm">
+    <fieldset [disabled]="loading() || saving()">
+        <!-- Target URL -->
+        <div class="mb-3 row">
+            <label for="url" class="col-sm-3 col-form-label colon fw-bold" i18n>Target URL</label>
+            <div class="col-sm-9">
+                <input [formField]="webhookEditForm.url" type="url" class="form-control" id="url"
+                       placeholder="https://example.com/comentario-hook" appValidationErrors>
+                <div class="form-text" i18n>Every event is delivered as an HTTP POST with a JSON body, signed with the webhook's secret.</div>
+            </div>
+        </div>
+
+        <!-- Label -->
+        <div class="mb-3 row">
+            <label for="name" class="col-sm-3 col-form-label colon fw-bold" i18n>Label</label>
+            <div class="col-sm-9">
+                <input [formField]="webhookEditForm.name" type="text" class="form-control" id="name"
+                       placeholder="(optional)" i18n-placeholder appValidationErrors>
+                <div class="form-text" i18n>A name of your own to tell this webhook apart from the others.</div>
+            </div>
+        </div>
+
+        <!-- Events -->
+        <div class="mb-3 row">
+            <div class="col-sm-3 colon fw-bold">
+                <ng-container i18n>Events</ng-container>
+                <app-info-icon docLink="kb/webhooks/" class="ms-2"/>
+            </div>
+            <div class="col-sm-9" id="webhook-events">
+                @for (et of eventTypes(); track et.id) {
+                    @let htmlId = htmlIdFor(et.id!);
+                    <div class="form-check form-switch">
+                        <input [formField]="eventTreeFor(et.id!)" [id]="htmlId" type="checkbox" class="form-check-input">
+                        <label class="form-check-label" [for]="htmlId">
+                            {{ et.descriptionKey | webhookEventName }}
+                            <code class="ms-2 text-dimmed">{{ et.id }}</code>
+                        </label>
+                    </div>
+                }
+                <!-- Dummy '.is-invalid' carrier to make its sibling validation error appear -->
+                <div [class.is-invalid]="webhookEditForm.events().invalid()"></div>
+                <!-- Validation errors of the event selection as a whole -->
+                <div [appValidationErrors]="webhookEditForm.events"></div>
+            </div>
+        </div>
+
+        <!-- Switches -->
+        <div class="mb-3 row">
+            <div class="offset-sm-3 col-sm-9">
+                <!-- Enabled -->
+                <div class="form-check form-switch">
+                    <input [formField]="webhookEditForm.isEnabled" class="form-check-input" type="checkbox" id="isEnabled">
+                    <label class="form-check-label" for="isEnabled" i18n>Enabled</label>
+                </div>
+                <div class="form-text" i18n>While a webhook is disabled, events are not queued up or delivered.</div>
+            </div>
+        </div>
+
+        <!-- Buttons -->
+        <div class="form-footer">
+            <a routerLink=".." class="btn btn-link" i18n="action">Cancel</a>
+            <button [appSpinner]="saving()" type="submit" class="btn btn-primary" i18n="action">Save</button>
+        </div>
+    </fieldset>
+</form>

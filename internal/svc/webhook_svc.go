@@ -105,10 +105,22 @@ type WebhookAttemptResult struct {
 	RetryAfter time.Duration // Delay requested by the endpoint via the Retry-After header, capped
 }
 
+// ElapsedMillis returns the round-trip duration in whole milliseconds. A request that did take place never reports as
+// taking no time at all: a sub-millisecond round-trip, which a local endpoint easily manages, is rounded up to 1 ms, so
+// that a zero means "no request was made" and nothing else
+func (r *WebhookAttemptResult) ElapsedMillis() int64 {
+	if r.Elapsed <= 0 {
+		return 0
+	} else if ms := r.Elapsed.Milliseconds(); ms > 0 {
+		return ms
+	}
+	return 1
+}
+
 // ToDTO converts this result into an API model
 func (r *WebhookAttemptResult) ToDTO() *models.WebhookTestResult {
 	return &models.WebhookTestResult{
-		ElapsedMs:    r.Elapsed.Milliseconds(),
+		ElapsedMs:    r.ElapsedMillis(),
 		Error:        r.Error,
 		ResponseBody: r.Body,
 		ResponseCode: int64(r.StatusCode),

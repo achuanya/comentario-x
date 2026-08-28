@@ -63,6 +63,12 @@ export class Schemas {
         }
     }
 
+    /** A webhook target URL, optionally enforcing HTTPS. */
+    static webhookUrl(path: SchemaPath<string>, forceHttps: boolean) {
+        required(path);
+        this.url(path, forceHttps);
+    }
+
     /** A page path on a domain. */
     static pagePath(path: SchemaPath<string>, isRequired = true) {
         if (isRequired) {

@@ -1,0 +1,89 @@
+@let w = webhook();
+@let d = domain();
+
+@if (w && d) {
+    <dl class="detail-table" id="domainWebhookDetailTable">
+        <!-- Domain -->
+        <div>
+            <dt i18n>Domain</dt>
+            <dd><a [routerLink]="[Paths.manage.domains, d.id]" class="internal-link">{{ d.host }}</a></dd>
+        </div>
+        <!-- Label -->
+        @if (w.name; as v) {
+            <div>
+                <dt i18n>Label</dt>
+                <dd>{{ v }}</dd>
+            </div>
+        }
+        <!-- Target URL -->
+        <div>
+            <dt i18n>Target URL</dt>
+            <dd style="word-break: break-all" id="webhook-detail-url">{{ w.url }}</dd>
+        </div>
+        <!-- Events -->
+        <div>
+            <dt i18n>Events</dt>
+            <dd id="webhook-detail-events">
+                @for (name of eventNames(); track name) {
+                    <span class="badge bg-light-subtle text-body-secondary border me-1">{{ name }}</span>
+                }
+            </dd>
+        </div>
+        <!-- Enabled -->
+        <div>
+            <dt i18n>Enabled</dt>
+            <dd><app-checkmark [value]="w.isEnabled"/></dd>
+        </div>
+        <!-- Health -->
+        <div>
+            <dt i18n>Health</dt>
+            <dd id="webhook-detail-health"><app-domain-webhook-health [webhook]="w"/></dd>
+        </div>
+        <!-- Signing secret -->
+        <div>
+            <dt i18n>Signing secret</dt>
+            <dd>
+                @if (w.hasSecret) {
+                    <span class="text-dimmed" i18n>(hidden)</span>
+                } @else {
+                    <span class="text-dimmed" i18n>(not generated)</span>
+                }
+            </dd>
+        </div>
+        <!-- Switched off at -->
+        @if (w.disabledTime | datetime; as v) {
+            <div>
+                <dt i18n>Switched off</dt>
+                <dd>{{ v }}</dd>
+            </div>
+        }
+        <!-- Failures in a row -->
+        @if (w.countFailStreak) {
+            <div>
+                <dt i18n>Failures in a row</dt>
+                <dd>{{ w.countFailStreak | number }}</dd>
+            </div>
+        }
+        <!-- Last successful delivery -->
+        @if (w.lastSuccessTime | datetime; as v) {
+            <div>
+                <dt i18n>Last successful delivery</dt>
+                <dd>{{ v }}</dd>
+            </div>
+        }
+        <!-- Last failed delivery -->
+        @if (w.lastFailureTime | datetime; as v) {
+            <div>
+                <dt i18n>Last failed delivery</dt>
+                <dd>{{ v }}</dd>
+            </div>
+        }
+        <!-- Created -->
+        @if (w.createdTime | datetime; as v) {
+            <div>
+                <dt i18n>Created</dt>
+                <dd>{{ v }}</dd>
+            </div>
+        }
+    </dl>
+}

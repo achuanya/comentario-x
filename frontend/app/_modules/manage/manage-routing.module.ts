@@ -31,6 +31,10 @@ import { EmailUpdateComponent } from './account/email-update/email-update.compon
 import { DomainPageEditComponent } from './domains/domain-pages/domain-page-edit/domain-page-edit.component';
 import { DomainPageMoveDataComponent } from './domains/domain-pages/domain-page-move-data/domain-page-move-data.component';
 import { DomainExportComponent } from './domains/domain-export/domain-export.component';
+import { DomainWebhookManagerComponent } from './domains/domain-webhooks/domain-webhook-manager/domain-webhook-manager.component';
+import { DomainWebhookPropertiesComponent } from './domains/domain-webhooks/domain-webhook-properties/domain-webhook-properties.component';
+import { DomainWebhookEditComponent } from './domains/domain-webhooks/domain-webhook-edit/domain-webhook-edit.component';
+import { WebhookDeliveryPropertiesComponent } from './domains/domain-webhooks/webhook-delivery-properties/webhook-delivery-properties.component';
 
 const children: Routes = [
     // Default route
@@ -67,6 +71,13 @@ const children: Routes = [
             {path: 'users',               component: DomainUserManagerComponent,    canActivate: [ManageGuard.canManageDomain]},
             {path: 'users/:id',           component: DomainUserPropertiesComponent, canActivate: [ManageGuard.canManageDomain]},
             {path: 'users/:id/edit',      component: DomainUserEditComponent,       canActivate: [ManageGuard.canManageDomain]},
+
+            // Webhooks
+            {path: 'webhooks',                            component: DomainWebhookManagerComponent,      canActivate: [ManageGuard.canManageDomain]},
+            {path: 'webhooks/new',                        component: DomainWebhookEditComponent,         canActivate: [ManageGuard.canManageDomain], data: {new: true}},
+            {path: 'webhooks/:id',                        component: DomainWebhookPropertiesComponent,   canActivate: [ManageGuard.canManageDomain]},
+            {path: 'webhooks/:id/edit',                   component: DomainWebhookEditComponent,         canActivate: [ManageGuard.canManageDomain]},
+            {path: 'webhooks/:id/deliveries/:deliveryId', component: WebhookDeliveryPropertiesComponent, canActivate: [ManageGuard.canManageDomain]},
 
             // Stats
             {path: 'stats',               component: DomainStatsComponent,          canActivate: [ManageGuard.canManageDomain]},

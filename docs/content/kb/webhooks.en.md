@@ -21,6 +21,8 @@ This turns Comentario into an event source for the rest of your stack. A new com
 
 Webhooks are registered per domain, and only a domain [owner](/kb/permissions/roles) or a [superuser](/kb/permissions/superuser) can see or manage them: a webhook is a standing export channel for everything happening on the domain.
 
+In the Administration UI they live under **Webhooks** in the sidebar of the selected domain. The list shows every webhook registered on the domain along with its health at a glance: whether it's delivering, how long a failure streak is running, or why it was [switched off](#when-a-webhook-is-switched-off-automatically).
+
 A webhook consists of:
 
 * **Target URL** — where the payload is POSTed. It has to be an absolute `https://` URL (see [Target validation](#target-validation) below).
@@ -219,6 +221,8 @@ Every delivery is recorded: the payload that was sent, the status code and the f
 | `failed`  | Rejected by the endpoint, or abandoned after the attempts were exhausted.                        |
 | `dropped` | Never sent: the target was blocked, the rate limit was hit, or the webhook was switched off.     |
 {.table .table-striped}
+
+The log of a webhook is shown on its properties page in the Administration UI, filterable by status; opening a single delivery shows the payload that was sent in full, next to the response that came back.
 
 A logged delivery can be **sent again**, which queues the stored payload as a new delivery. The payload is re-sent byte for byte and keeps its original `eventId`, so a consumer that already processed it will deduplicate it; the `X-Comentario-Delivery` header, on the other hand, is new.
 

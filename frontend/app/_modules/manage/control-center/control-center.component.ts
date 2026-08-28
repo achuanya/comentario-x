@@ -3,7 +3,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faArrowDownUpAcrossLine, faAt, faChartLine, faChevronRight, faComments, faFileLines, faList, faQuestionCircle, faSignOutAlt, faTachometerAlt, faUsers, faUsersRectangle, faWrench } from '@fortawesome/free-solid-svg-icons';
+import { faArrowDownUpAcrossLine, faAt, faChartLine, faChevronRight, faComments, faFileContract, faFileLines, faList, faQuestionCircle, faSignOutAlt, faTachometerAlt, faUsers, faUsersRectangle, faWrench } from '@fortawesome/free-solid-svg-icons';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { Paths } from '../../../_utils/consts';
 import { AuthService } from '../../../_services/auth.service';
@@ -35,6 +35,7 @@ export class ControlCenterComponent implements OnInit {
 
     private readonly router = inject(Router);
     private readonly authSvc = inject(AuthService);
+    private readonly configSvc = inject(ConfigService);
     private readonly principalSvc = inject(PrincipalService);
 
     /** Whether the sidebar is open by the user (only applies to small screens). */
@@ -48,7 +49,10 @@ export class ControlCenterComponent implements OnInit {
     readonly Paths = Paths;
 
     readonly pendingCommentCount = inject(CommentService).countPending;
-    readonly configUpdates = inject(ConfigService).isUpgradable;
+    readonly configUpdates = this.configSvc.isUpgradable;
+
+    /** Whether webhooks are (statically) enabled on this instance at all. */
+    readonly webhooksAvailable = this.configSvc.staticConfig.webhooksEnabled;
 
     // Icons
     readonly faArrowDownUpAcrossLine = faArrowDownUpAcrossLine;
@@ -56,6 +60,7 @@ export class ControlCenterComponent implements OnInit {
     readonly faChevronRight          = faChevronRight;
     readonly faChartLine             = faChartLine;
     readonly faComments              = faComments;
+    readonly faFileContract          = faFileContract;
     readonly faFileLines             = faFileLines;
     readonly faList                  = faList;
     readonly faQuestionCircle        = faQuestionCircle;

@@ -9,12 +9,20 @@ import { Pipe, PipeTransform } from '@angular/core';
 })
 export class WebhookEventNamePipe implements PipeTransform {
 
-    private static NAMES: Record<string, string> = {
+    static readonly NAMES: Record<string, string> = {
         'webhookEvent.ping':           $localize`Test delivery`,
         'webhookEvent.commentCreated': $localize`Comment is created`,
     };
 
-    transform(key: string | null | undefined): string {
+    /**
+     * Resolve the given description key into a human-readable name.
+     * @param key Description key to resolve.
+     */
+    static nameOf(key: string | null | undefined): string {
         return key ? (WebhookEventNamePipe.NAMES[key] || `[${key}]`) : '';
+    }
+
+    transform(key: string | null | undefined): string {
+        return WebhookEventNamePipe.nameOf(key);
     }
 }

@@ -87,6 +87,9 @@ export const provideMockConfigService = () => mockProvider(ConfigService, {
         maxImportFileSize:    2000,
         pageViewStatsEnabled: true,
         pageViewStatsMaxDays: 42,
+        webhooksEnabled:       true,
+        webhooksAllowInsecure: false,
+        webhooksMaxPerDomain:  10,
     },
     pluginConfig: {
         plugins: [],
@@ -159,6 +162,10 @@ export const provideMockApiGeneralService = () => mockProvider(ApiGeneralService
     domainList:          () => of({domains: []}),
     domainPageList:      () => of({pages: []}),
     userList:            () => of({}),
+
+    configWebhookEventsGet:    () => of({eventTypes: []}),
+    domainWebhookList:         () => of({webhooks: []}),
+    domainWebhookDeliveryList: () => of({deliveries: []}),
 });
 
 export const provideMockActivatedRoute = (params: Record<string, string> = {}) => mockProvider(ActivatedRoute, {

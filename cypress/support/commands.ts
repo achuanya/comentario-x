@@ -712,6 +712,23 @@ Cypress.Commands.add(
                 })
                 .its('status').should('eq', 204)));
 
+const _whAwaitDelivery = (webhookId: string, count: number, attempt: number): Cypress.Chainable<Cypress.WebhookDelivery[]> =>
+    cy.request('GET', `/api/domain-webhook-deliveries?webhookId=${webhookId}`).then(r => {
+        const finished = (r.body.deliveries as Cypress.WebhookDelivery[] ?? []).filter((d: any) => ['success', 'failed', 'dropped'].includes(d.status));
+        if (finished.length >= count) {
+            return cy.wrap(finished, {log: false});
+        } else if (attempt >= 50) {
+            throw new Error(`${finished.length} deliveries of webhook ${webhookId} are finished, expected ${count}`);
+        }
+        cy.wait(100);
+        return _whAwaitDelivery(webhookId, count, attempt + 1);
+    });
+
+Cypress.Commands.add(
+    'webhookAwaitDelivery',
+    {prevSubject: false},
+    (webhookId: string, count?: number) => _whAwaitDelivery(webhookId, count ?? 1, 0));
+
 Cypress.Commands.add('testSiteVisit', {prevSubject: false}, (path: string, options?: Partial<Cypress.VisitOptions>) =>
     cy.visit(`${testSiteUrl.replace(/\/$/, '')}/${path.replace(/^\//, '')}`, options));
 

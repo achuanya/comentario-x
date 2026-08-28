@@ -785,6 +785,9 @@ definitions:
       - pageViewStatsEnabled
       - pageViewStatsMaxDays
       - maxImportFileSize
+      - webhooksEnabled
+      - webhooksAllowInsecure
+      - webhooksMaxPerDomain
     properties:
       baseUrl:
         type: string
@@ -867,6 +870,24 @@ definitions:
         x-omitempty: false
         x-isnullable: false
         description: Maximum size of the import file, in bytes
+      webhooksEnabled:
+        type: boolean
+        x-omitempty: false
+        x-isnullable: false
+        description: >
+          Whether outbound webhooks are enabled instance-wide. The feature also has to be switched on in the dynamic
+          configuration for webhooks to be manageable
+      webhooksAllowInsecure:
+        type: boolean
+        x-omitempty: false
+        x-isnullable: false
+        description: Whether insecure (plain HTTP) webhook target URLs are accepted
+      webhooksMaxPerDomain:
+        type: integer
+        format: uint
+        x-omitempty: false
+        x-isnullable: false
+        description: Maximum number of webhooks that can be registered on a domain
 
   keyValueMap:
     description: Map of key-value strings
@@ -1788,7 +1809,9 @@ definitions:
         x-omitempty: false
       responseMs:
         type: integer
-        description: Round-trip duration of the last attempt, in milliseconds
+        description: >-
+          Round-trip duration of the last attempt, in milliseconds, rounded up to 1 ms.
+          0 if no request was made
         x-omitempty: false
       errorText:
         type: string

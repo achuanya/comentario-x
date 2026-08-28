@@ -68,6 +68,24 @@ declare namespace Cypress {
         allowPrivateTargets?: boolean;
     }
 
+    /** A webhook delivery as served by the delivery log endpoints. */
+    interface WebhookDelivery {
+        id: string;
+        webhookId: string;
+        eventId: string;
+        eventType: string;
+        status: string;
+        attempts: number;
+        createdTime: string;
+        nextAttemptTime?: string;
+        lastAttemptTime?: string;
+        responseCode: number;
+        responseMs: number;
+        errorText: string;
+        responseBody: string;
+        payload: string;
+    }
+
     /** A comment button residing on the card's bottom toolbar. The elements are actually button titles. */
     type CommentButton = 'Upvote' | 'Downvote' | 'Reply' | 'Approve' | 'Reject' | 'Sticky' | 'Sticky comment' | 'Unsticky' | 'Edit' | 'Delete';
 
@@ -486,6 +504,14 @@ declare namespace Cypress {
          * @param settings Settings to apply.
          */
         commenterUpdateSettingsViaApi(settings: CommenterSettings): Chainable<Response<void>>;
+
+        /**
+         * Poll the delivery log of a webhook with the given ID until at least the given number of deliveries reached a
+         * final status.
+         * @param webhookId ID of the webhook.
+         * @param count Minimum count of the deliveries to expect. Defaults to 1.
+         */
+        webhookAwaitDelivery(webhookId: string, count?: number): Cypress.Chainable<WebhookDelivery[]>;
 
         /***************************************************************************************************************
           Test site

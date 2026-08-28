@@ -1,0 +1,48 @@
+@let w = webhook();
+
+@switch (health()) {
+    <!-- Automatically switched off -->
+    @case ('disabled') {
+        <span class="badge rounded-pill bg-danger text-light webhook-health-status" i18n>Disabled</span>
+        @if (withDetails()) {
+            <div class="small text-danger webhook-health-details">{{ w!.disabledReason }}</div>
+        }
+    }
+
+    <!-- Switched off by the user -->
+    @case ('off') {
+        <span class="badge rounded-pill bg-secondary text-light webhook-health-status" i18n>Off</span>
+    }
+
+    <!-- Failing, but still enabled -->
+    @case ('failing') {
+        <span class="webhook-health-status">
+            <fa-icon [icon]="faCircle" class="text-warning me-1" size="xs"/>
+            <ng-container i18n>Failing</ng-container>
+        </span>
+        @if (withDetails()) {
+            <div class="small text-dimmed webhook-health-details" i18n>{ w!.countFailStreak, plural, =1 {1 failure in a row} other {{{ w!.countFailStreak }} failures in a row} }</div>
+        }
+    }
+
+    <!-- Delivering successfully -->
+    @case ('ok') {
+        <span class="webhook-health-status">
+            <fa-icon [icon]="faCircle" class="text-success me-1" size="xs"/>
+            <ng-container i18n>Healthy</ng-container>
+        </span>
+        @if (withDetails()) {
+            <div class="small text-dimmed webhook-health-details">
+                <ng-container i18n>Last delivery</ng-container>:&ngsp;{{ w!.lastSuccessTime | datetime }}
+            </div>
+        }
+    }
+
+    <!-- Nothing delivered yet -->
+    @case ('idle') {
+        <span class="webhook-health-status">
+            <fa-icon [icon]="faCircle" class="text-dimmed me-1" size="xs"/>
+            <ng-container i18n>No deliveries yet</ng-container>
+        </span>
+    }
+}

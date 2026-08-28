@@ -1,0 +1,126 @@
+@let dl = delivery();
+
+<!-- Header -->
+<header class="mb-3">
+    <h1 i18n="heading">Webhook delivery</h1>
+</header>
+
+<div [appSpinner]="rsDelivery.isLoading()" spinnerSize="lg">
+    @if (dl) {
+        <div class="row">
+            <!-- Buttons -->
+            <div class="col-md-4 order-md-last pb-3">
+                <!-- Send again -->
+                <button [disable]="!webhooksEnabled() || !dl.payload" [appSpinner]="redelivering()"
+                        [appConfirm]="redeliverConfirm" confirmAction="Send again" confirmActionType="warning"
+                        (confirmed)="redeliver()"
+                        type="button" class="btn btn-secondary w-100 mb-2" id="btn-redeliver"
+                        i18n-confirmAction>
+                    <fa-icon [icon]="faPaperPlane" class="me-1"/>
+                    <ng-container i18n>Send again</ng-container>
+                </button>
+                <!-- Back to the webhook -->
+                <a routerLink="../.." class="btn btn-outline-secondary w-100 mb-2" i18n>Back to webhook</a>
+            </div>
+
+            <!-- Detail table -->
+            <div class="col col-md-8">
+                <dl class="detail-table" id="webhookDeliveryDetailTable">
+                    <!-- Event -->
+                    <div>
+                        <dt i18n>Event</dt>
+                        <dd id="delivery-detail-event">{{ eventName() }}</dd>
+                    </div>
+                    <!-- Status -->
+                    <div>
+                        <dt i18n>Status</dt>
+                        <dd id="delivery-detail-status"><app-webhook-delivery-status-badge [status]="dl.status"/></dd>
+                    </div>
+                    <!-- Attempts -->
+                    <div>
+                        <dt i18n>Attempts</dt>
+                        <dd id="delivery-detail-attempts">{{ dl.attempts }}</dd>
+                    </div>
+                    <!-- Created -->
+                    @if (dl.createdTime | datetime; as v) {
+                        <div>
+                            <dt i18n>Queued</dt>
+                            <dd>{{ v }}</dd>
+                        </div>
+                    }
+                    <!-- Last attempt -->
+                    @if (dl.lastAttemptTime | datetime; as v) {
+                        <div>
+                            <dt i18n>Last attempt</dt>
+                            <dd>{{ v }}</dd>
+                        </div>
+                    }
+                    <!-- Next attempt -->
+                    @if (dl.nextAttemptTime | datetime; as v) {
+                        <div>
+                            <dt i18n>Next attempt</dt>
+                            <dd>{{ v }}</dd>
+                        </div>
+                    }
+                    <!-- Response code -->
+                    @if (dl.responseCode) {
+                        <div>
+                            <dt i18n>Response code</dt>
+                            <dd id="delivery-detail-code">HTTP {{ dl.responseCode }}</dd>
+                        </div>
+                    }
+                    <!-- Round-trip time -->
+                    @if (dl.responseMs) {
+                        <div>
+                            <dt i18n>Round-trip time</dt>
+                            <dd id="delivery-detail-ms">{{ dl.responseMs }} ms</dd>
+                        </div>
+                    }
+                    <!-- Error -->
+                    @if (dl.errorText; as v) {
+                        <div>
+                            <dt i18n>Error</dt>
+                            <dd class="text-danger" id="delivery-detail-error">{{ v }}</dd>
+                        </div>
+                    }
+                    <!-- Event ID -->
+                    <div>
+                        <dt i18n>Event ID</dt>
+                        <dd><code>{{ dl.eventId }}</code></dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+
+        <!-- Sent payload -->
+        <section>
+            <h2 i18n>Sent payload</h2>
+            @if (payload(); as p) {
+                <pre class="border rounded p-3 bg-body-tertiary small" id="delivery-payload">{{ p }}</pre>
+            } @else {
+                <app-no-data/>
+            }
+        </section>
+
+        <!-- Received response -->
+        <section>
+            <h2 i18n>Received response</h2>
+            @if (dl.responseBody; as body) {
+                <div class="form-text mb-1" i18n>Only the first kilobyte of the response is stored.</div>
+                <pre class="border rounded p-3 bg-body-tertiary small" id="delivery-response">{{ body }}</pre>
+            } @else {
+                <app-no-data/>
+            }
+        </section>
+
+    <!-- Placeholder when no data -->
+    } @else {
+        <app-no-data/>
+    }
+</div>
+
+<!-- Redelivery confirmation template -->
+<ng-template #redeliverConfirm>
+    <p i18n>Are you sure you want to send this payload again?</p>
+    <p i18n>It will be queued as a new delivery, carrying the same event ID as the original one.</p>
+</ng-template>

@@ -386,6 +386,30 @@ func TestWebhookDispatcher_Attempt_badSecret(t *testing.T) {
 	}
 }
 
+func TestWebhookAttemptResult_ElapsedMillis(t *testing.T) {
+	tests := []struct {
+		name    string
+		elapsed time.Duration
+		want    int64
+	}{
+		{"no request made           ", 0, 0},
+		{"negative duration         ", -time.Second, 0},
+		{"sub-millisecond round-trip", 400 * time.Microsecond, 1},
+		{"a hair under 1 ms         ", 999 * time.Microsecond, 1},
+		{"exactly 1 ms              ", time.Millisecond, 1},
+		{"truncated to whole ms     ", 42500 * time.Microsecond, 42},
+		{"seconds                   ", 3 * time.Second, 3000},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := &WebhookAttemptResult{Elapsed: tt.elapsed}
+			if got := r.ElapsedMillis(); got != tt.want {
+				t.Errorf("ElapsedMillis() = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestWebhookRateLimiter_allow(t *testing.T) {
 	domain1, domain2 := uuid.New(), uuid.New()
 	t0 := time.Date(2026, 8, 28, 12, 0, 0, 0, time.UTC)
