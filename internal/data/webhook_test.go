@@ -250,22 +250,39 @@ func TestWebhookPayload_noPersonalData(t *testing.T) {
 	}
 }
 
-func TestWebhookDelivery_IsTerminal(t *testing.T) {
+func TestDomainWebhook_DisableReason(t *testing.T) {
+	now := time.Date(2026, 8, 28, 12, 0, 0, 0, time.UTC)
+	streakSince := func(d time.Duration) sql.NullTime {
+		return sql.NullTime{Time: now.Add(-d), Valid: true}
+	}
+
 	tests := []struct {
-		status WebhookDeliveryStatus
-		want   bool
+		name          string
+		streak        int
+		streakTime    sql.NullTime
+		maxFailStreak int
+		maxFailDays   int
+		want          string
 	}{
-		{WebhookDeliveryPending, false},
-		{WebhookDeliverySending, false},
-		{WebhookDeliverySuccess, true},
-		{WebhookDeliveryFailed, true},
-		{WebhookDeliveryDropped, true},
+		{"healthy webhook", 0, sql.NullTime{}, 20, 7, ""},
+		{"healthy webhook, old failure", 0, streakSince(100 * 24 * time.Hour), 20, 7, ""},
+		{"failing, below both thresholds", 3, streakSince(time.Hour), 20, 7, ""},
+		{"streak just below the threshold", 19, streakSince(time.Hour), 20, 7, ""},
+		{"streak at the threshold", 20, streakSince(time.Hour), 20, 7, "20 consecutive delivery failures"},
+		{"streak past the threshold", 25, streakSince(time.Hour), 20, 7, "25 consecutive delivery failures"},
+		{"failing just under the max days", 2, streakSince(6*24*time.Hour + 23*time.Hour), 20, 7, ""},
+		{"failing for the max days", 2, streakSince(7 * 24 * time.Hour), 20, 7, "delivery failing without interruption for 7 days"},
+		{"failing for longer than the max days", 2, streakSince(30 * 24 * time.Hour), 20, 7, "delivery failing without interruption for 30 days"},
+		{"failing for long, but no streak start recorded", 2, sql.NullTime{}, 20, 7, ""},
+		{"streak threshold switched off", 100, streakSince(time.Hour), 0, 7, ""},
+		{"time threshold switched off", 2, streakSince(300 * 24 * time.Hour), 20, 0, ""},
+		{"both thresholds switched off", 100, streakSince(300 * 24 * time.Hour), 0, 0, ""},
 	}
 	for _, tt := range tests {
-		t.Run(string(tt.status), func(t *testing.T) {
-			d := &WebhookDelivery{Status: tt.status, LeaseUntil: sql.NullTime{}}
-			if got := d.IsTerminal(); got != tt.want {
-				t.Errorf("IsTerminal() = %v, want %v", got, tt.want)
+		t.Run(tt.name, func(t *testing.T) {
+			w := &DomainWebhook{CountFailStreak: tt.streak, FailStreakTime: tt.streakTime}
+			if got := w.DisableReason(now, tt.maxFailStreak, tt.maxFailDays); got != tt.want {
+				t.Errorf("DisableReason() = %q, want %q", got, tt.want)
 			}
 		})
 	}

@@ -21,6 +21,7 @@ const (
 	WebhookSpecVersion    = "1.0" // Version of the webhook payload specification
 	WebhookSecretBytes    = 32    // Length of a webhook signing secret, in bytes
 	MaxWebhookNameLength  = 255   // Maximum length allowed for DomainWebhook.Name
+	MaxWebhookReasonLen   = 255   // Maximum length allowed for DomainWebhook.DisabledReason
 	MaxWebhookRespBodyLen = 1000  // Maximum number of response body bytes read from, and stored for, a delivery
 	MaxWebhookErrorLength = 1000  // Maximum length allowed for WebhookDelivery.ErrorText
 )
@@ -100,6 +101,13 @@ const (
 	WebhookDeliveryDropped WebhookDeliveryStatus = "dropped" // Never sent, for example blocked by the SSRF guard (terminal)
 )
 
+// WebhookTerminalDeliveryStatuses lists terminal webhook delivery statuses
+var WebhookTerminalDeliveryStatuses = []WebhookDeliveryStatus{
+	WebhookDeliverySuccess,
+	WebhookDeliveryFailed,
+	WebhookDeliveryDropped,
+}
+
 //----------------------------------------------------------------------------------------------------------------------
 
 // DomainWebhook represents a webhook registered on a domain
@@ -115,6 +123,7 @@ type DomainWebhook struct {
 	DisabledTime    sql.NullTime  `db:"ts_disabled"`                         // When the webhook was automatically disabled, if it was
 	DisabledReason  string        `db:"disabled_reason"`                     // Why the webhook was automatically disabled
 	CountFailStreak int           `db:"count_fail_streak"`                   // Number of consecutive failed deliveries
+	FailStreakTime  sql.NullTime  `db:"ts_fail_streak"`                      // When the current streak of failed deliveries started
 	LastSuccessTime sql.NullTime  `db:"ts_last_success"`                     // When the last successful delivery occurred
 	LastFailureTime sql.NullTime  `db:"ts_last_failure"`                     // When the last failed delivery occurred
 
@@ -144,6 +153,41 @@ func (w *DomainWebhook) FromDTO(dto *models.DomainWebhook) {
 		}
 	}
 	slices.Sort(w.Events)
+}
+
+// DisableReason evaluates the auto-disable rules against the webhook's health counters, returning the reason the
+// webhook is to be switched off for, or an empty string if it's still healthy.
+//
+// There are two rules rather than one because a count alone never trips on a quiet blog: twenty failures at one comment
+// a week is four months of silent breakage. Either threshold can be switched off by setting it to 0
+func (w *DomainWebhook) DisableReason(now time.Time, maxFailStreak, maxFailDays int) string {
+	// A webhook that isn't failing right now is healthy, no matter what its history looks like
+	if w.CountFailStreak < 1 {
+		return ""
+	}
+
+	// Rule 1: too many consecutive failures
+	if maxFailStreak > 0 && w.CountFailStreak >= maxFailStreak {
+		return fmt.Sprintf("%d consecutive delivery failures", w.CountFailStreak)
+	}
+
+	// Rule 2: failing without interruption for too long
+	if maxFailDays > 0 && w.FailStreakTime.Valid {
+		if d := now.Sub(w.FailStreakTime.Time); d >= time.Duration(maxFailDays)*util.OneDay {
+			return fmt.Sprintf("delivery failing without interruption for %d days", int(d/util.OneDay))
+		}
+	}
+
+	// The webhook is still (relatively) healthy
+	return ""
+}
+
+// DisplayName returns a display label for the webhook: its Name, if any, otherwise its URL
+func (w *DomainWebhook) DisplayName() string {
+	if w.Name != "" {
+		return w.Name
+	}
+	return w.URL
 }
 
 // IsSubscribedTo returns whether the webhook is subscribed to the given event type
@@ -199,6 +243,7 @@ func (w *DomainWebhook) ToDTO() *models.DomainWebhook {
 		DisabledTime:    NullDateTime(w.DisabledTime),
 		DomainID:        strfmt.UUID(w.DomainID.String()),
 		Events:          events,
+		FailStreakTime:  NullDateTime(w.FailStreakTime),
 		HasSecret:       new(w.Secret != ""),
 		ID:              strfmt.UUID(w.ID.String()),
 		IsEnabled:       new(w.IsEnabled),
@@ -232,9 +277,24 @@ type WebhookDelivery struct {
 	ResponseBody    string                `db:"response_body"`                     // Truncated response body of the last attempt
 }
 
-// IsTerminal returns whether the delivery has reached a state it will never leave on its own
-func (d *WebhookDelivery) IsTerminal() bool {
-	return d.Status == WebhookDeliverySuccess || d.Status == WebhookDeliveryFailed || d.Status == WebhookDeliveryDropped
+// ToDTO converts this model into an API model
+func (d *WebhookDelivery) ToDTO() *models.WebhookDelivery {
+	return &models.WebhookDelivery{
+		Attempts:        int64(d.Attempts),
+		CreatedTime:     strfmt.DateTime(d.CreatedTime),
+		ErrorText:       d.ErrorText,
+		EventID:         strfmt.UUID(d.EventID.String()),
+		EventType:       models.WebhookEventType(d.EventType),
+		ID:              strfmt.UUID(d.ID.String()),
+		LastAttemptTime: NullDateTime(d.LastAttemptTime),
+		NextAttemptTime: NullDateTime(d.NextAttemptTime),
+		Payload:         d.Payload,
+		ResponseBody:    d.ResponseBody,
+		ResponseCode:    int64(d.ResponseCode.Int32),
+		ResponseMs:      int64(d.ResponseMs.Int32),
+		Status:          models.WebhookDeliveryStatus(d.Status),
+		WebhookID:       strfmt.UUID(d.WebhookID.String()),
+	}
 }
 
 // String returns a string representation of this instance

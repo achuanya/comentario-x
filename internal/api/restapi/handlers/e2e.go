@@ -10,8 +10,13 @@ import (
 	"os"
 	"path"
 	"plugin"
+	"slices"
+	"strconv"
+	"sync"
 
+	"github.com/go-openapi/runtime"
 	"github.com/go-openapi/runtime/middleware"
+	"github.com/google/uuid"
 	"github.com/op/go-logging"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
@@ -27,6 +32,44 @@ import (
 
 // Global e2e handler instance (only in e2e testing mode)
 var e2eHandler intf.End2EndHandler
+
+// e2eSink is the global webhook sink instance (only in e2e testing mode)
+var e2eSink = &e2eWebhookSink{}
+
+// e2eWebhookDelivery is a single delivery captured by the webhook sink
+type e2eWebhookDelivery struct {
+	headers  map[string]string // Request headers, with the header names in their canonical form
+	body     string            // Raw request body, as received
+	sigValid bool              // Whether the signature checks out against the target webhook's secret
+}
+
+// e2eWebhookSink records the webhook deliveries it receives, so that a test can assert on them. It stands in for the
+// third-party server a webhook would point at in production
+type e2eWebhookSink struct {
+	mu         sync.Mutex
+	deliveries []*e2eWebhookDelivery
+}
+
+// add records a received delivery
+func (s *e2eWebhookSink) add(d *e2eWebhookDelivery) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.deliveries = append(s.deliveries, d)
+}
+
+// clear removes all recorded deliveries
+func (s *e2eWebhookSink) clear() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.deliveries = nil
+}
+
+// list returns all recorded deliveries, in the order of their arrival
+func (s *e2eWebhookSink) list() []*e2eWebhookDelivery {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.deliveries)
+}
 
 // e2eApp is an End2EndApp implementation, which links this app to the e2e plugin
 type e2eApp struct {
@@ -103,10 +146,16 @@ func E2eConfigure(api *operations.ComentarioAPI) error {
 	api.APIE2eE2eOAuthSSONonInteractiveHandler = api_e2e.E2eOAuthSSONonInteractiveHandlerFunc(E2eOAuthSSONonInteractive)
 	api.APIE2eE2eResetHandler = api_e2e.E2eResetHandlerFunc(E2eReset)
 	api.APIE2eE2eUserUpdateAttrsHandler = api_e2e.E2eUserUpdateAttrsHandlerFunc(E2eUserUpdateAttrs)
+	api.APIE2eE2eConfigStaticWebhooksUpdateHandler = api_e2e.E2eConfigStaticWebhooksUpdateHandlerFunc(E2eConfigStaticWebhooksUpdate)
+	api.APIE2eE2eWebhookSinkHandler = api_e2e.E2eWebhookSinkHandlerFunc(E2eWebhookSink)
+	api.APIE2eE2eWebhooksGetHandler = api_e2e.E2eWebhooksGetHandlerFunc(E2eWebhooksGet)
 
 	// Reduce delays during end-2-end tests
 	util.WrongAuthDelayMin = 0
 	util.WrongAuthDelayMax = 0
+
+	// Let webhooks target the sink, which lives on this very (plain-HTTP, loopback) instance
+	e2eWebhookConfigReset()
 
 	// Succeeded
 	return nil
@@ -133,6 +182,32 @@ func E2eConfigStaticPageViewStatsUpdate(params api_e2e.E2eConfigStaticPageViewSt
 
 	// Succeeded
 	return api_e2e.NewE2eConfigStaticPageViewStatsUpdateNoContent()
+}
+
+func E2eConfigStaticWebhooksUpdate(params api_e2e.E2eConfigStaticWebhooksUpdateParams) middleware.Responder {
+	// Override the statically configured settings, leaving out the ones the request doesn't mention
+	whCfg := &config.ServerConfig.Webhooks
+	if v := params.Body.MaxPerMinute; v != nil {
+		whCfg.MaxPerMinute = int(*v)
+	}
+	if v := params.Body.MaxFailStreak; v != nil {
+		whCfg.MaxFailStreak = int(*v)
+	}
+	if v := params.Body.MaxFailDays; v != nil {
+		whCfg.MaxFailDays = int(*v)
+	}
+	if v := params.Body.MaxPerDomain; v != nil {
+		whCfg.MaxPerDomain = int(*v)
+	}
+	if v := params.Body.AllowInsecure; v != nil {
+		whCfg.AllowInsecure = *v
+	}
+	if v := params.Body.AllowPrivateTargets; v != nil {
+		whCfg.AllowPrivateTargets = *v
+	}
+
+	// Succeeded
+	return api_e2e.NewE2eConfigStaticWebhooksUpdateNoContent()
 }
 
 func E2eConfigVersionLatestReleaseUpdate(params api_e2e.E2eConfigVersionLatestReleaseUpdateParams) middleware.Responder {
@@ -334,9 +409,64 @@ func E2eOAuthSSONonInteractive(params api_e2e.E2eOAuthSSONonInteractiveParams) m
 	return api_e2e.NewE2eOAuthSSONonInteractiveFound().WithLocation(u.String())
 }
 
+func E2eWebhookSink(params api_e2e.E2eWebhookSinkParams) middleware.Responder {
+	// Read the request body
+	var body []byte
+	if params.HTTPRequest.Body != nil {
+		//goland:noinspection GoUnhandledErrorResult
+		defer params.HTTPRequest.Body.Close()
+		body, _ = io.ReadAll(params.HTTPRequest.Body)
+	}
+
+	// Flatten the request headers, keeping the first value of each
+	headers := map[string]string{}
+	for k, v := range params.HTTPRequest.Header {
+		if len(v) > 0 {
+			headers[k] = v[0]
+		}
+	}
+
+	// Record the delivery
+	e2eSink.add(&e2eWebhookDelivery{
+		headers:  headers,
+		body:     string(body),
+		sigValid: e2eWebhookVerifySignature(headers, body),
+	})
+
+	// Respond as the test asked us to
+	status := http.StatusOK
+	if params.Status != nil {
+		status = int(*params.Status)
+	}
+	retryAfter := ""
+	if params.RetryAfter != nil {
+		retryAfter = *params.RetryAfter
+	}
+	return &e2eSinkResponder{status: status, retryAfter: retryAfter}
+}
+
+func E2eWebhooksGet(api_e2e.E2eWebhooksGetParams) middleware.Responder {
+	// Convert the recorded deliveries into an API model
+	ds := e2eSink.list()
+	items := make([]*api_e2e.E2eWebhooksGetOKBodyItems0, len(ds))
+	for i, d := range ds {
+		items[i] = &api_e2e.E2eWebhooksGetOKBodyItems0{
+			Body:           d.body,
+			Headers:        d.headers,
+			SignatureValid: d.sigValid,
+		}
+	}
+	return api_e2e.NewE2eWebhooksGetOK().WithPayload(items)
+}
+
 func E2eReset(api_e2e.E2eResetParams) middleware.Responder {
 	// Undo any on-the-fly static config overrides (page views are always enabled in the e2e mode)
 	config.ServerConfig.Stats.DisablePageViews = false
+	e2eWebhookConfigReset()
+
+	// Discard the deliveries recorded by the webhook sink, and the dispatcher's rate limiting counters
+	e2eSink.clear()
+	svc.Services.WebhookDispatcher().ResetRateLimits()
 
 	if err := e2eHandler.HandleReset(); err != nil {
 		logger.Errorf("E2eReset failed: %v", err)
@@ -344,6 +474,72 @@ func E2eReset(api_e2e.E2eResetParams) middleware.Responder {
 	}
 	return api_e2e.NewE2eResetNoContent()
 }
+
+// e2eWebhookConfigReset restores the webhook settings to their e2e defaults, which differ from the production ones in
+// that the sink — a plain-HTTP endpoint on the loopback interface — is a legal target
+func e2eWebhookConfigReset() {
+	whCfg := &config.ServerConfig.Webhooks
+	whCfg.AllowInsecure = true
+	whCfg.AllowPrivateTargets = true
+	whCfg.MaxPerDomain = 10
+	whCfg.MaxPerMinute = 120
+	whCfg.MaxFailStreak = 20
+	whCfg.MaxFailDays = 7
+}
+
+// e2eWebhookVerifySignature recomputes the signature of a delivery received by the sink and returns whether it matches
+// the one in the headers. The secret comes from the webhook the payload names, so a test can assert the signature is
+// right without having to do HMAC in the browser
+func e2eWebhookVerifySignature(headers map[string]string, body []byte) bool {
+	// Extract the webhook ID from the payload
+	var p struct {
+		WebhookID string `json:"webhookId"`
+	}
+	if err := json.Unmarshal(body, &p); err != nil {
+		return false
+	}
+	id, err := uuid.Parse(p.WebhookID)
+	if err != nil {
+		return false
+	}
+
+	// Fetch the webhook, which is the only place its secret is available from
+	w, err := svc.Services.WebhookService(nil).FindByID(&id)
+	if err != nil {
+		return false
+	}
+
+	// Recompute the signature over the received timestamp and body
+	ts, err := strconv.ParseInt(headers["X-Comentario-Timestamp"], 10, 64)
+	if err != nil {
+		return false
+	}
+	sig, err := w.Sign(ts, body)
+	if err != nil {
+		return false
+	}
+	return hmac.Equal([]byte(sig), []byte(headers["X-Comentario-Signature"]))
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// e2eSinkResponder is an implementation of middleware.Responder that lets the webhook sink respond with any status the
+// test asks for, which the generated responders can't
+type e2eSinkResponder struct {
+	status     int    // HTTP status code to respond with
+	retryAfter string // Value for the Retry-After header, if any
+}
+
+func (r *e2eSinkResponder) WriteResponse(w http.ResponseWriter, _ runtime.Producer) {
+	w.Header().Set("Content-Type", "application/json")
+	if r.retryAfter != "" {
+		w.Header().Set("Retry-After", r.retryAfter)
+	}
+	w.WriteHeader(r.status)
+	_, _ = w.Write([]byte(`{"received":true}`))
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 
 func E2eUserUpdateAttrs(params api_e2e.E2eUserUpdateAttrsParams) middleware.Responder {
 	// Parse domain ID

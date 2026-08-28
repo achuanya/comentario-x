@@ -46,6 +46,8 @@ type WebhookService interface {
 	CountByDomain(domainID *uuid.UUID) (int, error)
 	// Create registers a new webhook, including its event subscriptions
 	Create(w *data.DomainWebhook) error
+	// CreateDelivery queues the given delivery, waking the dispatcher up
+	CreateDelivery(d *data.WebhookDelivery) error
 	// Delete the webhook with the given ID, including its subscriptions and deliveries
 	Delete(id *uuid.UUID) error
 	// Emit queues the given event for delivery to every enabled webhook on the domain subscribed to its type. Any error
@@ -55,10 +57,18 @@ type WebhookService interface {
 	EmitCommentCreated(domain *data.Domain, page *data.DomainPage, comment *data.Comment, commenter *data.User, domainUser *data.DomainUser)
 	// FindByID finds and returns a webhook by its ID, including its event subscriptions
 	FindByID(id *uuid.UUID) (*data.DomainWebhook, error)
+	// FindDeliveryByID finds and returns a delivery by its ID
+	FindDeliveryByID(id *uuid.UUID) (*data.WebhookDelivery, error)
+	// ListDeliveries fetches and returns the delivery log of the given webhook, in reverse chronological order.
+	//   - status is an optional delivery status to filter by.
+	//   - pageIndex is the page index; if negative, no pagination is applied.
+	ListDeliveries(webhookID *uuid.UUID, status data.WebhookDeliveryStatus, pageIndex int) ([]*data.WebhookDelivery, error)
 	// ListByDomain fetches and returns webhooks registered on the given domain, including their event subscriptions.
 	//   - filter is an optional substring to filter the result by.
 	//   - pageIndex is the page index; if negative, no pagination is applied.
 	ListByDomain(domainID *uuid.UUID, filter string, pageIndex int) ([]*data.DomainWebhook, error)
+	// Redeliver queues the payload stored with the given delivery for delivery again, as a new delivery, returning it
+	Redeliver(d *data.WebhookDelivery) (*data.WebhookDelivery, error)
 	// Update the webhook by its ID, including its event subscriptions
 	Update(w *data.DomainWebhook) error
 	// UpdateSecret generates, stores, and returns a new signing secret for the given webhook
@@ -74,6 +84,9 @@ type WebhookDispatcher interface {
 	Attempt(w *data.DomainWebhook, eventType data.WebhookEventType, eventID, deliveryID uuid.UUID, attempt int, payload []byte) *WebhookAttemptResult
 	// Nudge wakes the dispatcher up, non-blocking
 	Nudge()
+	// ResetRateLimits discards the accumulated per-domain delivery counters, so that the rate limiting starts from
+	// scratch. Used by the e2e reset to bring the dispatcher into a known state
+	ResetRateLimits()
 	// Run the dispatcher against the given database
 	Run(db *persistence.Database) error
 	// Shutdown the dispatcher, draining the deliveries currently in flight
@@ -105,6 +118,32 @@ func (r *WebhookAttemptResult) ToDTO() *models.WebhookTestResult {
 
 //----------------------------------------------------------------------------------------------------------------------
 
+// notifyWebhookDisabled emails the owners of the webhook's domain about the webhook having been switched off. Errors
+// are logged and discarded: a notification must never break the delivery pipeline it's reporting on
+func notifyWebhookDisabled(w *data.DomainWebhook) {
+	// Fetch the domain the webhook is registered on
+	domain, err := Services.DomainService(nil).FindByID(&w.DomainID)
+	if err != nil {
+		logger.Errorf("notifyWebhookDisabled: failed to fetch domain %s: %v", &w.DomainID, err)
+		return
+	}
+
+	// Fetch its owners
+	owners, err := Services.UserService(nil).ListDomainOwners(&w.DomainID)
+	if err != nil {
+		logger.Errorf("notifyWebhookDisabled: failed to fetch owners of %s: %v", domain, err)
+		return
+	}
+
+	// Notify each of them
+	mailSvc := Services.MailService()
+	for _, u := range owners {
+		_ = mailSvc.SendWebhookDisabled(u, domain, w)
+	}
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
 // webhookService is a blueprint WebhookService implementation
 type webhookService struct{ dbTxAware }
 
@@ -131,6 +170,20 @@ func (svc *webhookService) Create(w *data.DomainWebhook) error {
 
 	// Insert the event subscriptions
 	return svc.setEvents(&w.ID, w.Events)
+}
+
+func (svc *webhookService) CreateDelivery(d *data.WebhookDelivery) error {
+	logger.Debugf("webhookService.CreateDelivery(%s)", d)
+
+	// Insert the delivery record. From here on the event survives a restart, an outage on the consumer's side, and a
+	// bad deploy
+	if err := persistence.ExecOne(svc.dbx().Insert("cm_webhook_deliveries").Rows(d)); err != nil {
+		return translateDBErrors("webhookService.CreateDelivery/Insert", err)
+	}
+
+	// Wake the dispatcher up so that it doesn't have to wait for the next poll
+	Services.WebhookDispatcher().Nudge()
+	return nil
 }
 
 func (svc *webhookService) Delete(id *uuid.UUID) error {
@@ -167,7 +220,6 @@ func (svc *webhookService) Emit(e *WebhookEvent) {
 	// at-least-once delivery permits) can deduplicate on it
 	eventID := uuid.New()
 	now := time.Now().UTC()
-	queued := 0
 	for _, w := range ws {
 		// Render the payload for this specific webhook
 		p := data.NewWebhookPayload(eventID, w.ID, e.Type, e.Time, e.Domain)
@@ -190,16 +242,9 @@ func (svc *webhookService) Emit(e *WebhookEvent) {
 			CreatedTime:     now,
 			NextAttemptTime: sql.NullTime{Time: now, Valid: true},
 		}
-		if err := persistence.ExecOne(svc.dbx().Insert("cm_webhook_deliveries").Rows(d)); err != nil {
-			_ = translateDBErrors("webhookService.Emit/Insert", err)
-			continue
+		if err := svc.CreateDelivery(d); err != nil {
+			logger.Errorf("webhookService.Emit: failed to queue delivery for %s: %v", w, err)
 		}
-		queued++
-	}
-
-	// Wake the dispatcher up so it doesn't have to wait for the next poll
-	if queued > 0 {
-		Services.WebhookDispatcher().Nudge()
 	}
 }
 
@@ -234,6 +279,50 @@ func (svc *webhookService) FindByID(id *uuid.UUID) (*data.DomainWebhook, error) 
 
 	// Succeeded
 	return &w, nil
+}
+
+func (svc *webhookService) FindDeliveryByID(id *uuid.UUID) (*data.WebhookDelivery, error) {
+	logger.Debugf("webhookService.FindDeliveryByID(%s)", id)
+
+	// Query the delivery row
+	var d data.WebhookDelivery
+	if b, err := svc.dbx().From("cm_webhook_deliveries").Where(goqu.Ex{"id": id}).ScanStruct(&d); err != nil {
+		return nil, translateDBErrors("webhookService.FindDeliveryByID/ScanStruct", err)
+	} else if !b {
+		return nil, ErrNotFound
+	}
+
+	// Succeeded
+	return &d, nil
+}
+
+func (svc *webhookService) ListDeliveries(webhookID *uuid.UUID, status data.WebhookDeliveryStatus, pageIndex int) ([]*data.WebhookDelivery, error) {
+	logger.Debugf("webhookService.ListDeliveries(%s, %q, %d)", webhookID, status, pageIndex)
+
+	// Prepare a statement. The newest delivery comes first; the ID breaks the tie between the ones queued in the same
+	// instant, which is what a fan-out over several webhooks produces
+	q := svc.dbx().From("cm_webhook_deliveries").
+		Where(goqu.Ex{"webhook_id": webhookID}).
+		Order(goqu.I("ts_created").Desc(), goqu.I("id").Asc())
+
+	// Add the status filter
+	if status != "" {
+		q = q.Where(goqu.Ex{"status": string(status)})
+	}
+
+	// Paginate if required
+	if pageIndex >= 0 {
+		q = q.Limit(util.ResultPageSize).Offset(uint(pageIndex) * util.ResultPageSize)
+	}
+
+	// Query the deliveries
+	var ds []*data.WebhookDelivery
+	if err := q.ScanStructs(&ds); err != nil {
+		return nil, translateDBErrors("webhookService.ListDeliveries/ScanStructs", err)
+	}
+
+	// Succeeded
+	return ds, nil
 }
 
 func (svc *webhookService) ListByDomain(domainID *uuid.UUID, filter string, pageIndex int) ([]*data.DomainWebhook, error) {
@@ -271,6 +360,30 @@ func (svc *webhookService) ListByDomain(domainID *uuid.UUID, filter string, page
 
 	// Succeeded
 	return ws, nil
+}
+
+func (svc *webhookService) Redeliver(d *data.WebhookDelivery) (*data.WebhookDelivery, error) {
+	logger.Debugf("webhookService.Redeliver(%s)", d)
+
+	// Queue a new delivery carrying the stored payload. It's a new delivery rather than a reset of the old one so that
+	// the log keeps saying what happened the first time round: the event ID is shared, the delivery ID isn't
+	now := time.Now().UTC()
+	nd := &data.WebhookDelivery{
+		ID:              uuid.New(),
+		WebhookID:       d.WebhookID,
+		EventID:         d.EventID,
+		EventType:       d.EventType,
+		Payload:         d.Payload,
+		Status:          data.WebhookDeliveryPending,
+		CreatedTime:     now,
+		NextAttemptTime: sql.NullTime{Time: now, Valid: true},
+	}
+	if err := svc.CreateDelivery(nd); err != nil {
+		return nil, err
+	}
+
+	// Succeeded
+	return nd, nil
 }
 
 func (svc *webhookService) Update(w *data.DomainWebhook) error {

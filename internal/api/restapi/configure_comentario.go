@@ -119,9 +119,12 @@ func configureAPI(api *operations.ComentarioAPI) http.Handler {
 	api.APIGeneralDomainUpdateHandler = api_general.DomainUpdateHandlerFunc(handlers.DomainUpdate)
 	// Domain webhooks
 	api.APIGeneralDomainWebhookDeleteHandler = api_general.DomainWebhookDeleteHandlerFunc(handlers.DomainWebhookDelete)
+	api.APIGeneralDomainWebhookDeliveryGetHandler = api_general.DomainWebhookDeliveryGetHandlerFunc(handlers.DomainWebhookDeliveryGet)
+	api.APIGeneralDomainWebhookDeliveryListHandler = api_general.DomainWebhookDeliveryListHandlerFunc(handlers.DomainWebhookDeliveryList)
 	api.APIGeneralDomainWebhookGetHandler = api_general.DomainWebhookGetHandlerFunc(handlers.DomainWebhookGet)
 	api.APIGeneralDomainWebhookListHandler = api_general.DomainWebhookListHandlerFunc(handlers.DomainWebhookList)
 	api.APIGeneralDomainWebhookNewHandler = api_general.DomainWebhookNewHandlerFunc(handlers.DomainWebhookNew)
+	api.APIGeneralDomainWebhookRedeliverHandler = api_general.DomainWebhookRedeliverHandlerFunc(handlers.DomainWebhookRedeliver)
 	api.APIGeneralDomainWebhookSecretNewHandler = api_general.DomainWebhookSecretNewHandlerFunc(handlers.DomainWebhookSecretNew)
 	api.APIGeneralDomainWebhookTestHandler = api_general.DomainWebhookTestHandlerFunc(handlers.DomainWebhookTest)
 	api.APIGeneralDomainWebhookUpdateHandler = api_general.DomainWebhookUpdateHandlerFunc(handlers.DomainWebhookUpdate)

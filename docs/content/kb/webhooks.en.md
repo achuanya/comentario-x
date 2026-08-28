@@ -88,7 +88,7 @@ The request body is a JSON object with a stable envelope and an event-type-speci
     },
     "commenter": {
       "id": "00000000-0000-0000-0000-000000000000",
-      "name": "Alice",
+      "name": "Anonymous",
       "hasAvatar": false,
       "isCommenter": true,
       "isModerator": false,
@@ -111,7 +111,9 @@ The envelope properties are:
 | `data`        | Event-type-specific data. For `comment.created`: the `comment`, its `page`, and its author, the `commenter`. |
 {.table .table-striped}
 
-The `comment`, `page`, and `commenter` objects follow the corresponding definitions of the Comentario API, so they carry the same properties you'd get from it — with the exception described below. An all-zero `commenter.id` means the comment was posted anonymously.
+The `comment`, `page`, and `commenter` objects follow the corresponding definitions of the Comentario API, so they carry the same properties you'd get from it — with the exception described below.
+
+An all-zero `commenter.id` means the comment was posted anonymously, in which case `commenter` describes the anonymous user rather than a person. The name an unregistered commenter gave for themselves travels on the comment, as `comment.authorName`, and it's the one to display.
 
 {{< callout "warning" "IMPORTANT" >}}
 A webhook payload never contains personal data. The comment author's **IP address** and **country**, and the commenter's **email address** are stripped from every payload, whichever event type it belongs to.
@@ -184,6 +186,7 @@ A delivery is considered successful when the endpoint answers with a `2xx` statu
 | `3xx`                                                     | Not retried. Redirects are deliberately not followed, see [Target validation](#target-validation). |
 | Timeout, DNS, TLS, or connection failure                  | Retried.                                                                                           |
 | Target address blocked by the [guard](#target-validation) | Dropped, never retried.                                                                            |
+| Per-domain [rate limit](#delivery-rate) exceeded          | Dropped, never retried.                                                                            |
 {.table .table-striped}
 
 A failing delivery is attempted up to five times in total, spread over roughly an hour:
@@ -203,6 +206,42 @@ Make your handler idempotent, deduplicating on the `X-Comentario-Event-Id` heade
 {{< /callout >}}
 
 Your endpoint should answer quickly: an attempt is given 10 seconds by default (`--wh.timeout`), after which it's abandoned and retried. Do the actual work asynchronously and answer `2xx` as soon as you've accepted the event. Response bodies are read up to 1000 bytes and the rest is discarded, so a chatty endpoint can't hold up a delivery worker.
+
+## Delivery log
+
+Every delivery is recorded: the payload that was sent, the status code and the first 1000 bytes of the response, the round-trip duration, and the number of attempts made. A delivery is in one of the following states:
+
+| Status    | Meaning                                                                                          |
+|-----------|--------------------------------------------------------------------------------------------------|
+| `pending` | Queued, waiting for its first attempt or for the next retry.                                     |
+| `sending` | Currently in flight.                                                                             |
+| `success` | Accepted by the endpoint.                                                                        |
+| `failed`  | Rejected by the endpoint, or abandoned after the attempts were exhausted.                        |
+| `dropped` | Never sent: the target was blocked, the rate limit was hit, or the webhook was switched off.     |
+{.table .table-striped}
+
+A logged delivery can be **sent again**, which queues the stored payload as a new delivery. The payload is re-sent byte for byte and keeps its original `eventId`, so a consumer that already processed it will deduplicate it; the `X-Comentario-Delivery` header, on the other hand, is new.
+
+Deliveries are kept for 30 days by default (`--wh.log-retention-days`) and removed by a daily cleanup routine after that.
+
+### Delivery rate
+
+The number of deliveries made on behalf of a single domain is capped at 120 per minute by default (`--wh.max-per-minute`). Events beyond that are recorded as `dropped`, with the reason, rather than being silently lost.
+
+The limit applies per Comentario instance: in a multi-instance deployment, the effective rate is the configured number times the number of instances.
+
+## When a webhook is switched off automatically
+
+A dead endpoint would otherwise generate retry traffic forever, so Comentario stops delivering to a webhook that has been failing consistently. It's switched off when either of the following becomes true:
+
+* it has accumulated **20 consecutive failed deliveries** (`--wh.max-fail-streak`), or
+* it has been **failing without interruption for 7 days** (`--wh.max-fail-days`).
+
+Both rules are needed because a count alone never trips on a quiet site: twenty failures at one comment a week is four months of silent breakage.
+
+When this happens, the webhook's `Enabled` flag is cleared, the reason is recorded, and every owner of the domain receives an email about it. Events that occur while the webhook is off aren't queued for it, and any delivery still in the queue is dropped rather than sent.
+
+Switching the webhook back on is a manual step, which also clears the failure streak and the recorded reason. A single successful delivery resets the streak, too, so an endpoint that recovers on its own is never switched off.
 
 ## Security
 
@@ -228,4 +267,4 @@ Webhooks are switched on out of the box. There are two ways to switch them off i
 
 While webhooks are off, no event is queued and nothing is delivered; existing webhooks stay in place and resume when the feature is switched back on, without replaying what they missed in the meantime.
 
-The remaining knobs (the number of delivery workers, the attempt timeout, the number of attempts, the poll interval, and the per-domain webhook limit) are described among the [static configuration](/configuration/backend/static) options, under **Webhook options**.
+The remaining knobs (the number of delivery workers, the attempt timeout, the number of attempts, the poll interval, the per-domain webhook limit, the [delivery rate limit](#delivery-rate), the [auto-disable](#when-a-webhook-is-switched-off-automatically) thresholds, and the delivery log retention) are described among the [static configuration](/configuration/backend/static) options, under **Webhook options**.

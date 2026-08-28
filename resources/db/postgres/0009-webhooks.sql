@@ -14,6 +14,7 @@ create table cm_domain_webhooks (
     ts_disabled       timestamp,                                    -- When the webhook was automatically disabled, if it was
     disabled_reason   varchar(255)  default ''            not null, -- Why the webhook was automatically disabled
     count_fail_streak integer       default 0             not null, -- Number of consecutive failed deliveries
+    ts_fail_streak    timestamp,                                    -- When the current streak of failed deliveries started
     ts_last_success   timestamp,                                    -- When the last successful delivery occurred
     ts_last_failure   timestamp                                     -- When the last failed delivery occurred
 );

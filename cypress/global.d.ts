@@ -42,6 +42,32 @@ declare namespace Cypress {
         inBody?: (string | RegExp)[];
     }
 
+    /** A webhook delivery received by the backend's webhook sink. */
+    interface ReceivedWebhook {
+        /** Request headers, with the header names in their canonical form. */
+        headers: Record<string, string>;
+        /** Raw request body, as received. */
+        body: string;
+        /** Whether the delivery's signature checks out against the secret of the webhook the payload names. */
+        signatureValid: boolean;
+    }
+
+    /** Static webhook settings that can be overridden on-the-fly. */
+    interface WebhookConfig {
+        /** Max. number of deliveries per domain per minute. */
+        maxPerMinute?: number;
+        /** Number of consecutive failures that disables a webhook. 0 switches the rule off. */
+        maxFailStreak?: number;
+        /** Number of days of unbroken failure that disables a webhook. 0 switches the rule off. */
+        maxFailDays?: number;
+        /** Max. number of webhooks that can be registered on a domain. */
+        maxPerDomain?: number;
+        /** Whether insecure (plain HTTP) target URLs are allowed. */
+        allowInsecure?: boolean;
+        /** Whether target URLs resolving to private/loopback addresses are allowed. */
+        allowPrivateTargets?: boolean;
+    }
+
     /** A comment button residing on the card's bottom toolbar. The elements are actually button titles. */
     type CommentButton = 'Upvote' | 'Downvote' | 'Reply' | 'Approve' | 'Reject' | 'Sticky' | 'Sticky comment' | 'Unsticky' | 'Edit' | 'Delete';
 
@@ -582,6 +608,19 @@ declare namespace Cypress {
          * Assert there are only emails with the given properties on the list.
          */
         backendHasEmails(...mails: ExpectedMail[]): Chainable<SentMail[]>;
+
+        /**
+         * Obtain and return all webhook deliveries received by the backend's webhook sink, in the order of their
+         * arrival. The list is emptied by backendReset().
+         */
+        backendGetWebhookDeliveries(): Chainable<ReceivedWebhook[]>;
+
+        /**
+         * Override the backend's static webhook configuration. The settings are restored to their e2e defaults by
+         * backendReset().
+         * @param values Settings to override. Settings not provided will be left unchanged.
+         */
+        backendUpdateWebhookConfig(values: WebhookConfig): Chainable<void>;
 
         /**
          * Patch properties of the specified domain.

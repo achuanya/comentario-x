@@ -34,6 +34,39 @@ func DomainWebhookDelete(params api_general.DomainWebhookDeleteParams, user *dat
 	return api_general.NewDomainWebhookDeleteNoContent()
 }
 
+func DomainWebhookDeliveryGet(params api_general.DomainWebhookDeliveryGetParams, user *data.User) middleware.Responder {
+	// Fetch the delivery, verifying the user can manage its domain
+	dl, errm := domainWebhookDeliveryGet(params.UUID, user)
+	if errm != nil {
+		return errm
+	}
+
+	// Succeeded
+	return api_general.NewDomainWebhookDeliveryGetOK().
+		WithPayload(&api_general.DomainWebhookDeliveryGetOKBody{Delivery: dl.ToDTO()})
+}
+
+func DomainWebhookDeliveryList(params api_general.DomainWebhookDeliveryListParams, user *data.User) middleware.Responder {
+	// Fetch the webhook, verifying the user can manage the domain
+	w, _, errm := domainWebhookGet(params.WebhookID, user)
+	if errm != nil {
+		return errm
+	}
+
+	// Fetch the webhook's deliveries
+	ds, err := svc.Services.WebhookService(nil).
+		ListDeliveries(&w.ID, data.WebhookDeliveryStatus(conv.Value(params.Status)), data.PageIndex(params.Page))
+	if err != nil {
+		return newError(err)
+	}
+
+	// Succeeded
+	return api_general.NewDomainWebhookDeliveryListOK().
+		WithPayload(&api_general.DomainWebhookDeliveryListOKBody{
+			Deliveries: data.SliceToDTOs[*data.WebhookDelivery, *models.WebhookDelivery](ds),
+		})
+}
+
 func DomainWebhookGet(params api_general.DomainWebhookGetParams, user *data.User) middleware.Responder {
 	// Fetch the webhook, verifying the user can manage the domain
 	w, _, errm := domainWebhookGet(params.UUID, user)
@@ -116,6 +149,29 @@ func DomainWebhookNew(params api_general.DomainWebhookNewParams, user *data.User
 	// Succeeded
 	return api_general.NewDomainWebhookNewOK().
 		WithPayload(&api_general.DomainWebhookNewOKBody{Webhook: w.ToDTO(), Secret: secret})
+}
+
+func DomainWebhookRedeliver(params api_general.DomainWebhookRedeliverParams, user *data.User) middleware.Responder {
+	// Make sure the feature is switched on
+	if errm := verifyWebhooksEnabled(); errm != nil {
+		return errm
+	}
+
+	// Fetch the delivery, verifying the user can manage its domain
+	dl, errm := domainWebhookDeliveryGet(params.UUID, user)
+	if errm != nil {
+		return errm
+	}
+
+	// Queue the stored payload for delivery again
+	nd, err := svc.Services.WebhookService(nil).Redeliver(dl)
+	if err != nil {
+		return newError(err)
+	}
+
+	// Succeeded
+	return api_general.NewDomainWebhookRedeliverOK().
+		WithPayload(&api_general.DomainWebhookRedeliverOKBody{Delivery: nd.ToDTO()})
 }
 
 func DomainWebhookSecretNew(params api_general.DomainWebhookSecretNewParams, user *data.User) middleware.Responder {
@@ -236,6 +292,30 @@ func domainWebhookGet(webhookID strfmt.UUID, user *data.User) (*data.DomainWebho
 
 	// Succeeded
 	return w, domain, nil
+}
+
+// domainWebhookDeliveryGet parses a string UUID and fetches the corresponding delivery, verifying the current user is
+// allowed to manage the domain its webhook is registered on
+func domainWebhookDeliveryGet(deliveryID strfmt.UUID, user *data.User) (*data.WebhookDelivery, *exmodels.Error) {
+	// Extract the delivery ID
+	dlUUID, errm := parseUUID(deliveryID)
+	if errm != nil {
+		return nil, errm
+	}
+
+	// Fetch the delivery
+	dl, err := svc.Services.WebhookService(nil).FindDeliveryByID(dlUUID)
+	if err != nil {
+		return nil, newError(err)
+	}
+
+	// Fetch the webhook it belongs to, which is what verifies the user's privileges
+	if _, _, errm := domainWebhookGet(strfmt.UUID(dl.WebhookID.String()), user); errm != nil {
+		return nil, errm
+	}
+
+	// Succeeded
+	return dl, nil
 }
 
 // domainWebhookValidate verifies the given webhook can be stored as-is

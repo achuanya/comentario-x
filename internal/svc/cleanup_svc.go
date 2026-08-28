@@ -8,6 +8,7 @@ import (
 
 	"github.com/doug-martin/goqu/v9"
 	"gitlab.com/comentario/comentario/internal/config"
+	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/persistence"
 	"gitlab.com/comentario/comentario/internal/util"
 )
@@ -33,6 +34,7 @@ func NewCleanupService(db *persistence.Database) CleanupService {
 		newCleaner("expired tokens", "Removed %d expired tokens", time.Hour, cs.cleanupExpiredTokens),
 		newCleaner("expired user sessions", "Removed %d expired user sessions", util.OneDay, cs.cleanupExpiredUserSessions),
 		newCleaner("stale page views", "Removed %d stale page views", util.OneDay, cs.cleanupStalePageViews),
+		newCleaner("stale webhook deliveries", "Removed %d stale webhook deliveries", util.OneDay, cs.cleanupStaleWebhookDeliveries),
 		newCleaner("domain comment count", "Updated comment count in %d domains", 12*time.Hour, cs.updateDomainCommentCounts),
 		newCleaner("domain page comment count", "Updated comment count in %d domain pages", 12*time.Hour, cs.updateDomainPageCommentCounts),
 	}
@@ -148,6 +150,15 @@ func (svc *cleanupService) cleanupStalePageViews() persistence.Executable {
 	retainFor := util.OneDay * time.Duration(config.ServerConfig.Stats.MaxDays+1)
 	return svc.dbx().Delete("cm_domain_page_views").
 		Where(goqu.I("ts_created").Lt(time.Now().UTC().Add(-retainFor)))
+}
+
+// cleanupStaleWebhookDeliveries removes finished webhook deliveries that have outlived the configured retention
+func (svc *cleanupService) cleanupStaleWebhookDeliveries() persistence.Executable {
+	retainFor := util.OneDay * time.Duration(config.ServerConfig.Webhooks.LogRetentionDays)
+	return svc.dbx().Delete("cm_webhook_deliveries").
+		Where(
+			goqu.C("status").In(data.WebhookTerminalDeliveryStatuses),
+			goqu.I("ts_created").Lt(time.Now().UTC().Add(-retainFor)))
 }
 
 // updateDomainCommentCounts ensures the number of comments for each domain is correct

@@ -1,3 +1,5 @@
+// noinspection BadExpressionStatementJS
+
 import JQueryWithSelector = Cypress.JQueryWithSelector;
 import CommentButton = Cypress.CommentButton;
 import { COOKIES, DOMAINS, PATHS } from './cy-utils';
@@ -965,6 +967,12 @@ Cypress.Commands.add('backendHasEmails', (...mails: Cypress.ExpectedMail[]) => c
         expect(unmatchedActual, 'Sent emails were not expected').empty;
         expect(unmatchedExpected, 'Expected emails were not sent').empty;
     }));
+
+Cypress.Commands.add('backendGetWebhookDeliveries', () =>
+    cy.request('/api/e2e/webhooks').should(response => expect(response.status).to.eq(200)).its('body'));
+
+Cypress.Commands.add('backendUpdateWebhookConfig', (values: Cypress.WebhookConfig): void =>
+    void cy.request('PUT', '/api/e2e/config/static/webhooks', values).its('status').should('eq', 204));
 
 Cypress.Commands.add('backendPatchDomain', (id: string, values: any): void =>
     void cy.request('PATCH', `/api/e2e/domains/${id}`, values).its('status').should('eq', 204));

@@ -152,6 +152,10 @@ type WebhookConfiguration struct {
 	MaxAttempts         int           `long:"max-attempts"          yaml:"maxAttempts"         description:"Max. number of delivery attempts, the first one included"          env:"MAX_ATTEMPTS"          default:"5"`
 	PollInterval        time.Duration `long:"poll-interval"         yaml:"pollInterval"        description:"Interval of polling the database for due webhook deliveries"       env:"POLL_INTERVAL"         default:"15s"`
 	MaxPerDomain        int           `long:"max-per-domain"        yaml:"maxPerDomain"        description:"Max. number of webhooks that can be registered on a domain"        env:"MAX_PER_DOMAIN"        default:"10"`
+	MaxPerMinute        int           `long:"max-per-minute"        yaml:"maxPerMinute"        description:"Max. number of deliveries per domain per minute, per instance"     env:"MAX_PER_MINUTE"        default:"120"`
+	MaxFailStreak       int           `long:"max-fail-streak"       yaml:"maxFailStreak"       description:"Number of consecutive failures that disables a webhook"            env:"MAX_FAIL_STREAK"       default:"20"`
+	MaxFailDays         int           `long:"max-fail-days"         yaml:"maxFailDays"         description:"Number of days of unbroken failure that disables a webhook"        env:"MAX_FAIL_DAYS"         default:"7"`
+	LogRetentionDays    int           `long:"log-retention-days"    yaml:"logRetentionDays"    description:"Number of days a finished webhook delivery is kept for"            env:"LOG_RETENTION_DAYS"    default:"30"`
 	AllowInsecure       bool          `long:"allow-insecure"        yaml:"allowInsecure"       description:"Allow insecure (plain HTTP) webhook target URLs"                   env:"ALLOW_INSECURE"`
 	AllowPrivateTargets bool          `long:"allow-private-targets" yaml:"allowPrivateTargets" description:"Allow webhook target URLs resolving to private/loopback addresses" env:"ALLOW_PRIVATE_TARGETS"`
 }
@@ -172,6 +176,18 @@ func (c *WebhookConfiguration) Validate() error {
 	}
 	if c.MaxPerDomain < 1 {
 		return fmt.Errorf("wh.maxPerDomain must be positive (%d provided)", c.MaxPerDomain)
+	}
+	if c.MaxPerMinute < 0 {
+		return fmt.Errorf("wh.maxPerMinute may not be negative (%d provided)", c.MaxPerMinute)
+	}
+	if c.MaxFailStreak < 0 {
+		return fmt.Errorf("wh.maxFailStreak may not be negative (%d provided)", c.MaxFailStreak)
+	}
+	if c.MaxFailDays < 0 {
+		return fmt.Errorf("wh.maxFailDays may not be negative (%d provided)", c.MaxFailDays)
+	}
+	if c.LogRetentionDays < 1 {
+		return fmt.Errorf("wh.logRetentionDays must be positive (%d provided)", c.LogRetentionDays)
 	}
 	return nil
 }

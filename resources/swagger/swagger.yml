@@ -576,6 +576,11 @@ definitions:
         readOnly: true
         description: Number of consecutive failed deliveries
         x-omitempty: false
+      failStreakTime:
+        type: string
+        format: date-time
+        readOnly: true
+        description: When the current streak of failed deliveries started
       lastSuccessTime:
         type: string
         format: date-time
@@ -1735,6 +1740,77 @@ definitions:
         description: User's device type
         x-isnullable: false
         x-omitempty: false
+
+  webhookDelivery:
+    description: >
+      A single delivery of an event to a single webhook. A queue entry while it's pending, an audit log record once it
+      has reached a terminal state
+    type: object
+    readOnly: true
+    properties:
+      id:
+        type: string
+        format: uuid
+        description: Unique record ID
+      webhookId:
+        type: string
+        format: uuid
+        description: ID of the webhook the event is delivered to
+      eventId:
+        type: string
+        format: uuid
+        description: ID of the event. The same for all webhooks receiving this event, and across all delivery attempts
+      eventType:
+        $ref: "#/definitions/webhookEventType"
+        description: Type of the delivered event
+      status:
+        $ref: "#/definitions/webhookDeliveryStatus"
+        description: Status of the delivery
+      attempts:
+        type: integer
+        description: Number of delivery attempts made so far
+        x-omitempty: false
+      createdTime:
+        type: string
+        format: date-time
+        description: When the record was created
+      nextAttemptTime:
+        type: string
+        format: date-time
+        description: When the next attempt is due. Absent once the delivery is terminal
+      lastAttemptTime:
+        type: string
+        format: date-time
+        description: When the last attempt was made
+      responseCode:
+        type: integer
+        description: HTTP status code of the last attempt, 0 if no response was received
+        x-omitempty: false
+      responseMs:
+        type: integer
+        description: Round-trip duration of the last attempt, in milliseconds
+        x-omitempty: false
+      errorText:
+        type: string
+        description: Error description of the last attempt
+      responseBody:
+        type: string
+        description: Response body of the last attempt, truncated to 1 KB
+      payload:
+        type: string
+        description: Rendered JSON body, signed and sent as-is
+
+  webhookDeliveryStatus:
+    description: Status of a webhook delivery
+    type: string
+    enum:
+      - pending
+      - sending
+      - success
+      - failed
+      - dropped
+    x-isnullable: false
+    x-omitempty: false
 
   webhookEventSection:
     description: Key of the section a webhook event type belongs to
@@ -3820,6 +3896,89 @@ paths:
                 description: Outcome of the test delivery
 
   #---------------------------------------------------------------------------------------------------------------------
+  # Domain webhook deliveries
+  #---------------------------------------------------------------------------------------------------------------------
+
+  /domain-webhook-deliveries:
+    get:
+      operationId: DomainWebhookDeliveryList
+      summary: >
+        Get the delivery log of a specific webhook, in reverse chronological order. Only available to domain owners and
+        superusers
+      tags:
+        - ApiGeneral
+      parameters:
+        - in: query
+          name: webhookId
+          required: true
+          description: ID of the webhook to fetch deliveries for
+          type: string
+          format: uuid
+        - in: query
+          name: status
+          required: false
+          description: Optional delivery status to filter by
+          type: string
+          enum:
+            - pending
+            - sending
+            - success
+            - failed
+            - dropped
+        - $ref: "#/parameters/queryPageNumber"
+      responses:
+        200:
+          description: List of webhook deliveries
+          schema:
+            type: object
+            properties:
+              deliveries:
+                type: array
+                items:
+                  $ref: "#/definitions/webhookDelivery"
+                description: List of webhook deliveries
+
+  /domain-webhook-deliveries/{uuid}:
+    get:
+      operationId: DomainWebhookDeliveryGet
+      summary: >
+        Get properties of a single webhook delivery, including the sent payload and the received response. Only
+        available to domain owners and superusers
+      tags:
+        - ApiGeneral
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+      responses:
+        200:
+          description: Webhook delivery properties
+          schema:
+            type: object
+            properties:
+              delivery:
+                $ref: "#/definitions/webhookDelivery"
+                description: Webhook delivery properties
+
+  /domain-webhook-deliveries/{uuid}/redeliver:
+    post:
+      operationId: DomainWebhookRedeliver
+      summary: >
+        Queue the stored payload of the specified delivery for delivery again, as a new delivery. Only available to
+        domain owners and superusers
+      tags:
+        - ApiGeneral
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+      responses:
+        200:
+          description: The payload has been queued for delivery
+          schema:
+            type: object
+            properties:
+              delivery:
+                $ref: "#/definitions/webhookDelivery"
+                description: The newly queued delivery
+
+  #---------------------------------------------------------------------------------------------------------------------
   # Comments
   #---------------------------------------------------------------------------------------------------------------------
 
@@ -4676,6 +4835,105 @@ paths:
       responses:
         204:
           description: Domain's IdP list has been updated
+
+  /e2e/config/static/webhooks:
+    put:
+      operationId: E2eConfigStaticWebhooksUpdate
+      summary: Override the static webhook configuration on-the-fly
+      tags:
+        - ApiE2e
+      security: []
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            type: object
+            description: Settings to override. Any property that isn't provided is left unchanged
+            properties:
+              maxPerMinute:
+                type: integer
+                x-nullable: true
+                description: Max. number of deliveries per domain per minute
+              maxFailStreak:
+                type: integer
+                x-nullable: true
+                description: Number of consecutive failures that disables a webhook
+              maxFailDays:
+                type: integer
+                x-nullable: true
+                description: Number of days of unbroken failure that disables a webhook
+              maxPerDomain:
+                type: integer
+                x-nullable: true
+                description: Max. number of webhooks that can be registered on a domain
+              allowInsecure:
+                type: boolean
+                x-nullable: true
+                description: Whether insecure (plain HTTP) target URLs are allowed
+              allowPrivateTargets:
+                type: boolean
+                x-nullable: true
+                description: Whether target URLs resolving to private/loopback addresses are allowed
+      responses:
+        204:
+          description: Webhook settings have been updated
+
+  /e2e/webhook-sink:
+    post:
+      operationId: E2eWebhookSink
+      summary: >
+        Webhook sink recording the deliveries it receives, so that a test can assert on their headers and bodies. The
+        response is dictated by the query parameters
+      tags:
+        - ApiE2e
+      security: []
+      parameters:
+        - in: query
+          name: status
+          required: false
+          description: HTTP status code the sink is to respond with. Defaults to 200
+          type: integer
+        - in: query
+          name: retryAfter
+          required: false
+          description: Value for the Retry-After response header, if any
+          type: string
+      responses:
+        200:
+          description: The delivery has been recorded, and accepted or rejected as requested
+          schema:
+            type: object
+
+  /e2e/webhooks:
+    get:
+      operationId: E2eWebhooksGet
+      summary: Obtain a list of all deliveries received by the webhook sink, in the order of their arrival
+      tags:
+        - ApiE2e
+      security: []
+      responses:
+        200:
+          description: List of received webhook deliveries
+          schema:
+            type: array
+            items:
+              type: object
+              properties:
+                headers:
+                  type: object
+                  description: Request headers, with the header names in their canonical form
+                  x-omitempty: false
+                body:
+                  type: string
+                  description: Raw request body, as received
+                  x-omitempty: false
+                signatureValid:
+                  type: boolean
+                  description: >
+                    Whether the X-Comentario-Signature header checks out against the secret of the webhook named in the
+                    payload. False also when no such webhook exists (any more)
+                  x-omitempty: false
 
   /e2e/mails:
     get:

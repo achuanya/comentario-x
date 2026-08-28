@@ -70,6 +70,8 @@ type UserService interface {
 	// ListDomainModerators fetches and returns a list of moderator users for the domain with the given ID. If
 	// enabledNotifyOnly is true, only includes users who have moderator notifications enabled for that domain
 	ListDomainModerators(domainID *uuid.UUID, enabledNotifyOnly bool) ([]*data.User, error)
+	// ListDomainOwners fetches and returns a list of owner users of the domain with the given ID
+	ListDomainOwners(domainID *uuid.UUID) ([]*data.User, error)
 	// ListUserSessions returns all sessions of a user, sorted in reverse chronological order
 	//   - userID is ID of the user to fetch sessions for
 	//   - pageIndex is the page index, if negative, no pagination is applied.
@@ -694,28 +696,7 @@ func (svc *userService) ListDomainModerators(domainID *uuid.UUID, enabledNotifyO
 	logger.Debugf("userService.ListDomainModerators(%s, %v)", domainID, enabledNotifyOnly)
 
 	// Prepare a query
-	q := svc.dbx().From(goqu.T("cm_domains_users").As("du")).
-		Select(
-			"u.*",
-			// Avatar
-			goqu.Case().When(goqu.I("a.user_id").IsNull(), false).Else(true).As("has_avatar"),
-			// Owned domain count
-			goqu.Case().When(goqu.I("owned.cnt").IsNull(), 0).Else(goqu.I("owned.cnt")).As("owned_domain_count")).
-		// Join users
-		Join(goqu.T("cm_users").As("u"), goqu.On(goqu.Ex{"u.id": goqu.I("du.user_id")})).
-		// Outer-join user avatars
-		LeftJoin(goqu.T("cm_user_avatars").As("a"), goqu.On(goqu.Ex{"a.user_id": goqu.I("u.id")})).
-		// Outer-join grouped owned domains for retrieving their count
-		LeftJoin(
-			svc.dbx().From(goqu.T("cm_domains_users").As("duo")).
-				Select(goqu.I("duo.user_id").As("user_id"), goqu.COUNT("*").As("cnt")).
-				Where(goqu.Ex{"duo.is_owner": true}).
-				GroupBy("duo.user_id").
-				As("owned"),
-			goqu.On(goqu.Ex{"owned.user_id": goqu.I("u.id")})).
-		Where(goqu.And(
-			goqu.I("du.domain_id").Eq(domainID),
-			goqu.ExOr{"du.is_owner": true, "du.is_moderator": true}))
+	q := svc.domainUsersQuery(domainID).Where(goqu.ExOr{"du.is_owner": true, "du.is_moderator": true})
 	if enabledNotifyOnly {
 		q = q.Where(goqu.Ex{"du.notify_moderator": true})
 	}
@@ -724,6 +705,19 @@ func (svc *userService) ListDomainModerators(domainID *uuid.UUID, enabledNotifyO
 	var users []*data.User
 	if err := q.ScanStructs(&users); err != nil {
 		return nil, translateDBErrors("userService.ListDomainModerators/ScanStructs", err)
+	}
+
+	// Succeeded
+	return users, nil
+}
+
+func (svc *userService) ListDomainOwners(domainID *uuid.UUID) ([]*data.User, error) {
+	logger.Debugf("userService.ListDomainOwners(%s)", domainID)
+
+	// Query domain's owner users
+	var users []*data.User
+	if err := svc.domainUsersQuery(domainID).Where(goqu.Ex{"du.is_owner": true}).ScanStructs(&users); err != nil {
+		return nil, translateDBErrors("userService.ListDomainOwners/ScanStructs", err)
 	}
 
 	// Succeeded
@@ -844,6 +838,31 @@ func (svc *userService) UpdateLoginLocked(u *data.User) error {
 
 	// Succeeded
 	return nil
+}
+
+// domainUsersQuery returns a statement selecting the users having a domain user record on the domain with the given ID.
+// The caller is to narrow it down to the roles it's after
+func (svc *userService) domainUsersQuery(domainID *uuid.UUID) *goqu.SelectDataset {
+	return svc.dbx().From(goqu.T("cm_domains_users").As("du")).
+		Select(
+			"u.*",
+			// Avatar
+			goqu.Case().When(goqu.I("a.user_id").IsNull(), false).Else(true).As("has_avatar"),
+			// Owned domain count
+			goqu.Case().When(goqu.I("owned.cnt").IsNull(), 0).Else(goqu.I("owned.cnt")).As("owned_domain_count")).
+		// Join users
+		Join(goqu.T("cm_users").As("u"), goqu.On(goqu.Ex{"u.id": goqu.I("du.user_id")})).
+		// Outer-join user avatars
+		LeftJoin(goqu.T("cm_user_avatars").As("a"), goqu.On(goqu.Ex{"a.user_id": goqu.I("u.id")})).
+		// Outer-join grouped owned domains for retrieving their count
+		LeftJoin(
+			svc.dbx().From(goqu.T("cm_domains_users").As("duo")).
+				Select(goqu.I("duo.user_id").As("user_id"), goqu.COUNT("*").As("cnt")).
+				Where(goqu.Ex{"duo.is_owner": true}).
+				GroupBy("duo.user_id").
+				As("owned"),
+			goqu.On(goqu.Ex{"owned.user_id": goqu.I("u.id")})).
+		Where(goqu.I("du.domain_id").Eq(domainID))
 }
 
 // handleUserEvent fires a user event

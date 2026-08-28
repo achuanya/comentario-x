@@ -71,6 +71,69 @@ func webhookCheckAddress(ip net.IP) string {
 
 //----------------------------------------------------------------------------------------------------------------------
 
+// webhookRateLimiter caps the number of deliveries made on behalf of a single domain, over a fixed one-minute window.
+// It's deliberately per-process: making it global would need a shared counter, so with n instances the effective limit
+// is n times the configured one, which is what the documentation says
+type webhookRateLimiter struct {
+	mu      sync.Mutex
+	windows map[uuid.UUID]*webhookRateWindow // Current window per domain
+}
+
+// webhookRateWindow is the delivery count accumulated for one domain since the window's start
+type webhookRateWindow struct {
+	start time.Time // When the window started
+	count int       // Number of deliveries counted in the window
+}
+
+// allow registers a delivery for the given domain and returns whether it may go ahead. A non-positive max switches the
+// limit off
+func (l *webhookRateLimiter) allow(domainID uuid.UUID, max int, now time.Time) bool {
+	if max <= 0 {
+		return true
+	}
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.windows == nil {
+		l.windows = map[uuid.UUID]*webhookRateWindow{}
+	}
+
+	// Start a new window if there's none yet, or the current one has run out
+	w, ok := l.windows[domainID]
+	if !ok || now.Sub(w.start) >= time.Minute {
+		w = &webhookRateWindow{start: now}
+		l.windows[domainID] = w
+	}
+
+	// Count the delivery only while there's room for it, so that a domain hammering the limit can't keep the counter
+	// permanently above it
+	if w.count >= max {
+		return false
+	}
+	w.count++
+	return true
+}
+
+// reset discards all accumulated counters
+func (l *webhookRateLimiter) reset() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.windows = nil
+}
+
+// prune drops the windows that have run out, keeping the map from growing with every domain ever delivered for
+func (l *webhookRateLimiter) prune(now time.Time) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for id, w := range l.windows {
+		if now.Sub(w.start) >= time.Minute {
+			delete(l.windows, id)
+		}
+	}
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
 // webhookRetryDelay returns the delay preceding the attempt that follows the given 1-based attempt number, or 0 if no
 // further attempt is due. A ±20% jitter keeps a shared consumer coming back online from receiving a synchronised burst
 // of retries from every domain at once
@@ -107,6 +170,7 @@ type webhookDispatcher struct {
 	wg         sync.WaitGroup        // Wait group for draining the deliveries in flight
 	client     *http.Client          // Guarded HTTP client, lazily initialised
 	clientOnce sync.Once             // Guard for initialising client
+	rateLim    webhookRateLimiter    // Per-domain delivery rate limiter
 }
 
 func (d *webhookDispatcher) Active() bool {
@@ -198,6 +262,10 @@ func (d *webhookDispatcher) Nudge() {
 	case d.nudge <- true:
 	default:
 	}
+}
+
+func (d *webhookDispatcher) ResetRateLimits() {
+	d.rateLim.reset()
 }
 
 func (d *webhookDispatcher) Run(db *persistence.Database) error {
@@ -293,6 +361,20 @@ func (d *webhookDispatcher) deliver(dl *data.WebhookDelivery) {
 		return
 	}
 
+	// Enforce the per-domain delivery rate limit. A delivery dropped here is our own doing rather than the endpoint's
+	// fault, so it, too, leaves the health counters alone
+	if maxPerMin := config.ServerConfig.Webhooks.MaxPerMinute; !d.rateLim.allow(w.DomainID, maxPerMin, time.Now()) {
+		logger.Warningf("webhookDispatcher.deliver: rate limit of %d/min reached on domain %s, dropping %s", maxPerMin, &w.DomainID, dl)
+		d.finalise(
+			dl,
+			&WebhookAttemptResult{
+				Dropped: true,
+				Error:   fmt.Sprintf("delivery rate limit of %d per minute reached for this domain", maxPerMin),
+			},
+			false)
+		return
+	}
+
 	// Make an attempt and record what came of it
 	d.finalise(dl, d.Attempt(w, dl.EventType, dl.EventID, dl.ID, dl.Attempts, []byte(dl.Payload)), true)
 }
@@ -351,14 +433,70 @@ func (d *webhookDispatcher) finalise(dl *data.WebhookDelivery, res *WebhookAttem
 	whRec := goqu.Record{}
 	if res.Success {
 		whRec["count_fail_streak"] = 0
+		whRec["ts_fail_streak"] = nil
 		whRec["ts_last_success"] = now
 	} else {
 		whRec["count_fail_streak"] = goqu.L(`"count_fail_streak" + 1`)
+		// The streak keeps the moment it started, which is what the time-based auto-disable rule measures against
+		whRec["ts_fail_streak"] = goqu.L(`coalesce("ts_fail_streak", ?)`, now)
 		whRec["ts_last_failure"] = now
 	}
-	if err := persistence.ExecOne(d.db.Update("cm_domain_webhooks").Set(whRec).Where(goqu.Ex{"id": &dl.WebhookID})); err != nil {
+
+	// Read the counters back, so that the auto-disable rules are evaluated against the values that were actually
+	// stored rather than the ones this instance believes it stored
+	var w data.DomainWebhook
+	b, err := d.db.Update("cm_domain_webhooks").
+		Set(whRec).
+		Where(goqu.Ex{"id": &dl.WebhookID}).
+		Returning(goqu.Star()).
+		Executor().
+		ScanStruct(&w)
+	if err != nil {
 		_ = translateDBErrors("webhookDispatcher.finalise/UpdateWebhook", err)
+		return
+	} else if !b {
+		return
 	}
+
+	// Check whether the webhook has been failing for long enough to be switched off
+	d.checkAutoDisable(&w, now)
+}
+
+// checkAutoDisable switches the given webhook off if its failure history has crossed either of the auto-disable
+// thresholds, notifying the domain owners about it. Without this, one dead endpoint quietly generates retry traffic
+// forever and the delivery table grows without bound
+func (d *webhookDispatcher) checkAutoDisable(w *data.DomainWebhook, now time.Time) {
+	// Verify the webhook is due to be disabled
+	reason := w.DisableReason(now, config.ServerConfig.Webhooks.MaxFailStreak, config.ServerConfig.Webhooks.MaxFailDays)
+	if reason == "" {
+		return
+	}
+	logger.Infof("Disabling %s: %s", w, reason)
+
+	// Switch the webhook off. The condition on is_enabled makes the update a no-op if another instance got there first,
+	// which is what keeps the notification below from going out twice
+	res, err := d.db.Update("cm_domain_webhooks").
+		Set(goqu.Record{
+			"is_enabled":      false,
+			"ts_disabled":     now,
+			"disabled_reason": util.TruncateStr(reason, data.MaxWebhookReasonLen),
+		}).
+		Where(goqu.Ex{"id": &w.ID, "is_enabled": true}).
+		Executor().
+		Exec()
+	if err != nil {
+		_ = translateDBErrors("webhookDispatcher.checkAutoDisable/Update", err)
+		return
+	} else if cnt, err := res.RowsAffected(); err != nil || cnt == 0 {
+		return
+	}
+
+	// Let the domain owners know their integration has stopped working, in the background: an email server having a bad
+	// day is no reason to hold a delivery worker
+	w.IsEnabled = false
+	w.DisabledTime = sql.NullTime{Time: now, Valid: true}
+	w.DisabledReason = reason
+	go notifyWebhookDisabled(w)
 }
 
 // httpClient returns the guarded HTTP client used for deliveries, initialising it on first use
@@ -443,6 +581,7 @@ func (d *webhookDispatcher) run() {
 			return
 		case <-d.nudge:
 		case <-t.C:
+			d.rateLim.prune(time.Now())
 		}
 	}
 }

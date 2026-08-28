@@ -33,6 +33,8 @@ type MailService interface {
 	SendEmailUpdateConfirmEmail(user *data.User, token *data.Token, newEmail string, hmacSignature []byte) error
 	// SendPasswordReset sends an email with a password reset link
 	SendPasswordReset(user *data.User, token *data.Token) error
+	// SendWebhookDisabled notifies the given domain owner that a webhook has been switched off automatically
+	SendWebhookDisabled(recipient *data.User, domain *data.Domain, w *data.DomainWebhook) error
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -191,6 +193,30 @@ func (svc *mailService) SendPasswordReset(user *data.User, token *data.Token) er
 			"Title":         t("resetYourPassword"),
 			"UserName":      user.Name,
 		})
+}
+
+func (svc *mailService) SendWebhookDisabled(recipient *data.User, domain *data.Domain, w *data.DomainWebhook) error {
+	i18n := Services.I18nService()
+	t := func(id string, args ...reflect.Value) string { return i18n.Translate(recipient.LangID, id, args...) }
+	err := svc.sendFromTemplate(
+		recipient.LangID,
+		"",
+		recipient.Email,
+		t("webhookDisabled"),
+		"action.gohtml",
+		map[string]any{
+			"ActionAct":     t("webhookDisabledAct"),
+			"ActionButton":  t("actionOpenDomain"),
+			"ActionRequest": t("webhookDisabledReason", reflect.ValueOf(w.DisplayName()), reflect.ValueOf(domain.Host), reflect.ValueOf(w.DisabledReason)),
+			"ActionURL":     i18n.FrontendURL(recipient.LangID, fmt.Sprintf("manage/domains/%s", &domain.ID), nil),
+			"EmailReason":   t("webhookDisabledExplanation"),
+			"Title":         t("webhookDisabled"),
+			"UserName":      recipient.Name,
+		})
+	if err != nil {
+		logger.Warningf("Failed to send webhook disabled notification to %s: %v", recipient, err)
+	}
+	return err
 }
 
 // getTemplate returns a cached template by its language and name, or nil if there's none
