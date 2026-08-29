@@ -29,6 +29,12 @@
                         <fa-icon [icon]="faEdit" class="me-1"/>
                         <ng-container i18n>Edit settings</ng-container>
                     </a>
+                    <!-- Webhooks -->
+                    <a [routerLink]="[Paths.manage.domains, domain.id, 'webhooks']" [class.disabled]="!webhooksAvailable"
+                       class="btn btn-outline-secondary w-100 mb-2">
+                        <fa-icon [icon]="faFileContract" class="me-1"/>
+                        <ng-container i18n>Webhooks</ng-container>
+                    </a>
                     <!-- SSO secret button -->
                     <a [routerLink]="[Paths.manage.domains, domain.id, 'sso']" [class.disabled]="!domain.authSso"
                        class="btn btn-outline-secondary w-100 mb-2">

@@ -2,7 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faEdit, faPaperPlane, faRotate, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft, faEdit, faPaperPlane, faRotate, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import { ApiGeneralService, WebhookTestResult } from '../../../../../../generated-api';
 import { Paths } from '../../../../../_utils/consts';
 import { processingStatus } from '../../../../../_utils/processing-status';
@@ -67,6 +67,7 @@ export class DomainWebhookPropertiesComponent {
     readonly testing  = processingStatus();
 
     // Icons
+    readonly faArrowLeft  = faArrowLeft;
     readonly faEdit       = faEdit;
     readonly faPaperPlane = faPaperPlane;
     readonly faRotate     = faRotate;

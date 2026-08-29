@@ -24,6 +24,7 @@ context('Domain Properties page', () => {
         // Buttons
         if (buttons) {
             cy.get('@domainProps').contains('a', 'Edit settings').as('btnEditSettings').should('be.visible').and('not.have.class', 'disabled');
+            cy.get('@domainProps').contains('a', 'Webhooks')     .as('btnWebhooks')    .should('be.visible').and('not.have.class', 'disabled');
             cy.get('@domainProps').contains('a', 'SSO secret')   .as('btnSSOSecret')   .should('be.visible').and(sso ? 'not.have.class' : 'have.class', 'disabled');
         }
     };
@@ -35,6 +36,14 @@ context('Domain Properties page', () => {
 
         // Click on Cancel and go back
         cy.contains('app-domain-edit form a', 'Cancel').click();
+        cy.isAt(PATHS.manage.domains.id(domainId).props);
+
+        // Click on "Webhooks" and land on the webhook list
+        cy.contains('app-domain-detail a', 'Webhooks').click();
+        cy.isAt(PATHS.manage.domains.id(domainId).webhooks);
+
+        // Navigate back to the properties
+        cy.go('back');
         cy.isAt(PATHS.manage.domains.id(domainId).props);
 
         if (sso) {

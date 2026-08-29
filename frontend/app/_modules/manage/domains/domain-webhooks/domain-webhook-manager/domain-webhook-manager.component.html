@@ -49,23 +49,24 @@
         @for (row of rows; track row.webhook.id) {
             @let w = row.webhook;
             <a animate.enter="fade-in" [routerLink]="w.id" class="list-group-item list-group-item-action">
-                <div class="row flex-nowrap">
-                    <div class="col overflow-hidden">
+                <div class="row flex-md-nowrap">
+                    <div class="col-12 col-md overflow-hidden">
                         <!-- Label, if any -->
                         @if (w.name) {
                             <div class="fw-bold domain-webhook-name">{{ w.name }}</div>
                         }
                         <!-- Target URL -->
-                        <div class="domain-webhook-url" style="word-break: break-all">{{ w.url }}</div>
+                        <div class="domain-webhook-url text-wrap">{{ w.url }}</div>
                         <!-- Subscribed events -->
-                        <div class="small text-dimmed domain-webhook-events">
+                        <div class="mt-1 small text-dimmed domain-webhook-events">
                             @for (name of row.eventNames; track name) {
                                 <span class="badge bg-light-subtle text-body-secondary border me-1">{{ name }}</span>
                             }
                         </div>
                     </div>
                     <!-- Health -->
-                    <div class="col-auto col-sm-4 col-md-3 border-start domain-webhook-health">
+                    <div class="border-top my-2 d-md-none"></div>
+                    <div class="col-12 col-md-auto align-content-md-center domain-webhook-health">
                         <app-domain-webhook-health [webhook]="w"/>
                     </div>
                 </div>

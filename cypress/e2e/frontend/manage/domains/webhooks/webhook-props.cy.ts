@@ -31,6 +31,7 @@ context('Webhook Properties page', () => {
         cy.get('@webhookProps').find('#btn-test-webhook')  .as('btnTest')  .should('be.visible');
         cy.get('@webhookProps').find('#btn-rotate-secret') .as('btnRotate').should('be.visible');
         cy.get('@webhookProps').find('#btn-delete-webhook').as('btnDelete').should('be.visible');
+        cy.get('@webhookProps').contains('a', 'Back to webhook list').as('btnBack').should('be.visible');
         cy.get('@webhookProps').find('app-webhook-delivery-list').as('deliveryList').should('be.visible');
     };
 
@@ -77,6 +78,18 @@ context('Webhook Properties page', () => {
             // The Edit button leads to the edit page
             cy.get('@btnEdit').click();
             cy.isAt(`${webhooksPath}/${w.id}/edit`);
+        });
+    });
+
+    it('navigates back to the webhook list', () => {
+        cy.loginViaApi(USERS.ace, webhooksPath);
+        webhookCreate().then(w => {
+            cy.visit(`${webhooksPath}/${w.id}`);
+            makeAliases();
+
+            cy.get('@btnBack').click();
+            cy.isAt(webhooksPath);
+            cy.get('app-domain-webhook-manager').verifyListFooter(1, false);
         });
     });
 

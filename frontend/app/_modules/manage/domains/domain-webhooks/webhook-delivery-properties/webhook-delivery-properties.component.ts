@@ -2,7 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faPaperPlane } from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft, faPaperPlane } from '@fortawesome/free-solid-svg-icons';
 import { ApiGeneralService } from '../../../../../../generated-api';
 import { Paths } from '../../../../../_utils/consts';
 import { processingStatus } from '../../../../../_utils/processing-status';
@@ -74,6 +74,7 @@ export class WebhookDeliveryPropertiesComponent {
     readonly redelivering = processingStatus();
 
     // Icons
+    readonly faArrowLeft  = faArrowLeft;
     readonly faPaperPlane = faPaperPlane;
 
     /**

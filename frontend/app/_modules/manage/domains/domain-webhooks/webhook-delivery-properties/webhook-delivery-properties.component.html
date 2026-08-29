@@ -19,8 +19,11 @@
                     <fa-icon [icon]="faPaperPlane" class="me-1"/>
                     <ng-container i18n>Send again</ng-container>
                 </button>
-                <!-- Back to the webhook -->
-                <a routerLink="../.." class="btn btn-outline-secondary w-100 mb-2" i18n>Back to webhook</a>
+                <!-- Back to webhook -->
+                <a routerLink="../.." class="btn btn-outline-secondary w-100 mb-2">
+                    <fa-icon [icon]="faArrowLeft" class="me-1"/>
+                    <ng-container i18n>Back to webhook</ng-container>
+                </a>
             </div>
 
             <!-- Detail table -->

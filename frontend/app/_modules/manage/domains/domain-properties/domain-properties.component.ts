@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { DecimalPipe, KeyValuePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faEdit, faTicket } from '@fortawesome/free-solid-svg-icons';
+import { faEdit, faFileContract, faTicket } from '@fortawesome/free-solid-svg-icons';
 import { UntilDestroy } from '@ngneat/until-destroy';
 import { DomainExtension, FederatedIdentityProvider } from '../../../../../generated-api';
 import { ConfigService } from '../../../../_services/config.service';
@@ -57,7 +57,7 @@ import { resValue } from '../../../../_utils/resource';
 })
 export class DomainPropertiesComponent {
 
-    private readonly cfgSvc            = inject(ConfigService);
+    private readonly configSvc         = inject(ConfigService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
 
     /** Domain/user metadata. */
@@ -75,24 +75,28 @@ export class DomainPropertiesComponent {
             d.modLinks);
     });
 
+    /** Whether webhooks are (statically) enabled on this instance at all. */
+    readonly webhooksAvailable = this.configSvc.staticConfig.webhooksEnabled;
+
     /** List of federated identity providers configured in the domain. */
     readonly fedIdps = computed<FederatedIdentityProvider[] | undefined>(() => {
         // Only keep those federated identity providers available globally
         const domainIdpIds = this.domainMeta().federatedIdpIds;
-        return this.cfgSvc.staticConfig.federatedIdps?.filter(idp => domainIdpIds?.includes(idp.id));
+        return this.configSvc.staticConfig.federatedIdps?.filter(idp => domainIdpIds?.includes(idp.id));
     });
 
     /** Enabled domain extensions. */
     readonly extensions = computed<DomainExtension[] | undefined>(() => {
         // Only keep those extensions available globally
         const domainExts = this.domainMeta().extensions;
-        return resValue(this.cfgSvc.rsExtensions)?.filter(ex => domainExts?.some(me => me.id === ex.id));
+        return resValue(this.configSvc.rsExtensions)?.filter(ex => domainExts?.some(me => me.id === ex.id));
     });
 
     readonly domainLoading = this.domainSelectorSvc.domainLoading;
     readonly Paths = Paths;
 
     // Icons
-    readonly faEdit   = faEdit;
-    readonly faTicket = faTicket;
+    readonly faEdit         = faEdit;
+    readonly faFileContract = faFileContract;
+    readonly faTicket       = faTicket;
 }

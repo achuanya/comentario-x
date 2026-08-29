@@ -96,15 +96,6 @@
                                 <div class="cc-hide-collapsed" i18n>Domain users</div>
                             </a>
                         </li>
-                        <!-- Webhooks -->
-                        @if (webhooksAvailable) {
-                            <li class="nav-item">
-                                <a [routerLink]="[Paths.manage.domains, domain.id, 'webhooks']" routerLinkActive="active" class="cc-link">
-                                    <fa-icon class="cc-icon" [icon]="faFileContract"/>
-                                    <div class="cc-hide-collapsed" i18n>Webhooks</div>
-                                </a>
-                            </li>
-                        }
                         <!-- Stats -->
                         <li class="nav-item">
                             <a [routerLink]="[Paths.manage.domains, domain.id, 'stats']" routerLinkActive="active" class="cc-link">

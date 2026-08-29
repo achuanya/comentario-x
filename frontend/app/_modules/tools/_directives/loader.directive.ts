@@ -3,6 +3,7 @@ import { LoaderListComponent } from '../loaders/loader-list/loader-list.componen
 import { LoaderCardsComponent } from '../loaders/loader-cards/loader-cards.component';
 import { LoaderPieComponent } from '../loaders/loader-pie/loader-pie.component';
 
+/** Loader kind that defines the look of the animated placeholder: a list, a bunch of cards etc. */
 export type LoaderKind = 'list' | 'cards' | 'pie';
 
 @Directive({
@@ -16,7 +17,7 @@ export class LoaderDirective {
     /** Whether the spinning animation is shown on the component. */
     readonly appLoader = input(false);
 
-    /** Loader kinds. */
+    /** Loader kind. */
     readonly loaderKind = input<LoaderKind>('list');
 
     /** Whether to show the loader: delayed when loader is activated, immediate when it's to be hidden. */
