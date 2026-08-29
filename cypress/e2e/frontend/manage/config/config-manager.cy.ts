@@ -75,6 +75,7 @@ context('Config Manager', () => {
                 ['Live update enabled',                     '✔'],
                 ['Page view statistics enabled',            '✔'],
                 ['Max. number of days in statistics',       '30'],
+                ['Outbound webhooks enabled',               '✔'],
                 ['Available UI languages',                  Object.entries(UI_LANGUAGES).map(([k, v]) => k+v)],
                 ['Enabled extensions',                      ['Akismet', 'APILayer SpamChecker', 'Perspective']],
             ]);

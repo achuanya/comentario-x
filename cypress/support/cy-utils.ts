@@ -24,6 +24,12 @@ export const REGEXES = {
 
 };
 
+/**
+ * URL of the backend's webhook sink, which stands in for the third-party server a webhook would point at. It accepts a
+ * `status` query param dictating the status code it responds with.
+ */
+export const WEBHOOK_SINK_URL = `${Cypress.config('baseUrl')}/api/e2e/webhook-sink`;
+
 /** Paths in the administration UI. */
 export const PATHS = {
     home: '/en/',

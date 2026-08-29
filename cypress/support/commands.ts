@@ -2,7 +2,7 @@
 
 import JQueryWithSelector = Cypress.JQueryWithSelector;
 import CommentButton = Cypress.CommentButton;
-import { COOKIES, DOMAINS, PATHS } from './cy-utils';
+import { COOKIES, DOMAINS, PATHS, WEBHOOK_SINK_URL } from './cy-utils';
 import { EmbedPage } from './page-objects/embed.page';
 
 const { config, $ } = Cypress;
@@ -249,7 +249,7 @@ Cypress.Commands.add('logout', () => {
     cy.isLoggedIn(false);
 });
 
-Cypress.Commands.add('loginUserViaApi', (user: Cypress.User, targetUrl: string, visitOptions?: Partial<Cypress.VisitOptions>) =>
+Cypress.Commands.add('loginUserViaApi', (user: Cypress.User, targetUrl?: string, visitOptions?: Partial<Cypress.VisitOptions>) =>
     user.isAnonymous ?
         // If the user is anonymous, nothing to be done here
         undefined :
@@ -259,24 +259,32 @@ Cypress.Commands.add('loginUserViaApi', (user: Cypress.User, targetUrl: string, 
             // User is local
             cy.loginViaApi(user, targetUrl, visitOptions));
 
-Cypress.Commands.add('loginViaApi', (creds: Cypress.Credentials, targetUrl: string, visitOptions?: Partial<Cypress.VisitOptions>) => {
+Cypress.Commands.add('loginViaApi', (creds: Cypress.Credentials, targetUrl?: string, visitOptions?: Partial<Cypress.VisitOptions>) => {
     cy.request('POST', '/api/auth/login', {email: creds.email, password: creds.password})
         .then(resp => {
             expect(resp.status).to.eq(200);
             expect(resp.body.email).to.eq(creds.email);
         });
-    cy.visit(targetUrl, visitOptions);
-    cy.isLoggedIn();
+
+    // Only navigate if there's a target URL: an API-only test has no page to land on
+    if (targetUrl !== undefined) {
+        cy.visit(targetUrl, visitOptions);
+        cy.isLoggedIn();
+    }
 });
 
-Cypress.Commands.add('loginFederatedViaApi', (id: string, targetUrl: string, visitOptions?: Partial<Cypress.VisitOptions>) => {
+Cypress.Commands.add('loginFederatedViaApi', (id: string, targetUrl?: string, visitOptions?: Partial<Cypress.VisitOptions>) => {
     cy.request(`/api/e2e/oauth/login/${id}`)
         .then(resp => {
             expect(resp.status).to.eq(200);
             expect(resp.body.id).to.eq(id);
         });
-    cy.visit(targetUrl, visitOptions);
-    cy.isLoggedIn();
+
+    // Only navigate if there's a target URL: an API-only test has no page to land on
+    if (targetUrl !== undefined) {
+        cy.visit(targetUrl, visitOptions);
+        cy.isLoggedIn();
+    }
 });
 
 Cypress.Commands.add('noToast', (): void => void cy.get('app-toast ngb-toast').should('not.exist'));
@@ -630,15 +638,16 @@ Cypress.Commands.add(
 Cypress.Commands.add(
     'commentAddViaApi',
     {prevSubject: false},
-    (domainId: string, path: string, parentId: string | null | undefined, markdown: string, authorName?: string) =>
-        // Try to fetch the user session cookie
+    (domainId: string, path: string, parentId: string | null | undefined, markdown: string, authorName?: string, sessionToken?: string) =>
+        // Take the session token as given, otherwise fall back to the commenter session cookie
         cy.getCookie(COOKIES.embedCommenterSession)
+            .then(c => sessionToken ?? c?.value)
             // Then issue an API request
             .then(token => cy.request({
                 method:  'PUT',
                 url:     '/api/embed/comments',
-                body:    {domainId, path, parentId, markdown, unregistered: !token?.value, authorName},
-                headers: token ? {'X-User-Session': token.value} : undefined,
+                body:    {domainId, path, parentId, markdown, unregistered: !token, authorName},
+                headers: token ? {'X-User-Session': token} : undefined,
             })));
 
 Cypress.Commands.add(
@@ -712,22 +721,62 @@ Cypress.Commands.add(
                 })
                 .its('status').should('eq', 204)));
 
-const _whAwaitDelivery = (webhookId: string, count: number, attempt: number): Cypress.Chainable<Cypress.WebhookDelivery[]> =>
-    cy.request('GET', `/api/domain-webhook-deliveries?webhookId=${webhookId}`).then(r => {
-        const finished = (r.body.deliveries as Cypress.WebhookDelivery[] ?? []).filter((d: any) => ['success', 'failed', 'dropped'].includes(d.status));
-        if (finished.length >= count) {
-            return cy.wrap(finished, {log: false});
+Cypress.Commands.add(
+    'webhookCreateViaApi',
+    {prevSubject: false},
+    (domainId: string, props?: Partial<Cypress.Webhook>) =>
+        cy.request(
+                'POST',
+                `/api/domain-webhooks?domain=${domainId}`,
+                {url: WEBHOOK_SINK_URL, isEnabled: true, events: ['comment.created'], ...props})
+            .then(r => {
+                expect(r.status).eq(200);
+                return r.body as Cypress.CreatedWebhook;
+            }));
+
+/**
+ * Poll the given fetcher until it yields at least the expected number of items, giving up after some five seconds.
+ * Deliveries happen in a background dispatcher, so there's nothing to await other than their result.
+ * @param what Description of the awaited items, used in the failure message.
+ * @param count Minimum number of items to wait for.
+ * @param fetch Function fetching the items available at this moment.
+ * @param attempt Number of the current attempt.
+ */
+const _whPoll = <T>(what: string, count: number, fetch: () => Cypress.Chainable<T[]>, attempt = 0): Cypress.Chainable<T[]> =>
+    fetch().then(items => {
+        if (items.length >= count) {
+            return cy.wrap(items, {log: false});
         } else if (attempt >= 50) {
-            throw new Error(`${finished.length} deliveries of webhook ${webhookId} are finished, expected ${count}`);
+            throw new Error(`Got ${items.length} ${what}, expected at least ${count}`);
         }
         cy.wait(100);
-        return _whAwaitDelivery(webhookId, count, attempt + 1);
+        return _whPoll(what, count, fetch, attempt + 1);
     });
+
+Cypress.Commands.add(
+    'webhookDeliveriesViaApi',
+    {prevSubject: false},
+    (webhookId: string, status?: string) =>
+        cy.request('GET', `/api/domain-webhook-deliveries?webhookId=${webhookId}` + (status ? `&status=${status}` : ''))
+            .then(r => {
+                expect(r.status).eq(200);
+                return (r.body.deliveries ?? []) as Cypress.WebhookDelivery[];
+            }));
 
 Cypress.Commands.add(
     'webhookAwaitDelivery',
     {prevSubject: false},
-    (webhookId: string, count?: number) => _whAwaitDelivery(webhookId, count ?? 1, 0));
+    (webhookId: string, count?: number) =>
+        _whPoll(
+            `finished deliveries of webhook ${webhookId}`,
+            count ?? 1,
+            () => cy.webhookDeliveriesViaApi(webhookId)
+                .then(ds => ds.filter(d => ['success', 'failed', 'dropped'].includes(d.status)))));
+
+Cypress.Commands.add(
+    'webhookAwaitSink',
+    {prevSubject: false},
+    (count?: number) => _whPoll('deliveries in the webhook sink', count ?? 1, () => cy.backendGetWebhookDeliveries()));
 
 Cypress.Commands.add('testSiteVisit', {prevSubject: false}, (path: string, options?: Partial<Cypress.VisitOptions>) =>
     cy.visit(`${testSiteUrl.replace(/\/$/, '')}/${path.replace(/^\//, '')}`, options));

@@ -1,33 +1,47 @@
 declare namespace Cypress {
 
     interface Credentials {
-        email:    string;
+        /** Email address to authenticate with. */
+        email: string;
+        /** Password to authenticate with. */
         password: string;
     }
 
     type CredentialsWithName = Credentials & {
+        /** Name of the user. */
         name: string;
     }
 
     interface User extends CredentialsWithName {
-        isAnonymous:  boolean;
-        id:           string;
-        isBanned?:    boolean;
+        /** Whether it's the special "anonymous" user. */
+        isAnonymous: boolean;
+        /** Unique user ID. */
+        id: string;
+        /** Whether the user is banned. */
+        isBanned?: boolean;
+        /** Whether the user is authenticated with a federated identity provider. */
         isFederated?: boolean;
     }
 
     interface Domain {
-        id:    string;
-        host:  string;
+        /** Unique domain ID. */
+        id: string;
+        /** Domain host, optionally including the port. */
+        host: string;
+        /** Display name of the domain. */
         name?: string;
     }
 
     /** An email actually sent. */
     interface SentMail {
-        headers:    Record<string, string>;
+        /** Mail headers, keyed by header name. */
+        headers: Record<string, string>;
+        /** Names of the files embedded in the mail. */
         embedFiles: string[];
-        body:       string;
-        succeeded:  boolean;
+        /** Mail body. */
+        body: string;
+        /** Whether the mail was sent successfully. */
+        succeeded: boolean;
     }
 
     /** Email expectation used for checking against a SentMail. */
@@ -68,21 +82,77 @@ declare namespace Cypress {
         allowPrivateTargets?: boolean;
     }
 
+    /** A webhook registered on a domain, as served by the webhook endpoints. */
+    interface Webhook {
+        /** Unique webhook ID. */
+        id: string;
+        /** ID of the domain the webhook is registered on. */
+        domainId: string;
+        /** Target URL the event payload is POSTed to. */
+        url: string;
+        /** Optional user-provided label of the webhook. */
+        name?: string;
+        /** Whether deliveries are attempted. */
+        isEnabled: boolean;
+        /** Types of the events the webhook is subscribed to. */
+        events: string[];
+        /** Whether a signing secret is configured. The secret itself is never returned by the API. */
+        hasSecret: boolean;
+        /** Time the webhook was created. */
+        createdTime: string;
+        /** ID of the user who created the webhook. */
+        userCreated: string;
+        /** Time the webhook was automatically disabled, if it was. */
+        disabledTime?: string;
+        /** Why the webhook was automatically disabled. */
+        disabledReason?: string;
+        /** Number of consecutive failed deliveries. */
+        countFailStreak?: number;
+        /** Time the current streak of failed deliveries started. */
+        failStreakTime?: string;
+        /** Time of the last successful delivery. */
+        lastSuccessTime?: string;
+        /** Time of the last failed delivery. */
+        lastFailureTime?: string;
+    }
+
+    /** A newly registered webhook, as returned by the creation endpoint. */
+    interface CreatedWebhook {
+        /** The registered webhook. */
+        webhook: Webhook;
+        /** Hex-encoded signing secret. The API discloses it exactly once, here. */
+        secret: string;
+    }
+
     /** A webhook delivery as served by the delivery log endpoints. */
     interface WebhookDelivery {
+        /** Unique delivery ID. */
         id: string;
+        /** ID of the webhook the event is delivered to. */
         webhookId: string;
+        /** ID of the event. The same for all webhooks receiving this event, and across all delivery attempts. */
         eventId: string;
+        /** Type of the delivered event. */
         eventType: string;
+        /** Status of the delivery. */
         status: string;
+        /** Number of delivery attempts made so far. */
         attempts: number;
+        /** Time the delivery was created. */
         createdTime: string;
+        /** Time the next attempt is due. Absent once the delivery is terminal. */
         nextAttemptTime?: string;
+        /** Time the last attempt was made. */
         lastAttemptTime?: string;
+        /** HTTP status code of the last attempt, 0 if no response was received. */
         responseCode: number;
+        /** Round-trip duration of the last attempt, in milliseconds. 0 if no request was made. */
         responseMs: number;
+        /** Error description of the last attempt. */
         errorText: string;
+        /** Response body of the last attempt, truncated to 1 KB. */
         responseBody: string;
+        /** Rendered JSON body, signed and sent as-is. */
         payload: string;
     }
 
@@ -91,25 +161,40 @@ declare namespace Cypress {
 
     /** Rendered comment. */
     interface Comment {
-        id?:        string;
-        html?:      string;
-        author?:    string;
-        subtitle?:  string;
-        score?:     number | null;
-        upvoted?:   boolean;
+        /** Unique comment ID. */
+        id?: string;
+        /** Rendered comment text as HTML. */
+        html?: string;
+        /** Displayed name of the comment author. */
+        author?: string;
+        /** Text of the subtitle line under the author name. */
+        subtitle?: string;
+        /** Comment score, null if no score is displayed. */
+        score?: number | null;
+        /** Whether the current user has upvoted the comment. */
+        upvoted?: boolean;
+        /** Whether the current user has downvoted the comment. */
         downvoted?: boolean;
-        sticky?:    boolean;
-        pending?:   boolean;
-        deleted?:   boolean;
-        buttons?:   CommentButton[];
-        children?:  Comment[];
+        /** Whether the comment is sticky. */
+        sticky?: boolean;
+        /** Whether the comment is pending moderation. */
+        pending?: boolean;
+        /** Whether the comment is deleted. */
+        deleted?: boolean;
+        /** Titles of the buttons visible in the comment toolbar. */
+        buttons?: CommentButton[];
+        /** Child comments, if any. */
+        children?: Comment[];
     }
 
     /** A labeled metric with a numeric value and an optional sublabel. */
     interface Metric {
-        label:     string;
+        /** Metric label. */
+        label: string;
+        /** Optional additional label. */
         sublabel?: string;
-        value:     number;
+        /** Metric value. */
+        value: number;
     }
 
     interface LoginOptions {
@@ -176,7 +261,9 @@ declare namespace Cypress {
         customName?: string;
     }
 
+    /** A path node in PATHS, whose own path is stored in the `_` property because the node also has child paths. */
     interface IsAtObjectWithUnderscore {
+        /** The path of the node itself. */
         _: string | RegExp;
     }
 
@@ -290,26 +377,26 @@ declare namespace Cypress {
          * Login as provided user directly, via an API call: depending on the user kind, by calling loginViaApi() or
          * loginFederatedViaApi().
          * @param user User to login as.
-         * @param targetUrl URL to go to after the login.
+         * @param targetUrl URL to go to after the login. If omitted, no navigation occurs.
          * @param visitOptions Optional visit options.
          */
-        loginUserViaApi(user: User, targetUrl: string, visitOptions?: Partial<VisitOptions>): Chainable<void>;
+        loginUserViaApi(user: User, targetUrl?: string, visitOptions?: Partial<VisitOptions>): Chainable<void>;
 
         /**
          * Login as provided local user directly, via an API call.
          * @param creds Credentials to login with.
-         * @param targetUrl URL to go to after the login.
+         * @param targetUrl URL to go to after the login. If omitted, no navigation occurs.
          * @param visitOptions Optional visit options.
          */
-        loginViaApi(creds: Credentials, targetUrl: string, visitOptions?: Partial<VisitOptions>): Chainable<void>;
+        loginViaApi(creds: Credentials, targetUrl?: string, visitOptions?: Partial<VisitOptions>): Chainable<void>;
 
         /**
          * Login as provided federated user directly, via an API call.
          * @param id ID of the user to login as.
-         * @param targetUrl URL to go to after the login.
+         * @param targetUrl URL to go to after the login. If omitted, no navigation occurs.
          * @param visitOptions Optional visit options.
          */
-        loginFederatedViaApi(id: string, targetUrl: string, visitOptions?: Partial<VisitOptions>): Chainable<void>;
+        loginFederatedViaApi(id: string, targetUrl?: string, visitOptions?: Partial<VisitOptions>): Chainable<void>;
 
         /**
          * Verify there is no toast.
@@ -461,15 +548,17 @@ declare namespace Cypress {
         verifyRssLink(domainId: string, curUserId: string, pageId?: string): Chainable<JQueryWithSelector>;
 
         /**
-         * Submit a new comment via an API call. If the user is logged in (i.e. the commenter session cookie exists),
-         * the comment is submitted as that user, otherwise as unregistered author.
+         * Submit a new comment via an API call. If the user is logged in (i.e. the commenter session cookie exists, or
+         * a session token is given), the comment is submitted as that user, otherwise as unregistered author.
          * @param domainId ID of the domain to submit comment on.
          * @param path Path on the host.
          * @param parentId Optional parent comment ID. If null/undefined, a root comment will be added.
          * @param markdown Comment text in markdown.
          * @param authorName Optional name of the author in case the user isn't logged in.
+         * @param sessionToken Optional commenter session token, for a test that holds no session cookie. Takes
+         * precedence over the cookie.
          */
-        commentAddViaApi(domainId: string, path: string, parentId: string | null | undefined, markdown: string, authorName?: string): Chainable<Response<any>>;
+        commentAddViaApi(domainId: string, path: string, parentId: string | null | undefined, markdown: string, authorName?: string, sessionToken?: string): Chainable<Response<any>>;
 
         /**
          * Delete an existing comment via an API call. The user must be logged in.
@@ -506,12 +595,35 @@ declare namespace Cypress {
         commenterUpdateSettingsViaApi(settings: CommenterSettings): Chainable<Response<void>>;
 
         /**
+         * Register a new webhook on the given domain via an API call, returning it along with its generated signing
+         * secret. The user must be logged in and allowed to manage the domain.
+         * @param domainId ID of the domain to register the webhook on.
+         * @param props Webhook properties overriding the defaults, which subscribe an enabled webhook pointing at the
+         * backend's webhook sink to the 'comment.created' event.
+         */
+        webhookCreateViaApi(domainId: string, props?: Partial<Webhook>): Chainable<CreatedWebhook>;
+
+        /**
+         * Fetch and return the delivery log of the webhook with the given ID.
+         * @param webhookId ID of the webhook.
+         * @param status Optional delivery status to filter by.
+         */
+        webhookDeliveriesViaApi(webhookId: string, status?: string): Chainable<WebhookDelivery[]>;
+
+        /**
          * Poll the delivery log of a webhook with the given ID until at least the given number of deliveries reached a
          * final status.
          * @param webhookId ID of the webhook.
          * @param count Minimum count of the deliveries to expect. Defaults to 1.
          */
-        webhookAwaitDelivery(webhookId: string, count?: number): Cypress.Chainable<WebhookDelivery[]>;
+        webhookAwaitDelivery(webhookId: string, count?: number): Chainable<WebhookDelivery[]>;
+
+        /**
+         * Poll the backend's webhook sink until it has received at least the given number of deliveries, returning all
+         * of them in the order of their arrival.
+         * @param count Minimum count of the deliveries to expect. Defaults to 1.
+         */
+        webhookAwaitSink(count?: number): Chainable<ReceivedWebhook[]>;
 
         /***************************************************************************************************************
           Test site
@@ -687,13 +799,16 @@ declare namespace Cypress {
 
     // noinspection JSUnusedGlobalSymbols
     interface Chainer<Subject> {
-        // eslint-disable-next-line @typescript-eslint/prefer-function-type
         (chainer:
              'arrayMatch'  | 'not.arrayMatch'  |
              'matrixMatch' | 'not.matrixMatch' |
              'yamlMatch'   | 'not.yamlMatch'   |
              'be.anchor'   | 'not.be.anchor'
         ): Chainable<Subject>;
+
+        // Response assertions, which take arguments of their own
+        (chainer: 'be.apiError' | 'not.be.apiError', status: number, id: string, details?: string): Chainable<Subject>;
+        (chainer: 'be.validationError' | 'not.be.validationError', message?: string): Chainable<Subject>;
     }
 }
 
@@ -702,10 +817,49 @@ declare namespace Chai {
     // Implemented in assertions.ts
     // noinspection JSUnusedGlobalSymbols
     interface Assertion {
+        /**
+         * Check the subject string array against the expectation, element by element. A string[] expectation element is
+         * converted into a linebreak-separated string; a null element means the value isn't checked.
+         * @param expected Expected element values.
+         * @param options Additional options.
+         */
         arrayMatch(expected: (string | string[] | RegExp)[], options?: {trim: boolean}): void;
+        /**
+         * Check the subject two-dimensional string array against the expectation, the same way arrayMatch() does. A null
+         * row means the row isn't checked.
+         * @param expected Expected element values, row by row.
+         */
         matrixMatch(expected: (string | string[] | RegExp)[][]): void;
+        /**
+         * Deeply compare the subject object against the expectation, given as a YAML string. A string value can also be
+         * matched against a regex.
+         * @param expected Expectation as YAML.
+         */
         yamlMatch(expected: string): void;
+        /**
+         * Check the subject element is an anchor pointing at the given URL, and, optionally, its target and rel
+         * attributes.
+         * @param expectedUrl Literal URL or a regex to match the anchor's href against.
+         * @param options Expected link attributes. Those not provided aren't checked.
+         */
         anchor(expectedUrl: string | RegExp, options?: {newTab?: boolean; noOpener?: boolean; noReferrer?: boolean; noFollow?: boolean}): void;
+        /**
+         * Check the subject element is an anchor pointing at the comment RSS feed with the given query params.
+         * @param params Expected query params of the feed URL.
+         */
         rssLink(params: Record<string, string>): void;
+        /**
+         * Check the subject response is a Comentario API error carrying the given status, error ID and, optionally,
+         * details.
+         * @param status Expected HTTP status code.
+         * @param id Expected error ID.
+         * @param details Expected error details, if any.
+         */
+        apiError(status: number, id: string, details?: string): void;
+        /**
+         * Check the subject response is a request validation failure produced by go-swagger, which carries no error ID.
+         * @param message Expected error message, if any.
+         */
+        validationError(message?: string): void;
     }
 }

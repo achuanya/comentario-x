@@ -53,25 +53,6 @@ const embedRequest = (method: string, path: string, options?: EmbedRequestOption
         },
     });
 
-/** Verify the given response is an error with the provided status, error ID and, optionally, details. */
-const expectError = (r: Cypress.Response<any>, status: number, id: string, details?: string) => {
-    expect(r.status) .eq(status);
-    expect(r.body.id).eq(id);
-    if (details !== undefined) {
-        expect(r.body.details).eq(details);
-    }
-};
-
-/** Verify the given response is a request validation failure (produced by go-swagger, hence carrying no error ID). */
-const expectValidationError = (r: Cypress.Response<any>, message?: string) => {
-    expect(r.status)      .eq(422);
-    expect(r.body.id)     .undefined;
-    expect(r.body.message).is.a('string');
-    if (message !== undefined) {
-        expect(r.body.message).eq(message);
-    }
-};
-
 /** Sign the given commenter in on the given domain, returning their session token. */
 const commenterLogin = (user: Cypress.User, domainId = DOMAIN_ID) =>
     embedRequest('POST', 'auth/login', {body: {email: user.email, password: user.password, domainId}})
@@ -204,41 +185,41 @@ context('API / Embed', () => {
             embedRequest('POST', 'auth/login', {
                 body: {email: USERS.ace.email, password: 'wrong', domainId: DOMAIN_ID},
             })
-                .then(r => expectError(r, 401, 'invalid-credentials')));
+                .should('be.apiError', 401, 'invalid-credentials'));
 
         it('refuses an unknown email', () =>
             embedRequest('POST', 'auth/login', {
                 body: {email: 'nobody@example.com', password: 'test', domainId: DOMAIN_ID},
             })
-                .then(r => expectError(r, 401, 'invalid-credentials')));
+                .should('be.apiError', 401, 'invalid-credentials'));
 
         it('refuses a federated user', () =>
             embedRequest('POST', 'auth/login', {
                 body: {email: USERS.githubUser.email, password: 'test', domainId: DOMAIN_ID},
             })
-                .then(r => expectError(r, 401, 'invalid-credentials')));
+                .should('be.apiError', 401, 'invalid-credentials'));
 
         it('refuses a banned user', () =>
             embedRequest('POST', 'auth/login', {
                 body: {email: USERS.banned.email, password: USERS.banned.password, domainId: DOMAIN_ID},
             })
-                .then(r => expectError(r, 400, 'user-banned')));
+                .should('be.apiError', 400, 'user-banned'));
 
         it('errors on an unknown domain', () =>
             embedRequest('POST', 'auth/login', {
                 body: {email: USERS.ace.email, password: USERS.ace.password, domainId: UNKNOWN_ID},
             })
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
 
         it('rejects a malformed domain ID', () =>
             embedRequest('POST', 'auth/login', {
                 body: {email: USERS.ace.email, password: USERS.ace.password, domainId: 'not-a-uuid'},
             })
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
 
         it('rejects an incomplete body', () =>
             embedRequest('POST', 'auth/login', {body: {}})
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
     });
 
     context('EmbedAuthLoginToken', () => {
@@ -309,7 +290,7 @@ context('API / Embed', () => {
                     auth: `Bearer ${r.body.token}`,
                     body: {domainId: UNKNOWN_ID},
                 }))
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
     });
 
     context('EmbedAuthLogout', () => {
@@ -379,25 +360,25 @@ context('API / Embed', () => {
 
         it('refuses an email registered locally', () =>
             embedRequest('POST', 'auth/signup', {body: {...signupBody, email: USERS.ace.email}})
-                .then(r => expectError(r, 401, 'email-already-exists')));
+                .should('be.apiError', 401, 'email-already-exists'));
 
         it('refuses an email registered federatively', () =>
             embedRequest('POST', 'auth/signup', {body: {...signupBody, email: USERS.githubUser.email}})
-                .then(r => expectError(r, 401, 'login-using-idp', 'github')));
+                .should('be.apiError', 401, 'login-using-idp', 'github'));
 
         it('refuses when local signup is disabled for the domain', () => {
             cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.localSignupEnabled]: false});
             embedRequest('POST', 'auth/signup', {body: signupBody})
-                .then(r => expectError(r, 403, 'signups-forbidden'));
+                .should('be.apiError', 403, 'signups-forbidden');
         });
 
         it('rejects a malformed signup URL', () =>
             embedRequest('POST', 'auth/signup', {body: {...signupBody, url: 'gibberish'}})
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
 
         it('rejects an incomplete body', () =>
             embedRequest('POST', 'auth/signup', {body: {domainId: DOMAIN_ID}})
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
     });
 
     context('EmbedAuthCurUserGet', () => {
@@ -483,7 +464,7 @@ context('API / Embed', () => {
                     token,
                     body: {pageId: DOMAIN_PAGES.comments.id, customName: 'El Capitan'},
                 }))
-                .then(r => expectError(r, 400, 'invalid-prop-value', 'customName')));
+                .should('be.apiError', 400, 'invalid-prop-value', 'customName'));
 
         it('rejects a custom name for a non-moderator', () => {
             cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.commentCustomNameModerator]: true});
@@ -492,7 +473,7 @@ context('API / Embed', () => {
                     token,
                     body: {pageId: DOMAIN_PAGES.comments.id, customName: 'Numero Dos'},
                 }))
-                .then(r => expectError(r, 400, 'invalid-prop-value', 'customName'));
+                .should('be.apiError', 400, 'invalid-prop-value', 'customName');
         });
 
         it('applies a custom name of a moderator, which is used for new comments', () => {
@@ -520,12 +501,12 @@ context('API / Embed', () => {
         it('errors on an unknown page', () =>
             commenterLogin(USERS.ace)
                 .then(token => embedRequest('PUT', 'auth/user', {token, body: {pageId: UNKNOWN_ID}}))
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
 
         it('rejects a missing page ID', () =>
             commenterLogin(USERS.ace)
                 .then(token => embedRequest('PUT', 'auth/user', {token, body: {}}))
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
     });
 
     context('EmbedCommentList', () => {
@@ -696,8 +677,7 @@ context('API / Embed', () => {
 
         it('rejects a request from a disallowed origin', () =>
             listComments({domainId: DOMAIN_ID, path: TEST_PATHS.comments}, {origin: 'http://evil.example.org'})
-                .then(r => expectError(
-                    r, 403, 'domain-verification', 'failed check for origin host "evil.example.org"')));
+                .should('be.apiError', 403, 'domain-verification', 'failed check for origin host "evil.example.org"'));
 
         it('allows any origin when the domain says so', () => {
             cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.embedOriginsAllowed]: '*'});
@@ -707,15 +687,15 @@ context('API / Embed', () => {
 
         it('errors on an unknown host', () =>
             listComments({host: 'nonexistent.example.com', path: TEST_PATHS.home})
-                .then(r => expectError(r, 403, 'unknown-host')));
+                .should('be.apiError', 403, 'unknown-host'));
 
         it('errors when neither domainId nor host is given', () =>
             listComments({path: TEST_PATHS.home})
-                .then(r => expectError(r, 400, 'missing-prop-value', 'host')));
+                .should('be.apiError', 400, 'missing-prop-value', 'host'));
 
         it('rejects a missing path', () =>
             listComments({domainId: DOMAIN_ID})
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
     });
 
     context('EmbedCommentCount', () => {
@@ -755,33 +735,32 @@ context('API / Embed', () => {
                 origin: 'http://evil.example.org',
                 body:   {host: DOMAINS.localhost.host, paths: [TEST_PATHS.home]},
             })
-                .then(r => expectError(
-                    r, 403, 'domain-verification', 'failed check for origin host "evil.example.org"')));
+                .should('be.apiError', 403, 'domain-verification', 'failed check for origin host "evil.example.org"'));
 
         it('errors on an unknown host', () =>
             embedRequest('POST', 'comments/counts', {
                 origin: ORIGIN,
                 body:   {host: 'nonexistent.example.com', paths: [TEST_PATHS.home]},
             })
-                .then(r => expectError(r, 403, 'unknown-host')));
+                .should('be.apiError', 403, 'unknown-host'));
 
         it('errors on an unknown domain ID', () =>
             embedRequest('POST', 'comments/counts', {
                 origin: ORIGIN,
                 body:   {domainId: UNKNOWN_ID, paths: [TEST_PATHS.home]},
             })
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
 
         it('errors when neither domainId nor host is given', () =>
             embedRequest('POST', 'comments/counts', {origin: ORIGIN, body: {paths: [TEST_PATHS.home]}})
-                .then(r => expectError(r, 400, 'missing-prop-value', 'host')));
+                .should('be.apiError', 400, 'missing-prop-value', 'host'));
 
         it('rejects an empty path list', () =>
             embedRequest('POST', 'comments/counts', {
                 origin: ORIGIN,
                 body:   {host: DOMAINS.localhost.host, paths: []},
             })
-                .then(r => expectValidationError(r, 'body.paths in body should have at least 1 items')));
+                .should('be.validationError', 'body.paths in body should have at least 1 items'));
 
         it('rejects more than 32 paths', () =>
             embedRequest('POST', 'comments/counts', {
@@ -791,7 +770,7 @@ context('API / Embed', () => {
                     paths: Array.from({length: 33}, (_, i) => `/page-${i}/`),
                 },
             })
-                .then(r => expectValidationError(r, 'body.paths in body should have at most 32 items')));
+                .should('be.validationError', 'body.paths in body should have at most 32 items'));
     });
 
     context('EmbedCommentGet', () => {
@@ -818,7 +797,7 @@ context('API / Embed', () => {
 
         it('hides a pending comment from an anonymous user', () =>
             embedRequest('GET', `comments/${COMMENT.dynamic.pending}`)
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
 
         it('returns a pending comment to a moderator', () =>
             commenterLogin(USERS.queen)
@@ -835,19 +814,19 @@ context('API / Embed', () => {
 
         it('hides a rejected comment', () =>
             embedRequest('GET', `comments/${COMMENT.dynamic.rejected}`)
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
 
         it('hides a deleted comment', () =>
             embedRequest('GET', `comments/${COMMENT.dynamic.deleted}`)
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
 
         it('errors on an unknown comment', () =>
             embedRequest('GET', `comments/${UNKNOWN_ID}`)
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
 
         it('rejects a malformed comment ID', () =>
             embedRequest('GET', 'comments/not-a-uuid')
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
     });
 
     context('EmbedCommentNew', () => {
@@ -888,7 +867,7 @@ context('API / Embed', () => {
             embedRequest('PUT', 'comments', {
                 body: {domainId: DOMAIN_ID, path: TEST_PATHS.comments, unregistered: true, markdown: 'Hi'},
             })
-                .then(r => expectError(r, 400, 'missing-prop-value', 'authorName'));
+                .should('be.apiError', 400, 'missing-prop-value', 'authorName');
         });
 
         it('adds an authenticated comment, approved right away', () =>
@@ -915,19 +894,19 @@ context('API / Embed', () => {
             embedRequest('PUT', 'comments', {
                 body: {domainId: DOMAIN_ID, path: TEST_PATHS.comments, markdown: 'Hi'},
             })
-                .then(r => expectError(r, 401, 'unauthenticated')));
+                .should('be.apiError', 401, 'unauthenticated'));
 
         it('fails on a readonly page', () =>
             embedRequest('PUT', 'comments', {
                 body: {domainId: DOMAIN_ID, path: TEST_PATHS.readonly, unregistered: true, markdown: 'Hi'},
             })
-                .then(r => expectError(r, 403, 'page-readonly')));
+                .should('be.apiError', 403, 'page-readonly'));
 
         it('fails on a readonly domain', () =>
             embedRequest('PUT', 'comments', {
                 body: {domainId: DOMAINS.frozen.id, path: '/frozen/', unregistered: true, markdown: 'Hi'},
             })
-                .then(r => expectError(r, 403, 'domain-readonly')));
+                .should('be.apiError', 403, 'domain-readonly'));
 
         it('fails for a readonly domain user', () =>
             commenterLogin(USERS.commenterThree)
@@ -935,19 +914,19 @@ context('API / Embed', () => {
                     token,
                     body: {domainId: DOMAIN_ID, path: TEST_PATHS.comments, markdown: 'Hi'},
                 }))
-                .then(r => expectError(r, 403, 'user-readonly')));
+                .should('be.apiError', 403, 'user-readonly'));
 
         it('errors on an unknown domain', () =>
             embedRequest('PUT', 'comments', {
                 body: {domainId: UNKNOWN_ID, path: TEST_PATHS.comments, unregistered: true, markdown: 'Hi'},
             })
-                .then(r => expectError(r, 403, 'unknown-host')));
+                .should('be.apiError', 403, 'unknown-host'));
 
         it('errors on an unknown page', () =>
             embedRequest('PUT', 'comments', {
                 body: {domainId: DOMAIN_ID, path: '/never/listed/', unregistered: true, markdown: 'Hi'},
             })
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
 
         it('rejects a comment exceeding the maximum length', () =>
             embedRequest('PUT', 'comments', {
@@ -958,13 +937,13 @@ context('API / Embed', () => {
                     markdown:     'x'.repeat(4097),
                 },
             })
-                .then(r => expectError(r, 422, 'comment-text-too-long')));
+                .should('be.apiError', 422, 'comment-text-too-long'));
 
         it('rejects empty markdown', () =>
             embedRequest('PUT', 'comments', {
                 body: {domainId: DOMAIN_ID, path: TEST_PATHS.comments, unregistered: true, markdown: ''},
             })
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
     });
 
     context('EmbedCommentUpdate', () => {
@@ -1002,7 +981,7 @@ context('API / Embed', () => {
                 .then(token => commentAdd(TEST_PATHS.comments, 'By Ace', {token}))
                 .then(c => commenterLogin(USERS.commenterTwo)
                     .then(token => embedRequest('PUT', `comments/${c.id}`, {token, body: {markdown: 'Hacked'}})))
-                .then(r => expectError(r, 403, 'not-allowed')));
+                .should('be.apiError', 403, 'not-allowed'));
 
         it('refuses when author editing is disabled', () =>
             commenterLogin(USERS.commenterTwo)
@@ -1012,7 +991,7 @@ context('API / Embed', () => {
                             cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.commentEditingAuthor]: false});
                             return embedRequest('PUT', `comments/${c.id}`, {token, body: {markdown: 'Updated'}});
                         }))
-                .then(r => expectError(r, 403, 'not-allowed')));
+                .should('be.apiError', 403, 'not-allowed'));
 
         it('fails without a session header', () =>
             embedRequest('PUT', `comments/${COMMENT.comments.sticky}`, {body: {markdown: 'Hi'}})
@@ -1021,7 +1000,7 @@ context('API / Embed', () => {
         it('errors on an unknown comment', () =>
             commenterLogin(USERS.ace)
                 .then(token => embedRequest('PUT', `comments/${UNKNOWN_ID}`, {token, body: {markdown: 'Hi'}}))
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
     });
 
     context('EmbedCommentDelete', () => {
@@ -1060,7 +1039,7 @@ context('API / Embed', () => {
                 .then(token => commentAdd(TEST_PATHS.comments, 'By Ace', {token}))
                 .then(c => commenterLogin(USERS.commenterTwo)
                     .then(token => embedRequest('DELETE', `comments/${c.id}`, {token})))
-                .then(r => expectError(r, 403, 'not-allowed')));
+                .should('be.apiError', 403, 'not-allowed'));
 
         it('refuses when author deletion is disabled', () =>
             commenterLogin(USERS.commenterTwo)
@@ -1070,7 +1049,7 @@ context('API / Embed', () => {
                             cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.commentDeletionAuthor]: false});
                             return embedRequest('DELETE', `comments/${c.id}`, {token});
                         }))
-                .then(r => expectError(r, 403, 'not-allowed')));
+                .should('be.apiError', 403, 'not-allowed'));
 
         it('fails without a session header', () =>
             embedRequest('DELETE', `comments/${COMMENT.comments.sticky}`)
@@ -1119,13 +1098,13 @@ context('API / Embed', () => {
                             // The rejected comment is hidden from anonymous users
                             return embedRequest('GET', `comments/${COMMENT.comments.sticky}`);
                         }))
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
 
         it('refuses a non-moderator', () =>
             commenterLogin(USERS.commenterTwo)
                 .then(token => embedRequest(
                     'POST', `comments/${COMMENT.dynamic.pending}/moderate`, {token, body: {approve: true}}))
-                .then(r => expectError(r, 403, 'not-moderator')));
+                .should('be.apiError', 403, 'not-moderator'));
 
         it('fails without a session header', () =>
             embedRequest('POST', `comments/${COMMENT.dynamic.pending}/moderate`, {body: {approve: true}})
@@ -1134,7 +1113,7 @@ context('API / Embed', () => {
         it('rejects a missing approve flag', () =>
             commenterLogin(USERS.king)
                 .then(token => embedRequest('POST', `comments/${COMMENT.dynamic.pending}/moderate`, {token, body: {}}))
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
     });
 
     context('EmbedCommentSticky', () => {
@@ -1166,12 +1145,12 @@ context('API / Embed', () => {
             commenterLogin(USERS.king)
                 .then(token => embedRequest(
                     'POST', `comments/${COMMENT.dynamic.pending}/sticky`, {token, body: {sticky: true}}))
-                .then(r => expectError(r, 400, 'no-root-comment')));
+                .should('be.apiError', 400, 'no-root-comment'));
 
         it('refuses a non-moderator', () =>
             commenterLogin(USERS.commenterTwo)
                 .then(token => embedRequest('POST', `comments/${COMMENT.comments.sticky}/sticky`, {token, body: {sticky: false}}))
-                .then(r => expectError(r, 403, 'not-moderator')));
+                .should('be.apiError', 403, 'not-moderator'));
 
         it('fails without a session header', () =>
             embedRequest('POST', `comments/${COMMENT.comments.sticky}/sticky`, {body: {sticky: false}})
@@ -1207,21 +1186,21 @@ context('API / Embed', () => {
             commenterLogin(USERS.ace)
                 .then(token => embedRequest(
                     'POST', `comments/${COMMENT.dynamic.root}/vote`, {token, body: {direction: 1}}))
-                .then(r => expectError(r, 403, 'self-vote')));
+                .should('be.apiError', 403, 'self-vote'));
 
         it('refuses when voting is disabled for the domain', () => {
             cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.enableCommentVoting]: false});
             commenterLogin(USERS.commenterTwo)
                 .then(token => embedRequest(
                     'POST', `comments/${COMMENT.dynamic.root}/vote`, {token, body: {direction: 1}}))
-                .then(r => expectError(r, 403, 'feature-disabled', 'comment voting'));
+                .should('be.apiError', 403, 'feature-disabled', 'comment voting');
         });
 
         it('rejects an invalid direction', () =>
             commenterLogin(USERS.commenterTwo)
                 .then(token => embedRequest(
                     'POST', `comments/${COMMENT.dynamic.root}/vote`, {token, body: {direction: 2}}))
-                .then(r => expectValidationError(r, 'body.direction in body should be one of [-1 0 1]')));
+                .should('be.validationError', 'body.direction in body should be one of [-1 0 1]'));
 
         it('fails without a session header', () =>
             embedRequest('POST', `comments/${COMMENT.dynamic.root}/vote`, {body: {direction: 1}})
@@ -1267,11 +1246,11 @@ context('API / Embed', () => {
 
         it('rejects empty markdown', () =>
             embedRequest('POST', 'comments/preview', {body: {domainId: DOMAIN_ID, markdown: ''}})
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
 
         it('rejects a malformed domain ID', () =>
             embedRequest('POST', 'comments/preview', {body: {domainId: 'not-a-uuid', markdown: 'Hi'}})
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
     });
 
     context('EmbedPageUpdate', () => {
@@ -1292,7 +1271,7 @@ context('API / Embed', () => {
                             });
                         })
                         .then(r => {
-                            expectError(r, 403, 'page-readonly');
+                            expect(r).be.apiError(403, 'page-readonly');
 
                             // The page info reflects the new state
                             return embedRequest('POST', 'comments', {
@@ -1317,7 +1296,7 @@ context('API / Embed', () => {
             commenterLogin(USERS.commenterTwo)
                 .then(token => embedRequest(
                     'PUT', `page/${DOMAIN_PAGES.comments.id}`, {token, body: {isReadonly: true}}))
-                .then(r => expectError(r, 403, 'not-moderator')));
+                .should('be.apiError', 403, 'not-moderator'));
 
         it('fails without a session header', () =>
             embedRequest('PUT', `page/${DOMAIN_PAGES.comments.id}`, {body: {isReadonly: true}})
@@ -1326,11 +1305,11 @@ context('API / Embed', () => {
         it('errors on an unknown page', () =>
             commenterLogin(USERS.king)
                 .then(token => embedRequest('PUT', `page/${UNKNOWN_ID}`, {token, body: {isReadonly: true}}))
-                .then(r => expectError(r, 404, 'not-found')));
+                .should('be.apiError', 404, 'not-found'));
 
         it('rejects a missing isReadonly flag', () =>
             commenterLogin(USERS.king)
                 .then(token => embedRequest('PUT', `page/${DOMAIN_PAGES.comments.id}`, {token, body: {}}))
-                .then(r => expectValidationError(r)));
+                .should('be.validationError'));
     });
 });

@@ -282,6 +282,74 @@ chai.use((_chai: Chai.ChaiStatic) => {
         });
 
 
+    // Checks the passed response is a Comentario API error carrying the given status, error ID and, optionally, details
+    _chai.Assertion.addMethod('apiError', function(status: number, id: string, details?: string) {
+        const r = this._obj as Cypress.Response<any>;
+
+        // Verify the status
+        this.assert(
+            r.status === status,
+            `expected response status ${r.status} to equal ${status}`,
+            `expected response status ${r.status} not to equal ${status}`,
+            status,
+            r.status);
+
+        // Verify the error ID
+        this.assert(
+            r.body?.id === id,
+            `expected error ID "${r.body?.id}" to equal "${id}"`,
+            `expected error ID "${r.body?.id}" not to equal "${id}"`,
+            id,
+            r.body?.id);
+
+        // Verify the details, if any is expected
+        if (details !== undefined) {
+            this.assert(
+                r.body?.details === details,
+                `expected error details "${r.body?.details}" to equal "${details}"`,
+                `expected error details "${r.body?.details}" not to equal "${details}"`,
+                details,
+                r.body?.details);
+        }
+    });
+
+    // Checks the passed response is a request validation failure produced by go-swagger, which carries no error ID
+    _chai.Assertion.addMethod('validationError', function(message?: string) {
+        const r = this._obj as Cypress.Response<any>;
+
+        // Verify the status
+        this.assert(
+            r.status === 422,
+            `expected response status ${r.status} to equal 422`,
+            `expected response status ${r.status} not to equal 422`,
+            422,
+            r.status);
+
+        // There's no error ID, only a message
+        this.assert(
+            r.body?.id === undefined,
+            `expected no error ID, got "${r.body?.id}"`,
+            'expected an error ID',
+            undefined,
+            r.body?.id);
+        this.assert(
+            typeof r.body?.message === 'string',
+            `expected error message "${r.body?.message}" to be a string`,
+            `expected error message "${r.body?.message}" not to be a string`,
+            'string',
+            typeof r.body?.message);
+
+        // Verify the message itself, if it's expected
+        if (message !== undefined) {
+            this.assert(
+                r.body?.message === message,
+                `expected error message "${r.body?.message}" to equal "${message}"`,
+                `expected error message "${r.body?.message}" not to equal "${message}"`,
+                message,
+                r.body?.message);
+        }
+    });
+
     // Checks the passed anchor element is an RSS feed link
     _chai.Assertion.addMethod(
         'rssLink',

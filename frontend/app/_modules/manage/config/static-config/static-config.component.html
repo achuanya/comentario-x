@@ -116,6 +116,11 @@
         <dt i18n>Max. number of days in statistics</dt>
         <dd>{{ cfg.pageViewStatsMaxDays | number }}</dd>
     </div>
+    <!-- Outbound webhooks enabled -->
+    <div>
+        <dt i18n>Outbound webhooks enabled</dt>
+        <dd><app-checkmark [value]="cfg.webhooksEnabled"/></dd>
+    </div>
     <!-- Available UI languages -->
     <div>
         <dt i18n>Available UI languages</dt>
