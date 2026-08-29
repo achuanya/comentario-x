@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -178,11 +179,34 @@ func TestDomainWebhook_ToDTO_noSecret(t *testing.T) {
 	}
 }
 
+// TestWebhookEventTypes_consistent guards the registry against the two mistakes copy-pasting an entry invites: a key
+// that doesn't match the entry's own ID, and a description key left pointing at the event type it was copied from
+func TestWebhookEventTypes_consistent(t *testing.T) {
+	seenKeys := map[string]WebhookEventType{}
+	for id, m := range WebhookEventTypes {
+		if m.ID != id {
+			t.Errorf("WebhookEventTypes[%q] has ID %q", id, m.ID)
+		}
+		if m.Section == "" {
+			t.Errorf("WebhookEventTypes[%q] has no section", id)
+		}
+		if m.DescriptionKey == "" {
+			t.Errorf("WebhookEventTypes[%q] has no description key", id)
+		} else if other, ok := seenKeys[m.DescriptionKey]; ok {
+			t.Errorf("WebhookEventTypes[%q] shares description key %q with %q", id, m.DescriptionKey, other)
+		} else {
+			seenKeys[m.DescriptionKey] = id
+		}
+	}
+}
+
 func TestSubscribableWebhookEventTypes(t *testing.T) {
 	ms := SubscribableWebhookEventTypes()
 	if len(ms) == 0 {
 		t.Fatal("SubscribableWebhookEventTypes() returned nothing")
 	}
+
+	var ids []WebhookEventType
 	for _, m := range ms {
 		if !m.Subscribable {
 			t.Errorf("SubscribableWebhookEventTypes() returned non-subscribable %q", m.ID)
@@ -190,6 +214,24 @@ func TestSubscribableWebhookEventTypes(t *testing.T) {
 		if m.ID == WebhookEventPing {
 			t.Error("SubscribableWebhookEventTypes() returned the ping event type")
 		}
+		ids = append(ids, m.ID)
+	}
+
+	// The ordering is part of the contract: the frontend renders the subscription checkboxes in the order it receives
+	// them
+	if !slices.IsSorted(ids) {
+		t.Errorf("SubscribableWebhookEventTypes() returned %v, which isn't sorted by ID", ids)
+	}
+
+	// Every subscribable event type in the registry must be there
+	want := 0
+	for _, m := range WebhookEventTypes {
+		if m.Subscribable {
+			want++
+		}
+	}
+	if len(ms) != want {
+		t.Errorf("SubscribableWebhookEventTypes() returned %d entries, want %d", len(ms), want)
 	}
 }
 

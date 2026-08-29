@@ -1365,6 +1365,18 @@ func (c *Comment) URL(https bool, host, path string) string {
 	return fmt.Sprintf("%s://%s%s#comentario-%s", util.If(https, "https", "http"), host, path, c.ID)
 }
 
+// WithDeleted marks the comment deleted by the given user, dropping its text: a deleted comment keeps its place in the
+// tree, but its content is gone for good
+func (c *Comment) WithDeleted(userID *uuid.UUID) *Comment {
+	c.IsDeleted = true
+	c.Markdown = ""
+	c.HTML = ""
+	c.PendingReason = ""
+	c.DeletedTime = NowNullable()
+	c.UserDeleted = uuid.NullUUID{UUID: *userID, Valid: true}
+	return c
+}
+
 // WithModerated sets the moderation status values. userID can be nil
 func (c *Comment) WithModerated(userID *uuid.UUID, pending, approved bool, reason string) *Comment {
 	c.IsPending = pending

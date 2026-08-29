@@ -39,9 +39,15 @@ context('Webhook Edit page', () => {
             WebhookEditPage.inputName()   .should('have.value', '');
             WebhookEditPage.inputEnabled().should('be.checked');
 
-            // Only subscribable event types are offered, and none is preselected
-            WebhookEditPage.eventBoxes().should('have.length', 1).and('not.be.checked');
-            WebhookEditPage.events().texts('label').should('arrayMatch', ['Comment is created comment.created']);
+            // Only subscribable event types are offered (which 'ping' isn't), sorted by ID, and none is preselected
+            WebhookEditPage.eventBoxes().should('have.length', 5).and('not.be.checked');
+            WebhookEditPage.events().texts('label').should('arrayMatch', [
+                'Comment is approved' + ' comment.approved',
+                'Comment is created'  + ' comment.created',
+                'Comment is deleted'  + ' comment.deleted',
+                'Comment is rejected' + ' comment.rejected',
+                'Comment is updated'  + ' comment.updated',
+            ]);
         });
 
         it('validates the target URL', () => {
@@ -61,7 +67,10 @@ context('Webhook Edit page', () => {
         it('creates a webhook and discloses its secret once', () => {
             WebhookEditPage.inputUrl() .setValue('https://example.com/my-hook');
             WebhookEditPage.inputName().setValue('My Integration');
-            WebhookEditPage.eventBoxes().first().click();
+
+            // Subscribe to comment.created and comment.deleted
+            WebhookEditPage.eventBoxes().eq(1).click();
+            WebhookEditPage.eventBoxes().eq(2).click();
             WebhookEditPage.btnSave().click();
 
             // We land on the properties page of the new webhook
@@ -77,6 +86,9 @@ context('Webhook Edit page', () => {
             // ...and it's gone after a reload
             cy.reload();
             WebhookPropsPage.secretPanel().should('not.exist');
+
+            // Both subscriptions are stored, listed in the same, ID-sorted order
+            WebhookPropsPage.detailEvents().texts('.badge').should('arrayMatch', ['Comment is created', 'Comment is deleted']);
         });
 
         it('returns to the list on cancel', () => {
@@ -98,7 +110,9 @@ context('Webhook Edit page', () => {
                 WebhookEditPage.inputUrl()    .should('have.value', 'https://example.com/old');
                 WebhookEditPage.inputName()   .should('have.value', 'Old Name');
                 WebhookEditPage.inputEnabled().should('not.be.checked');
-                WebhookEditPage.eventBoxes().first().should('be.checked');
+                // Only the event type it's subscribed to is checked: comment.created, the second of the five
+                WebhookEditPage.eventBoxes().eq(1).should('be.checked');
+                WebhookEditPage.eventBoxes().not(':eq(1)').should('not.be.checked');
 
                 // Change and save
                 WebhookEditPage.inputUrl() .setValue('https://example.com/new');

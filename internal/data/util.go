@@ -51,6 +51,14 @@ func NullDateTime(t sql.NullTime) strfmt.DateTime {
 	return strfmt.DateTime(t.Time)
 }
 
+// NullTimeOrNow returns the value of the given nullable time, falling back to the current instant if it isn't set
+func NullTimeOrNow(t sql.NullTime) time.Time {
+	if t.Valid {
+		return t.Time
+	}
+	return time.Now().UTC()
+}
+
 // NullUUIDPtr converts a nullable UUID value into *uuid.UUID
 func NullUUIDPtr(u *uuid.NullUUID) *uuid.UUID {
 	if !u.Valid {

@@ -66,11 +66,11 @@ type CommentService interface {
 		curUser *data.User, curDomainUser *data.DomainUser, domainID, pageID, authorUserID, replyToUserID *uuid.UUID,
 		inclApproved, inclPending, inclRejected, inclDeleted, removeOrphans bool, filter, sortBy string, dir data.SortDirection,
 		pageIndex int) ([]*models.Comment, map[uuid.UUID]*models.Commenter, error)
-	// MarkDeleted marks a comment with the given ID deleted by the given user
-	MarkDeleted(commentID, userID *uuid.UUID) error
-	// MarkDeletedByUser marks all comments by the specified user as deleted, returning the affected comment count. If
+	// MarkDeleted marks a comment with the given ID deleted by the given user, mutating the comment model in-place
+	MarkDeleted(comment *data.Comment, userID *uuid.UUID) error
+	// MarkDeletedByUser marks all comments by authorUserID as deleted, returning the affected comment count. If
 	// domainID isn't nil, only processes comments in that domain
-	MarkDeletedByUser(curUserID, userID, domainID *uuid.UUID) (int64, error)
+	MarkDeletedByUser(curUserID, authorUserID, domainID *uuid.UUID) (int64, error)
 	// Moderated persists the moderation status changes of the given comment in the database
 	Moderated(comment *data.Comment) error
 	// MoveToPage moves all comments from the source to the target page
@@ -478,21 +478,23 @@ func (svc *commentService) ListWithCommenters(curUser *data.User, curDomainUser 
 	return comments, commenterMap, nil
 }
 
-func (svc *commentService) MarkDeleted(commentID, userID *uuid.UUID) error {
-	logger.Debugf("commentService.MarkDeleted(%s, %s)", commentID, userID)
+func (svc *commentService) MarkDeleted(comment *data.Comment, userID *uuid.UUID) error {
+	logger.Debugf("commentService.MarkDeleted(%s, %s)", &comment.ID, userID)
 
-	// Update the record in the database
+	// Update the record in the database, applying the same changes to the passed instance so that the caller (and,
+	// through it, the notification machinery) sees the comment as it now is
+	comment.WithDeleted(userID)
 	err := persistence.ExecOne(
 		svc.dbx().Update("cm_comments").
 			Set(goqu.Record{
-				"is_deleted":     true,
-				"markdown":       "",
-				"html":           "",
-				"pending_reason": "",
-				"ts_deleted":     time.Now().UTC(),
-				"user_deleted":   userID,
+				"is_deleted":     comment.IsDeleted,
+				"markdown":       comment.Markdown,
+				"html":           comment.HTML,
+				"pending_reason": comment.PendingReason,
+				"ts_deleted":     comment.DeletedTime,
+				"user_deleted":   comment.UserDeleted,
 			}).
-			Where(goqu.Ex{"id": commentID}))
+			Where(goqu.Ex{"id": &comment.ID}))
 	if err != nil {
 		return translateDBErrors("commentService.MarkDeleted/Update", err)
 	}
@@ -501,8 +503,8 @@ func (svc *commentService) MarkDeleted(commentID, userID *uuid.UUID) error {
 	return nil
 }
 
-func (svc *commentService) MarkDeletedByUser(curUserID, userID, domainID *uuid.UUID) (int64, error) {
-	logger.Debugf("commentService.MarkDeletedByUser(%s, %s, %s)", curUserID, userID, domainID)
+func (svc *commentService) MarkDeletedByUser(curUserID, authorUserID, domainID *uuid.UUID) (int64, error) {
+	logger.Debugf("commentService.MarkDeletedByUser(%s, %s, %s)", curUserID, authorUserID, domainID)
 
 	// Update records from the database
 	r := goqu.Record{
@@ -513,7 +515,7 @@ func (svc *commentService) MarkDeletedByUser(curUserID, userID, domainID *uuid.U
 		"ts_deleted":     time.Now().UTC(),
 		"user_deleted":   curUserID,
 	}
-	q := svc.dbx().Update("cm_comments").Set(r).Where(svc.byUserDomainFilter(userID, domainID)...)
+	q := svc.dbx().Update("cm_comments").Set(r).Where(svc.byUserDomainFilter(authorUserID, domainID)...)
 	if res, err := q.Executor().Exec(); err != nil {
 		return 0, translateDBErrors("commentService.MarkDeletedByUser/Exec", err)
 	} else if cnt, err := res.RowsAffected(); err != nil {

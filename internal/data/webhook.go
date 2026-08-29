@@ -30,8 +30,12 @@ const (
 type WebhookEventType string
 
 const (
-	WebhookEventPing           WebhookEventType = "ping"            // Test event, sent on demand and never subscribed to
-	WebhookEventCommentCreated WebhookEventType = "comment.created" // A new comment has been posted
+	WebhookEventPing            WebhookEventType = "ping"             // Test event, sent on demand and never subscribed to
+	WebhookEventCommentCreated  WebhookEventType = "comment.created"  // A new comment has been posted
+	WebhookEventCommentUpdated  WebhookEventType = "comment.updated"  // An existing comment has been edited
+	WebhookEventCommentDeleted  WebhookEventType = "comment.deleted"  // A comment has been marked deleted
+	WebhookEventCommentApproved WebhookEventType = "comment.approved" // A comment has been approved by a moderator
+	WebhookEventCommentRejected WebhookEventType = "comment.rejected" // A comment has been rejected by a moderator
 )
 
 // WebhookEventSection is a key of the section a webhook event type belongs to
@@ -71,6 +75,30 @@ var WebhookEventTypes = map[WebhookEventType]*WebhookEventTypeMeta{
 		ID:             WebhookEventCommentCreated,
 		Section:        WebhookEventSectionComments,
 		DescriptionKey: "webhookEvent.commentCreated",
+		Subscribable:   true,
+	},
+	WebhookEventCommentUpdated: {
+		ID:             WebhookEventCommentUpdated,
+		Section:        WebhookEventSectionComments,
+		DescriptionKey: "webhookEvent.commentUpdated",
+		Subscribable:   true,
+	},
+	WebhookEventCommentDeleted: {
+		ID:             WebhookEventCommentDeleted,
+		Section:        WebhookEventSectionComments,
+		DescriptionKey: "webhookEvent.commentDeleted",
+		Subscribable:   true,
+	},
+	WebhookEventCommentApproved: {
+		ID:             WebhookEventCommentApproved,
+		Section:        WebhookEventSectionComments,
+		DescriptionKey: "webhookEvent.commentApproved",
+		Subscribable:   true,
+	},
+	WebhookEventCommentRejected: {
+		ID:             WebhookEventCommentRejected,
+		Section:        WebhookEventSectionComments,
+		DescriptionKey: "webhookEvent.commentRejected",
 		Subscribable:   true,
 	},
 }

@@ -1,6 +1,6 @@
 // noinspection BadExpressionStatementJS
 
-import { DOMAINS, InstanceConfigKey, TEST_PATHS, USERS, WEBHOOK_SINK_URL } from '../../support/cy-utils';
+import { COOKIES, DOMAINS, InstanceConfigKey, TEST_PATHS, USERS, WEBHOOK_SINK_URL } from '../../support/cy-utils';
 
 /** ID of the domain most tests run against. Owned by Ace, moderated by King, commented on by Commenter Two. */
 const DOMAIN_ID = DOMAINS.localhost.id;
@@ -45,10 +45,29 @@ const hmacSha256Hex = (hexSecret: string, message: string): Cypress.Chainable<st
             .then(sig => Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('')),
         {log: false});
 
-/** Add a comment on the given page of the localhost domain via the Embed API, returning the created comment. */
-const commentAdd = (path: string, markdown: string, token?: string) =>
-    cy.commentAddViaApi(DOMAIN_ID, path, null, markdown, token ? undefined : 'Anonymous Ann', token)
+/**
+ * Add a comment on the given page of the localhost domain via the Embed API, returning the created comment. It's posted
+ * by whoever holds the commenter session cookie, or anonymously as 'Anonymous Ann' if nobody does.
+ */
+const commentAdd = (path: string, markdown: string) =>
+    cy.getCookie(COOKIES.embedCommenterSession)
+        .then(c => cy.commentAddViaApi(DOMAIN_ID, path, null, markdown, c ? undefined : 'Anonymous Ann'))
         .its('body.comment');
+
+/** Update the text of the given comment via the Embed API, as the holder of the commenter session cookie. */
+const commentUpdate = (id: string, markdown: string) =>
+    cy.getCookie(COOKIES.embedCommenterSession)
+        .then(c => cy.request({
+            method:  'PUT',
+            url:     `/api/embed/comments/${id}`,
+            body:    {markdown},
+            headers: {'X-User-Session': c?.value},
+        }))
+        .its('body.comment');
+
+/** Moderate the given comment via the General API, as the currently logged-in user. */
+const commentModerate = (id: string, pending: boolean, approve: boolean) =>
+    api('POST', `/comments/${id}`, {pending, approve}).its('status').should('eq', 204);
 
 context('API / Webhooks', () => {
 
@@ -64,11 +83,22 @@ context('API / Webhooks', () => {
                 expect(r.status).eq(200);
                 const types = r.body.eventTypes as any[];
 
-                // comment.created is there, described by an i18n key the client resolves
-                const cc = types.find(t => t.id === 'comment.created');
-                expect(cc)               .not.undefined;
-                expect(cc.section)       .eq('comments');
-                expect(cc.descriptionKey).eq('webhookEvent.commentCreated');
+                // Every comment event is there, sorted by ID, each described by an i18n key the client resolves
+                expect(types.map(t => t.id)).deep.eq([
+                    'comment.approved',
+                    'comment.created',
+                    'comment.deleted',
+                    'comment.rejected',
+                    'comment.updated',
+                ]);
+                expect(types.map(t => t.section)).deep.eq(Array(5).fill('comments'));
+                expect(types.map(t => t.descriptionKey)).deep.eq([
+                    'webhookEvent.commentApproved',
+                    'webhookEvent.commentCreated',
+                    'webhookEvent.commentDeleted',
+                    'webhookEvent.commentRejected',
+                    'webhookEvent.commentUpdated',
+                ]);
 
                 // 'ping' is a real event type, but it can't be subscribed to, so it isn't offered
                 expect(types.map(t => t.id)).not.include('ping');
@@ -471,9 +501,9 @@ context('API / Webhooks', () => {
         });
 
         it('names the commenter when they are registered', () =>
-            cy.webhookCreateViaApi(DOMAIN_ID).then(() =>
-                cy.request('POST', '/api/embed/auth/login', {email: USERS.commenterTwo.email, password: USERS.commenterTwo.password, domainId: DOMAIN_ID})
-                    .then(r => commentAdd(TEST_PATHS.comments, 'Signed in', r.body.sessionToken))
+            cy.webhookCreateViaApi(DOMAIN_ID).then(() => {
+                cy.testSiteLoginViaApi(USERS.commenterTwo);
+                return commentAdd(TEST_PATHS.comments, 'Signed in')
                     .then(() => cy.webhookAwaitSink(1))
                     .then(ds => {
                         const commenter = payloadOf(ds[0]).data.commenter;
@@ -484,7 +514,8 @@ context('API / Webhooks', () => {
 
                         // Still no email address
                         expect(commenter.email).undefined;
-                    })));
+                    });
+            }));
 
         it('fans an event out to every subscribed webhook, sharing the event ID', () => {
             cy.webhookCreateViaApi(DOMAIN_ID, {name: 'A'});
@@ -541,6 +572,141 @@ context('API / Webhooks', () => {
                     expect(r.body.webhook.lastSuccessTime).not.eq(NO_TIME);
                 });
             }));
+    });
+
+    context('comment.updated', () => {
+
+        it('delivers an edited comment', () => {
+            cy.testSiteLoginViaApi(USERS.commenterTwo);
+            return commentAdd(TEST_PATHS.comments, 'Original text').then(comment => {
+                // Only subscribe after the comment exists, so that nothing but the edit can reach the sink
+                cy.webhookCreateViaApi(DOMAIN_ID, {events: ['comment.updated']});
+                commentUpdate(comment.id, 'Edited text');
+                return cy.webhookAwaitSink(1).then(ds => {
+                    expect(ds).length(1);
+                    expect(ds[0].headers['X-Comentario-Event']).eq('comment.updated');
+                    expect(ds[0].signatureValid).true;
+
+                    const p = payloadOf(ds[0]);
+                    expect(p.eventType).eq('comment.updated');
+
+                    // The comment carries its new text, and the ID it has had all along
+                    expect(p.data.comment.id)         .eq(comment.id);
+                    expect(p.data.comment.markdown)   .eq('Edited text');
+                    expect(p.data.comment.html)       .eq('<p>Edited text</p>\n');
+                    expect(p.data.comment.userEdited) .eq(USERS.commenterTwo.id);
+                    expect(p.data.page.path)          .eq(TEST_PATHS.comments);
+
+                    // The commenter is the comment's author, resolved from the stored comment
+                    expect(p.data.commenter.id)    .eq(USERS.commenterTwo.id);
+                    expect(p.data.commenter.name)  .eq(USERS.commenterTwo.name);
+                    expect(p.data.commenter.email) .undefined;
+                });
+            });
+        });
+
+        it('is not fired by posting, deleting or moderating', () => {
+            cy.webhookCreateViaApi(DOMAIN_ID, {events: ['comment.updated']});
+            commentAdd(TEST_PATHS.comments, 'Never edited').then(comment => {
+                commentModerate(comment.id, false, true);
+                api('DELETE', `/comments/${comment.id}`).its('status').should('eq', 204);
+            });
+            cy.wait(NO_DELIVERY_WAIT);
+            cy.backendGetWebhookDeliveries().should('be.empty');
+        });
+    });
+
+    context('comment.deleted', () => {
+
+        it('delivers a deleted comment, stripped of its text', () =>
+            commentAdd(TEST_PATHS.comments, 'Delete me').then(comment => {
+                cy.webhookCreateViaApi(DOMAIN_ID, {events: ['comment.deleted']});
+                api('DELETE', `/comments/${comment.id}`).its('status').should('eq', 204);
+                return cy.webhookAwaitSink(1).then(ds => {
+                    expect(ds).length(1);
+                    expect(ds[0].headers['X-Comentario-Event']).eq('comment.deleted');
+
+                    const p = payloadOf(ds[0]);
+                    expect(p.eventType).eq('comment.deleted');
+
+                    // A deleted comment keeps its identity, but loses its text for good
+                    expect(p.data.comment.id)          .eq(comment.id);
+                    expect(p.data.comment.isDeleted)   .true;
+                    expect(p.data.comment.userDeleted) .eq(USERS.ace.id);
+                    expect(p.data.comment.markdown)    .undefined;
+                    expect(p.data.comment.html)        .undefined;
+
+                    // It was posted anonymously
+                    expect(p.data.commenter.id) .eq(USERS.anonymous.id);
+                });
+            }));
+    });
+
+    context('comment.approved and comment.rejected', () => {
+
+        it('delivers an approval', () =>
+            commentAdd(TEST_PATHS.comments, 'Approve me').then(comment => {
+                expect(comment.isPending).true;
+                cy.webhookCreateViaApi(DOMAIN_ID, {events: ['comment.approved', 'comment.rejected']});
+                commentModerate(comment.id, false, true);
+                return cy.webhookAwaitSink(1).then(ds => {
+                    expect(ds).length(1);
+                    expect(ds[0].headers['X-Comentario-Event']).eq('comment.approved');
+
+                    const p = payloadOf(ds[0]);
+                    expect(p.eventType)                  .eq('comment.approved');
+                    expect(p.data.comment.id)            .eq(comment.id);
+                    expect(p.data.comment.isApproved)    .true;
+                    expect(p.data.comment.isPending)     .false;
+                    expect(p.data.comment.userModerated) .eq(USERS.ace.id);
+                });
+            }));
+
+        it('delivers a rejection', () =>
+            commentAdd(TEST_PATHS.comments, 'Reject me').then(comment => {
+                cy.webhookCreateViaApi(DOMAIN_ID, {events: ['comment.approved', 'comment.rejected']});
+                commentModerate(comment.id, false, false);
+                return cy.webhookAwaitSink(1).then(ds => {
+                    expect(ds).length(1);
+                    expect(ds[0].headers['X-Comentario-Event']).eq('comment.rejected');
+
+                    const p = payloadOf(ds[0]);
+                    expect(p.eventType)               .eq('comment.rejected');
+                    expect(p.data.comment.id)         .eq(comment.id);
+                    expect(p.data.comment.isApproved) .false;
+                    expect(p.data.comment.isPending)  .false;
+                });
+            }));
+
+        it('says nothing about a comment sent back to the moderation queue', () => {
+            cy.backendPatchDomain(DOMAIN_ID, {modAnonymous: false});
+            commentAdd(TEST_PATHS.comments, 'Back you go').then(comment => {
+                expect(comment.isApproved).true;
+                cy.webhookCreateViaApi(DOMAIN_ID, {events: ['comment.approved', 'comment.rejected']});
+                commentModerate(comment.id, true, false);
+            });
+            cy.wait(NO_DELIVERY_WAIT);
+            cy.backendGetWebhookDeliveries().should('be.empty');
+        });
+    });
+
+    context('multiple subscriptions', () => {
+
+        it('delivers every event type one webhook is subscribed to', () => {
+            cy.webhookCreateViaApi(
+                DOMAIN_ID,
+                {events: ['comment.created', 'comment.approved', 'comment.deleted']});
+            commentAdd(TEST_PATHS.comments, 'A full life').then(comment => {
+                commentModerate(comment.id, false, true);
+                api('DELETE', `/comments/${comment.id}`).its('status').should('eq', 204);
+            });
+
+            // All three subscribed events land. Their arrival order is up to the dispatcher, so it's the set that
+            // matters here
+            cy.webhookAwaitSink(3).then(ds =>
+                expect(ds.map(d => d.headers['X-Comentario-Event']).sort())
+                    .deep.eq(['comment.approved', 'comment.created', 'comment.deleted']));
+        });
     });
 
     context('failure handling', () => {

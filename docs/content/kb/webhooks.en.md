@@ -42,12 +42,27 @@ A ping carries no event data beyond the [envelope](#payload); its `data` is an e
 
 ## Events
 
-| Event type        | Occurs when                                                                                                                                       |
-|-------------------|---------------------------------------------------------------------------------------------------------------------------------------------------|
-| `comment.created` | A new comment is posted on the domain. It fires regardless of whether the comment is approved or awaits moderation: the payload says which it is. |
+<div class="table-responsive">
+
+| Event type         | Occurs when                                                                                                                                                                |
+|--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `comment.created`  | A new comment is posted on the domain. It fires regardless of whether the comment is approved or awaits moderation: the payload says which it is.                          |
+| `comment.updated`  | An existing comment's text is edited, by its author or by a moderator. If the edit cost the comment its approval, the payload says so via `isPending` and `pendingReason`. |
+| `comment.deleted`  | A comment is deleted, by its author or by a moderator. A deleted comment keeps its identity but loses its text, so `markdown` and `html` in the payload are empty.         |
+| `comment.approved` | A moderator approves a comment, whether it was awaiting moderation or had previously been rejected.                                                                        |
+| `comment.rejected` | A moderator rejects a comment.                                                                                                                                             |
 {.table .table-striped}
 
+</div>
+
 `ping` is an event type, too, but it's reserved for [test deliveries](#test-delivery) and cannot be subscribed to.
+
+Moving a comment back into the moderation queue is neither an approval nor a rejection, and emits no event.
+
+All five comment events carry the same `data` — the `comment`, its `page`, and its author, the `commenter` — so a
+handler written for one works for the others. Note that the `commenter` is always the comment's **author**, never the
+moderator who acted on it: who edited, deleted or moderated the comment is in `comment.userEdited`,
+`comment.userDeleted` and `comment.userModerated` respectively.
 
 ## Payload
 
@@ -102,15 +117,15 @@ The request body is a JSON object with a stable envelope and an event-type-speci
 
 The envelope properties are:
 
-| Property      | Meaning                                                                                                      |
-|---------------|--------------------------------------------------------------------------------------------------------------|
-| `specVersion` | Version of the payload specification. It's bumped only if the envelope changes in an incompatible way.       |
-| `eventId`     | ID of the event. The same for every webhook receiving this event, and for every delivery attempt of it.      |
-| `eventType`   | What happened, e.g. `comment.created`.                                                                       |
-| `eventTime`   | When it happened (**not** when the delivery was attempted).                                                  |
-| `webhookId`   | ID of the webhook this payload is being delivered to.                                                        |
-| `domain`      | The domain the event occurred on: `id`, `host`, and `name`.                                                  |
-| `data`        | Event-type-specific data. For `comment.created`: the `comment`, its `page`, and its author, the `commenter`. |
+| Property      | Meaning                                                                                                           |
+|---------------|-------------------------------------------------------------------------------------------------------------------|
+| `specVersion` | Version of the payload specification. It's bumped only if the envelope changes in an incompatible way.            |
+| `eventId`     | ID of the event. The same for every webhook receiving this event, and for every delivery attempt of it.           |
+| `eventType`   | What happened, e.g. `comment.created`.                                                                            |
+| `eventTime`   | When it happened (**not** when the delivery was attempted).                                                       |
+| `webhookId`   | ID of the webhook this payload is being delivered to.                                                             |
+| `domain`      | The domain the event occurred on: `id`, `host`, and `name`.                                                       |
+| `data`        | Event-type-specific data. For the `comment.*` events: the `comment`, its `page`, and its author, the `commenter`. |
 {.table .table-striped}
 
 The `comment`, `page`, and `commenter` objects follow the corresponding definitions of the Comentario API, so they carry the same properties you'd get from it, with the exception described below.

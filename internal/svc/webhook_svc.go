@@ -34,10 +34,13 @@ var webhookRetryDelays = []time.Duration{
 // event-shaped rather than comment-shaped, so that the notification machinery (email, WebSockets, webhooks) can
 // eventually converge on one fan-out call
 type WebhookEvent struct {
-	Type   data.WebhookEventType      // Type of the event
-	Time   time.Time                  // When the event occurred
-	Domain *data.Domain               // Domain the event occurred on
-	Data   *models.WebhookPayloadData // Event-type-specific payload data
+	Type   data.WebhookEventType // Type of the event
+	Time   time.Time             // When the event occurred
+	Domain *data.Domain          // Domain the event occurred on
+
+	// Data assembles the event-type-specific payload data. It's only called once it's known the event has at least one
+	// subscriber, so that a lookup the payload needs costs nothing on a domain nobody is listening to
+	Data func() (*models.WebhookPayloadData, error)
 }
 
 // WebhookService is a service interface for dealing with domain webhooks
@@ -55,6 +58,13 @@ type WebhookService interface {
 	Emit(e *WebhookEvent)
 	// EmitCommentCreated queues a 'comment.created' event for the given comment
 	EmitCommentCreated(domain *data.Domain, page *data.DomainPage, comment *data.Comment, commenter *data.User, domainUser *data.DomainUser)
+	// EmitCommentDeleted queues a 'comment.deleted' event for the given comment
+	EmitCommentDeleted(domain *data.Domain, page *data.DomainPage, comment *data.Comment)
+	// EmitCommentModerated queues a 'comment.approved' or a 'comment.rejected' event for the given comment, whichever
+	// matches its new state. A comment sent back to pending is neither, and emits nothing
+	EmitCommentModerated(domain *data.Domain, page *data.DomainPage, comment *data.Comment)
+	// EmitCommentUpdated queues a 'comment.updated' event for the given comment
+	EmitCommentUpdated(domain *data.Domain, page *data.DomainPage, comment *data.Comment)
 	// FindByID finds and returns a webhook by its ID, including its event subscriptions
 	FindByID(id *uuid.UUID) (*data.DomainWebhook, error)
 	// FindDeliveryByID finds and returns a delivery by its ID
@@ -228,6 +238,13 @@ func (svc *webhookService) Emit(e *WebhookEvent) {
 		return
 	}
 
+	// Assemble the payload data, now that it's known someone is listening
+	pd, err := e.Data()
+	if err != nil {
+		logger.Errorf("webhookService.Emit: failed to assemble payload data for %s: %v", e.Type, err)
+		return
+	}
+
 	// The event ID is shared by every delivery of this event, so that a consumer receiving it more than once (which
 	// at-least-once delivery permits) can deduplicate on it
 	eventID := uuid.New()
@@ -235,7 +252,7 @@ func (svc *webhookService) Emit(e *WebhookEvent) {
 	for _, w := range ws {
 		// Render the payload for this specific webhook
 		p := data.NewWebhookPayload(eventID, w.ID, e.Type, e.Time, e.Domain)
-		p.Data = e.Data
+		p.Data = pd
 		body, err := p.MarshalBinary()
 		if err != nil {
 			logger.Errorf("webhookService.Emit: failed to render payload for %s: %v", w, err)
@@ -265,12 +282,38 @@ func (svc *webhookService) EmitCommentCreated(domain *data.Domain, page *data.Do
 		Type:   data.WebhookEventCommentCreated,
 		Time:   comment.CreatedTime,
 		Domain: domain,
-		Data: &models.WebhookPayloadData{
-			Comment:   data.WebhookCommentDTO(comment, domain, page),
-			Commenter: data.WebhookCommenterDTO(commenter, domainUser.IsCommenter, domainUser.IsModerator),
-			Page:      page.ToDTO(),
+		// The author is the user who just posted, so there's nothing to look up here
+		Data: func() (*models.WebhookPayloadData, error) {
+			return &models.WebhookPayloadData{
+				Comment:   data.WebhookCommentDTO(comment, domain, page),
+				Commenter: data.WebhookCommenterDTO(commenter, domainUser.IsCommenter, domainUser.IsModerator),
+				Page:      page.ToDTO(),
+			}, nil
 		},
 	})
+}
+
+func (svc *webhookService) EmitCommentDeleted(domain *data.Domain, page *data.DomainPage, comment *data.Comment) {
+	// The deletion time is set by the very operation that triggered this event, so it's the most accurate event time
+	// available; it's only missing if the comment wasn't actually deleted
+	svc.emitCommentEvent(data.WebhookEventCommentDeleted, data.NullTimeOrNow(comment.DeletedTime), domain, page, comment)
+}
+
+func (svc *webhookService) EmitCommentModerated(domain *data.Domain, page *data.DomainPage, comment *data.Comment) {
+	// A comment moved back into the moderation queue is neither approved nor rejected, and there's no event for it
+	if comment.IsPending {
+		return
+	}
+	svc.emitCommentEvent(
+		util.If(comment.IsApproved, data.WebhookEventCommentApproved, data.WebhookEventCommentRejected),
+		data.NullTimeOrNow(comment.ModeratedTime),
+		domain,
+		page,
+		comment)
+}
+
+func (svc *webhookService) EmitCommentUpdated(domain *data.Domain, page *data.DomainPage, comment *data.Comment) {
+	svc.emitCommentEvent(data.WebhookEventCommentUpdated, data.NullTimeOrNow(comment.EditedTime), domain, page, comment)
 }
 
 func (svc *webhookService) FindByID(id *uuid.UUID) (*data.DomainWebhook, error) {
@@ -426,6 +469,35 @@ func (svc *webhookService) UpdateSecret(w *data.DomainWebhook) (string, error) {
 
 	// Succeeded
 	return s, nil
+}
+
+// emitCommentEvent queues a comment-related event of the given type, resolving the comment's author when the payload is
+// assembled. Unlike a freshly posted comment, a comment being edited, deleted or moderated says nothing about who wrote
+// it beyond an ID, so the author has to be looked up
+func (svc *webhookService) emitCommentEvent(et data.WebhookEventType, ts time.Time, domain *data.Domain, page *data.DomainPage, comment *data.Comment) {
+	svc.Emit(&WebhookEvent{
+		Type:   et,
+		Time:   ts,
+		Domain: domain,
+		Data: func() (*models.WebhookPayloadData, error) {
+			// A comment without an author, or one by the anonymous user, is reported as posted anonymously: the
+			// all-zero commenter ID
+			commenter, isCommenter, isModerator := data.AnonymousUser, false, false
+			if comment.UserCreated.Valid && comment.UserCreated.UUID != data.AnonymousUser.ID {
+				u, du, err := Services.UserService(nil).FindDomainUserByID(&comment.UserCreated.UUID, &domain.ID)
+				if err != nil {
+					return nil, err
+				}
+				commenter, isCommenter, isModerator = u, du.IsACommenter(), du.IsAModerator()
+			}
+
+			return &models.WebhookPayloadData{
+				Comment:   data.WebhookCommentDTO(comment, domain, page),
+				Commenter: data.WebhookCommenterDTO(commenter, isCommenter, isModerator),
+				Page:      page.ToDTO(),
+			}, nil
+		},
+	})
 }
 
 // fetchEvents fetches and fills in the event subscriptions of the given webhooks

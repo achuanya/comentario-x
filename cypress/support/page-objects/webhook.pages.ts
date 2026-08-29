@@ -58,8 +58,9 @@ export class WebhookEditPage {
 
     /** Verify the page is up and its form is settled. */
     static verify() {
-        // Wait for the event type registry to arrive: the form is rebuilt from it, which resets the inputs
-        this.eventBoxes().should('have.length', 1);
+        // Wait for the event type registry to arrive: the form is rebuilt from it, which resets the inputs. It's the
+        // arrival that matters here, not how many event types the backend happens to know
+        this.eventBoxes().should('have.length.above', 0);
     }
 }
 
@@ -76,6 +77,9 @@ export class WebhookPropsPage {
 
     /** Webhook detail table. */
     static readonly details = () => this.host().find('#domainWebhookDetailTable');
+
+    /** Event type badges in the webhook detail table. */
+    static readonly detailEvents = () => this.details().find('#webhook-detail-events');
 
     /** Toolbar. */
     static readonly btnEdit   = () => this.host().find('#btn-edit-webhook');

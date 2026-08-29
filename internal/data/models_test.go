@@ -378,6 +378,29 @@ func TestComment_IsAnonymous(t *testing.T) {
 	}
 }
 
+func TestComment_WithDeleted(t *testing.T) {
+	uid := uuid.MustParse("477649e8-d122-480c-b183-c3e80e998276")
+	c := (&Comment{
+		Markdown:      "Some **text**",
+		HTML:          "<p>Some <b>text</b></p>",
+		PendingReason: "Because",
+		IsPending:     true,
+	}).WithDeleted(&uid)
+
+	if !c.IsDeleted {
+		t.Error("WithDeleted() didn't set IsDeleted")
+	}
+	if c.Markdown != "" || c.HTML != "" || c.PendingReason != "" {
+		t.Errorf("WithDeleted() left content behind: Markdown=%q, HTML=%q, PendingReason=%q", c.Markdown, c.HTML, c.PendingReason)
+	}
+	if !c.DeletedTime.Valid {
+		t.Error("WithDeleted() didn't set DeletedTime")
+	}
+	if !c.UserDeleted.Valid || c.UserDeleted.UUID != uid {
+		t.Errorf("WithDeleted() set UserDeleted = %v, want %v", c.UserDeleted, uid)
+	}
+}
+
 func TestComment_IsRoot(t *testing.T) {
 	tests := []struct {
 		name     string

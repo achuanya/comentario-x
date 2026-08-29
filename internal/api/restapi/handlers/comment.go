@@ -207,7 +207,7 @@ func commentDelete(commentUUID strfmt.UUID, user *data.User) *exmodels.Error {
 	}
 
 	// Mark the comment deleted. No transaction required as it's an atomic operation
-	if err := svc.Services.CommentService(nil).MarkDeleted(&comment.ID, &user.ID); err != nil {
+	if err := svc.Services.CommentService(nil).MarkDeleted(comment, &user.ID); err != nil {
 		return newError(err)
 	}
 
@@ -219,6 +219,9 @@ func commentDelete(commentUUID strfmt.UUID, user *data.User) *exmodels.Error {
 
 	// Notify websocket subscribers
 	commentWebSocketNotify(page, comment, "delete")
+
+	// Notify webhook subscribers
+	svc.Services.WebhookService(nil).EmitCommentDeleted(domain, page, comment)
 
 	// Succeeded
 	return nil
@@ -279,6 +282,9 @@ func commentModerate(commentUUID strfmt.UUID, curUser *data.User, pending, appro
 
 	// Notify websocket subscribers
 	commentWebSocketNotify(page, comment, "update")
+
+	// Notify webhook subscribers
+	svc.Services.WebhookService(nil).EmitCommentModerated(domain, page, comment)
 
 	// Succeeded
 	return nil

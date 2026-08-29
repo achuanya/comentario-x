@@ -550,6 +550,10 @@ func EmbedCommentUpdate(params api_embed.EmbedCommentUpdateParams, user *data.Us
 	// Notify websocket subscribers
 	commentWebSocketNotify(page, comment, "update")
 
+	// Notify webhook subscribers. An edit that cost the comment its approval sends it back to the moderation queue
+	// rather than rejecting it, so 'comment.updated', which carries isPending and pendingReason, is the whole story
+	svc.Services.WebhookService(nil).EmitCommentUpdated(domain, page, comment)
+
 	// Succeeded
 	return api_embed.NewEmbedCommentUpdateOK().
 		WithPayload(&api_embed.EmbedCommentUpdateOKBody{
