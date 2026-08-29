@@ -161,18 +161,26 @@ Deliveries are HTTP `POST` requests with `Content-Type: application/json; charse
 
 Every delivery is signed with the webhook's secret, so that your endpoint can tell a genuine Comentario request from anything else that finds its way to the same URL.
 
-The signature is an **HMAC-SHA256** over the string `<timestamp>.<raw body>`, keyed with the signing secret, hex-encoded and prefixed with `sha256=`. The timestamp is the value of the `X-Comentario-Timestamp` header. Including it in the signed string is what stops a captured delivery from being replayed later.
+The signature is an **HMAC-SHA256** over the string `<timestamp>.<raw body>`, hex-encoded and prefixed with `sha256=`. The timestamp is the value of the `X-Comentario-Timestamp` header. Including it in the signed string is what stops a captured delivery from being replayed later.
+
+The HMAC key is the signing secret. The secret is handed to you as a hex string, and it's the **bytes it decodes to** that are the key, not the characters of the string itself: decode it from hex before keying the HMAC, otherwise every signature you compute will differ from the one that arrives.
 
 To verify a delivery:
 
 1. Read the **raw** request body, before any JSON parsing, since re-serialising the payload changes the bytes, and with them the signature.
-2. Compute the HMAC and compare it with `X-Comentario-Signature`, using a **constant-time** comparison.
-3. Reject the request if `X-Comentario-Timestamp` is too far in the past. Five minutes is a reasonable window.
+2. Decode the signing secret from hex to obtain the HMAC key.
+3. Compute the HMAC and compare it with `X-Comentario-Signature`, using a **constant-time** comparison.
+4. Reject the request if `X-Comentario-Timestamp` is too far in the past. Five minutes is a reasonable window.
 
 An example in Go:
 
 ```go
-mac := hmac.New(sha256.New, []byte(secret))
+// The secret is a hex string: its decoded bytes are the key
+key, err := hex.DecodeString(secret)
+if err != nil {
+    return err
+}
+mac := hmac.New(sha256.New, key)
 fmt.Fprintf(mac, "%s.%s", r.Header.Get("X-Comentario-Timestamp"), body)
 ok := hmac.Equal(
     []byte(r.Header.Get("X-Comentario-Signature")),
@@ -182,13 +190,14 @@ ok := hmac.Equal(
 In Node.js:
 
 ```js
-const expected = 'sha256=' + crypto
-    .createHmac('sha256', secret)
+// The secret is a hex string: its decoded bytes are the key
+const expected = Buffer.from('sha256=' + crypto
+    .createHmac('sha256', Buffer.from(secret, 'hex'))
     .update(`${req.get('X-Comentario-Timestamp')}.${rawBody}`)
-    .digest('hex');
-const ok = crypto.timingSafeEqual(
-    Buffer.from(expected),
-    Buffer.from(req.get('X-Comentario-Signature')));
+    .digest('hex'));
+// timingSafeEqual() throws on a length mismatch, so the lengths are compared first
+const received = Buffer.from(req.get('X-Comentario-Signature') ?? '');
+const ok = received.length === expected.length && crypto.timingSafeEqual(expected, received);
 ```
 
 ## Retries and duplicates
