@@ -317,8 +317,9 @@ helm-chart:
   image: $DEPLOYER_IMAGE
   dependencies: []
   script:
-    # Lint the chart
+    # Lint the charts
     - helm lint --strict resources/helm/comentario
+    - helm lint --strict resources/helm/demo-recreate-db
 
     # Extract version from the chart
     - CHART_VERSION="$(helm show chart resources/helm/comentario | grep -E '^version:' | cut -d ' ' -f 2)"
@@ -461,7 +462,7 @@ deploy-dev:
         --set 'resources.requests.memory=1Mi'
         --set 'resources.limits.memory=128Mi'
         --set 'comentario.baseDocsUrl=https://edge.docs.comentario.app/'
-        --set 'comentario.homeContentURL=https://edge.docs.comentario.app/en/embed/edge-front-page/'
+        --set 'comentario.homeContentUrl=https://edge.docs.comentario.app/en/embed/edge-front-page/'
         --set 'comentario.webhooks.disable=true'
         --set 'secret.name=comentario-edge-secrets'
         --set "ingress.host=$ENV_HOST"

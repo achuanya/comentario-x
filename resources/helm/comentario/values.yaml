@@ -59,7 +59,7 @@ comentario:
   # args: ["-vv"]
   # cleanupTimeout: 10s
   # gracefulTimeout: 15s
-  # maxHeaderSize: 1MiB
+  # maxHeaderSize: 1000000  # In bytes: a size such as 1MiB only works as a CLI flag, not here
   # keepAlive: 3m0s
   # readTimeout: 30s
   # writeTimeout: 30s
@@ -67,7 +67,7 @@ comentario:
   # tosUrl: https://docs.comentario.app/en/legal/tos/
   # privacyPolicyUrl: https://docs.comentario.app/en/legal/privacy/
   homeContentUrl: 'https://docs.comentario.app/en/embed/front-page/'
-  #maxImportFileSize: 10MiB
+  #maxImportFileSize: 10000000  # In bytes: a size such as 10MiB only works as a CLI flag, not here
   #superuser: admin@example.com
   #log:
   #  level: debug

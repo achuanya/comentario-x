@@ -1,0 +1,495 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Comentario Helm chart values",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["image", "serviceAccount", "configMap", "secret", "service", "ingress", "clusterIssuer", "autoscaling"],
+    "definitions": {
+        "duration": {
+            "description": "Duration as accepted by Go, e.g. '10s', '3m0s', '1h30m'",
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?(ns|us|µs|μs|ms|s|m|h)([0-9]+(\\.[0-9]+)?(ns|us|µs|μs|ms|s|m|h))*$"
+        },
+        "annotations": {
+            "type": "object",
+            "additionalProperties": {"type": "string"}
+        },
+        "quantity": {
+            "description": "Kubernetes resource quantity, e.g. '500m' or '200Mi'",
+            "type": ["string", "integer"]
+        },
+        "resourceList": {
+            "type": "object",
+            "additionalProperties": {"$ref": "#/definitions/quantity"}
+        }
+    },
+    "properties": {
+        "global": {
+            "description": "Values shared with subcharts",
+            "type": "object"
+        },
+        "replicaCount": {
+            "description": "Number of desired pods. NB: Comentario doesn't support upscaling to more than 1 pod at the moment",
+            "type": "integer",
+            "minimum": 0
+        },
+        "image": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["repository"],
+            "properties": {
+                "repository": {
+                    "description": "Docker image registry to download the Comentario image from",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "pullPolicy": {
+                    "description": "Image pull policy",
+                    "type": "string",
+                    "enum": ["Always", "IfNotPresent", "Never"]
+                },
+                "tag": {
+                    "description": "Image tag to use: a specific release tag, 'latest' for the latest released version, or 'edge' for the latest development build",
+                    "type": "string"
+                }
+            }
+        },
+        "imagePullSecrets": {
+            "description": "Docker image registry secret references",
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name"],
+                "properties": {
+                    "name": {"type": "string", "minLength": 1}
+                }
+            }
+        },
+        "nameOverride": {
+            "description": "Override for the instance name",
+            "type": "string",
+            "maxLength": 63
+        },
+        "fullnameOverride": {
+            "description": "Override for the full name, which is used to create Kubernetes objects",
+            "type": "string",
+            "maxLength": 63
+        },
+        "serviceAccount": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["create"],
+            "properties": {
+                "create": {
+                    "description": "Whether a service account should be created",
+                    "type": "boolean"
+                },
+                "annotations": {
+                    "description": "Annotations to add to the service account",
+                    "$ref": "#/definitions/annotations"
+                },
+                "name": {
+                    "description": "Name of the service account to use. If not set and 'create' is true, a name is generated using the fullname template",
+                    "type": "string"
+                }
+            }
+        },
+        "configMap": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "annotations": {
+                    "description": "Annotations to add to the config map",
+                    "$ref": "#/definitions/annotations"
+                },
+                "name": {
+                    "description": "Name of the config map to use. If not set, a name is generated using the fullname template",
+                    "type": "string"
+                }
+            }
+        },
+        "secret": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+                "name": {
+                    "description": "Name of the secret containing Comentario secrets. It must already exist",
+                    "type": "string",
+                    "minLength": 1
+                }
+            }
+        },
+        "podAnnotations": {
+            "description": "Additional pod annotations",
+            "$ref": "#/definitions/annotations"
+        },
+        "podSecurityContext": {
+            "description": "Pod security context configuration",
+            "type": "object"
+        },
+        "securityContext": {
+            "description": "Container security context configuration",
+            "type": "object"
+        },
+        "service": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "port"],
+            "properties": {
+                "type": {
+                    "description": "Type of the service object",
+                    "type": "string",
+                    "enum": ["ClusterIP", "NodePort", "LoadBalancer", "ExternalName"]
+                },
+                "port": {
+                    "description": "Service port",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                }
+            }
+        },
+        "ingress": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["enabled", "host"],
+            "properties": {
+                "enabled": {
+                    "description": "Whether to create ingress objects",
+                    "type": "boolean"
+                },
+                "host": {
+                    "description": "Host to install an ingress rule for. It's also the host the TLS certificate is issued for, and the one Comentario's base URL is derived from",
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^/:\\s]+$"
+                }
+            }
+        },
+        "clusterIssuer": {
+            "description": "Name of the cert-manager ClusterIssuer to obtain the TLS certificate from",
+            "type": "string",
+            "minLength": 1
+        },
+        "comentario": {
+            "description": "Comentario static configuration, rendered into the config file the server is started with. See https://docs.comentario.app/en/configuration/backend/static/. NB: 'baseUrl', 'host', 'port', 'secrets', and 'staticPath' are set by the chart itself and cannot be overridden here",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "args": {
+                    "description": "Command-line arguments to the 'comentario' command",
+                    "type": "array",
+                    "items": {"type": "string"}
+                },
+                "scheme": {
+                    "description": "Listener scheme. NB: the chart's probes and service assume plain 'http', with TLS terminated by the ingress",
+                    "type": "string",
+                    "enum": ["http", "https", "unix"]
+                },
+                "socketPath": {
+                    "description": "Unix socket to listen on, when scheme is 'unix'",
+                    "type": "string"
+                },
+                "socketPerms": {
+                    "description": "Permission bits of the Unix socket, as an octal value between 0 and 0777",
+                    "type": "string",
+                    "pattern": "^0?[0-7]{1,3}$"
+                },
+                "maxListen": {
+                    "description": "Max. number of outstanding requests",
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "cleanupTimeout": {
+                    "description": "Grace period before killing an idle connection",
+                    "$ref": "#/definitions/duration"
+                },
+                "gracefulTimeout": {
+                    "description": "Grace period before shutting down server",
+                    "$ref": "#/definitions/duration"
+                },
+                "maxHeaderSize": {
+                    "description": "Max. request header size, in bytes. NB: unlike the command-line flag, the config file only accepts a number, not a size such as '1MiB'",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "keepAlive": {
+                    "description": "TCP keepalive timeout on accepted connections",
+                    "$ref": "#/definitions/duration"
+                },
+                "readTimeout": {
+                    "description": "Max. duration before request read times out",
+                    "$ref": "#/definitions/duration"
+                },
+                "writeTimeout": {
+                    "description": "Max. duration before response write times out",
+                    "$ref": "#/definitions/duration"
+                },
+                "baseDocsUrl": {
+                    "description": "Base documentation URL",
+                    "type": "string"
+                },
+                "tosUrl": {
+                    "description": "URL of the Terms of Service page",
+                    "type": "string"
+                },
+                "privacyPolicyUrl": {
+                    "description": "URL of the Privacy Policy page",
+                    "type": "string"
+                },
+                "cdnUrl": {
+                    "description": "Static file CDN URL (defaults to the base URL)",
+                    "type": "string"
+                },
+                "pluginPath": {
+                    "description": "Path to plugins",
+                    "type": "string"
+                },
+                "superuser": {
+                    "description": "ID or email of the user to be made superuser",
+                    "type": "string"
+                },
+                "homeContentUrl": {
+                    "description": "URL of an HTML page to display on the homepage",
+                    "type": "string"
+                },
+                "maxImportFileSize": {
+                    "description": "Max. import file size, in bytes. NB: unlike the command-line flag, the config file only accepts a number, not a size such as '10MiB'",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "log": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "level": {
+                            "description": "Log verbosity level",
+                            "type": "string",
+                            "enum": ["warning", "info", "debug"]
+                        },
+                        "noColor": {
+                            "description": "Disable log colouring",
+                            "type": "boolean"
+                        },
+                        "fullIPs": {
+                            "description": "Log IP addresses in full",
+                            "type": "boolean"
+                        }
+                    }
+                },
+                "db": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "maxIdleConns": {
+                            "description": "Max. number of idle connections",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "debug": {
+                            "description": "Enable database debug logging",
+                            "type": "boolean"
+                        }
+                    }
+                },
+                "tls": {
+                    "description": "Credentials for the 'https' listener scheme. The files must be made available to the pod separately",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "certificate": {
+                            "description": "Path to certificate file",
+                            "type": "string"
+                        },
+                        "certificateKey": {
+                            "description": "Path to certificate private key file",
+                            "type": "string"
+                        },
+                        "ca": {
+                            "description": "Path to certificate authority file",
+                            "type": "string"
+                        }
+                    }
+                },
+                "stats": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "disablePageViews": {
+                            "description": "Disable page view statistics gathering and reporting",
+                            "type": "boolean"
+                        },
+                        "maxDays": {
+                            "description": "Statistics retention and reporting period, in days",
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                },
+                "liveUpdate": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "disable": {
+                            "description": "Disable live updates via WebSockets",
+                            "type": "boolean"
+                        },
+                        "maxClients": {
+                            "description": "Maximum number of WebSocket clients",
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                },
+                "webhooks": {
+                    "description": "Outbound webhook configuration. See https://docs.comentario.app/en/kb/webhooks/",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "disable": {
+                            "description": "Disable outbound webhooks",
+                            "type": "boolean"
+                        },
+                        "workers": {
+                            "description": "Number of concurrently attempted webhook deliveries",
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "timeout": {
+                            "description": "Timeout of a single webhook delivery attempt",
+                            "$ref": "#/definitions/duration"
+                        },
+                        "maxAttempts": {
+                            "description": "Max. number of delivery attempts, the first one included",
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "pollInterval": {
+                            "description": "Interval of polling the database for due webhook deliveries",
+                            "$ref": "#/definitions/duration"
+                        },
+                        "maxPerDomain": {
+                            "description": "Max. number of webhooks that can be registered on a domain",
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "maxPerMinute": {
+                            "description": "Max. number of deliveries per domain per minute, per instance; 0 switches the limit off",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "maxFailStreak": {
+                            "description": "Number of consecutive failures that disables a webhook; 0 switches the rule off",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "maxFailDays": {
+                            "description": "Number of days of unbroken failure that disables a webhook; 0 switches the rule off",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "logRetentionDays": {
+                            "description": "Number of days a finished webhook delivery is kept for",
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "allowInsecure": {
+                            "description": "Allow insecure (plain HTTP) webhook target URLs",
+                            "type": "boolean"
+                        },
+                        "allowPrivateTargets": {
+                            "description": "Allow webhook target URLs resolving to private/loopback addresses",
+                            "type": "boolean"
+                        }
+                    }
+                },
+                "dev": {
+                    "description": "Development options. Not intended for production use",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "disableXSRF": {
+                            "description": "Disable XSRF protection",
+                            "type": "boolean"
+                        },
+                        "swaggerUI": {
+                            "description": "Enable Swagger UI at /api/docs",
+                            "type": "boolean"
+                        },
+                        "e2e": {
+                            "description": "Run server in end-2-end testing mode",
+                            "type": "boolean"
+                        }
+                    }
+                },
+                "dynamicConfigDefaults": {
+                    "description": "Initial values for dynamic configuration items, applied when the instance is first started",
+                    "type": "object"
+                }
+            }
+        },
+        "resources": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "limits": {
+                    "description": "Pod resource limits",
+                    "$ref": "#/definitions/resourceList"
+                },
+                "requests": {
+                    "description": "Pod resource requests",
+                    "$ref": "#/definitions/resourceList"
+                }
+            }
+        },
+        "autoscaling": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["enabled"],
+            "properties": {
+                "enabled": {
+                    "description": "Whether horizontal autoscaling is enabled. NB: Comentario doesn't support upscaling to more than 1 pod at the moment",
+                    "type": "boolean"
+                },
+                "minReplicas": {
+                    "description": "Lower limit for the number of pods",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "maxReplicas": {
+                    "description": "Upper limit for the number of pods",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "targetCPUUtilizationPercentage": {
+                    "description": "Target average CPU utilisation, in percent",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                },
+                "targetMemoryUtilizationPercentage": {
+                    "description": "Target average memory utilisation, in percent",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                }
+            }
+        },
+        "nodeSelector": {
+            "description": "Node selector configuration",
+            "type": "object",
+            "additionalProperties": {"type": "string"}
+        },
+        "tolerations": {
+            "description": "Pod tolerations configuration",
+            "type": "array",
+            "items": {"type": "object"}
+        },
+        "affinity": {
+            "description": "Pod scheduling constraints configuration",
+            "type": "object"
+        }
+    }
+}

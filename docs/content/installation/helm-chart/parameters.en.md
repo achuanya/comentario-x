@@ -19,6 +19,8 @@ Comentario [Helm chart](..) provides the following configuration parameters.
 
 <!--more-->
 
+The values are validated against the schema in `values.schema.json`, which ships with the chart: Helm rejects an unknown parameter name, a wrong value type, or a value the server would refuse to start with, before anything is installed. The `comentario.*` parameters end up in the server's [static configuration](/configuration/backend/static) file verbatim, with the exception of `baseUrl`, `host`, `port`, `secrets`, and `staticPath`, which the chart manages itself and which therefore cannot be overridden.
+
 <div class="table-responsive">
 
 | Name                                      | Description                                                                                                              | Default value                                      |
@@ -27,7 +29,7 @@ Comentario [Helm chart](..) provides the following configuration parameters.
 | `image.repository`                        | Docker image registry to download Comentario image from                                                                  | `registry.gitlab.com/comentario/comentario`        |
 | `image.pullPolicy`                        | Image pull policy                                                                                                        | `Always`                                           |
 | `image.tag`                               | Image tag to use: a specific release tag, `latest` for latest released version, or `edge` for latest development build   | `latest`                                           |
-| `imagePullSecrets`                        | Docker image registry secret names as an array                                                                           | `[]`                                               |
+| `imagePullSecrets`                        | Docker image registry secrets as an array of `{name: <secret name>}` objects                                             | `[]`                                               |
 | `nameOverride`                            | Override for the instance name                                                                                           |                                                    |
 | `fullnameOverride`                        | Override for full name, which is used to create Kubernetes objects                                                       |                                                    |
 | `serviceAccount.create`                   | Whether a service account should be created                                                                              | `true`                                             |
@@ -44,18 +46,18 @@ Comentario [Helm chart](..) provides the following configuration parameters.
 | `ingress.enabled`                         | Whether to create ingress objects                                                                                        | `true`                                             |
 | `ingress.host`                            | Host to install an ingress rule for                                                                                      | `comentario.example.com`                           |
 | `clusterIssuer`                           | Name of [ClusterIssuer](/installation/helm-chart/prerequisites) to use                                                   | `letsencrypt-staging`                              |
-| `comentario.args`                         | Command-line arguments to the `comentario` command                                                                       | `["--host=0.0.0.0", "--port=80", "-v"]`            |
+| `comentario.args`                         | Command-line arguments to the `comentario` command, e.g. `["-vv"]`                                                       |                                                    |
 | `comentario.cleanupTimeout`               | Grace period before killing an idle connection                                                                           | `10s`                                              |
 | `comentario.gracefulTimeout`              | Grace period before shutting down server                                                                                 | `15s`                                              |
-| `comentario.maxHeaderSize`                | Max. request header size                                                                                                 | `1MiB`                                             |
+| `comentario.maxHeaderSize`                | Max. request header size, **in bytes**                                                                                   | `1000000`                                          |
 | `comentario.keepAlive`                    | TCP keepalive timeout on accepted connections                                                                            | `3m`                                               |
 | `comentario.readTimeout`                  | Max. duration before request read times out                                                                              | `30s`                                              |
 | `comentario.writeTimeout`                 | Max. duration before response write times out                                                                            | `60s`                                              |
 | `comentario.baseDocsUrl`                  | Base documentation URL                                                                                                   | `https://docs.comentario.app/`                     |
-| `comentario.tosUrl`                       | URL of the Terms of Service page                                                                                         | `<baseUrl>/en/legal/tos/`                          |
-| `comentario.privacyPolicyUrl`             | URL of the Privacy Policy page                                                                                           | `<baseUrl>/en/legal/privacy/`                      |
+| `comentario.tosUrl`                       | URL of the Terms of Service page                                                                                         | `<baseDocsUrl>/en/legal/tos/`                      |
+| `comentario.privacyPolicyUrl`             | URL of the Privacy Policy page                                                                                           | `<baseDocsUrl>/en/legal/privacy/`                  |
 | `comentario.homeContentUrl`               | URL of a HTML page to display on homepage                                                                                | `https://docs.comentario.app/en/embed/front-page/` |
-| `comentario.maxImportFileSize`            | Max. import file size                                                                                                    | `10MiB`                                            |
+| `comentario.maxImportFileSize`            | Max. import file size, **in bytes**                                                                                      | `10000000`                                         |
 | `comentario.superuser`                    | UUID or email of a user to become a [superuser](/kb/permissions/superuser)                                               |                                                    |
 | `comentario.log.level`                    | Log verbosity level                                                                                                      | `debug`                                            |
 | `comentario.log.noColor`                  | Disable log colouring                                                                                                    | `false`                                            |
