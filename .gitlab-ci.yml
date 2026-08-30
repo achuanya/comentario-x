@@ -462,6 +462,7 @@ deploy-dev:
         --set 'resources.limits.memory=128Mi'
         --set 'comentario.baseDocsUrl=https://edge.docs.comentario.app/'
         --set 'comentario.homeContentURL=https://edge.docs.comentario.app/en/embed/edge-front-page/'
+        --set 'comentario.webhooks.disable=true'
         --set 'secret.name=comentario-edge-secrets'
         --set "ingress.host=$ENV_HOST"
         --wait

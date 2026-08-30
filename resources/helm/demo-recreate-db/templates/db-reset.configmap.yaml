@@ -31,6 +31,7 @@ data:
     delete from cm_comment_votes where ts_voted < current_timestamp - interval '7 days';
     delete from cm_domain_attrs;
     delete from cm_user_attrs;
+    delete from cm_domain_webhooks;
 
     -- Cleanup obsolete stats
     delete from cm_domain_page_views where ts_created < current_timestamp - interval '30 days';
