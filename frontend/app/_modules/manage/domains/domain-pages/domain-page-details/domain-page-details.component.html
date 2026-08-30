@@ -11,13 +11,13 @@
         <!-- Path -->
         <div>
             <dt i18n>Path</dt>
-            <dd><a [appExternalLink]="d.rootUrl! + p.path">{{ p.path }}</a></dd>
+            <dd class="text-wrap"><a [appExternalLink]="d.rootUrl! + p.path">{{ p.path }}</a></dd>
         </div>
         <!-- Title -->
         @if (p.title; as v) {
             <div>
                 <dt i18n>Title</dt>
-                <dd>{{ v }}</dd>
+                <dd class="text-wrap">{{ v }}</dd>
             </div>
         }
         <!-- Read-only -->

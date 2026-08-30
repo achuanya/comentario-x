@@ -63,7 +63,7 @@
         <!-- Test delivery outcome -->
         @if (testResult(); as res) {
             <section animate.enter="fade-in">
-                <div [class]="res.succeeded ? 'alert alert-success' : 'alert alert-danger'" id="webhook-test-result">
+                <div [class.alert-success]="res.succeeded" [class.alert-danger]="!res.succeeded" class="alert" id="webhook-test-result">
                     <!-- Verdict -->
                     <div class="fw-bold" id="webhook-test-verdict">
                         @if (res.succeeded) {
@@ -81,11 +81,12 @@
                         @if (res.error) {
                             <div id="webhook-test-error"><ng-container i18n>Error</ng-container>:&ngsp;{{ res.error }}</div>
                         }
+                        <!-- Response body -->
+                        @if (res.responseBody) {
+                            <div class="colon" i18n>Response</div>
+                            <pre class="mb-0 mt-2 small" id="webhook-test-response"><code [highlight]="res.responseBody" language="json"></code></pre>
+                        }
                     </div>
-                    <!-- Response body -->
-                    @if (res.responseBody) {
-                        <pre class="mb-0 mt-2 small" id="webhook-test-response">{{ res.responseBody }}</pre>
-                    }
                 </div>
             </section>
         }

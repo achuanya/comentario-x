@@ -1,8 +1,10 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { DecimalPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faArrowLeft, faPaperPlane } from '@fortawesome/free-solid-svg-icons';
+import { Highlight } from 'ngx-highlightjs';
 import { ApiGeneralService } from '../../../../../../generated-api';
 import { Paths } from '../../../../../_utils/consts';
 import { processingStatus } from '../../../../../_utils/processing-status';
@@ -27,6 +29,8 @@ import { WebhookDeliveryStatusBadgeComponent } from '../../../badges/webhook-del
         RouterLink,
         SpinnerDirective,
         WebhookDeliveryStatusBadgeComponent,
+        DecimalPipe,
+        Highlight,
     ],
 })
 export class WebhookDeliveryPropertiesComponent {

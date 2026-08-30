@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faArrowLeft, faEdit, faPaperPlane, faRotate, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
+import { Highlight } from 'ngx-highlightjs';
 import { ApiGeneralService, WebhookTestResult } from '../../../../../../generated-api';
 import { Paths } from '../../../../../_utils/consts';
 import { processingStatus } from '../../../../../_utils/processing-status';
@@ -28,6 +29,7 @@ import { WebhookDeliveryListComponent } from '../webhook-delivery-list/webhook-d
         RouterLink,
         SpinnerDirective,
         WebhookDeliveryListComponent,
+        Highlight,
     ],
 })
 export class DomainWebhookPropertiesComponent {

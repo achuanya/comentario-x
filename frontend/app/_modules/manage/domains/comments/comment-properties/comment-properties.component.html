@@ -45,7 +45,7 @@
                     <!-- Permalink -->
                     <div>
                         <dt i18n>Permalink</dt>
-                        <dd><a [appExternalLink]="comm.url">{{ comm.url }}</a></dd>
+                        <dd class="text-wrap"><a [appExternalLink]="comm.url">{{ comm.url }}</a></dd>
                     </div>
                     <!-- Parent comment -->
                     @if (comm.parentId) {
@@ -58,7 +58,7 @@
                     @if (page(); as page) {
                         <div>
                             <dt i18n>Domain page</dt>
-                            <dd><a [routerLink]="[Paths.manage.domains, page.domainId, 'pages', page.id]">{{ page.path }}</a></dd>
+                            <dd class="text-wrap"><a [routerLink]="[Paths.manage.domains, page.domainId, 'pages', page.id]">{{ page.path }}</a></dd>
                         </div>
                     }
                     <!-- Status -->
@@ -70,7 +70,7 @@
                     @if (comm.isPending && comm.pendingReason) {
                         <div>
                             <dt i18n>Reason for pending status</dt>
-                            <dd>{{ comm.pendingReason }}</dd>
+                            <dd class="text-wrap">{{ comm.pendingReason }}</dd>
                         </div>
                     }
                     <!-- Score -->

@@ -42,7 +42,7 @@
                     <!-- Attempts -->
                     <div>
                         <dt i18n>Attempts</dt>
-                        <dd id="delivery-detail-attempts">{{ dl.attempts }}</dd>
+                        <dd id="delivery-detail-attempts">{{ dl.attempts | number }}</dd>
                     </div>
                     <!-- Created -->
                     @if (dl.createdTime | datetime; as v) {
@@ -99,7 +99,7 @@
         <section>
             <h2 i18n>Sent payload</h2>
             @if (payload(); as p) {
-                <pre class="border rounded p-3 bg-body-tertiary small" id="delivery-payload">{{ p }}</pre>
+                <pre class="border rounded p-3 bg-body-tertiary small" id="delivery-payload"><code [highlight]="p" language="json"></code></pre>
             } @else {
                 <app-no-data/>
             }
@@ -110,7 +110,7 @@
             <h2 i18n>Received response</h2>
             @if (dl.responseBody; as body) {
                 <div class="form-text mb-1" i18n>Only the first kilobyte of the response is stored.</div>
-                <pre class="border rounded p-3 bg-body-tertiary small" id="delivery-response">{{ body }}</pre>
+                <pre class="border rounded p-3 bg-body-tertiary small" id="delivery-response"><code [highlight]="body" language="json"></code></pre>
             } @else {
                 <app-no-data/>
             }
