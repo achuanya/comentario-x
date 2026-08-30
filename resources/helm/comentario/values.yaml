@@ -81,6 +81,19 @@ comentario:
   #liveUpdate:
   #  disable: false
   #  maxClients: 10000
+  #webhooks:
+  #  disable: false
+  #  workers: 4
+  #  timeout: 10s
+  #  maxAttempts: 5
+  #  pollInterval: 15s
+  #  maxPerDomain: 10
+  #  maxPerMinute: 120
+  #  maxFailStreak: 20
+  #  maxFailDays: 7
+  #  logRetentionDays: 30
+  #  allowInsecure: false
+  #  allowPrivateTargets: false
 
 resources:
    limits:
