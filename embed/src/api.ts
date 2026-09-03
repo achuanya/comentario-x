@@ -79,7 +79,7 @@ export class ApiService {
     /** Authenticated principal, undefined if unknown, null if unauthenticated. */
     private _principal: Principal | null | undefined;
 
-    /** User/session token to authenticate requests with, undefined if unknown. */
+    /** User/session token to authenticate requests with, undefined if unknown; read it via userSessionToken. */
     private _userSessionToken?: string;
 
     /** HTTP client we'll use for API requests. */
@@ -138,13 +138,8 @@ export class ApiService {
     async getPrincipal(): Promise<Principal | undefined> {
         // If the auth status is unknown
         if (this._principal === undefined) {
-            // If there's no session token, try to restore it from the cookie
-            if (this._userSessionToken === undefined) {
-                this._userSessionToken = Utils.getCookie(ApiService.SessionTokenCookieName);
-            }
-
             // If the session isn't anonymous, retrieve the currently authenticated principal using it
-            if (this._userSessionToken && this._userSessionToken !== ApiService.AnonymousUserSessionToken) {
+            if (this.userSessionToken && this.userSessionToken !== ApiService.AnonymousUserSessionToken) {
                 this._principal = await this.fetchPrincipal() ?? null;
             }
 
@@ -352,14 +347,23 @@ export class ApiService {
     }
 
     /**
+     * User/session token to authenticate requests with, lazily restored from the cookie if it isn't known yet.
+     * undefined if there's no session stored.
+     * @private
+     */
+    private get userSessionToken(): string | undefined {
+        return this._userSessionToken ??= Utils.getCookie(ApiService.SessionTokenCookieName);
+    }
+
+    /**
      * Add the user session auth header to the provided headers, but only if there's a user session.
      * @param headers Headers to amend.
      * @private
      */
     private addAuth(headers?: HttpHeaders): HttpHeaders {
         const h = headers || {};
-        if (this._userSessionToken && this._userSessionToken !== ApiService.AnonymousUserSessionToken) {
-            h['X-User-Session'] = this._userSessionToken;
+        if (this.userSessionToken && this.userSessionToken !== ApiService.AnonymousUserSessionToken) {
+            h['X-User-Session'] = this.userSessionToken;
         }
         return h;
     }

@@ -14,6 +14,7 @@ import (
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/svc"
+	"gitlab.com/comentario/comentario/internal/util"
 )
 
 func CommentCount(params api_general.CommentCountParams, user *data.User) middleware.Responder {
@@ -193,6 +194,22 @@ func CommentModerate(params api_general.CommentModerateParams, user *data.User) 
 	return api_general.NewCommentModerateNoContent()
 }
 
+// commentCountsUpdate brings the comment counters of the given domain and page in line with a change in the
+// countability of a single comment (see data.Comment.IsCounted), in the background, ignoring any errors
+func commentCountsUpdate(domain *data.Domain, page *data.DomainPage, countedBefore, countedAfter bool) {
+	// Nothing to do if the comment's countability hasn't changed
+	if countedBefore == countedAfter {
+		return
+	}
+
+	// The comment has either entered or left the counted set
+	inc := util.If(countedAfter, 1, -1)
+	go func() {
+		_ = svc.Services.PageService(nil).IncrementCounts(&page.ID, inc, 0)
+		_ = svc.Services.DomainService(nil).IncrementCounts(&domain.ID, inc, 0)
+	}()
+}
+
 // commentDelete verifies the user is allowed to delete a comment (specified by its ID) and deletes it
 func commentDelete(commentUUID strfmt.UUID, user *data.User) *exmodels.Error {
 	// Find the comment and related objects
@@ -207,15 +224,13 @@ func commentDelete(commentUUID strfmt.UUID, user *data.User) *exmodels.Error {
 	}
 
 	// Mark the comment deleted. No transaction required as it's an atomic operation
+	wasCounted := comment.IsCounted()
 	if err := svc.Services.CommentService(nil).MarkDeleted(comment, &user.ID); err != nil {
 		return newError(err)
 	}
 
-	// Decrement page/domain comment count in the background, ignoring any errors
-	go func() {
-		_ = svc.Services.PageService(nil).IncrementCounts(&page.ID, -1, 0)
-		_ = svc.Services.DomainService(nil).IncrementCounts(&domain.ID, -1, 0)
-	}()
+	// Update page/domain comment counts: a comment that wasn't counted (pending or rejected) doesn't decrement anything
+	commentCountsUpdate(domain, page, wasCounted, comment.IsCounted())
 
 	// Notify websocket subscribers
 	commentWebSocketNotify(page, comment, "delete")
@@ -272,10 +287,14 @@ func commentModerate(commentUUID strfmt.UUID, curUser *data.User, pending, appro
 	}
 
 	// Update the comment's state in the database. No transaction required as it's an atomic operation
+	wasCounted := comment.IsCounted()
 	comment.WithModerated(&curUser.ID, pending, approve, reason)
 	if err := svc.Services.CommentService(nil).Moderated(comment); err != nil {
 		return newError(err)
 	}
+
+	// Update page/domain comment counts: approving a comment adds it to them, and unapproving removes it again
+	commentCountsUpdate(domain, page, wasCounted, comment.IsCounted())
 
 	// Notify the comment author about the status change, in the background
 	go func() { _ = sendCommentStatusNotifications(domain, page, comment) }()

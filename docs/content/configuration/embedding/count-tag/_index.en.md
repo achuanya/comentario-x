@@ -20,6 +20,8 @@ Like the "main" [comments tag](../comments-tag), it also requires a [script tag]
 
 This tag marks the location for the displayed comment count. After Comentario engine is initialised, the comment count will appear inside the corresponding HTML element.
 
+Only *approved* comments are counted: comments awaiting moderation, as well as rejected and deleted ones, aren't included in the displayed number, no matter who's looking at the page.
+
 ## Customising the element
 
 You can further customise this element by adding attributes to the `<comentario-count>` tag. Available attributes are summarised in the table below.

@@ -23,31 +23,10 @@ import (
 )
 
 func EmbedCommentCount(params api_embed.EmbedCommentCountParams) middleware.Responder {
-	// Use domain ID whenever provided
-	var domain *data.Domain
-	var err error
-	if id := params.Body.DomainID; id != "" {
-		if dID, errm := parseUUID(id); errm != nil {
-			return errm
-		} else if domain, err = svc.Services.DomainService(nil).FindByID(dID); err != nil {
-			return newError(err)
-		}
-	}
-
-	// If no domain ID, it means the host is mandatory
-	if domain == nil {
-		if host := string(params.Body.Host); host == "" {
-			return exmodels.ErrorMissingPropertyValue.WithDetails("host")
-
-			// Fetch the domain and its user using the host value
-		} else if domain, err = svc.Services.DomainService(nil).FindByHost(host); errors.Is(err, svc.ErrNotFound) {
-			// No domain found for this host
-			return exmodels.ErrorUnknownHost
-
-		} else if err != nil {
-			// Any other error
-			return newError(err)
-		}
+	// Fetch the domain either by domain ID or host. The endpoint is anonymous, so there's no user to look up
+	domain, _, errm := embedDomainGet(params.Body.DomainID, string(params.Body.Host), nil)
+	if errm != nil {
+		return errm
 	}
 
 	// Validate the request origin against the domain's allowed origins
@@ -421,11 +400,8 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 		return newError(err)
 	}
 
-	// Increment page/domain comment counts in the background, ignoring any error
-	go func() {
-		_ = svc.Services.PageService(nil).IncrementCounts(&page.ID, 1, 0)
-		_ = svc.Services.DomainService(nil).IncrementCounts(&domain.ID, 1, 0)
-	}()
+	// Update page/domain comment counts: a comment pending moderation isn't counted until it gets approved
+	commentCountsUpdate(domain, page, false, comment.IsCounted())
 
 	// Notify users via email about this new comment
 	go sendNewCommentNotifications(domain, page, comment, user)
@@ -507,6 +483,7 @@ func EmbedCommentUpdate(params api_embed.EmbedCommentUpdateParams, user *data.Us
 	}
 
 	// If the comment was approved, check the need for moderation again
+	wasCounted := comment.IsCounted()
 	unapprove := false
 	if !comment.IsPending && comment.IsApproved {
 		// Run the approval rules
@@ -546,6 +523,9 @@ func EmbedCommentUpdate(params api_embed.EmbedCommentUpdateParams, user *data.Us
 	}); err != nil {
 		return newError(err)
 	}
+
+	// Update page/domain comment counts: an edit that cost the comment its approval also takes it out of the counts
+	commentCountsUpdate(domain, page, wasCounted, comment.IsCounted())
 
 	// Notify websocket subscribers
 	commentWebSocketNotify(page, comment, "update")

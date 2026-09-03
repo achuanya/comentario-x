@@ -316,15 +316,8 @@ func comentarioImportV1(curUser *data.User, domain *data.Domain, buf []byte) *Im
 	countsPerPage := map[uuid.UUID]int{}
 	result.CommentsImported, result.CommentsNonDeleted, result.Error = insertCommentsForParent(uuid.Nil, commentParentIDMap, countsPerPage)
 
-	// Increase comment count on the domain, ignoring errors
-	_ = Services.DomainService(nil).IncrementCounts(&domain.ID, result.CommentsNonDeleted, 0)
-
-	// Increase comment counts on all pages
-	for pageID, pc := range countsPerPage {
-		if pc > 0 {
-			_ = Services.PageService(nil).IncrementCounts(&pageID, pc, 0)
-		}
-	}
+	// Increase the comment counts on the domain and its pages, ignoring errors
+	incrementCommentCounts(&domain.ID, countsPerPage)
 
 	// Succeeded
 	return result
@@ -493,15 +486,8 @@ func comentarioImportV3(curUser *data.User, domain *data.Domain, buf []byte) *Im
 	countsPerPage := map[uuid.UUID]int{}
 	result.CommentsImported, result.CommentsNonDeleted, result.Error = insertCommentsForParent(uuid.Nil, commentParentIDMap, countsPerPage)
 
-	// Increase comment count on the domain, ignoring errors
-	_ = Services.DomainService(nil).IncrementCounts(&domain.ID, result.CommentsNonDeleted, 0)
-
-	// Increase comment counts on all pages
-	for pageID, pc := range countsPerPage {
-		if pc > 0 {
-			_ = Services.PageService(nil).IncrementCounts(&pageID, pc, 0)
-		}
-	}
+	// Increase the comment counts on the domain and its pages, ignoring errors
+	incrementCommentCounts(&domain.ID, countsPerPage)
 
 	// Succeeded
 	return result

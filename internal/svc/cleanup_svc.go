@@ -161,37 +161,36 @@ func (svc *cleanupService) cleanupStaleWebhookDeliveries() persistence.Executabl
 			goqu.I("ts_created").Lt(time.Now().UTC().Add(-retainFor)))
 }
 
+// countedCommentsFilter returns a filter matching the comments that count towards the domain/page comment counts,
+// namely the approved, non-deleted ones. Mirrors data.Comment.IsCounted()
+func countedCommentsFilter(alias string) goqu.Expression {
+	return goqu.And(
+		goqu.T(alias).Col("is_pending").IsFalse(),
+		goqu.T(alias).Col("is_approved").IsTrue(),
+		goqu.T(alias).Col("is_deleted").IsFalse())
+}
+
 // updateDomainCommentCounts ensures the number of comments for each domain is correct
 func (svc *cleanupService) updateDomainCommentCounts() persistence.Executable {
+	qCnt := svc.dbx().
+		From(goqu.T("cm_comments").As("c")).
+		Select(goqu.COUNT("*")).
+		Join(goqu.T("cm_domain_pages").As("dp"), goqu.On(goqu.Ex{"dp.id": goqu.I("c.page_id")})).
+		Where(countedCommentsFilter("c"), goqu.Ex{"dp.domain_id": goqu.I("cm_domains.id")})
 	return svc.dbx().Update("cm_domains").
-		Set(goqu.Record{"count_comments": goqu.I("cc.cnt")}).
-		From(
-			svc.dbx().
-				From(goqu.T("cm_comments").As("c")).
-				Select("dp.domain_id", goqu.COUNT("*").As("cnt")).
-				Join(goqu.T("cm_domain_pages").As("dp"), goqu.On(goqu.Ex{"dp.id": goqu.I("c.page_id")})).
-				Where(goqu.Ex{"c.is_deleted": false}).
-				GroupBy("dp.domain_id").
-				As("cc")).
-		Where(
-			goqu.C("id").Eq(goqu.I("cc.domain_id")),
-			goqu.C("count_comments").Neq(goqu.I("cc.cnt")))
+		Set(goqu.Record{"count_comments": qCnt}).
+		Where(goqu.C("count_comments").Neq(qCnt))
 }
 
 // updateDomainPageCommentCounts ensures the number of comments for each domain page is correct
 func (svc *cleanupService) updateDomainPageCommentCounts() persistence.Executable {
+	qCnt := svc.dbx().
+		From(goqu.T("cm_comments").As("c")).
+		Select(goqu.COUNT("*")).
+		Where(countedCommentsFilter("c"), goqu.Ex{"c.page_id": goqu.I("cm_domain_pages.id")})
 	return svc.dbx().Update("cm_domain_pages").
-		Set(goqu.Record{"count_comments": goqu.I("cc.cnt")}).
-		From(
-			svc.dbx().
-				From("cm_comments").
-				Select("page_id", goqu.COUNT("*").As("cnt")).
-				Where(goqu.Ex{"is_deleted": false}).
-				GroupBy("page_id").
-				As("cc")).
-		Where(
-			goqu.C("id").Eq(goqu.I("cc.page_id")),
-			goqu.C("count_comments").Neq(goqu.I("cc.cnt")))
+		Set(goqu.Record{"count_comments": qCnt}).
+		Where(goqu.C("count_comments").Neq(qCnt))
 }
 
 // runCleaner runs the given cleaner in an endless loop, sleeping between the runs. If delay is true, the very first

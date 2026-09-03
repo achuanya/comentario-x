@@ -12,7 +12,7 @@ context('Domain Page Manager', () => {
         {path: TEST_PATHS.readonly,                   title: 'Readonly page',                            cntComments: 0,  cntViews: 42},
         {path: TEST_PATHS.looooong,                   title: '',                                         cntComments: 0,  cntViews: 0},
         {path: TEST_PATHS.double,                     title: 'Double Comentario',                        cntComments: 2,  cntViews: 0},
-        {path: TEST_PATHS.dynamic,                    title: 'Dynamic insertion',                        cntComments: 3,  cntViews: 4},
+        {path: TEST_PATHS.dynamic,                    title: 'Dynamic insertion',                        cntComments: 1,  cntViews: 4},
         {path: TEST_PATHS.darkMode,                   title: 'Dark mode',                                cntComments: 2,  cntViews: 0},
         {path: TEST_PATHS.attr.autoInit,              title: 'Attribute: auto-init=false',               cntComments: 2,  cntViews: 0},
         {path: TEST_PATHS.attr.autoNonInteractiveSso, title: 'Attribute: auto-non-interactive-sso=true', cntComments: 0,  cntViews: 23},

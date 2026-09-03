@@ -378,6 +378,31 @@ func TestComment_IsAnonymous(t *testing.T) {
 	}
 }
 
+func TestComment_IsCounted(t *testing.T) {
+	tests := []struct {
+		name       string
+		isApproved bool
+		isPending  bool
+		isDeleted  bool
+		want       bool
+	}{
+		{"approved         ", true, false, false, true},
+		{"pending          ", false, true, false, false},
+		{"rejected         ", false, false, false, false},
+		{"deleted          ", false, false, true, false},
+		{"approved, deleted", true, false, true, false},
+		{"pending, deleted ", false, true, true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := &Comment{IsApproved: tt.isApproved, IsPending: tt.isPending, IsDeleted: tt.isDeleted}
+			if got := c.IsCounted(); got != tt.want {
+				t.Errorf("IsCounted() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestComment_WithDeleted(t *testing.T) {
 	uid := uuid.MustParse("477649e8-d122-480c-b183-c3e80e998276")
 	c := (&Comment{

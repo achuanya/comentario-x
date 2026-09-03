@@ -1321,6 +1321,12 @@ func (c *Comment) IsAnonymous() bool {
 	return !c.UserCreated.Valid || c.UserCreated.UUID == AnonymousUser.ID
 }
 
+// IsCounted returns whether the comment is to be included in the comment counters of its page and domain, which is
+// only the case for approved, non-deleted comments
+func (c *Comment) IsCounted() bool {
+	return c.IsApproved && !c.IsPending && !c.IsDeleted
+}
+
 // IsRoot returns whether it's a root comment (i.e. its parent ID is null)
 func (c *Comment) IsRoot() bool {
 	return !c.ParentID.Valid

@@ -95,8 +95,22 @@ func (svc *importExportService) ImportWordPress(curUser *data.User, domain *data
 	return wordpressImport(curUser, domain, buf)
 }
 
+// incrementCommentCounts increases the comment counts of the given domain and its pages by the provided per-page
+// comment counts, ignoring any errors
+func incrementCommentCounts(domainID *uuid.UUID, countsPerPage map[uuid.UUID]int) {
+	total := 0
+	for pageID, cnt := range countsPerPage {
+		if cnt > 0 {
+			total += cnt
+			_ = Services.PageService(nil).IncrementCounts(&pageID, cnt, 0)
+		}
+	}
+	_ = Services.DomainService(nil).IncrementCounts(domainID, total, 0)
+}
+
 // insertCommentsForParent inserts those comments from the map that have the specified parent ID, returning the number
-// of successfully inserted and non-deleted comments
+// of successfully inserted and non-deleted comments. countsPerPage is filled with the number of inserted comments that
+// count towards the domain/page comment counts, per page
 func insertCommentsForParent(parentID uuid.UUID, commentParentMap map[uuid.UUID][]*data.Comment, countsPerPage map[uuid.UUID]int) (countImported, countNonDeleted int, err error) {
 	for _, c := range commentParentMap[parentID] {
 		// Insert the comment
@@ -106,6 +120,10 @@ func insertCommentsForParent(parentID uuid.UUID, commentParentMap map[uuid.UUID]
 		countImported++
 		if !c.IsDeleted {
 			countNonDeleted++
+		}
+
+		// Only approved comments make it into the comment counts
+		if c.IsCounted() {
 			countsPerPage[c.PageID] = countsPerPage[c.PageID] + 1
 		}
 

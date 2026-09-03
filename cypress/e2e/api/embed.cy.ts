@@ -79,6 +79,25 @@ const commentAdd = (path: string, markdown: string, options?: {token?: string; p
             return r.body.comment;
         });
 
+/**
+ * Verify the comment count of the given page path on the localhost domain. The page/domain comment counts are updated
+ * in the background, so the expected value is polled for a while before giving up on it.
+ */
+const verifyCommentCount = (path: string, want: number, attempt = 0): Cypress.Chainable =>
+    embedRequest('POST', 'comments/counts', {origin: ORIGIN, body: {domainId: DOMAIN_ID, paths: [path]}})
+        .then(r => {
+            expect(r.status).eq(200);
+            const cnt = r.body.commentCounts[path] ?? 0;
+
+            // Give the count another chance to catch up, unless it's already correct (or we ran out of attempts)
+            if (cnt !== want && attempt < 20) {
+                cy.wait(100);
+                return verifyCommentCount(path, want, attempt + 1);
+            }
+            expect(cnt, `comment count of ${path}`).eq(want);
+            return cy.wrap(cnt, {log: false});
+        });
+
 context('API / Embed', () => {
 
     before(cy.backendReset);
@@ -718,7 +737,7 @@ context('API / Embed', () => {
                         origin: ORIGIN,
                         body:   {
                             ...test.body,
-                            paths: [TEST_PATHS.home, TEST_PATHS.comments, TEST_PATHS.noComment, '/foo'],
+                            paths: [TEST_PATHS.home, TEST_PATHS.comments, TEST_PATHS.noComment, TEST_PATHS.dynamic, '/foo'],
                         },
                     })
                         .then(r => {
@@ -727,6 +746,9 @@ context('API / Embed', () => {
                                 [TEST_PATHS.home]:      16,
                                 [TEST_PATHS.comments]:  1,
                                 [TEST_PATHS.noComment]: 0,
+                                // Only approved comments are counted: the page also holds a pending, a rejected, and a
+                                // deleted comment
+                                [TEST_PATHS.dynamic]:   1,
                             });
                         })));
 
@@ -1086,6 +1108,26 @@ context('API / Embed', () => {
                     expect(r.body.comment).to.deep.include({isPending: false, isApproved: true});
                     // A non-moderator doesn't get to know who moderated the comment
                     expect(r.body.comment.userModerated).undefined;
+                }));
+
+        it('counts a comment in only once it gets approved', () =>
+            // Only the root comment on the page is approved, the pending one isn't counted yet
+            verifyCommentCount(TEST_PATHS.dynamic, 1)
+                .then(() => commenterLogin(USERS.king))
+                .then(token =>
+                    embedRequest('POST', `comments/${COMMENT.dynamic.pending}/moderate`, {token, body: {approve: true}}))
+                .then(r => {
+                    expect(r.status).eq(204);
+                    return verifyCommentCount(TEST_PATHS.dynamic, 2);
+                }));
+
+        it('counts a comment out again when it gets rejected', () =>
+            commenterLogin(USERS.king)
+                .then(token =>
+                    embedRequest('POST', `comments/${COMMENT.dynamic.root}/moderate`, {token, body: {approve: false}}))
+                .then(r => {
+                    expect(r.status).eq(204);
+                    return verifyCommentCount(TEST_PATHS.dynamic, 0);
                 }));
 
         it('lets a moderator reject a comment', () =>
