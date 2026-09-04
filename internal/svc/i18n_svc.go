@@ -40,9 +40,6 @@ type I18nService interface {
 	IsInterfaceLang(s string) bool
 	// LangTags returns tags of supported interface languages
 	LangTags() []language.Tag
-	// MergeMessages adds all messages from the given YAML-formatted byte buffer to the existing messages for that
-	// language
-	MergeMessages(content []byte, path string) error
 	// Messages returns all messages in the form of an ID-indexed map, either for the given language or a fallback, and
 	// the actual language the messages are from
 	Messages(lang string) (map[string]string, string)
@@ -51,6 +48,11 @@ type I18nService interface {
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+
+// i18nUnmarshalFuncs maps supported message file formats to the corresponding unmarshalling functions. Plugin messages
+// are parsed outside the bundle (see mergeMessages()), so both paths take their formats from here and cannot drift
+// apart
+var i18nUnmarshalFuncs = map[string]i18n.UnmarshalFunc{"yaml": yaml.Unmarshal}
 
 // newI18nService creates a new I18nService
 func newI18nService() *i18nService {
@@ -123,7 +125,11 @@ func (svc *i18nService) Init() error {
 
 	// Create a localisation bundle
 	svc.bundle = i18n.NewBundle(util.DefaultLanguage)
-	svc.bundle.RegisterUnmarshalFunc("yaml", yaml.Unmarshal)
+
+	// Register available unmarshallers to let bundle read files directly (applies to Comentario's own i18n files)
+	for format, f := range i18nUnmarshalFuncs {
+		svc.bundle.RegisterUnmarshalFunc(format, f)
+	}
 
 	// Iterate and load available translation files
 	if err := svc.scanDir("."); err != nil {
@@ -139,7 +145,7 @@ func (svc *i18nService) Init() error {
 			p := fmt.Sprintf("{plugin:%s}/%s", id, strings.TrimPrefix(me.Path, "/"))
 
 			// Merge the plugin's message into the repository
-			if err := svc.MergeMessages(me.Content, p); err != nil {
+			if err := svc.mergeMessages(id, me.Content, p); err != nil {
 				return fmt.Errorf("failed to merge plugin (ID=%q) messages: %w", id, err)
 			}
 		}
@@ -232,18 +238,6 @@ func (svc *i18nService) LangTags() []language.Tag {
 	return svc.tags
 }
 
-func (svc *i18nService) MergeMessages(content []byte, path string) error {
-	// Parse the file content
-	mf, err := svc.bundle.ParseMessageFileBytes(content, path)
-	if err != nil {
-		return fmt.Errorf("i18nService.MergeMessages: failed to parse i18n file %q: %w", path, err)
-	}
-
-	// Merge the file's messages into the existing translations
-	svc.addMessageFile(mf)
-	return nil
-}
-
 func (svc *i18nService) Messages(lang string) (map[string]string, string) {
 	l := svc.BestLangFor(lang)
 	return svc.msgs[l], l
@@ -257,9 +251,20 @@ func (svc *i18nService) Translate(lang, id string, args ...reflect.Value) string
 	}
 
 	// Translate
-	if s, err := loc.Localize(&i18n.LocalizeConfig{MessageID: id, TemplateData: args}); err == nil {
+	s, err := loc.Localize(&i18n.LocalizeConfig{MessageID: id, TemplateData: args})
+	switch {
+	// Translated successfully
+	case err == nil:
 		return s
-	} else {
+
+	// The message is missing from the requested language, but the localizer managed to fall back to the default
+	// language (or to a lesser plural form): a translation in the "wrong" language still beats an error message
+	case s != "":
+		logger.Debugf("i18nService.Translate: using a fallback for message %q in language %q: %v", id, lang, err)
+		return s
+
+	// No translation whatsoever
+	default:
 		return fmt.Sprintf("!%v", err)
 	}
 }
@@ -323,6 +328,32 @@ func (svc *i18nService) findBestLangFor(lang string) string {
 
 	// Fall back to the default language in case no better match is identified or language is unknown
 	return util.DefaultLanguage.String()
+}
+
+// mergeMessages adds all messages from the given YAML-formatted byte buffer, contributed by the plugin with the
+// given ID, to the existing messages for that language. The message IDs get namespaced with the plugin ID
+func (svc *i18nService) mergeMessages(pluginID string, content []byte, path string) error {
+	// Parse the file content. NB: unlike bundle.ParseMessageFileBytes(), this leaves the messages unregistered with the
+	// bundle, which lets us rename them first
+	mf, err := i18n.ParseMessageFileBytes(content, path, i18nUnmarshalFuncs)
+	if err != nil {
+		return fmt.Errorf("i18nService.mergeMessages: failed to parse i18n file %q: %w", path, err)
+	}
+
+	// Namespace the message IDs with the plugin ID: all plugins share the per-language message set with the app, and
+	// whoever is merged last would otherwise silently overwrite a colliding ID
+	for _, m := range mf.Messages {
+		m.ID = pluginID + util.PluginMessageIDSeparator + m.ID
+	}
+
+	// Register the renamed messages with the bundle, so that they are also available for translation
+	if err := svc.bundle.AddMessages(mf.Tag, mf.Messages...); err != nil {
+		return fmt.Errorf("i18nService.mergeMessages: failed to add messages from i18n file %q: %w", path, err)
+	}
+
+	// Merge the file's messages into the existing translations
+	svc.addMessageFile(mf)
+	return nil
 }
 
 // scanDir recursively scans the provided directory and collects translations from found files

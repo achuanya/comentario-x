@@ -104,17 +104,31 @@ context('API / Embed', () => {
 
     context('i18n', () => {
 
-        let numAssets: number;
+        /**
+         * Message files providing the IDs the endpoint is expected to serve, keyed by the prefix the backend namespaces
+         * them with: an empty one for this app's own messages, "<pluginID>:" for those contributed by a plugin. The
+         * backend fills every language from the default one, so the expected set is the union of all English sources. A
+         * plugin running this suite overrides the map with an `i18nFiles` entry in the `expose` section of its Cypress
+         * config, naming this repository's file alongside its own.
+         */
+        const i18nFiles: Record<string, string> = Cypress.expose('i18nFiles') ?? {'': 'resources/i18n/en.yaml'};
 
-        // Determine the number of expected entries by looking at the en.yaml file
-        before(() => cy.readFile('resources/i18n/en.yaml', 'utf-8')
-            .then((data: string) => numAssets = data.match(/\{id:/g).length));
+        let msgIds: string[];
+
+        // Collect the expected message IDs from the file(s)
+        before(() => {
+            msgIds = [];
+            Object.entries(i18nFiles).forEach(([prefix, f]) => cy.readFile(f, 'utf-8')
+                .then((data: string) =>
+                    msgIds.push(...Array.from(data.matchAll(/\{id:\s*([^,\s}]+)/g), m => prefix + m[1]))));
+        });
 
         const expectMessagesLang = (code: string, lang: string) => {
             cy.request({url: `/api/embed/i18n/${code}/messages`, followRedirect: false}).then(r => {
                 expect(r.status).eq(200);
                 expect(r.body).to.not.be.null;
-                expect(Object.keys(r.body)).to.have.length(numAssets + 1); // An extra item for _lang
+                // Every known message must be served, and nothing beyond them, plus an extra item for _lang
+                expect(Object.keys(r.body).sort()).to.deep.equal([...msgIds, '_lang'].sort());
                 expect(r.body._lang).to.equal(lang);
             });
         };

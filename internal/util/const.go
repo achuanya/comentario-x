@@ -22,6 +22,8 @@ const (
 	DBMaxAttempts  = 10   // Max number of attempts to connect to the database
 	ResultPageSize = 25   // Max number of database rows to return
 	MaxURLLength   = 2083 // Maximum length allowed for a URL
+
+	PluginMessageIDSeparator = ":" // Separates the plugin ID from the message ID in a plugin-contributed message ID
 )
 
 // Cookie names
