@@ -187,8 +187,11 @@ export class PluginService {
      * @return Observable for the script load or error.
      */
     private insertScript(url: string): Observable<HTMLScriptElement> {
-        // Create a new script node
+        // Create a new script node. It has to be a module: plugin bundles are ES modules that happen to carry no
+        // import/export statement, and a classic script would run them in the global scope, where their minified
+        // top-level names collide with this app's own, silently and unpredictably
         const script = this.doc.createElement('script');
+        script.type = 'module';
         script.src = url;
         script.async = true;
 
