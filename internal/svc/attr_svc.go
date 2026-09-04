@@ -102,6 +102,12 @@ func (as *attrStore) getAll(dbx persistence.DBX, ownerID *uuid.UUID) (intf.AttrV
 	return maps.Clone(m), nil
 }
 
+// resetAllCaches drops all cached values, for every owner
+func (as *attrStore) resetAllCaches() {
+	logger.Debug("attrStore.resetAllCaches()")
+	as.cache.DeleteAll()
+}
+
 // resetCache drops any cached values for the given owner
 func (as *attrStore) resetCache(ownerID *uuid.UUID) {
 	logger.Debugf("attrStore.resetCache(%s)", ownerID)

@@ -453,8 +453,10 @@ func (m *serviceManager) postDBInit() error {
 		return fmt.Errorf("failed to load configuration: %v", err)
 	}
 
-	// Reset any cached config
+	// Reset any cached config and attributes: the schema has just been replaced underneath them
 	m.domCfgCache.resetCache()
+	m.domainAttrs.resetAllCaches()
+	m.userAttrs.resetAllCaches()
 
 	// If superuser's ID or email is provided, turn that user into a superuser
 	if s := config.ServerConfig.Superuser; s != "" {
