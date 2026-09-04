@@ -38,5 +38,4 @@ coverage/
 ~*
 
 # Misc
-.yarnrc.yml
 .hugo_build.lock

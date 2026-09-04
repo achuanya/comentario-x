@@ -58,7 +58,6 @@ RUN rm -rf build && \
     # Configure yarn \
     corepack enable && \
     corepack yarn set version berry && \
-    yarn config set nodeLinker 'node-modules' && \
     # Install dependencies \
     yarn install --immutable && \
     # Build frontend \

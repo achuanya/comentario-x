@@ -101,7 +101,6 @@ build:
     #-------------------------------------------------------------------------------------------------------------------
 
     # Configure yarn
-    - yarn config set nodeLinker        'node-modules'
     - yarn config set enableGlobalCache 'false'
     - yarn config set cacheFolder       "$CI_PROJECT_DIR/.yarn"
 
