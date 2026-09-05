@@ -25,7 +25,7 @@ test -z "$(go fmt ./...)"   # CI fails on formatting issues
 yarn install --immutable
 yarn generate          # Regenerate the Angular API client (frontend/generated-api) from swagger.yml
 yarn build             # Build all workspaces (dev config); build:prod for production
-yarn lint              # ESLint across all workspaces
+yarn lint              # ESLint over the whole repo in one pass (frontend, embed, Cypress) via the root eslint.config.mjs
 yarn test              # All workspace unit tests (frontend: vitest via `ng test`; embed: jest via gulp)
 yarn start             # Frontend watch build (ng build --watch) — output is served by the Go backend, there is no ng dev server
 yarn workspace comentario-embed run test        # Embed tests only

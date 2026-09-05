@@ -2,15 +2,36 @@
 import eslint from '@eslint/js';
 import tsESLint from 'typescript-eslint';
 import angular from 'angular-eslint';
+import pluginImport from 'eslint-plugin-import';
 import pluginNoOnlyTests from 'eslint-plugin-no-only-tests';
-import pluginMocha from 'eslint-plugin-mocha';
-import pluginCypress from 'eslint-plugin-cypress';
 
 export default tsESLint.config(
+    // Generated code, build output and coverage reports. Kept global: a per-section ignores only holds for that one
+    // section, so anything added later would trip over the generated API client
+    {
+        ignores: [
+            'build/**',
+            '**/coverage/**',
+            'frontend/generated-api/**',
+        ],
+    },
+
+    // Everything Typescript. eslint-plugin-import is only worth cherry-picking from: its recommended set is mostly
+    // no-unresolved, which needs a resolver TS already makes redundant, and import/order churns every import block
+    // for no benefit
+    {
+        files: ['frontend/**/*.ts', 'embed/**/*.ts', 'cypress/**/*.ts'],
+        plugins: {
+            'import': pluginImport,
+        },
+        rules: {
+            'import/no-duplicates': 'error',
+        },
+    },
+
     // Frontend Typescript
     {
         files: ['frontend/**/*.ts'],
-        ignores: ['frontend/generated-api/**'],
         extends: [
             eslint.configs.recommended,
             ...tsESLint.configs.recommended,
@@ -19,8 +40,7 @@ export default tsESLint.config(
         ],
         processor: angular.processInlineTemplates,
         plugins: {
-            pluginMocha,
-            pluginNoOnlyTests,
+            'no-only-tests': pluginNoOnlyTests,
         },
         rules: {
             '@angular-eslint/component-selector': [
@@ -42,7 +62,7 @@ export default tsESLint.config(
             '@angular-eslint/prefer-on-push-component-change-detection': 'off',
             '@typescript-eslint/no-explicit-any': 'off',
             'brace-style': 'error',
-            'pluginNoOnlyTests/no-only-tests': ['error', {functions: ['fdescribe', 'xdescribe', 'fit', 'xit']}],
+            'no-only-tests/no-only-tests': ['error', {focus: ['only', 'skip']}],
             curly: ['error', 'all'],
             quotes: ['error', 'single'],
             semi: ['error', 'always'],
@@ -67,12 +87,12 @@ export default tsESLint.config(
             ...tsESLint.configs.stylistic,
         ],
         plugins: {
-            pluginNoOnlyTests,
+            'no-only-tests': pluginNoOnlyTests,
         },
         rules: {
             '@typescript-eslint/no-explicit-any': 'off',
             'brace-style': 'error',
-            'pluginNoOnlyTests/no-only-tests': ['error', {functions: ['fdescribe', 'xdescribe', 'fit', 'xit']}],
+            'no-only-tests/no-only-tests': ['error', {focus: ['only', 'skip'], functions: ['fdescribe', 'fit', 'xdescribe', 'xit', 'xtest']}],
             curly: ['error', 'all'],
             quotes: ['error', 'single'],
             semi: ['error', 'always'],
@@ -88,15 +108,13 @@ export default tsESLint.config(
             ...tsESLint.configs.stylistic,
         ],
         plugins: {
-            pluginMocha,
-            pluginCypress,
-            pluginNoOnlyTests,
+            'no-only-tests': pluginNoOnlyTests,
         },
         rules: {
             '@typescript-eslint/no-explicit-any': 'off',
             '@typescript-eslint/no-unused-expressions': 'off',
             'no-empty-pattern': 'off',
-            'pluginNoOnlyTests/no-only-tests': ['error', {focus: ['only', 'skip']}],
+            'no-only-tests/no-only-tests': ['error', {focus: ['only', 'skip'], functions: ['xcontext', 'xdescribe', 'xit', 'xspecify']}],
             quotes: ['error', 'single'],
             semi: ['error', 'always'],
         },
