@@ -480,21 +480,23 @@ Cypress.Commands.add(
     {prevSubject: 'element'},
     (element: JQueryWithSelector, minLength: number, maxLength: number, required: boolean, errMessageRequired?: string) => {
         // If the input is required, verify it gets invalid on no entry
-        const el = cy.wrap(element).clear();
+        cy.wrap(element).clear();
         if (required) {
-            el.isInvalid(errMessageRequired ?? 'Please enter a value.');
+            cy.wrap(element).isInvalid(errMessageRequired ?? 'Please enter a value.');
         } else {
-            el.isValid();
+            cy.wrap(element).isValid();
         }
 
         // Check minimum length, if provided
         if (minLength > 0) {
-            el.setValue('x'.repeat(minLength-1)).isInvalid(`Value must not be shorter than ${minLength} characters.`)
+            cy.wrap(element)
+                .setValue('x'.repeat(minLength-1)).isInvalid(`Value must not be shorter than ${minLength} characters.`)
                 .type('x').isValid();
         }
 
         // Check maximum length
-        el.setValue('b'.repeat(maxLength+1)).isInvalid(`Value must not be longer than ${maxLength} characters.`)
+        cy.wrap(element)
+            .setValue('b'.repeat(maxLength+1)).isInvalid(`Value must not be longer than ${maxLength} characters.`)
             .type('{backspace}').isValid();
     });
 
@@ -503,15 +505,16 @@ Cypress.Commands.add(
     {prevSubject: 'element'},
     (element: JQueryWithSelector, min: number, max: number, required: boolean) => {
         // If the input is required, verify it gets invalid on no entry
-        const el = cy.wrap(element).clear();
+        cy.wrap(element).clear();
         if (required) {
-            el.isInvalid('Please enter a value.');
+            cy.wrap(element).isInvalid('Please enter a value.');
         } else {
-            el.isValid();
+            cy.wrap(element).isValid();
         }
 
         // Check ranges
-        el.setValue(String(min-1)).isInvalid(`Value must not be less than ${min}.`)
+        cy.wrap(element)
+            .setValue(String(min-1)).isInvalid(`Value must not be less than ${min}.`)
             .setValue(String(min)).isValid()
             .setValue(String(max+1)).isInvalid(`Value must not be greater than ${max}.`)
             .setValue(String(max)).isValid();
@@ -542,26 +545,27 @@ Cypress.Commands.add(
     {prevSubject: 'element'},
     (element: JQueryWithSelector, required: boolean, secureOnly: boolean) => {
         // If the input is required, verify it gets invalid on no entry
-        const el = cy.wrap(element).clear();
+        cy.wrap(element).clear();
         if (required) {
-            el.isInvalid('Please enter a value.');
+            cy.wrap(element).isInvalid('Please enter a value.');
         } else {
-            el.isValid();
+            cy.wrap(element).isValid();
         }
 
         // Verify values
         const badUrlMessage = secureOnly ? 'Please enter a valid, secure URL.' : 'Please enter a valid URL.';
-        el.setValue('a').isInvalid(badUrlMessage);
+        cy.wrap(element).setValue('a').isInvalid(badUrlMessage);
 
         // Try an insecure URL
-        el.setValue('http://a');
+        cy.wrap(element).setValue('http://a');
         if (secureOnly) {
-            el.isInvalid(badUrlMessage);
+            cy.wrap(element).isInvalid(badUrlMessage);
         } else {
-            el.isValid();
+            cy.wrap(element).isValid();
         }
 
-        el.setValue('http://' + 'a'.repeat(2077)).isInvalid(badUrlMessage)
+        cy.wrap(element)
+            .setValue('http://' + 'a'.repeat(2077)).isInvalid(badUrlMessage)
             .setValue('https://a').isValid()
             .setValue('https://' + 'a'.repeat(2077)).isInvalid(badUrlMessage)
             .setValue('https://' + 'a'.repeat(2076)).isValid();
@@ -571,18 +575,19 @@ Cypress.Commands.add(
     'verifyPasswordInputValidation',
     {prevSubject: 'element'},
     (element: JQueryWithSelector, options?: {required?: boolean, strong?: boolean}) => {
-        const el = cy.wrap(element).type('x').clear();
+        cy.wrap(element).type('x').clear();
 
         // Check required
         if (options?.required) {
-            el.isInvalid('Please enter a password.');
+            cy.wrap(element).isInvalid('Please enter a password.');
         } else {
-            el.isValid();
+            cy.wrap(element).isValid();
         }
 
         // Check strongness
         if (options?.strong) {
-            el.type('p')
+            cy.wrap(element)
+            .type('p')
                 .isInvalid(
                     'Password must be at least 8 characters long.',
                     'Password must contain an uppercase letter (A-Z).',
@@ -602,11 +607,12 @@ Cypress.Commands.add(
             .type('!')
                 .isValid();
         } else {
-            el.type('p').isValid();
+            cy.wrap(element).type('p').isValid();
         }
 
         // Check max length
-        return el.setValue('xY1!'.repeat(16)).isInvalid() // 64 chars is too much
+        return cy.wrap(element)
+            .setValue('xY1!'.repeat(16)).isInvalid() // 64 chars is too much
             .type('{backspace}').isValid(); // 63 is good enough
     });
 

@@ -77,7 +77,7 @@ context('User Edit page', () => {
             cy.get('@name')      .should('have.value', user.name);
             cy.get('@email')     .should('have.value', user.email);
             cy.get('@websiteUrl').should('have.value', 'https://comentario.app/');
-            cy.get('@lang')      .should('have.value', 'en').find('option:selected').and('have.text', 'English (English)');
+            cy.get('@lang')      .should('have.value', 'en').find('option:selected').should('have.text', 'English (English)');
             cy.get('@remarks')   .should('have.value', '');
             cy.get('@confirmed') .should('be.checked').and('be.disabled');
             cy.get('@superuser') .should('be.checked').and('be.disabled');
@@ -124,7 +124,7 @@ context('User Edit page', () => {
                 cy.get('@name')      .should('have.value', user.name);
                 cy.get('@email')     .should('have.value', user.email);
                 cy.get('@websiteUrl').should('have.value', '');
-                cy.get('@lang')      .should('have.value', 'en').find('option:selected').and('have.text', 'English (English)');
+                cy.get('@lang')      .should('have.value', 'en').find('option:selected').should('have.text', 'English (English)');
                 cy.get('@remarks')   .should('have.value', 'Almighty king');
                 cy.get('@confirmed') .should('be.checked')    .and('be.enabled');
                 cy.get('@superuser') .should('not.be.checked').and('be.enabled');
@@ -196,7 +196,7 @@ context('User Edit page', () => {
                 cy.get('@name')      .should('have.value', user.name) .and('be.disabled');
                 cy.get('@email')     .should('have.value', user.email).and('be.disabled');
                 cy.get('@websiteUrl').should('have.value', '')        .and('be.disabled');
-                cy.get('@lang')      .should('have.value', 'fr-CH').find('option:selected').and('have.text', 'fr-CH');
+                cy.get('@lang')      .should('have.value', 'fr-CH').find('option:selected').should('have.text', 'fr-CH');
                 cy.get('@remarks')   .should('have.value', '');
                 cy.get('@confirmed') .should('be.checked')    .and('be.enabled');
                 cy.get('@superuser') .should('not.be.checked').and('be.enabled');
