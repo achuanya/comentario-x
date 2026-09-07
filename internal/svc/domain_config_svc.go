@@ -132,8 +132,8 @@ func (svc *domainConfigCache) getStore(dbx persistence.DBX, domainID *uuid.UUID)
 	// NB: we cannot use ttlcache.WithLoader()/ttlcache.LoaderFunc because they don't support returning an error
 	logger.Debugf("domainConfigCache.getStore: cache miss for %s", domainID)
 	s := &domainConfigStore{
-		ConfigStore: ConfigStore{defaults: getDomainDefaults},
-		domainID:    *domainID,
+		defaults: getDomainDefaults,
+		domainID: *domainID,
 	}
 
 	// Load the config from the database
@@ -187,9 +187,10 @@ type domainConfigService struct {
 // newDomainConfigService returns a new transactional attribute store implementation based on the given underlying attrStore
 func newDomainConfigService(cc *domainConfigCache, tx *persistence.DatabaseTx, db *persistence.Database) *domainConfigService {
 	svc := &domainConfigService{
-		dbTxAware: dbTxAware{tx: tx, db: db},
-		cc:        cc,
-		dIDs:      map[uuid.UUID]bool{},
+		tx:   tx,
+		db:   db,
+		cc:   cc,
+		dIDs: map[uuid.UUID]bool{},
 	}
 
 	// Add the service as a child to the transaction, if any

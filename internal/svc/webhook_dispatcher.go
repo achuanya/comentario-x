@@ -213,8 +213,7 @@ func (d *webhookDispatcher) Attempt(w *data.DomainWebhook, eventType data.Webhoo
 	// No response received
 	if err != nil {
 		// A target blocked by the guard is never going to become legal by itself, so it isn't retried
-		var blocked *errWebhookTargetBlocked
-		if errors.As(err, &blocked) {
+		if blocked, ok := errors.AsType[*errWebhookTargetBlocked](err); ok {
 			return &WebhookAttemptResult{Dropped: true, Elapsed: elapsed, Error: blocked.Error()}
 		}
 

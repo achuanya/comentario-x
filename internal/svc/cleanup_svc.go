@@ -28,7 +28,7 @@ type CleanupService interface {
 
 // NewCleanupService instantiates and returns a new CleanupService
 func NewCleanupService(db *persistence.Database) CleanupService {
-	cs := &cleanupService{dbTxAware: dbTxAware{db: db}, stop: make(chan bool, 1)}
+	cs := &cleanupService{db: db, stop: make(chan bool, 1)}
 	cs.cl = []*cleaner{
 		newCleaner("expired auth sessions", "Removed %d expired auth sessions", time.Hour, cs.cleanupExpiredAuthSessions),
 		newCleaner("expired tokens", "Removed %d expired tokens", time.Hour, cs.cleanupExpiredTokens),

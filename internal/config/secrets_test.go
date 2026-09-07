@@ -52,8 +52,8 @@ func TestOIDCProvider_QualifiedID(t *testing.T) {
 }
 
 func TestOIDCProvider_Validate(t *testing.T) {
-	ksDisabled := &KeySecretURL{KeySecret: KeySecret{Disableable: Disableable{Disable: true}}}
-	ksValid := &KeySecretURL{KeySecret: KeySecret{Key: "key123", Secret: "secret567"}}
+	ksDisabled := &KeySecretURL{Disable: true}
+	ksValid := &KeySecretURL{Key: "key123", Secret: "secret567"}
 	tests := []struct {
 		name string
 		cfg  OIDCProvider
@@ -69,9 +69,9 @@ func TestOIDCProvider_Validate(t *testing.T) {
 		{"id with symbol  ", OIDCProvider{KeySecretURL: *ksValid, ID: "id!"}, "provider ID must consist of lowercase characters, digits, and dashes only"},
 		{"no name         ", OIDCProvider{KeySecretURL: *ksValid, ID: "hoho"}, "provider name must be specified"},
 		{"no URL          ", OIDCProvider{KeySecretURL: *ksValid, ID: "hoho", Name: "bar"}, "provider server URL must be specified"},
-		{"bad URL         ", OIDCProvider{KeySecretURL: KeySecretURL{KeySecret: KeySecret{Key: "key123", Secret: "secret567"}, URL: "this isn't a valid URL"}, ID: "hoho", Name: "bar"}, "invalid provider server URL: invalid URL scheme: \"\""},
-		{"insecure URL    ", OIDCProvider{KeySecretURL: KeySecretURL{KeySecret: KeySecret{Key: "key123", Secret: "secret567"}, URL: "http://foo.bar"}, ID: "hoho", Name: "bar"}, "invalid provider server URL: invalid URL scheme: \"http\""},
-		{"valid           ", OIDCProvider{KeySecretURL: KeySecretURL{KeySecret: KeySecret{Key: "key123", Secret: "secret567"}, URL: "https://foo.bar"}, ID: "this-id-is-exactly-32-chars-long", Name: "bar"}, ""},
+		{"bad URL         ", OIDCProvider{Key: "key123", Secret: "secret567", URL: "this isn't a valid URL", ID: "hoho", Name: "bar"}, "invalid provider server URL: invalid URL scheme: \"\""},
+		{"insecure URL    ", OIDCProvider{Key: "key123", Secret: "secret567", URL: "http://foo.bar", ID: "hoho", Name: "bar"}, "invalid provider server URL: invalid URL scheme: \"http\""},
+		{"valid           ", OIDCProvider{Key: "key123", Secret: "secret567", URL: "https://foo.bar", ID: "this-id-is-exactly-32-chars-long", Name: "bar"}, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -364,7 +364,7 @@ func TestSMTPServerConfig_Validate(t *testing.T) {
 
 func TestFederatedIdPConfig_Validate(t *testing.T) {
 	ksValid := &KeySecretURL{KeySecret{Key: "key", Secret: "secret"}, ""}
-	oidcDisabled := &OIDCProvider{KeySecretURL: KeySecretURL{KeySecret: KeySecret{Disableable: Disableable{Disable: true}}}, ID: "foo"}
+	oidcDisabled := &OIDCProvider{Disable: true, ID: "foo"}
 	oidcIDMissing := &OIDCProvider{KeySecretURL: *ksValid}
 	oidcIDLong := &OIDCProvider{KeySecretURL: *ksValid, ID: "too-long-because-max-32ch-allowed"}
 	oidcIDInvalid := &OIDCProvider{KeySecretURL: *ksValid, ID: "ah-oh-BAD"}

@@ -8,7 +8,7 @@ Comentario is an open-source web comment engine: a Go backend serving a REST API
 
 ## Commands
 
-### Backend (Go 1.26)
+### Backend (Go 1.27)
 
 ```bash
 go generate            # Regenerate go-swagger server code (deletes & recreates internal/api/models and internal/api/restapi/operations)

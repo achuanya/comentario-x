@@ -48,9 +48,10 @@ func setupAppleTest(t *testing.T) {
 func useApple(t *testing.T) {
 	t.Helper()
 	SecretsConfig.IdP.Apple = KeySecretApple{
-		KeySecret: KeySecret{Key: "com.example.blog.comentario", Secret: makeTestP8Key(t)},
-		TeamID:    "94BW9C26AR",
-		KeyID:     "W6X78PL0DM",
+		Key:    "com.example.blog.comentario",
+		Secret: makeTestP8Key(t),
+		TeamID: "94BW9C26AR",
+		KeyID:  "W6X78PL0DM",
 	}
 }
 

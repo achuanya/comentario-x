@@ -102,19 +102,19 @@ func TestCompressGzip(t *testing.T) {
 		{
 			"nil",
 			nil,
-			mustHexDecode("1f8b08000000000000ff010000ffff0000000000000000"),
+			mustHexDecode("1f8b08000000000000ff03000000000000000000"),
 			false,
 		},
 		{
 			"empty",
 			[]byte{},
-			mustHexDecode("1f8b08000000000000ff010000ffff0000000000000000"),
+			mustHexDecode("1f8b08000000000000ff03000000000000000000"),
 			false,
 		},
 		{
 			"data",
 			[]byte(`{"version":1}`),
-			mustHexDecode("1f8b08000000000000ffaa562a4b2d2acecccf53b232ac05040000ffff339a30710d000000"),
+			mustHexDecode("1f8b08000000000000ff000d00f2ff7b2276657273696f6e223a317d0300339a30710d000000"),
 			false,
 		},
 	}

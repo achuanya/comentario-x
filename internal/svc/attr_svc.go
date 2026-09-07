@@ -191,9 +191,10 @@ type txAttrStore struct {
 // newTxAttrStore returns a new transactional attribute store implementation based on the given underlying attrStore
 func newTxAttrStore(as *attrStore, tx *persistence.DatabaseTx, db *persistence.Database) *txAttrStore {
 	s := &txAttrStore{
-		dbTxAware: dbTxAware{tx: tx, db: db},
-		s:         as,
-		oIDs:      map[uuid.UUID]bool{},
+		tx:   tx,
+		db:   db,
+		s:    as,
+		oIDs: map[uuid.UUID]bool{},
 	}
 
 	// Add the store as a child to the transaction, if any

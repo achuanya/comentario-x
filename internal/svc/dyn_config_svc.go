@@ -243,7 +243,7 @@ func getInstanceDefaults() (data.DynConfigMap, error) {
 // newDynConfigService creates a new DynConfigService
 func newDynConfigService(dbx persistence.DBX) *dynConfigService {
 	return &dynConfigService{
-		s: &instanceConfigStore{ConfigStore: ConfigStore{defaults: getInstanceDefaults}, dbx: dbx},
+		s: &instanceConfigStore{defaults: getInstanceDefaults, dbx: dbx},
 	}
 }
 
