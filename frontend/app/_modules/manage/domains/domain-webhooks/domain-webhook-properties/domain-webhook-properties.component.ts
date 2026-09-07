@@ -58,7 +58,7 @@ export class DomainWebhookPropertiesComponent {
      * Freshly generated signing secret, shown exactly once. It's either handed over by the edit page right after the
      * webhook was created, or produced by a rotation on this page.
      */
-    readonly secret = signal<string | undefined>(this.router.getCurrentNavigation()?.extras.state?.webhookSecret);
+    readonly secret = signal<string | undefined>(this.router.currentNavigation()?.extras.state?.webhookSecret);
 
     /** Outcome of the last test delivery, if any. */
     readonly testResult = signal<WebhookTestResult | undefined>(undefined);
