@@ -120,6 +120,7 @@ func (c *pluginConnector) Config() *cplugin.HostConfig {
 	return &cplugin.HostConfig{
 		BaseURL:       config.ServerConfig.ParsedBaseURL(),
 		DefaultLangID: util.DefaultLanguage.String(),
+		E2eMode:       config.ServerConfig.Dev.E2e,
 	}
 }
 

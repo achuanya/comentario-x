@@ -11,4 +11,5 @@ import (
 type HostConfig struct {
 	BaseURL       *url.URL // Base Comentario URL
 	DefaultLangID string   // Default interface language ID
+	E2eMode       bool     // Whether the backend is running in the e2e testing mode
 }
