@@ -114,13 +114,14 @@ type DBX interface {
 
 // Database is an opaque structure providing database operations and implementing DBX
 type Database struct {
-	dialect     dbDialect   // Database dialect in use
-	debug       bool        // Whether debug logging is enabled
-	debugLogger goqu.Logger // Database logger instance when debug logging is enabled
-	db          *sql.DB     // Internal SQL database instance
-	doneConn    chan bool   // Receives a true when the connection process has been finished (successfully or not)
-	version     string      // Actual database server version
-	schema      string      // Name of the schema to use
+	dialect     dbDialect          // Database dialect in use
+	debug       bool               // Whether debug logging is enabled
+	debugLogger goqu.Logger        // Database logger instance when debug logging is enabled
+	db          *sql.DB            // Internal SQL database instance
+	doneConn    chan bool          // Receives a true when the connection process has been finished (successfully or not)
+	version     string             // Actual database server version
+	txco        func(events []any) // Optional observer of committed transactions, see SetTxCommitObserver()
+	schema      string             // Name of the schema to use
 }
 
 // InitDB establishes a database connection
@@ -176,8 +177,14 @@ func (db *Database) Begin() (*DatabaseTx, error) {
 	} else if gtx, err := db.goquDB().Begin(); err != nil {
 		return nil, err
 	} else {
-		return &DatabaseTx{tx: gtx}, nil
+		return &DatabaseTx{db: db, tx: gtx}, nil
 	}
+}
+
+// SetTxCommitObserver sets the function called with the events collected by a transaction after that transaction has
+// been successfully committed, and never for one that was rolled back
+func (db *Database) SetTxCommitObserver(co func(events []any)) {
+	db.txco = co
 }
 
 func (db *Database) Delete(table any) *goqu.DeleteDataset {
@@ -759,14 +766,22 @@ func (db *Database) tryConnect(num, total int) (err error) {
 
 // DatabaseTx represents a database transaction, implementing DBX
 type DatabaseTx struct {
+	db    *Database        // Reference to the database the transaction was started on
 	tx    *goqu.TxDatabase // Reference to the underlying transaction
 	cc    []intf.Tx        // Child transactions, which get commited and rolled back together with (prior to) this one
+	evts  []any            // Events fired within the transaction, handed to the database's observer once committed
 	stale bool             // Whether the transaction is ended and hence unusable
 }
 
 // AddChild adds a child transaction to the transaction
 func (dt *DatabaseTx) AddChild(tx intf.Tx) {
 	dt.cc = append(dt.cc, tx)
+}
+
+// AddEvent adds an event fired within the transaction, to be passed on to the database's commit observer once the
+// transaction has been committed. Events of a transaction that gets rolled back are discarded with it
+func (dt *DatabaseTx) AddEvent(e any) {
+	dt.evts = append(dt.evts, e)
 }
 
 // Commit the transaction
@@ -779,7 +794,15 @@ func (dt *DatabaseTx) Commit() error {
 		}
 	}
 	// Commit the DB transaction
-	return dt.tx.Commit()
+	if err := dt.tx.Commit(); err != nil {
+		return err
+	}
+
+	// The changes are final now: notify the database's observer of the events fired along the way
+	if len(dt.evts) > 0 && dt.db.txco != nil {
+		dt.db.txco(dt.evts)
+	}
+	return nil
 }
 
 // Delete implementation of DBX

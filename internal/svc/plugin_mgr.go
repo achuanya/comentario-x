@@ -25,8 +25,8 @@ import (
 type PluginManager interface {
 	// Active returns whether the plugin manager is active (i.e. there's at least one plugin)
 	Active() bool
-	// ActivatePlugins activates every plugin
-	ActivatePlugins(tx *persistence.DatabaseTx) error
+	// Activate activates the manager and every plugin
+	Activate(db *persistence.Database, tx *persistence.DatabaseTx) error
 	// HandleEvent passes the given event to available plugins, in order, until it's successfully handled or errored.
 	// The operation initiated the event will result in a "500 Internal Server Error" unless the returned error
 	// implements intf.DisplayableError
@@ -38,7 +38,7 @@ type PluginManager interface {
 	// ServeHandler returns an HTTP handler for processing requests
 	ServeHandler(next http.Handler) http.Handler
 	// Shutdown the manager
-	Shutdown(*persistence.DatabaseTx) error
+	Shutdown(db *persistence.Database, tx *persistence.DatabaseTx) error
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -267,6 +267,10 @@ func (ds *domainStore) ListAll() ([]*intf.Domain, error) {
 	}
 }
 
+func (ds *domainStore) ListOwnerIDs(domainID *uuid.UUID) ([]uuid.UUID, error) {
+	return Services.DomainService(ds.tx).ListOwnerIDs(domainID)
+}
+
 // convertSlice converts a slice of domains into plugin domains
 func (ds *domainStore) convertSlice(domains []*data.Domain) []*intf.Domain {
 	dd := make([]*intf.Domain, len(domains))
@@ -312,18 +316,56 @@ func (pm *pluginManager) Active() bool {
 	return len(pm.plugs) > 0
 }
 
-func (pm *pluginManager) ActivatePlugins(tx *persistence.DatabaseTx) error {
+func (pm *pluginManager) Activate(db *persistence.Database, tx *persistence.DatabaseTx) error {
+	// Let the plugins hear about the events of a transaction once it's been committed
+	db.SetTxCommitObserver(pm.handleTxCommitted)
+
+	// Activate every plugin by sending an ActivateEvent
 	return pm.HandleEvent(&cplugin.ActivateEvent{}, tx)
 }
 
 func (pm *pluginManager) HandleEvent(event any, tx *persistence.DatabaseTx) error {
+	// Convert the transaction explicitly: handing a nil *DatabaseTx to the plugin as-is would reach it as a non-nil
+	// interface holding a nil pointer, and "there's no transaction" has to be something a plugin can check for
+	var ptx intf.Tx
+	if tx != nil {
+		ptx = tx
+	}
+
 	// Iterate over plugins
+	nc, collectsNotifications := event.(cplugin.NotificationCollector)
 	for _, pe := range pm.plugs {
+		// If the event collects notifications, namespace those the plugin is about to add with its ID, the same way
+		// its messages are namespaced
+		if collectsNotifications {
+			nc.SetNotificationNamespace(pe.id + util.PluginMessageIDSeparator)
+		}
+
 		// Try to handle the event
-		if err := pe.p.HandleEvent(event, tx); err != nil {
+		if err := pe.p.HandleEvent(event, ptx); err != nil {
 			// Event handling errored
 			logger.Warningf("Plugin %q returned error while handling event %T: %v", pe.id, event, err)
 			return err
+		}
+	}
+
+	// Restore the host's own (empty) namespace, so that a notification the host adds to the event afterwards resolves
+	// against its own messages
+	if collectsNotifications {
+		nc.SetNotificationNamespace("")
+	}
+
+	// Make a note of the successfully handled event so that the plugins can be notified once the transaction it
+	// belongs to is committed
+	switch event.(type) {
+	// Lifecycle events are left out: the plugin is either not up yet or already down by the time the transaction they
+	// belong to is committed. So is the commit notification itself, which is never fired within a transaction anyway
+	case *cplugin.ActivateEvent, *cplugin.ShutdownEvent, *cplugin.TxCommittedEvent:
+		break
+
+	default:
+		if tx != nil && pm.Active() {
+			tx.AddEvent(event)
 		}
 	}
 
@@ -393,7 +435,11 @@ func (pm *pluginManager) ServeHandler(next http.Handler) http.Handler {
 	})
 }
 
-func (pm *pluginManager) Shutdown(tx *persistence.DatabaseTx) error {
+func (pm *pluginManager) Shutdown(db *persistence.Database, tx *persistence.DatabaseTx) error {
+	// Disconnect transaction notifications before shutting down plugins
+	db.SetTxCommitObserver(nil)
+
+	// Shutdown every plugin by sending a ShutdownEvent
 	return pm.HandleEvent(&cplugin.ShutdownEvent{}, tx)
 }
 
@@ -406,6 +452,17 @@ func (pm *pluginManager) findByPath(requestPath, prefix string) *pluginEntry {
 		}
 	}
 	return nil
+}
+
+// handleTxCommitted notifies the plugins that a database transaction has been committed, passing them the events
+// fired within it
+func (pm *pluginManager) handleTxCommitted(events []any) {
+	// A transaction is finalised, so notify plugins of all events occurred during it. The handlers run synchronously,
+	// so a plugin that needs to do something slow has to do it in the background. There's nothing left to roll back at
+	// this point, so an error can only be logged
+	if err := pm.HandleEvent(&cplugin.TxCommittedEvent{Events: events}, nil); err != nil {
+		logger.Errorf("pluginManager.handleTxCommitted: %v", err)
+	}
 }
 
 // initPlugin initialises the given plugin and fetches its config

@@ -27,13 +27,13 @@ context('Domain Page Edit page', () => {
 
     const checkIsReadonly = (path: string) => {
         cy.testSiteVisit(path);
-        EmbedPage.moderationNotice().should('have.text', 'This thread is locked. You cannot add new comments.');
+        EmbedPage.notifications().should('have.text', 'This thread is locked. You cannot add new comments.');
         EmbedPage.addCommentHost().should('not.exist');
     };
 
     const checkNotReadonly = (path: string) => {
         cy.testSiteVisit(path);
-        EmbedPage.moderationNotice().should('not.exist');
+        EmbedPage.notifications().should('not.exist');
         EmbedPage.addCommentHost().should('exist');
     };
 

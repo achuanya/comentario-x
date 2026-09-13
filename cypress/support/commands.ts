@@ -824,8 +824,8 @@ Cypress.Commands.add(
             .should('have.text', 'Powered by Comentario')
             .should('have.attr', 'href', 'https://comentario.app/');
 
-        // Check any page moderation notice
-        cy.wrap(root).find('.comentario-main-area .comentario-page-moderation-notice').should(el => {
+        // Check any page notification
+        cy.wrap(root).find('.comentario-main-area .comentario-page-notification').should(el => {
             if (settings?.notice) {
                 expect(el.text()).eq(settings.notice);
             } else {

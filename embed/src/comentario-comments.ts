@@ -707,20 +707,26 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
         this.mainArea!.html('');
         this.commentsArea = undefined;
 
-        // If the domain or the page are readonly, add a corresponding message
-        if (this.pageInfo?.isReadonly) {
-            this.mainArea!.append(
-                UIToolkit.div('page-moderation-notice').inner(this.i18n.t('pageIsReadonly')));
+        // Add any notification that came with the page info, above everything else. That's also where a notice
+        // explaining why commenting isn't possible comes from. A plugin-contributed message ID is namespaced with the
+        // plugin ID, which is how the plugin's own messages are registered
+        this.pageInfo?.notifications?.forEach(n => {
+            const panel = UIToolkit.div('page-notification', `page-notification-${n.severity}`)
+                // An error is announced by assistive technologies right away, anything milder only when the user gets
+                // to it
+                .attr({role: n.severity === 'error' ? 'alert' : 'status'})
+                .inner(this.i18n.t(n.id));
+            if (n.details) {
+                panel.append(Wrap.new('span').classes('page-notification-details').inner(n.details));
+            }
+            this.mainArea!.append(panel);
+        });
 
-        // If no auth method available, also add a message
-        } else if (!this.pageInfo?.hasAuthMethod(false)) {
-            this.mainArea!.append(
-                UIToolkit.div('page-moderation-notice').inner(this.i18n.t('domainAuthUnconfigured')));
-
-        } else {
-            // Otherwise, add a comment editor host, which will get an editor for creating a new comment. The
-            // placeholder is a real button so it's reachable and operable via the keyboard and exposed with a button
-            // role to assistive technologies
+        // Add a comment editor host, which will get an editor for creating a new comment, but only when commenting is
+        // possible at all: the notification saying why it isn't arrives with the page info. The placeholder is a real
+        // button so it's reachable and operable via the keyboard and exposed with a button role to assistive
+        // technologies
+        if (!this.pageInfo?.isReadonly && this.pageInfo?.hasAuthMethod(false)) {
             this.mainArea!.append(
                 this.addCommentHost = UIToolkit.div('add-comment-host')
                     .append(

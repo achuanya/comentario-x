@@ -309,9 +309,11 @@ func (m *serviceManager) Initialise() {
 		logger.Fatalf("Post-DB-init tasks failed: %v", err)
 	}
 
-	// Activate plugins
-	if err := m.WithTx(m.plugMgr.ActivatePlugins); err != nil {
-		logger.Fatalf("Failed to activate plugins: %v", err)
+	// Activate the plugin manager, if there are any plugins
+	if m.plugMgr.Active() {
+		if err := m.WithTx(func(tx *persistence.DatabaseTx) error { return m.plugMgr.Activate(m.db, tx) }); err != nil {
+			logger.Fatalf("Failed to activate plugin manager: %v", err)
+		}
 	}
 }
 
@@ -380,7 +382,7 @@ func (m *serviceManager) Shutdown() {
 	m.whDisp.Shutdown()
 	m.wsSvc.Shutdown()
 	m.cleanSvc.Shutdown()
-	_ = m.WithTx(m.plugMgr.Shutdown)
+	_ = m.WithTx(func(tx *persistence.DatabaseTx) error { return m.plugMgr.Shutdown(m.db, tx) })
 
 	// Teardown the database
 	_ = m.db.Shutdown()

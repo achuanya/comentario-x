@@ -26,12 +26,36 @@
     }
 }
 
-.comentario-page-moderation-notice {
+.comentario-page-notification {
     width: 100%;
-    padding-top: 16px;
-    padding-bottom: 16px;
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    padding: 1rem;
+    border-radius: 4px;
     text-align: center;
-    color: var(--cmntr-warning-color);
+
+    // Severity decides how loud the notification is: a neutral shade for a statement of fact, the warning and danger
+    // colours for something the visitor may need to act upon
+    &.comentario-page-notification-info {
+        background-color: var(--cmntr-bg-shade);
+        color: var(--cmntr-color);
+    }
+
+    &.comentario-page-notification-warning {
+        background-color: var(--cmntr-warning-bg);
+        color: var(--cmntr-warning-color);
+    }
+
+    &.comentario-page-notification-error {
+        background-color: var(--cmntr-danger-bg);
+        color: var(--cmntr-danger-color);
+    }
+
+    .comentario-page-notification-details {
+        display: block;
+        margin-top: 4px;
+        font-size: 0.875em;
+    }
 }
 
 @each $i, $c in colours.$colourise-map {

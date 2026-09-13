@@ -647,6 +647,28 @@ definitions:
       - int
       - string
 
+  embedNotification:
+    description: Notification message shown to the visitor in the embedded comment widget
+    type: object
+    readOnly: true
+    required:
+      - id
+      - severity
+    properties:
+      id:
+        type: string
+        description: >
+          ID of the notification message, used to provide a localised text, prefixed by plugin's ID if it originates 
+          from one
+        x-isnullable: false
+      severity:
+        $ref: "#/definitions/notificationSeverity"
+        description: Severity of the notification
+      details:
+        type: string
+        description: Notification details, if any
+        x-isnullable: false
+
   federatedIdentityProvider:
     description: Federated identity provider info
     type: object
@@ -897,6 +919,16 @@ definitions:
         package: "gitlab.com/comentario/comentario/internal/api/exmodels"
       type: "KeyValueMap"
 
+  notificationSeverity:
+    description: Severity of a notification, which decides how prominently it's presented
+    type: string
+    enum:
+      - info
+      - warning
+      - error
+    x-isnullable: false
+    x-omitempty: false
+
   pageInfo:
     description: Information about a page displaying comments
     type: object
@@ -1115,6 +1147,11 @@ definitions:
         description: Whether the current user is to be notified about new comments on the page
         x-isnullable: false
         x-omitempty: false
+      notifications:
+        type: array
+        items:
+          $ref: "#/definitions/embedNotification"
+        description: List of notifications to be displayed above the comments
 
   pageStatsItem:
     description: Item of page statistics

@@ -147,6 +147,24 @@ export interface PageInfo {
     readonly markdownTablesEnabled: boolean;
     /** Whether the current user is to be notified about new comments on the page */
     readonly notifyNewComments: boolean;
+    /** Notifications to be displayed above the comments */
+    readonly notifications?: EmbedNotification[];
+}
+
+/** Severity of a notification, which decides how prominently it's presented. */
+export type NotificationSeverity = 'info' | 'warning' | 'error';
+
+/** Notification message shown to the visitor above the comments. */
+export interface EmbedNotification {
+    /**
+     * ID of the notification message. A message of Comentario's own is identified by a bare ID, one contributed by a
+     * plugin by an ID namespaced with that plugin's ID.
+     */
+    readonly id: string;
+    /** Severity of the notification. */
+    readonly severity: NotificationSeverity;
+    /** Notification details, if any. */
+    readonly details?: string;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging

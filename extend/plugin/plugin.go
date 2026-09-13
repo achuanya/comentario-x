@@ -112,7 +112,9 @@ type ComentarioPlugin interface {
 	// the handler will have a path conforming "<base_path>/<plugin_path>[/<subpath>]"
 	StaticHandler() http.Handler
 	// HandleEvent notifies the plugin of a certain event, which is always passed as a pointer, also providing a
-	// transaction, which must be used for all database operations in the context of this event. The plugin may return
-	// an error that implements the DisplayableError interface, in which case it'll be displayed to the end user
+	// transaction, which must be used for all database operations in the context of this event. The transaction is nil
+	// for an event fired outside of one (such as TxCommittedEvent), in which case the plugin has to create its own. The
+	// plugin may return an error that implements the DisplayableError interface, in which case it'll be displayed to
+	// the end user
 	HandleEvent(event any, tx intf.Tx) error
 }

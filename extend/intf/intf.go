@@ -91,6 +91,9 @@ type DomainStore interface {
 	FindDomainByID(id *uuid.UUID) (*Domain, error)
 	// ListAll returns all existing domains
 	ListAll() ([]*Domain, error)
+	// ListOwnerIDs finds and returns the IDs of all users owning the domain with the given ID (the reverse of
+	// FindAllByOwnerID)
+	ListOwnerIDs(domainID *uuid.UUID) ([]uuid.UUID, error)
 }
 
 // StatsStore allows to retrieve Comentario statistics

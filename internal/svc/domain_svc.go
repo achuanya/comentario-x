@@ -2,6 +2,7 @@ package svc
 
 import (
 	"database/sql"
+	"errors"
 	"slices"
 	"sort"
 	"strings"
@@ -69,6 +70,8 @@ type DomainService interface {
 	ListDomainFederatedIdPs(domainID *uuid.UUID) ([]models.FederatedIdpID, error)
 	// ListOwnedBy fetches and returns a list of domains the given user owns, and a list of their domain users
 	ListOwnedBy(userID *uuid.UUID) ([]*data.Domain, []*data.DomainUser, error)
+	// ListOwnerIDs fetches and returns the IDs of all users owning the domain with the given ID
+	ListOwnerIDs(domainID *uuid.UUID) ([]uuid.UUID, error)
 	// PurgeByID permanently removes specified comments for the specified domain by its ID.
 	//   - deleted indicates whether to remove comments marked as deleted
 	//   - userDeleted indicates whether to remove comments created by now deleted users
@@ -507,6 +510,25 @@ func (svc *domainService) ListOwnedBy(userID *uuid.UUID) ([]*data.Domain, []*dat
 	return ods, odus, nil
 }
 
+func (svc *domainService) ListOwnerIDs(domainID *uuid.UUID) ([]uuid.UUID, error) {
+	logger.Debugf("domainService.ListOwnerIDs(%s)", domainID)
+
+	// Query the IDs of the users linked to the domain as an owner
+	var ids []uuid.UUID
+	err := svc.dbx().
+		From("cm_domains_users").
+		Select("user_id").
+		Where(goqu.Ex{"domain_id": domainID, "is_owner": true}).
+		Order(goqu.I("user_id").Asc()).
+		ScanVals(&ids)
+	if err != nil {
+		return nil, translateDBErrors("domainService.ListOwnerIDs/ScanVals", err)
+	}
+
+	// Succeeded
+	return ids, nil
+}
+
 func (svc *domainService) PurgeByID(id *uuid.UUID, deleted, userDeleted bool) (int64, error) {
 	logger.Debugf("domainService.PurgeByID(%s, %v, %v)", id, deleted, userDeleted)
 
@@ -668,6 +690,11 @@ func (svc *domainService) UserModify(du *data.DomainUser) error {
 		return err
 	}
 
+	// Fire a lost owner event, if necessary
+	if err := svc.checkFireLostOwnerEvent(&du.UserID, &du.DomainID, du.IsOwner); err != nil {
+		return err
+	}
+
 	// Update the domain-user link record
 	err := persistence.ExecOne(svc.dbx().Update("cm_domains_users").Set(du).Where(goqu.Ex{"domain_id": &du.DomainID, "user_id": &du.UserID}))
 	if err != nil {
@@ -683,6 +710,11 @@ func (svc *domainService) UserRemove(userID, domainID *uuid.UUID) error {
 
 	// Don't bother if the user is an anonymous one
 	if *userID != data.AnonymousUser.ID {
+		// Fire a lost owner event, if necessary: the user is about to be unlinked from the domain altogether
+		if err := svc.checkFireLostOwnerEvent(userID, domainID, false); err != nil {
+			return err
+		}
+
 		// Delete the domain-user link record
 		err := persistence.ExecOne(svc.dbx().Delete("cm_domains_users").Where(goqu.Ex{"domain_id": domainID, "user_id": userID}))
 		if err != nil {
@@ -692,6 +724,44 @@ func (svc *domainService) UserRemove(userID, domainID *uuid.UUID) error {
 
 	// Succeeded
 	return nil
+}
+
+// checkFireLostOwnerEvent fires a "user loses owner" event if the user currently owns the domain and is about to stop
+// owning it. remainsOwner tells whether the user keeps the Owner role, in which case nothing is fired
+func (svc *domainService) checkFireLostOwnerEvent(userID, domainID *uuid.UUID, remainsOwner bool) error {
+	// Skip if the user stays an owner, or the plugin manager isn't active
+	pm := Services.PluginManager()
+	if remainsOwner || !pm.Active() {
+		return nil
+	}
+
+	// Find the domain and the user's link to it
+	domain, du, err := svc.FindDomainUserByID(domainID, userID, false)
+	if errors.Is(err, ErrNotFound) {
+		// The domain is gone, so there's no ownership left to lose
+		return nil
+	} else if err != nil {
+		return err
+	}
+
+	// Skip unless the user is an owner as things stand
+	if du == nil || !du.IsOwner {
+		return nil
+	}
+
+	// Lookup the user by ID
+	user, err := Services.UserService(svc.tx).FindUserByID(userID)
+	if err != nil {
+		return err
+	}
+
+	// Prepare the event
+	evt := &plugin.UserLosesOwnerEvent{}
+	evt.SetDomain(domain.ToPluginDomain())
+	evt.SetUser(user.ToPluginUser())
+
+	// Handle the event
+	return pm.HandleEvent(evt, svc.tx)
 }
 
 // checkFireNewOwnerEvent fires a "user becomes owner" if necessary

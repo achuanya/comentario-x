@@ -54,6 +54,28 @@ func EmbedCommentDelete(params api_embed.EmbedCommentDeleteParams, user *data.Us
 	return api_embed.NewEmbedCommentDeleteNoContent()
 }
 
+// embedAddNotification adds a notification to be displayed above the embedded comment list. The message ID is a bare
+// one for a message of Comentario's own, and one namespaced with the plugin ID for a notification contributed by a
+// plugin
+func embedAddNotification(pageInfo *models.PageInfo, severity models.NotificationSeverity, id, details string) {
+	pageInfo.Notifications = append(
+		pageInfo.Notifications,
+		&models.EmbedNotification{Severity: severity, ID: id, Details: details})
+}
+
+// embedNotificationSeverity translates a plugin notification severity into its API counterpart, falling back to a
+// warning for a value the plugin made up
+func embedNotificationSeverity(s plugin.NotificationSeverity) models.NotificationSeverity {
+	switch s {
+	case plugin.NotificationInfo:
+		return models.NotificationSeverityInfo
+	case plugin.NotificationError:
+		return models.NotificationSeverityError
+	default:
+		return models.NotificationSeverityWarning
+	}
+}
+
 // embedCommentVisible returns whether the given comment may be seen by the given user in the embedded comment list. It
 // mirrors the per-comment filtering EmbedCommentList applies via ListWithCommenters, namely a comment is invisible when:
 //   - it's rejected
@@ -230,11 +252,20 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		}
 	}
 
+	// Add a relevant for the visitor, if necessary
+	switch {
+	case pageInfo.IsDomainReadonly || pageInfo.IsPageReadonly:
+		embedAddNotification(pageInfo, models.NotificationSeverityInfo, "pageIsReadonly", "")
+
+	case !pageInfo.AuthAnonymous && !pageInfo.AuthLocal && !pageInfo.AuthSso && len(pageInfo.Idps) == 0:
+		embedAddNotification(pageInfo, models.NotificationSeverityWarning, "domainAuthUnconfigured", "")
+	}
+
 	// Fire a "before" event if the plugin manager is active
 	pMgr := svc.Services.PluginManager()
 	if pMgr.Active() {
+		e := &plugin.DomainBeforeEmbedCommentListEvent{}
 		if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-			e := &plugin.DomainBeforeEmbedCommentListEvent{}
 			e.SetDomain(domain.ToPluginDomain())
 			e.SetDomainPage(page.ToPluginDomainPage())
 
@@ -242,6 +273,11 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 			return pMgr.HandleEvent(e, tx)
 		}); err != nil {
 			return newError(err)
+		}
+
+		// Add any notifications the plugin produced (their message IDs are already namespaced with the plugin ID)
+		for _, n := range e.Notifications() {
+			embedAddNotification(pageInfo, embedNotificationSeverity(n.Severity), n.ID, n.Details)
 		}
 	}
 

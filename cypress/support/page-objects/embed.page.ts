@@ -23,7 +23,7 @@ export class EmbedPage {
 
     /** Main area */
     static readonly mainArea              = () => this.root().find('.comentario-main-area');
-    static readonly moderationNotice      = () => this.mainArea().find('.comentario-page-moderation-notice');
+    static readonly notifications         = () => this.mainArea().find('.comentario-page-notification');
     static readonly addCommentHost        = () => this.mainArea().find('.comentario-add-comment-host');
     static readonly addCommentPlaceholder = () => this.addCommentHost().find('.comentario-add-comment-placeholder');
     static readonly threadToolbar         = () => this.mainArea().find('.comentario-thread-toolbar');
