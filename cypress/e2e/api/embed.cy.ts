@@ -618,6 +618,7 @@ context('API / Embed', () => {
                         markdownSpoilersEnabled:     true
                         markdownTablesEnabled:       true
                         maxCommentLength:            4096
+                        notifications:
                         notifyNewComments:           false
                         pageId:                      ${DOMAIN_PAGES.comments.id}
                         privacyPolicyUrl:            https://edge.docs.comentario.app/en/legal/privacy/

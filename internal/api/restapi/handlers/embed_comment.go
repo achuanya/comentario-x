@@ -252,7 +252,7 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		}
 	}
 
-	// Add a relevant for the visitor, if necessary
+	// Add a notification relevant for the visitor, if necessary
 	switch {
 	case pageInfo.IsDomainReadonly || pageInfo.IsPageReadonly:
 		embedAddNotification(pageInfo, models.NotificationSeverityInfo, "pageIsReadonly", "")
