@@ -81,9 +81,9 @@ type FederatedIdentityProvider struct {
 }
 
 // ToDTO converts this model into an API model
-func (p *FederatedIdentityProvider) ToDTO() *models.FederatedIdentityProvider {
-	return &models.FederatedIdentityProvider{
-		ID:   p.ID,
+func (p *FederatedIdentityProvider) ToDTO() *exmodels.FederatedIdentityProvider {
+	return &exmodels.FederatedIdentityProvider{
+		ID:   string(p.ID),
 		Name: p.Name,
 	}
 }

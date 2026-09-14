@@ -54,28 +54,6 @@ func EmbedCommentDelete(params api_embed.EmbedCommentDeleteParams, user *data.Us
 	return api_embed.NewEmbedCommentDeleteNoContent()
 }
 
-// embedAddNotification adds a notification to be displayed above the embedded comment list. The message ID is a bare
-// one for a message of Comentario's own, and one namespaced with the plugin ID for a notification contributed by a
-// plugin
-func embedAddNotification(pageInfo *models.PageInfo, severity models.NotificationSeverity, id, details string) {
-	pageInfo.Notifications = append(
-		pageInfo.Notifications,
-		&models.EmbedNotification{Severity: severity, ID: id, Details: details})
-}
-
-// embedNotificationSeverity translates a plugin notification severity into its API counterpart, falling back to a
-// warning for a value the plugin made up
-func embedNotificationSeverity(s plugin.NotificationSeverity) models.NotificationSeverity {
-	switch s {
-	case plugin.NotificationInfo:
-		return models.NotificationSeverityInfo
-	case plugin.NotificationError:
-		return models.NotificationSeverityError
-	default:
-		return models.NotificationSeverityWarning
-	}
-}
-
 // embedCommentVisible returns whether the given comment may be seen by the given user in the embedded comment list. It
 // mirrors the per-comment filtering EmbedCommentList applies via ListWithCommenters, namely a comment is invisible when:
 //   - it's rejected
@@ -201,7 +179,7 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 	}
 
 	// Prepare page info
-	pageInfo := &models.PageInfo{
+	pageInfo := &exmodels.PageInfo{
 		AuthAnonymous:               domain.AuthAnonymous,
 		AuthLocal:                   domain.AuthLocal,
 		AuthSso:                     domain.AuthSSO,
@@ -213,8 +191,8 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		CommentEditingAuthor:        dc.GetBool(data.DomainConfigKeyCommentEditingAuthor),
 		CommentEditingModerator:     dc.GetBool(data.DomainConfigKeyCommentEditingModerator),
 		DefaultLangID:               util.DefaultLanguage.String(),
-		DefaultSort:                 models.CommentSort(domain.DefaultSort),
-		DomainID:                    strfmt.UUID(domain.ID.String()),
+		DefaultSort:                 domain.DefaultSort,
+		DomainID:                    domain.ID,
 		DomainName:                  domain.DisplayName(),
 		EnableCommentVoting:         dc.GetBool(data.DomainConfigKeyEnableCommentVoting),
 		EnableRss:                   dc.GetBool(data.DomainConfigKeyRSSEnabled),
@@ -227,9 +205,9 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		MarkdownLinksEnabled:        dc.GetBool(data.DomainConfigKeyMarkdownLinksEnabled),
 		MarkdownSpoilersEnabled:     dc.GetBool(data.DomainConfigKeyMarkdownSpoilersEnabled),
 		MarkdownTablesEnabled:       dc.GetBool(data.DomainConfigKeyMarkdownTablesEnabled),
-		MaxCommentLength:            int64(dc.GetInt(data.DomainConfigKeyMaxCommentLength)),
+		MaxCommentLength:            dc.GetInt(data.DomainConfigKeyMaxCommentLength),
 		NotifyNewComments:           dpu.NotifyNewComments,
-		PageID:                      strfmt.UUID(page.ID.String()),
+		PageID:                      page.ID,
 		PrivacyPolicyURL:            config.ServerConfig.PrivacyPolicyURL,
 		ShowDeletedComments:         dc.GetBool(data.DomainConfigKeyShowDeletedComments),
 		ShowLoginForUnauth:          dc.GetBool(data.DomainConfigKeyShowLoginForUnauth),
@@ -255,10 +233,10 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 	// Add a notification relevant for the visitor, if necessary
 	switch {
 	case pageInfo.IsDomainReadonly || pageInfo.IsPageReadonly:
-		embedAddNotification(pageInfo, models.NotificationSeverityInfo, "pageIsReadonly", "")
+		pageInfo.AddNotification(exmodels.EmbedNotificationSeverityInfo, "pageIsReadonly", "")
 
 	case !pageInfo.AuthAnonymous && !pageInfo.AuthLocal && !pageInfo.AuthSso && len(pageInfo.Idps) == 0:
-		embedAddNotification(pageInfo, models.NotificationSeverityWarning, "domainAuthUnconfigured", "")
+		pageInfo.AddNotification(exmodels.EmbedNotificationSeverityWarning, "domainAuthUnconfigured", "")
 	}
 
 	// Fire a "before" event if the plugin manager is active
@@ -277,7 +255,7 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 
 		// Add any notifications the plugin produced (their message IDs are already namespaced with the plugin ID)
 		for _, n := range e.Notifications() {
-			embedAddNotification(pageInfo, embedNotificationSeverity(n.Severity), n.ID, n.Details)
+			pageInfo.AddPluginNotification(n.Severity, n.ID, n.Details)
 		}
 	}
 

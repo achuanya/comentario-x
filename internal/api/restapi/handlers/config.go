@@ -7,6 +7,7 @@ import (
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/go-openapi/strfmt"
 	"gitlab.com/comentario/comentario/extend/plugin"
+	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
 	"gitlab.com/comentario/comentario/internal/config"
@@ -76,7 +77,7 @@ func ConfigWebhookEventsGet(api_general.ConfigWebhookEventsGetParams, *data.User
 //goland:noinspection GoUnusedParameter
 func ConfigGet(api_general.ConfigGetParams) middleware.Responder {
 	// Prepare a slice of IdP IDs
-	var idps []*models.FederatedIdentityProvider
+	var idps []*exmodels.FederatedIdentityProvider
 	for fid, fidp := range config.FederatedIdProviders {
 		// If the provider is configured, add it to the slice
 		if _, ok, _, _ := config.GetFederatedIdP(fid); ok {

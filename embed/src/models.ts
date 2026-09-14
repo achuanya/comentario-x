@@ -152,7 +152,7 @@ export interface PageInfo {
 }
 
 /** Severity of a notification, which decides how prominently it's presented. */
-export type NotificationSeverity = 'info' | 'warning' | 'error';
+export type EmbedNotificationSeverity = 'info' | 'warning' | 'error';
 
 /** Notification message shown to the visitor above the comments. */
 export interface EmbedNotification {
@@ -162,7 +162,7 @@ export interface EmbedNotification {
      */
     readonly id: string;
     /** Severity of the notification. */
-    readonly severity: NotificationSeverity;
+    readonly severity: EmbedNotificationSeverity;
     /** Notification details, if any. */
     readonly details?: string;
 }

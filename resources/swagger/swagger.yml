@@ -662,12 +662,30 @@ definitions:
           from one
         x-isnullable: false
       severity:
-        $ref: "#/definitions/notificationSeverity"
+        $ref: "#/definitions/embedNotificationSeverity"
         description: Severity of the notification
       details:
         type: string
         description: Notification details, if any
         x-isnullable: false
+    x-go-type:
+      import:
+        package: "gitlab.com/comentario/comentario/internal/api/exmodels"
+      type: "EmbedNotification"
+
+  embedNotificationSeverity:
+    description: Severity of a notification, which decides how prominently it's presented
+    type: string
+    enum:
+      - info
+      - warning
+      - error
+    x-isnullable: false
+    x-omitempty: false
+    x-go-type:
+      import:
+        package: "gitlab.com/comentario/comentario/internal/api/exmodels"
+      type: "EmbedNotificationSeverity"
 
   federatedIdentityProvider:
     description: Federated identity provider info
@@ -686,6 +704,10 @@ definitions:
         description: Provider display name
         x-isnullable: false
         example: GitHub
+    x-go-type:
+      import:
+        package: "gitlab.com/comentario/comentario/internal/api/exmodels"
+      type: "FederatedIdentityProvider"
 
   federatedIdpId:
     description: Federated identity provider ID
@@ -919,16 +941,6 @@ definitions:
         package: "gitlab.com/comentario/comentario/internal/api/exmodels"
       type: "KeyValueMap"
 
-  notificationSeverity:
-    description: Severity of a notification, which decides how prominently it's presented
-    type: string
-    enum:
-      - info
-      - warning
-      - error
-    x-isnullable: false
-    x-omitempty: false
-
   pageInfo:
     description: Information about a page displaying comments
     type: object
@@ -1152,6 +1164,10 @@ definitions:
         items:
           $ref: "#/definitions/embedNotification"
         description: List of notifications to be displayed above the comments
+    x-go-type:
+      import:
+        package: "gitlab.com/comentario/comentario/internal/api/exmodels"
+      type: "PageInfo"
 
   pageStatsItem:
     description: Item of page statistics
