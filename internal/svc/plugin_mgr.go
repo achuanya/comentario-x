@@ -104,7 +104,14 @@ func newPluginConnector(pluginID string) PluginConnector {
 }
 
 func (c *pluginConnector) CreateTx() (intf.Tx, error) {
-	return Services.CreateTx()
+	// Don't hand the concrete transaction type straight to the return: on failure it's a nil *persistence.DatabaseTx,
+	// and returning that as an intf.Tx would widen it into a non-nil interface holding a nil pointer, which every
+	// plugin would then have to know about
+	tx, err := Services.CreateTx()
+	if err != nil {
+		return nil, err
+	}
+	return tx, nil
 }
 
 func (c *pluginConnector) AuthenticateBySessionCookie(value string) (*intf.User, error) {

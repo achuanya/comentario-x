@@ -34,7 +34,8 @@ type HostApp interface {
 	Config() *HostConfig
 	// CreateLogger creates and returns a logger used for logging plugin messages
 	CreateLogger(module string) Logger
-	// CreateTx creates and returns a new database transaction if it's supported by the database
+	// CreateTx creates and returns a new database transaction if it's supported by the database. On failure the
+	// returned Tx is nil, so a caller that got an error never needs to roll anything back
 	CreateTx() (intf.Tx, error)
 	// DomainAttrStore returns an instance of the domain attributes store for the plugin
 	DomainAttrStore(tx intf.Tx) intf.AttrStore
