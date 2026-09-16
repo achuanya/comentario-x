@@ -30,7 +30,7 @@ export class ValidationErrorsDirective {
             // Fetch the reference field
             const field = this.field?.field() ?? this.appValidationErrors();
             if (!field) {
-                throw Error('You must bind a form field either via [FormField] or via [appValidationErrors]');
+                throw new Error('You must bind a form field either via [FormField] or via [appValidationErrors]');
             }
 
             // Only show when touched, and there's any error
