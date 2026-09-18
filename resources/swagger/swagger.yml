@@ -1285,9 +1285,7 @@ definitions:
     readOnly: true
     required:
       - location
-      - labels
       - componentTag
-      - path
     properties:
       location:
         type: string
@@ -1297,7 +1295,7 @@ definitions:
         type: array
         items:
           $ref: "#/definitions/pluginUILabel"
-        description: Plug's labels
+        description: Optional plug's labels
       componentTag:
         type: string
         description: Plug's component tag
@@ -1305,7 +1303,6 @@ definitions:
       path:
         type: string
         description: Path the plug's component will be available at
-        x-isnullable: false
 
   principal:
     description: Authenticated or anonymous user

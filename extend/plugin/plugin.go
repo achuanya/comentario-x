@@ -69,9 +69,10 @@ type UIPlugLocation string
 
 //goland:noinspection GoUnusedConst
 const (
-	UIPLugLocationNavbarMenu  UIPlugLocation = "navbar.menu"
-	UIPLugLocationFooterMenu  UIPlugLocation = "footer.menu"
-	UIPLugLocationUserProfile UIPlugLocation = "profile"
+	UIPLugLocationNavbarMenu    UIPlugLocation = "navbar.menu"    // Top menu bar ("navbar") menu
+	UIPLugLocationFooterMenu    UIPlugLocation = "footer.menu"    // Page footer menu
+	UIPLugLocationUserProfile   UIPlugLocation = "profile"        // User profile page
+	UIPLugLocationAccountDelete UIPlugLocation = "profile.delete" // In the profile's "Danger zone", next to the "Delete my account" button
 )
 
 // UILabel provides a label displayed in the UI for a specific language
@@ -84,9 +85,9 @@ type UILabel struct {
 // Warning: Unstable API
 type UIPlug struct {
 	Location     UIPlugLocation // Where to plug the specified component
-	Labels       []UILabel      // Plug labels, provided at least for the default UI language ("en")
+	Labels       []UILabel      // Optional plug labels, provided at least for the default UI language ("en")
 	ComponentTag string         // HTML tag of the component to plug
-	Path         string         // Path the plug's component will be available at. Only required for "standalone" components available on a path
+	Path         string         // Optional path the plug's component will be available at. Only required for "standalone" components available on a path
 }
 
 // MessageEntry combines a message file path and content

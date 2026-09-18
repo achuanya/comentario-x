@@ -10,6 +10,7 @@ import (
 	"github.com/doug-martin/goqu/v9"
 	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/extend/plugin"
 	"gitlab.com/comentario/comentario/internal/api/models"
 	"gitlab.com/comentario/comentario/internal/config"
@@ -91,12 +92,17 @@ type DomainService interface {
 	UserModify(du *data.DomainUser) error
 	// UserRemove unlinks the specified user from the given domain
 	UserRemove(userID, domainID *uuid.UUID) error
+	// WithActor sets the user on whose behalf the service acts
+	WithActor(u *data.User) DomainService
 }
 
 //----------------------------------------------------------------------------------------------------------------------
 
 // domainService is a blueprint DomainService implementation
-type domainService struct{ dbTxAware }
+type domainService struct {
+	dbTxAware
+	actor *data.User // Optional user the service acts on behalf of, reported to plugins with the events fired
+}
 
 func (svc *domainService) ClearByID(id *uuid.UUID) error {
 	logger.Debugf("domainService.ClearByID(%s)", id)
@@ -140,7 +146,7 @@ func (svc *domainService) Create(userID *uuid.UUID, domain *data.Domain) error {
 	logger.Debugf("domainService.Create(%s, %s)", userID, domain)
 
 	// Fire a domain before-creation event
-	if err := handleDomainEvent(&plugin.DomainBeforeCreateEvent{}, domain, svc.tx); err != nil {
+	if err := svc.handleDomainEvent(&plugin.DomainBeforeCreateEvent{}, domain); err != nil {
 		return err
 	}
 
@@ -149,13 +155,13 @@ func (svc *domainService) Create(userID *uuid.UUID, domain *data.Domain) error {
 		return translateDBErrors("domainService.Create/Insert", err)
 	}
 
-	// Register the user as domain owner
-	if err := svc.UserAdd(data.NewDomainUser(&domain.ID, userID, true, true, true)); err != nil {
+	// Register the user as domain owner. It's the domain's creation that makes them one
+	if err := svc.userAdd(data.NewDomainUser(&domain.ID, userID, true, true, true), true); err != nil {
 		return err
 	}
 
 	// Fire a domain after-creation event
-	if err := handleDomainEvent(&plugin.DomainAfterCreateEvent{}, domain, svc.tx); err != nil {
+	if err := svc.handleDomainEvent(&plugin.DomainAfterCreateEvent{}, domain); err != nil {
 		return err
 	}
 
@@ -167,7 +173,7 @@ func (svc *domainService) DeleteByID(d *data.Domain) error {
 	logger.Debugf("domainService.DeleteByID(%s)", d)
 
 	// Fire a domain before-deletion event
-	if err := handleDomainEvent(&plugin.DomainBeforeDeleteEvent{}, d, svc.tx); err != nil {
+	if err := svc.handleDomainEvent(&plugin.DomainBeforeDeleteEvent{}, d); err != nil {
 		return err
 	}
 
@@ -177,7 +183,7 @@ func (svc *domainService) DeleteByID(d *data.Domain) error {
 	}
 
 	// Fire a domain after-deletion event
-	if err := handleDomainEvent(&plugin.DomainAfterDeleteEvent{}, d, svc.tx); err != nil {
+	if err := svc.handleDomainEvent(&plugin.DomainAfterDeleteEvent{}, d); err != nil {
 		return err
 	}
 
@@ -637,7 +643,7 @@ func (svc *domainService) Update(domain *data.Domain) error {
 	logger.Debugf("domainService.Update(%s)", domain)
 
 	// Fire a domain before-update event
-	if err := handleDomainEvent(&plugin.DomainBeforeUpdateEvent{}, domain, svc.tx); err != nil {
+	if err := svc.handleDomainEvent(&plugin.DomainBeforeUpdateEvent{}, domain); err != nil {
 		return err
 	}
 
@@ -647,7 +653,7 @@ func (svc *domainService) Update(domain *data.Domain) error {
 	}
 
 	// Fire a domain after-update event
-	if err := handleDomainEvent(&plugin.DomainAfterUpdateEvent{}, domain, svc.tx); err != nil {
+	if err := svc.handleDomainEvent(&plugin.DomainAfterUpdateEvent{}, domain); err != nil {
 		return err
 	}
 
@@ -656,7 +662,13 @@ func (svc *domainService) Update(domain *data.Domain) error {
 }
 
 func (svc *domainService) UserAdd(du *data.DomainUser) error {
-	logger.Debugf("domainService.UserAdd(%s)", du)
+	return svc.userAdd(du, false)
+}
+
+// userAdd links the specified user to the given domain. isNewDomain tells whether the link is being created along
+// with the domain itself, which is what makes the user its first owner
+func (svc *domainService) userAdd(du *data.DomainUser, isNewDomain bool) error {
+	logger.Debugf("domainService.userAdd(%s, %v)", du, isNewDomain)
 
 	// Don't bother if the user is an anonymous one
 	if du.UserID == data.AnonymousUser.ID {
@@ -664,7 +676,7 @@ func (svc *domainService) UserAdd(du *data.DomainUser) error {
 	}
 
 	// Fire a new owner event, if necessary
-	if err := svc.checkFireNewOwnerEvent(du); err != nil {
+	if err := svc.checkFireNewOwnerEvent(du, isNewDomain); err != nil {
 		return err
 	}
 
@@ -686,7 +698,7 @@ func (svc *domainService) UserModify(du *data.DomainUser) error {
 	}
 
 	// Fire a new owner event, if necessary
-	if err := svc.checkFireNewOwnerEvent(du); err != nil {
+	if err := svc.checkFireNewOwnerEvent(du, false); err != nil {
 		return err
 	}
 
@@ -726,6 +738,19 @@ func (svc *domainService) UserRemove(userID, domainID *uuid.UUID) error {
 	return nil
 }
 
+func (svc *domainService) WithActor(u *data.User) DomainService {
+	svc.actor = u
+	return svc
+}
+
+// actorPluginUser returns the plugin representation of the user the service acts on behalf of, or nil if there's none
+func (svc *domainService) actorPluginUser() *intf.User {
+	if svc.actor == nil {
+		return nil
+	}
+	return svc.actor.ToPluginUser()
+}
+
 // checkFireLostOwnerEvent fires a "user loses owner" event if the user currently owns the domain and is about to stop
 // owning it. remainsOwner tells whether the user keeps the Owner role, in which case nothing is fired
 func (svc *domainService) checkFireLostOwnerEvent(userID, domainID *uuid.UUID, remainsOwner bool) error {
@@ -759,13 +784,15 @@ func (svc *domainService) checkFireLostOwnerEvent(userID, domainID *uuid.UUID, r
 	evt := &plugin.UserLosesOwnerEvent{}
 	evt.SetDomain(domain.ToPluginDomain())
 	evt.SetUser(user.ToPluginUser())
+	evt.SetActor(svc.actorPluginUser())
 
 	// Handle the event
 	return pm.HandleEvent(evt, svc.tx)
 }
 
-// checkFireNewOwnerEvent fires a "user becomes owner" if necessary
-func (svc *domainService) checkFireNewOwnerEvent(du *data.DomainUser) error {
+// checkFireNewOwnerEvent fires a "user becomes owner" if necessary. isNewDomain tells whether the user is becoming an
+// owner by creating the domain
+func (svc *domainService) checkFireNewOwnerEvent(du *data.DomainUser, isNewDomain bool) error {
 	// Skip unless it's about an owner user and the plugin manager is active
 	pm := Services.PluginManager()
 	if !du.IsOwner || !pm.Active() {
@@ -791,9 +818,10 @@ func (svc *domainService) checkFireNewOwnerEvent(du *data.DomainUser) error {
 	}
 
 	// Prepare the event
-	evt := &plugin.UserBecomesOwnerEvent{CountOwnedDomains: domainCnt}
+	evt := &plugin.UserBecomesOwnerEvent{CountOwnedDomains: domainCnt, IsNewDomain: isNewDomain}
 	evt.SetDomain(domain.ToPluginDomain())
 	evt.SetUser(user.ToPluginUser())
+	evt.SetActor(svc.actorPluginUser())
 
 	// Handle the event
 	return pm.HandleEvent(evt, svc.tx)
@@ -825,8 +853,8 @@ func (svc *domainService) fetchDomainUser(q *goqu.SelectDataset, userID *uuid.UU
 	return &r.Domain, du, nil
 }
 
-// handleDomainEvent fires a domain event
-func handleDomainEvent[E plugin.DomainPayload](e E, d *data.Domain, tx *persistence.DatabaseTx) error {
+// handleDomainEvent fires a domain event, telling the plugins who initiated it whenever the event can carry that
+func (svc *domainService) handleDomainEvent(e plugin.DomainPayload, d *data.Domain) error {
 	// Skip unless the plugin manager is active
 	pm := Services.PluginManager()
 	if !pm.Active() {
@@ -836,6 +864,11 @@ func handleDomainEvent[E plugin.DomainPayload](e E, d *data.Domain, tx *persiste
 	// Set the event's payload
 	e.SetDomain(d.ToPluginDomain())
 
+	// Pass on the acting user, if the event carries one
+	if ap, ok := e.(plugin.ActorPayload); ok {
+		ap.SetActor(svc.actorPluginUser())
+	}
+
 	// Handle the event
-	return pm.HandleEvent(e, tx)
+	return pm.HandleEvent(e, svc.tx)
 }

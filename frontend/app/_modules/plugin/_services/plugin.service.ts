@@ -85,10 +85,11 @@ export class PluginService {
     uiPlugsForLocation(location: string): UIPlug[] | undefined {
         const defLang = this.configSvc.staticConfig.defaultLangId;
 
-        // Returns a label for the current app language, if any, or otherwise for the default language
+        // Returns a label for the current app language, if any, or otherwise for the default language. A plug in a
+        // location that renders no heading may legitimately carry none at all
         const findLabel = (plug: PluginUIPlugConfig): string =>
-            plug.labels.find(l => l.language === this.lang.code)?.text ??
-            plug.labels.find(l => l.language === defLang)?.text ??
+            plug.labels?.find(l => l.language === this.lang.code)?.text ??
+            plug.labels?.find(l => l.language === defLang)?.text ??
             '<UNKNOWN_PLUG_LABEL>';
 
         // Since this method is invoked AFTER the app is initialised, it's safe to refer to the pluginConfig here
@@ -104,7 +105,7 @@ export class PluginService {
                         location:     plug.location,
                         label:        findLabel(plug),
                         componentTag: plug.componentTag,
-                        path:         plug.path,
+                        path:         plug.path ?? '',
                     })) ??
                 []);
     }
@@ -234,7 +235,7 @@ export class PluginService {
                     // Filter out plugs without a path (they're not standalone pages)
                     ?.filter(plug => plug.path)
                     // Filter out repeated paths
-                    .filter(plug => paths[plug.path] ? false : (paths[plug.path] = true))
+                    .filter(plug => paths[plug.path!] ? false : (paths[plug.path!] = true))
                     // Map to a route
                     .map(plug => this.getPlugRoute(plugin, plug)) ??
                     [];

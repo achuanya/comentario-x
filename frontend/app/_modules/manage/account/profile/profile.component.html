@@ -155,6 +155,11 @@
                 <!-- Delete account info -->
                 <p i18n>Here you can terminate your service account.</p>
 
+                <!-- Any additional controls from the plugs -->
+                @for (plug of deletePlugs; track plug) {
+                    <app-plugin-plug [plug]="plug"/>
+                }
+
                 <!-- Superuser-specific warning -->
                 @if (prince.isSuperuser) {
                     <p i18n>Since you are a superuser, you must make sure there are other superuser(s) in the system before you can proceed with deleting your account.</p>

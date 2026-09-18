@@ -62,7 +62,7 @@ func DomainDelete(params api_general.DomainDeleteParams, user *data.User) middle
 
 	// Delete the domain and all dependent objects
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		return svc.Services.DomainService(tx).DeleteByID(d)
+		return svc.Services.DomainService(tx).WithActor(user).DeleteByID(d)
 	}); err != nil {
 		return newError(err)
 	}
@@ -267,7 +267,7 @@ func DomainNew(params api_general.DomainNewParams, user *data.User) middleware.R
 
 	// Run in a transaction
 	err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		ds := svc.Services.DomainService(tx)
+		ds := svc.Services.DomainService(tx).WithActor(user)
 		return util.RunCheckErr([]util.ErrFunc{
 			// Persist a new domain record in the database
 			func() error { return ds.Create(&user.ID, d) },

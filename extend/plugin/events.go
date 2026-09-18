@@ -29,6 +29,33 @@ type DomainPagePayload interface {
 	SetDomainPage(*intf.DomainPage)
 }
 
+// ActorPayload is implemented by events that know the user who initiated the action, as opposed to the user or the
+// object the action is about
+type ActorPayload interface {
+	// Actor returns the user who initiated the action, or nil if no user did: a background task, a command-line
+	// operation, or a code path that doesn't know who the caller is
+	Actor() *intf.User
+	// SetActor updates the acting user
+	SetActor(*intf.User)
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// ActorEvent is an event that carries the acting user, which implements ActorPayload
+type ActorEvent struct {
+	actor *intf.User
+}
+
+func (e *ActorEvent) Actor() *intf.User {
+	return e.actor
+}
+
+func (e *ActorEvent) SetActor(u *intf.User) {
+	e.actor = u
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
 // ActivateEvent signals the plugin Comentario has readied all resources and is about to start serving the API.
 // The plugin may want to start background processes that make use of resources such as database.
 type ActivateEvent struct{}
@@ -99,7 +126,9 @@ type UserBanStatusEvent struct {
 type UserBecomesOwnerEvent struct {
 	UserUpdateEvent
 	DomainEvent
-	CountOwnedDomains int // Number of domains the user already owns
+	ActorEvent
+	CountOwnedDomains int  // Number of domains the user already owns
+	IsNewDomain       bool // Whether the user is becoming an owner by creating the domain, as opposed to being added to an existing one
 }
 
 // UserLosesOwnerEvent is fired when a user is about to lose the Owner role on a domain, either by having the role
@@ -107,6 +136,7 @@ type UserBecomesOwnerEvent struct {
 type UserLosesOwnerEvent struct {
 	UserUpdateEvent
 	DomainEvent
+	ActorEvent
 }
 
 // UserConfirmedEvent is fired when a user confirms their email
@@ -161,14 +191,16 @@ type DomainAfterUpdateEvent struct {
 	DomainEvent
 }
 
-// DomainBeforeDeleteEvent is fired before domain deletion
+// DomainBeforeDeleteEvent is fired before domain deletion. Returning an error from its handler prevents the deletion
 type DomainBeforeDeleteEvent struct {
 	DomainEvent
+	ActorEvent
 }
 
 // DomainAfterDeleteEvent is fired after domain deletion
 type DomainAfterDeleteEvent struct {
 	DomainEvent
+	ActorEvent
 }
 
 //----------------------------------------------------------------------------------------------------------------------

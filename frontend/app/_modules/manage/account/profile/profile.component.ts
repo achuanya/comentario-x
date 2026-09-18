@@ -94,6 +94,9 @@ export class ProfileComponent {
     /** UI plugs destined for the profile page. */
     readonly plugs = inject(PluginService).uiPlugsForLocation('profile');
 
+    /** UI plugs destined for the delete-account section. */
+    readonly deletePlugs = inject(PluginService).uiPlugsForLocation('profile.delete');
+
     /** Available interface languages. */
     readonly languages = this.cfgSvc.staticConfig.uiLanguages || [];
 

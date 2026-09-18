@@ -211,7 +211,7 @@ func (m *serviceManager) DomainConfigService(tx *persistence.DatabaseTx) DomainC
 }
 
 func (m *serviceManager) DomainService(tx *persistence.DatabaseTx) DomainService {
-	return &domainService{dbTxAware{tx: tx, db: m.db}}
+	return &domainService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) DynConfigService() DynConfigService {
