@@ -135,7 +135,7 @@ func UserGet(params api_general.UserGetParams, user *data.User) middleware.Respo
 	}
 
 	// Fetch user attributes
-	attr, err := svc.Services.UserAttrService(nil).GetAll(&u.ID)
+	attr, err := svc.Services.UserAttrStore(nil).GetAll(&u.ID)
 	if err != nil {
 		return newError(err)
 	}

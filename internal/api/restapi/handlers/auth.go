@@ -266,7 +266,7 @@ func AuthSignup(params api_general.AuthSignupParams) middleware.Responder {
 
 		// Fetch the user's attributes
 		var err error
-		if attr, err = svc.Services.UserAttrService(tx).GetAll(&user.ID); err != nil {
+		if attr, err = svc.Services.UserAttrStore(tx).GetAll(&user.ID); err != nil {
 			return newError(err)
 		}
 		return nil
@@ -302,7 +302,7 @@ func authCreateLoginToken(ownerID *uuid.UUID) (*data.Token, error) {
 // authAddUserSessionToResponse returns a responder that sets a session cookie for the given session and user
 func authAddUserSessionToResponse(resp PrincipalResponder, user *data.User, us *data.UserSession) middleware.Responder {
 	// Fetch the user's attributes
-	attr, err := svc.Services.UserAttrService(nil).GetAll(&user.ID)
+	attr, err := svc.Services.UserAttrStore(nil).GetAll(&user.ID)
 	if err != nil {
 		return newError(err)
 	}

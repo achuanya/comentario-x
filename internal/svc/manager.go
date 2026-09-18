@@ -3,6 +3,7 @@ package svc
 import (
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/google/uuid"
@@ -54,8 +55,8 @@ type ServiceManager interface {
 	AvatarService(tx *persistence.DatabaseTx) AvatarService
 	// CommentService returns an instance of CommentService
 	CommentService(tx *persistence.DatabaseTx) CommentService
-	// DomainAttrService returns an instance of an plugin.AttrStore for domains
-	DomainAttrService(tx *persistence.DatabaseTx) xintf.AttrStore
+	// DomainAttrStore returns an instance of a generic domain AttrStore
+	DomainAttrStore(tx *persistence.DatabaseTx) xintf.AttrStore
 	// DomainConfigService returns an instance of DomainConfigService
 	DomainConfigService(tx *persistence.DatabaseTx) DomainConfigService
 	// DomainService returns an instance of DomainService
@@ -76,6 +77,10 @@ type ServiceManager interface {
 	PageTitleFetcher() PageTitleFetcher
 	// PerlustrationService returns an instance of PerlustrationService
 	PerlustrationService() PerlustrationService
+	// PluginKVStore returns the named key-value store belonging to the plugin with the given ID; if no store by that
+	// name exists yet, it will be created on first write. tx is the transaction the store's operations run in, and is
+	// required. defaultTTL is the store's default lifetime
+	PluginKVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore
 	// PluginManager returns an instance of PluginManager
 	PluginManager() PluginManager
 	// StartOfDay returns an expression for truncating the given datetime database table column to the start of day
@@ -84,10 +89,10 @@ type ServiceManager interface {
 	StatsService(tx *persistence.DatabaseTx) StatsService
 	// TokenService returns an instance of TokenService
 	TokenService(tx *persistence.DatabaseTx) TokenService
+	// UserAttrStore returns an instance of a generic user AttrStore
+	UserAttrStore(tx *persistence.DatabaseTx) xintf.AttrStore
 	// UserService returns an instance of UserService
 	UserService(tx *persistence.DatabaseTx) UserService
-	// UserAttrService returns an instance of an plugin.AttrStore for users
-	UserAttrService(tx *persistence.DatabaseTx) xintf.AttrStore
 	// VersionService returns an instance of VersionService
 	VersionService() intf.VersionService
 	// WebAvatarProcessor returns an instance of a web avatar processor
@@ -197,7 +202,7 @@ func (m *serviceManager) DBVersion() string {
 	return m.db.Version()
 }
 
-func (m *serviceManager) DomainAttrService(tx *persistence.DatabaseTx) xintf.AttrStore {
+func (m *serviceManager) DomainAttrStore(tx *persistence.DatabaseTx) xintf.AttrStore {
 	return newTxAttrStore(m.domainAttrs, tx, m.db)
 }
 
@@ -338,6 +343,10 @@ func (m *serviceManager) PerlustrationService() PerlustrationService {
 	return m.perlSvc
 }
 
+func (m *serviceManager) PluginKVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore {
+	return newKVStore(tx, pluginID, name, defaultTTL)
+}
+
 func (m *serviceManager) PluginManager() PluginManager {
 	return m.plugMgr
 }
@@ -402,7 +411,7 @@ func (m *serviceManager) TokenService(tx *persistence.DatabaseTx) TokenService {
 	return &tokenService{dbTxAware{tx: tx, db: m.db}}
 }
 
-func (m *serviceManager) UserAttrService(tx *persistence.DatabaseTx) xintf.AttrStore {
+func (m *serviceManager) UserAttrStore(tx *persistence.DatabaseTx) xintf.AttrStore {
 	return newTxAttrStore(m.userAttrs, tx, m.db)
 }
 

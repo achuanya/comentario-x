@@ -127,7 +127,7 @@ func DomainGet(params api_general.DomainGetParams, user *data.User) middleware.R
 	// If the user is a superuser, fetch domain attributes
 	var attr intf.AttrValues
 	if user.IsSuperuser {
-		if attr, err = svc.Services.DomainAttrService(nil).GetAll(&d.ID); err != nil {
+		if attr, err = svc.Services.DomainAttrStore(nil).GetAll(&d.ID); err != nil {
 			return newError(err)
 		}
 	}

@@ -274,7 +274,7 @@ func E2eDomainUpdateAttrs(params api_e2e.E2eDomainUpdateAttrsParams) middleware.
 	}
 
 	// Update the attributes
-	if err := svc.Services.DomainAttrService(nil).Set(domainID, *params.Body.Values); err != nil {
+	if err := svc.Services.DomainAttrStore(nil).Set(domainID, *params.Body.Values); err != nil {
 		return newError(err)
 	}
 
@@ -549,7 +549,7 @@ func E2eUserUpdateAttrs(params api_e2e.E2eUserUpdateAttrsParams) middleware.Resp
 	}
 
 	// Update the attributes
-	if err := svc.Services.UserAttrService(nil).Set(userID, *params.Body.Values); err != nil {
+	if err := svc.Services.UserAttrStore(nil).Set(userID, *params.Body.Values); err != nil {
 		return newError(err)
 	}
 

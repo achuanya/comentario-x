@@ -75,6 +75,37 @@ type AttrStore interface {
 	SetAll(ownerID *uuid.UUID, attrs AttrValues) error
 }
 
+// KVStore is a named, plugin-scoped store of string values with an optional expiry. Stores are identified by their
+// name and created on first write. The entries of a store are independent of those of every other store, and of those
+// of every other plugin
+type KVStore interface {
+	// Add stores the value under the given key with the store's default lifetime, unless a live entry with that key
+	// already exists, and returns whether it was stored. The check and the insertion are atomic; of any number of
+	// concurrent calls with the same key, exactly one returns true
+	Add(key, value string) (bool, error)
+	// AddTTL is Add with a lifetime of its own: a positive ttl expires the entry once it has elapsed, zero or less
+	// makes it permanent
+	AddTTL(key, value string, ttl time.Duration) (bool, error)
+	// Clear removes every entry from the store, keeping the store itself
+	Clear() error
+	// Delete removes the entry with the given key, if there is one
+	Delete(key string) error
+	// Drop removes the store itself, and with it every entry in it. A store that doesn't exist isn't an error, and the
+	// handle stays usable either way: storing an entry through it afterwards creates the store anew
+	Drop() error
+	// Get returns the value of the live entry with the given key, and whether such an entry was found. An expired
+	// entry is reported as absent, whether or not it has been purged yet
+	Get(key string) (string, bool, error)
+	// GetAll returns all live entries whose key starts with the given prefix, keyed by the full (non-stripped) key. An
+	// empty prefix matches every entry
+	GetAll(prefix string) (AttrValues, error)
+	// Set stores the value under the given key with the store's default lifetime, replacing any existing entry
+	Set(key, value string) error
+	// SetTTL is Set with a lifetime of its own: a positive ttl expires the entry once it has elapsed, zero or less
+	// makes it permanent
+	SetTTL(key, value string, ttl time.Duration) error
+}
+
 // UserStore allows to retrieve Comentario users
 type UserStore interface {
 	// FindUserByID finds and returns a user by the given user ID. If no user found with that ID, returns (nil, nil)

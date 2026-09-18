@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"net/http"
+	"time"
 
 	"gitlab.com/comentario/comentario/extend/intf"
 )
@@ -41,6 +42,13 @@ type HostApp interface {
 	DomainAttrStore(tx intf.Tx) intf.AttrStore
 	// DomainStore returns an instance of the domain store
 	DomainStore(tx intf.Tx) intf.DomainStore
+	// KVStore returns the plugin's key-value store with the given name, creating it if the plugin has none by that
+	// name yet. The name identifies the store within the plugin and may consist of alphanumerics, underscores, dots
+	// and dashes, starting with an alphanumeric; a plugin can have any number of stores, and never sees those of
+	// another plugin. defaultTTL is the lifetime Add() and Set() store entries with: zero or less means entries stored
+	// through them never expire. A name that doesn't validate isn't reported here, but by every method of the returned
+	// store
+	KVStore(tx intf.Tx, name string, defaultTTL time.Duration) intf.KVStore
 	// StatsStore returns an instance of the statistics store
 	StatsStore(tx intf.Tx) intf.StatsStore
 	// UserAttrStore returns an instance of the user attributes store for the plugin

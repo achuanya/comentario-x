@@ -136,11 +136,15 @@ func (c *pluginConnector) CreateLogger(module string) cplugin.Logger {
 }
 
 func (c *pluginConnector) DomainAttrStore(tx intf.Tx) intf.AttrStore {
-	return &pluginAttrStore{p: c.px, s: Services.DomainAttrService(castTx(tx))}
+	return &pluginAttrStore{p: c.px, s: Services.DomainAttrStore(castTx(tx))}
 }
 
 func (c *pluginConnector) DomainStore(tx intf.Tx) intf.DomainStore {
 	return &domainStore{tx: castTx(tx)}
+}
+
+func (c *pluginConnector) KVStore(tx intf.Tx, name string, defaultTTL time.Duration) intf.KVStore {
+	return Services.PluginKVStore(castTx(tx), c.id, name, defaultTTL)
 }
 
 func (c *pluginConnector) StatsStore(tx intf.Tx) intf.StatsStore {
@@ -148,7 +152,7 @@ func (c *pluginConnector) StatsStore(tx intf.Tx) intf.StatsStore {
 }
 
 func (c *pluginConnector) UserAttrStore(tx intf.Tx) intf.AttrStore {
-	return &pluginAttrStore{p: c.px, s: Services.UserAttrService(castTx(tx))}
+	return &pluginAttrStore{p: c.px, s: Services.UserAttrStore(castTx(tx))}
 }
 
 func (c *pluginConnector) UserStore(tx intf.Tx) intf.UserStore {

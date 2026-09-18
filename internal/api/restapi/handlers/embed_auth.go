@@ -42,7 +42,7 @@ func EmbedAuthLogin(params api_embed.EmbedAuthLoginParams) middleware.Responder 
 
 		// Fetch the user's attributes
 		var err error
-		if attr, err = svc.Services.UserAttrService(tx).GetAll(&user.ID); err != nil {
+		if attr, err = svc.Services.UserAttrStore(tx).GetAll(&user.ID); err != nil {
 			return newError(err)
 		}
 
@@ -108,7 +108,7 @@ func EmbedAuthLoginTokenRedeem(params api_embed.EmbedAuthLoginTokenRedeemParams,
 
 		// Fetch the user's attributes
 		var err error
-		attr, err = svc.Services.UserAttrService(tx).GetAll(&user.ID)
+		attr, err = svc.Services.UserAttrStore(tx).GetAll(&user.ID)
 		if err != nil {
 			return newError(err)
 		}
@@ -203,7 +203,7 @@ func EmbedAuthCurUserGet(params api_embed.EmbedAuthCurUserGetParams) middleware.
 			// User is authenticated. Try to find the corresponding domain user by the host stored in the session
 			if _, domainUser, err := svc.Services.DomainService(nil).FindDomainUserByHost(userSession.Host, &user.ID, true); err == nil {
 				// Fetch the user's attributes
-				if attr, err := svc.Services.UserAttrService(nil).GetAll(&user.ID); err != nil {
+				if attr, err := svc.Services.UserAttrStore(nil).GetAll(&user.ID); err != nil {
 					return newError(err)
 				} else {
 					// Succeeded: user is authenticated

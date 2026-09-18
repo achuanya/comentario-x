@@ -33,6 +33,7 @@ func NewCleanupService(db *persistence.Database) CleanupService {
 		newCleaner("expired auth sessions", "Removed %d expired auth sessions", time.Hour, cs.cleanupExpiredAuthSessions),
 		newCleaner("expired tokens", "Removed %d expired tokens", time.Hour, cs.cleanupExpiredTokens),
 		newCleaner("expired user sessions", "Removed %d expired user sessions", util.OneDay, cs.cleanupExpiredUserSessions),
+		newCleaner("expired plugin store entries", "Removed %d expired plugin store entries", time.Hour, cs.cleanupExpiredPluginStoreEntries),
 		newCleaner("stale page views", "Removed %d stale page views", util.OneDay, cs.cleanupStalePageViews),
 		newCleaner("stale webhook deliveries", "Removed %d stale webhook deliveries", util.OneDay, cs.cleanupStaleWebhookDeliveries),
 		newCleaner("domain comment count", "Updated comment count in %d domains", 12*time.Hour, cs.updateDomainCommentCounts),
@@ -142,6 +143,13 @@ func (svc *cleanupService) cleanupExpiredTokens() persistence.Executable {
 // cleanupExpiredUserSessions removes all expired user sessions from the database
 func (svc *cleanupService) cleanupExpiredUserSessions() persistence.Executable {
 	return svc.dbx().Delete("cm_user_sessions").Where(goqu.I("ts_expires").Lt(time.Now().UTC()))
+}
+
+// cleanupExpiredPluginStoreEntries removes expired entries of the plugin key-value stores from the database. The
+// stores themselves are left alone: an empty store is still a store its plugin asked for
+func (svc *cleanupService) cleanupExpiredPluginStoreEntries() persistence.Executable {
+	return svc.dbx().Delete("cm_plugin_store_data").
+		Where(goqu.C("ts_expires").IsNotNull(), goqu.C("ts_expires").Lt(time.Now().UTC()))
 }
 
 // cleanupStalePageViews removes stale page view stats from the database

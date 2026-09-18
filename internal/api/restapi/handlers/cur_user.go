@@ -94,7 +94,7 @@ func CurUserGet(params api_general.CurUserGetParams) middleware.Responder {
 	}
 
 	// Fetch the user's attributes
-	attr, err := svc.Services.UserAttrService(nil).GetAll(&user.ID)
+	attr, err := svc.Services.UserAttrStore(nil).GetAll(&user.ID)
 	if err != nil {
 		return newError(err)
 	}
