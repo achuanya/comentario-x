@@ -86,14 +86,14 @@
 - {id: fieldYourNameOptional,       translation: '이름 (선택 사항)'}
 - {id: fieldYourName,               translation: '이름'}
 - {id: forgotPasswordLink,          translation: '비밀번호를 잊으셨나요?'}
-- {id: helloName,                   translation: '안녕하세요, {{ index . 0 }}님!'}
+- {id: helloName,                   translation: '안녕하세요, {{ .Name }}님!'}
 - {id: hiddenText,                  translation: '숨겨진 텍스트'}
 - {id: ignoreEmail,                 translation: '본인이 요청한 것이 아니라면 이 이메일을 무시해 주세요.'}
 - {id: labelUseRssLink,             translation: 'RSS 리더에서 이 링크를 사용하세요'}
 - {id: loginViaLocalAuth,           translation: '이메일과 비밀번호로 로그인'}
 - {id: loginWith,                   translation: '다음으로 로그인:'}
 - {id: newComment,                  translation: '새 댓글'}
-- {id: newCommentOn,                translation: '{{ index . 0 }}에 달린 새 댓글'}
+- {id: newCommentOn,                translation: '{{ .Page }}에 달린 새 댓글'}
 - {id: noAccountYet,                translation: '아직 계정이 없으신가요?'}
 - {id: notificationCommentStatus,   translation: '이 이메일은 댓글 상태 업데이트에 대한 이메일 알림을 받도록 설정하셨기 때문에 발송되었습니다.'}
 - {id: notificationModAll,          translation: '이 이메일은 도메인 소유자가 모든 새 댓글에 대해 관리자에게 이메일로 알리도록 설정했기 때문에 발송되었습니다.'}

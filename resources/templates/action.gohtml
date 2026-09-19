@@ -1,5 +1,5 @@
 {{ define "content" }}
-<p style="margin-bottom: 16px">{{ T "helloName" .UserName }}</p>
+<p style="margin-bottom: 16px">{{ T "helloName" "Name" .UserName }}</p>
 <p style="margin-bottom: 16px">{{ .ActionRequest }} {{ .ActionAct }}</p>
 <p style="margin: 36px; text-align: center;">
     <a href="{{ .ActionURL }}"

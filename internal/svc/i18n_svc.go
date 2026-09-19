@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/http"
 	"path"
-	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -43,8 +42,12 @@ type I18nService interface {
 	// Messages returns all messages in the form of an ID-indexed map, either for the given language or a fallback, and
 	// the actual language the messages are from
 	Messages(lang string) (map[string]string, string)
-	// Translate translates the provided ID into the given language
-	Translate(lang, id string, args ...reflect.Value) string
+	// Translate translates the provided ID into the given language. Any message parameters are passed as alternating
+	// name/value pairs, and the message refers to one by its name: "{{ .Name }}". An odd number of them, or a name that
+	// isn't a string, is logged and the offending pair is dropped
+	Translate(lang, id string, nameValuePairs ...any) string
+	// TranslateMap is Translate with the parameters already in a map
+	TranslateMap(lang, id string, params map[string]any) string
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -243,15 +246,45 @@ func (svc *i18nService) Messages(lang string) (map[string]string, string) {
 	return svc.msgs[l], l
 }
 
-func (svc *i18nService) Translate(lang, id string, args ...reflect.Value) string {
+// paramsFromPairs turns alternating name/value pairs into the parameter map a message interpolates from. id only
+// names the message in the log, so that a malformed call says which one it was
+func paramsFromPairs(id string, pairs []any) map[string]any {
+	if len(pairs) == 0 {
+		return nil
+	}
+	params := make(map[string]any, len(pairs)/2)
+	for i := 0; i < len(pairs); i += 2 {
+		// A trailing name with no value
+		if i+1 >= len(pairs) {
+			logger.Errorf("i18nService: message %q was given parameter %v with no value", id, pairs[i])
+			break
+		}
+
+		// A name that isn't one
+		name, ok := pairs[i].(string)
+		if !ok {
+			logger.Errorf("i18nService: message %q was given a parameter name of type %T, want a string", id, pairs[i])
+			continue
+		}
+		params[name] = pairs[i+1]
+	}
+	return params
+}
+
+func (svc *i18nService) Translate(lang, id string, nameValuePairs ...any) string {
+	return svc.TranslateMap(lang, id, paramsFromPairs(id, nameValuePairs))
+}
+
+func (svc *i18nService) TranslateMap(lang, id string, params map[string]any) string {
 	// Find a localizer to use
 	loc, ok := svc.locs[svc.BestLangFor(lang)]
 	if !ok {
 		loc = svc.defLoc
 	}
 
-	// Translate
-	s, err := loc.Localize(&i18n.LocalizeConfig{MessageID: id, TemplateData: args})
+	// Translate. A nil map is passed on as nil rather than as an empty one: a message with no parameters has nothing
+	// to interpolate, and text/template is given nothing to interpolate from
+	s, err := loc.Localize(&i18n.LocalizeConfig{MessageID: id, TemplateData: params})
 	switch {
 	// Translated successfully
 	case err == nil:
@@ -260,7 +293,7 @@ func (svc *i18nService) Translate(lang, id string, args ...reflect.Value) string
 	// The message is missing from the requested language, but the localizer managed to fall back to the default
 	// language (or to a lesser plural form): a translation in the "wrong" language still beats an error message
 	case s != "":
-		logger.Debugf("i18nService.Translate: using a fallback for message %q in language %q: %v", id, lang, err)
+		logger.Debugf("i18nService.TranslateMap: using a fallback for message %q in language %q: %v", id, lang, err)
 		return s
 
 	// No translation whatsoever

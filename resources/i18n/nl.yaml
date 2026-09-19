@@ -88,7 +88,7 @@
 - {id: fieldYourNameOptional,       translation: 'Je naam (optioneel)'}
 - {id: fieldYourName,               translation: 'Je naam'}
 - {id: forgotPasswordLink,          translation: 'Wachtwoord vergeten?'}
-- {id: helloName,                   translation: 'Hallo {{ index . 0 }}!'}
+- {id: helloName,                   translation: 'Hallo {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Verborgen tekst'}
 - {id: ignoreEmail,                 translation: 'Als je dit niet hebt gedaan, negeer dan deze e-mail.'}
 - {id: labelThisPage,               translation: 'Deze pagina'}
@@ -97,7 +97,7 @@
 - {id: loginViaLocalAuth,           translation: 'Log in met je e-mailadres en wachtwoord'}
 - {id: loginWith,                   translation: 'Log in met'}
 - {id: newComment,                  translation: 'Nieuw comment'}
-- {id: newCommentOn,                translation: 'Nieuw comment op {{ index . 0 }}'}
+- {id: newCommentOn,                translation: 'Nieuw comment op {{ .Page }}'}
 - {id: noAccountYet,                translation: 'Nog geen account?'}
 - {id: notificationCommentStatus,   translation: 'Je hebt deze e-mail ontvangen omdat je ervoor hebt gekozen om e-mailnotificaties te ontvangen voor wijzigingen in commentstatus.'}
 - {id: notificationModAll,          translation: 'Je hebt deze e-mail ontvangen omdat de domeineigenaar ervoor heeft gekozen om moderators per e-mail op de hoogte te stellen van alle nieuwe comments.'}
@@ -135,3 +135,7 @@
 - {id: technicalDetails,            translation: 'Technische details'}
 - {id: timeJustNow,                 translation: 'zojuist'}
 - {id: unreadReply,                 translation: 'Ongelezen reactie'}
+- {id: webhookDisabled,             translation: 'Een webhook is uitgeschakeld'}
+- {id: webhookDisabledAct,          translation: 'Los het probleem aan de ontvangende kant op en schakel de webhook vervolgens weer in:'}
+- {id: webhookDisabledExplanation,  translation: 'Je ontvangt deze e-mail omdat je de eigenaar bent van het domein waarop deze webhook is geregistreerd.'}
+- {id: webhookDisabledReason,       translation: 'De webhook "{{ .Webhook }}" op {{ .Host }} is automatisch uitgeschakeld: {{ .Reason }}.'}

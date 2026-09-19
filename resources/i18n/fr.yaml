@@ -82,13 +82,13 @@
 - {id: fieldYourNameOptional,       translation: 'Votre nom (optionnel)'}
 - {id: fieldYourName,               translation: 'Votre nom'}
 - {id: forgotPasswordLink,          translation: 'Mot de passe oublié ?'}
-- {id: helloName,                   translation: 'Bonjour {{ index . 0 }}!'}
+- {id: helloName,                   translation: 'Bonjour {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Texte masqué'}
 - {id: ignoreEmail,                 translation: 'Si vous n''avez rien fait, oublié cet email.'}
 - {id: loginViaLocalAuth,           translation: 'Se connecter avec votre email et mot de passe'}
 - {id: loginWith,                   translation: 'Se connecter avec'}
 - {id: newComment,                  translation: 'Nouveau commentaire'}
-- {id: newCommentOn,                translation: 'Nouveau commentaire sur {{ index . 0 }}'}
+- {id: newCommentOn,                translation: 'Nouveau commentaire sur {{ .Page }}'}
 - {id: noAccountYet,                translation: 'Vous n''avez pas de compte ?'}
 - {id: notificationCommentStatus,   translation: 'Vous recevez cet e-mail car vous vous êtes inscrit pour recevoir des notifications quand le statut de ce commentaire change.'}
 - {id: notificationModAll,          translation: 'Vous recevez cet e-mail car le propriétaire du domaine a choisi de notifier par e-mail les modérateurs pour tout nouveaux commentaires.'}

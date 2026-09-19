@@ -147,6 +147,10 @@ func (c *pluginConnector) KVStore(tx intf.Tx, name string, defaultTTL time.Durat
 	return Services.PluginKVStore(castTx(tx), c.id, name, defaultTTL)
 }
 
+func (c *pluginConnector) Mailer() intf.Mailer {
+	return &pluginMailer{id: c.id}
+}
+
 func (c *pluginConnector) StatsStore(tx intf.Tx) intf.StatsStore {
 	return &statsStore{tx: castTx(tx)}
 }
@@ -165,6 +169,17 @@ func castTx(tx intf.Tx) *persistence.DatabaseTx {
 		panic("tx must not be nil")
 	}
 	return tx.(*persistence.DatabaseTx)
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// pluginMailer is an intf.Mailer implementation that sends a specific plugin's mails
+type pluginMailer struct {
+	id string // ID of the plugin the mailer is created for
+}
+
+func (m *pluginMailer) Send(mail *intf.Mail) error {
+	return Services.MailService().SendPluginMail(m.id, mail)
 }
 
 //----------------------------------------------------------------------------------------------------------------------

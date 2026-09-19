@@ -88,7 +88,7 @@
 - {id: fieldYourNameOptional,       translation: 'Ваше ім’я (необов’язково)'}
 - {id: fieldYourName,               translation: 'Ваше ім’я'}
 - {id: forgotPasswordLink,          translation: 'Забули пароль?'}
-- {id: helloName,                   translation: 'Привіт, {{ index . 0 }}!'}
+- {id: helloName,                   translation: 'Привіт, {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Прихований текст'}
 - {id: ignoreEmail,                 translation: 'Якщо це були не ви — просто проігноруйте цей лист.'}
 - {id: labelThisPage,               translation: 'Ця сторінка'}
@@ -97,7 +97,7 @@
 - {id: loginViaLocalAuth,           translation: 'Увійти за допомогою email та пароля'}
 - {id: loginWith,                   translation: 'Увійти через'}
 - {id: newComment,                  translation: 'Новий коментар'}
-- {id: newCommentOn,                translation: 'Новий коментар на {{ index . 0 }}'}
+- {id: newCommentOn,                translation: 'Новий коментар на {{ .Page }}'}
 - {id: noAccountYet,                translation: 'Ще немає облікового запису?'}
 - {id: notificationCommentStatus,   translation: 'Ви отримали цей лист, тому що підписалися на сповіщення про зміну статусу коментарів.'}
 - {id: notificationModAll,          translation: 'Ви отримали цей лист, тому що власник домену увімкнув сповіщення модераторів про всі нові коментарі.'}

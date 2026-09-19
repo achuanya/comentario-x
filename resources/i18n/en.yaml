@@ -92,7 +92,7 @@
 - {id: fieldYourNameOptional,       translation: 'Your name (optional)'}
 - {id: fieldYourName,               translation: 'Your name'}
 - {id: forgotPasswordLink,          translation: 'Forgot your password?'}
-- {id: helloName,                   translation: 'Hello {{ index . 0 }}!'}
+- {id: helloName,                   translation: 'Hello {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Hidden text'}
 - {id: ignoreEmail,                 translation: 'If you didn''t do this, please ignore this email.'}
 - {id: labelThisPage,               translation: 'This page'}
@@ -101,7 +101,7 @@
 - {id: loginViaLocalAuth,           translation: 'Log in with your email and password'}
 - {id: loginWith,                   translation: 'Log in with'}
 - {id: newComment,                  translation: 'New comment'}
-- {id: newCommentOn,                translation: 'New comment on {{ index . 0 }}'}
+- {id: newCommentOn,                translation: 'New comment on {{ .Page }}'}
 - {id: noAccountYet,                translation: 'Don''t have an account?'}
 - {id: notificationCommentStatus,   translation: 'You''ve received this email because you opted in to receive email notifications for comment status updates.'}
 - {id: notificationModAll,          translation: 'You''ve received this email because the domain owner chose to notify moderators for all new comments by email.'}
@@ -142,4 +142,4 @@
 - {id: webhookDisabled,             translation: 'A webhook has been disabled'}
 - {id: webhookDisabledAct,          translation: 'Fix the problem on the receiving end, then switch the webhook back on:'}
 - {id: webhookDisabledExplanation,  translation: 'You''re receiving this email because you own the domain this webhook is registered on.'}
-- {id: webhookDisabledReason,       translation: 'The webhook "{{ index . 0 }}" on {{ index . 1 }} has been switched off automatically: {{ index . 2 }}.'}
+- {id: webhookDisabledReason,       translation: 'The webhook "{{ .Webhook }}" on {{ .Host }} has been switched off automatically: {{ .Reason }}.'}

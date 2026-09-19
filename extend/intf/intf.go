@@ -4,6 +4,7 @@
 package intf
 
 import (
+	"maps"
 	"time"
 
 	"github.com/google/uuid"
@@ -136,4 +137,67 @@ type StatsStore interface {
 // Decoder allows for unmarshalling configuration into a user-defined structure
 type Decoder interface {
 	Decode(target any) error
+}
+
+// MsgParams holds the parameters of a message by name, each referred to in the translation as "{{ .Name }}"
+type MsgParams = map[string]any
+
+// Msg is a translatable message
+type Msg struct {
+	ID     string    // Message ID as it appears in the plugin's own i18n file
+	Params MsgParams // Message parameters by name; nil for a message that takes none
+}
+
+// NewMsg returns a Msg with the given ID
+func NewMsg(id string) Msg {
+	return Msg{ID: id}
+}
+
+// WithParams returns the message with the given parameters added, as alternating name/value pairs:
+//
+//	NewMsg("promoteDomain").WithParams("Host", domain.Host, "On", date)
+//
+// which the message refers to as "{{ .Host }}" and "{{ .On }}". An odd number of pairs, or a name that isn't a string,
+// is a programming error and the pair is dropped: what the message says in its place is "<no value>", the same as for a
+// name the translation doesn't use
+func (m Msg) WithParams(nameValuePairs ...any) Msg {
+	if len(nameValuePairs) == 0 {
+		return m
+	}
+
+	// Extend the existing params with the new ones, copying over what's there already
+	params := make(MsgParams, len(m.Params)+len(nameValuePairs)/2)
+	maps.Copy(params, m.Params)
+	for i := 0; i+1 < len(nameValuePairs); i += 2 {
+		if name, ok := nameValuePairs[i].(string); ok {
+			params[name] = nameValuePairs[i+1]
+		}
+	}
+	m.Params = params
+	return m
+}
+
+// Mail is an email to a single user, stated as message IDs rather than as text: the plugin says what is to be said,
+// and the host translates it in the recipient's language and renders it with the layout, branding and subject prefix
+// of its own emails
+type Mail struct {
+	Recipient  *User       // User the mail goes to, which supplies the address, the name to greet and the language
+	Subject    Msg         // Subject line
+	Paragraphs []Msg       // Body of the mail, one paragraph per message
+	Action     *MailAction // Optional call to action, rendered as a button below the body
+	Reason     Msg         // Footer line saying why this user is receiving this mail
+}
+
+// MailAction is the button at the end of a Mail, and the URL it leads to
+type MailAction struct {
+	Label Msg    // Button label
+	URL   string // Absolute URL the button leads to
+}
+
+// Mailer allows a plugin to send an email to a user. Mailer is transactionless by design: an email cannot be taken
+// back, so it may only follow a change that is already final. Whether the mailer is operational is deliberately not
+// askable and shouldn't influence any flow it's a part of
+type Mailer interface {
+	// Send renders the given mail in the recipient's language and sends it out
+	Send(m *Mail) error
 }

@@ -35,7 +35,8 @@ var testAppMsgFiles = []testMsgFile{
 var testPluginMsgFiles = []testMsgFile{
 	{"en.yaml", "- {id: actionCancel, translation: 'Nope'}\n" +
 		"- {id: plugHole, translation: 'Plug a hole'}\n" +
-		"- {id: duckTape, translation: 'Duct tape'}\n"},
+		"- {id: duckTape, translation: 'Duct tape'}\n" +
+		"- {id: holeCount, translation: '{{ .Host }} has {{ .Holes }} holes'}\n"},
 	{"de.yaml", "- {id: actionCancel, translation: 'Nö'}\n" +
 		"- {id: plugHole, translation: 'Ein Loch stopfen'}\n"},
 	{"fr.yaml", "- {id: plugHole, translation: 'Boucher un trou'}\n"},

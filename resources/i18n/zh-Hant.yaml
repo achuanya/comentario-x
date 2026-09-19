@@ -82,13 +82,13 @@
 - {id: fieldYourNameOptional,       translation: '您的姓名（可選）'}
 - {id: fieldYourName,               translation: '您的姓名'}
 - {id: forgotPasswordLink,          translation: '忘記密碼？'}
-- {id: helloName,                   translation: '{{ index . 0 }}，你好！'}
+- {id: helloName,                   translation: '{{ .Name }}，你好！'}
 - {id: hiddenText,                  translation: '隱藏文字'}
 - {id: ignoreEmail,                 translation: '如果這不是您的操作，請忽略此郵件。'}
 - {id: loginViaLocalAuth,           translation: '使用電子郵件和密碼登入'}
 - {id: loginWith,                   translation: '使用以下方式登入'}
 - {id: newComment,                  translation: '新評論'}
-- {id: newCommentOn,                translation: '{{ index . 0 }}上的新評論'}
+- {id: newCommentOn,                translation: '{{ .Page }}上的新評論'}
 - {id: noAccountYet,                translation: '還沒有帳戶？'}
 - {id: notificationCommentStatus,   translation: '您收到此郵件是因為您選擇接收評論狀態更新的郵件通知。'}
 - {id: notificationModAll,          translation: '您收到此郵件是因為域名所有者選擇郵件通知審核員所有新評論。'}

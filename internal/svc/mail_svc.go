@@ -3,12 +3,13 @@ package svc
 import (
 	"bytes"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"html/template"
 	"path"
-	"reflect"
 	"sync"
 
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/util"
@@ -33,6 +34,9 @@ type MailService interface {
 	SendEmailUpdateConfirmEmail(user *data.User, token *data.Token, newEmail string, hmacSignature []byte) error
 	// SendPasswordReset sends an email with a password reset link
 	SendPasswordReset(user *data.User, token *data.Token) error
+	// SendPluginMail renders the given mail of the plugin with the given ID in the recipient's language, using the
+	// app's own email layout, and sends it out
+	SendPluginMail(pluginID string, m *intf.Mail) error
 	// SendWebhookDisabled notifies the given domain owner that a webhook has been switched off automatically
 	SendWebhookDisabled(recipient *data.User, domain *data.Domain, w *data.DomainWebhook) error
 }
@@ -55,14 +59,14 @@ type mailService struct {
 func (svc *mailService) SendCommentNotification(kind MailNotificationKind, recipient *data.User, canModerate bool, domain *data.Domain, page *data.DomainPage, comment *data.Comment, commenterName string) error {
 	lang := recipient.LangID
 	i18n := Services.I18nService()
-	t := func(id string, args ...reflect.Value) string { return i18n.Translate(lang, id, args...) }
+	t := func(id string, nameValuePairs ...any) string { return i18n.Translate(lang, id, nameValuePairs...) }
 
 	// Figure out the email title/subject
 	var subject string
 	if kind == MailNotificationKindCommentStatus {
 		subject = t("commentStatusChanged")
 	} else {
-		subject = t("newCommentOn", reflect.ValueOf(page.DisplayTitle(domain)))
+		subject = t("newCommentOn", "Page", page.DisplayTitle(domain))
 	}
 
 	// Figure out email reason
@@ -195,9 +199,68 @@ func (svc *mailService) SendPasswordReset(user *data.User, token *data.Token) er
 		})
 }
 
+func (svc *mailService) SendPluginMail(pluginID string, m *intf.Mail) error {
+	// Translate the mail into the data the template renders
+	subj, d, err := pluginMailData(pluginID, m)
+	if err != nil {
+		return err
+	}
+	return svc.sendFromTemplate(m.Recipient.LangID, "", m.Recipient.Email, subj, "plugin-message.gohtml", d)
+}
+
+// pluginMailData translates the given plugin mail in the recipient's language, returning its subject and the data the
+// mail template is to be rendered with
+func pluginMailData(pluginID string, m *intf.Mail) (string, map[string]any, error) {
+	// A mail with nobody to send it to has no address and no language to be written in, and is a programming error on
+	// the plugin's side rather than a mail that failed to go out
+	if m == nil || m.Recipient == nil {
+		return "", nil, errors.New("mailService.SendPluginMail: mail has no recipient")
+	}
+
+	// Every message ID in the mail is the plugin's own, so it's namespaced exactly the way the plugin's messages were
+	// when they were merged into the message repository
+	lang := m.Recipient.LangID
+	i18n := Services.I18nService()
+	t := func(msg intf.Msg) string {
+		// An empty ID is an omitted message, not a missing translation
+		if msg.ID == "" {
+			return ""
+		}
+		return i18n.TranslateMap(lang, pluginID+util.PluginMessageIDSeparator+msg.ID, msg.Params)
+	}
+
+	// Translate the body. The paragraphs stay plain strings and are escaped by the template: what a plugin provides is
+	// text, and no part of the contract lets it contribute markup
+	pp := make([]string, 0, len(m.Paragraphs))
+	for _, p := range m.Paragraphs {
+		pp = append(pp, t(p))
+	}
+
+	// Translate the optional call to action
+	var actLabel, actURL string
+	if m.Action != nil {
+		actLabel, actURL = t(m.Action.Label), m.Action.URL
+	}
+
+	subject := t(m.Subject)
+	return subject,
+		map[string]any{
+			"ActionButton": actLabel,
+			"ActionURL":    actURL,
+			"EmailReason":  t(m.Reason),
+			"Lang":         lang,
+			"Paragraphs":   pp,
+			"Title":        subject,
+			"UserName":     m.Recipient.Name,
+		},
+		nil
+}
+
 func (svc *mailService) SendWebhookDisabled(recipient *data.User, domain *data.Domain, w *data.DomainWebhook) error {
 	i18n := Services.I18nService()
-	t := func(id string, args ...reflect.Value) string { return i18n.Translate(recipient.LangID, id, args...) }
+	t := func(id string, nameValuePairs ...any) string {
+		return i18n.Translate(recipient.LangID, id, nameValuePairs...)
+	}
 	err := svc.sendFromTemplate(
 		recipient.LangID,
 		"",
@@ -207,7 +270,7 @@ func (svc *mailService) SendWebhookDisabled(recipient *data.User, domain *data.D
 		map[string]any{
 			"ActionAct":     t("webhookDisabledAct"),
 			"ActionButton":  t("actionOpenDomain"),
-			"ActionRequest": t("webhookDisabledReason", reflect.ValueOf(w.DisplayName()), reflect.ValueOf(domain.Host), reflect.ValueOf(w.DisabledReason)),
+			"ActionRequest": t("webhookDisabledReason", "Webhook", w.DisplayName(), "Host", domain.Host, "Reason", w.DisabledReason),
 			"ActionURL":     i18n.FrontendURL(recipient.LangID, fmt.Sprintf("manage/domains/%s", &domain.ID), nil),
 			"EmailReason":   t("webhookDisabledExplanation"),
 			"Title":         t("webhookDisabled"),
@@ -240,7 +303,9 @@ func (svc *mailService) execTemplateFile(lang, name string, data map[string]any)
 		templ = template.New(name).
 			// Add required functions
 			Funcs(template.FuncMap{
-				"T": func(id string, args ...reflect.Value) string { return i18n.Translate(langID, id, args...) },
+				// Message parameters are given as alternating name/value pairs, since a template has no way to write
+				// a map literal: {{ T "helloName" "Name" .UserName }}
+				"T": func(id string, nameValuePairs ...any) string { return i18n.Translate(langID, id, nameValuePairs...) },
 			})
 
 		// Parse the base and the "flesh" template files

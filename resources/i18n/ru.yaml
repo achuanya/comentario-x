@@ -88,7 +88,7 @@
 - {id: fieldYourNameOptional,       translation: 'Ваше имя (необязательно)'}
 - {id: fieldYourName,               translation: 'Ваше имя'}
 - {id: forgotPasswordLink,          translation: 'Забыли пароль?'}
-- {id: helloName,                   translation: 'Привет, {{ index . 0 }}!'}
+- {id: helloName,                   translation: 'Привет, {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Скрытый текст'}
 - {id: ignoreEmail,                 translation: 'Если вы этого не делали, пожалуйста, игнорируйте это письмо.'}
 - {id: labelThisPage,               translation: 'Эта страница'}
@@ -97,7 +97,7 @@
 - {id: loginViaLocalAuth,           translation: 'Вход с емэйлом и паролем'}
 - {id: loginWith,                   translation: 'Вход через'}
 - {id: newComment,                  translation: 'Новый комментарий'}
-- {id: newCommentOn,                translation: 'Новый комментарий на {{ index . 0 }}'}
+- {id: newCommentOn,                translation: 'Новый комментарий на {{ .Page }}'}
 - {id: noAccountYet,                translation: 'Ещё нет аккаунта?'}
 - {id: notificationCommentStatus,   translation: 'Вы получили это письмо, потому что включили емэйл-уведомления об изменениях статуса ваших комментариев.'}
 - {id: notificationModAll,          translation: 'Вы получили это письмо, потому что владелец домена решил уведомлять модераторов о каждом новом комментарии.'}
@@ -135,3 +135,7 @@
 - {id: technicalDetails,            translation: 'Технические подробности'}
 - {id: timeJustNow,                 translation: 'только что'}
 - {id: unreadReply,                 translation: 'Непрочитанный ответ'}
+- {id: webhookDisabled,             translation: 'Вебхук деактивирован'}
+- {id: webhookDisabledAct,          translation: 'Устраните проблему на стороне получателя, после чего вновь активируйте вебхук:'}
+- {id: webhookDisabledExplanation,  translation: 'Вы получили это письмо как владелец домена, на котором установлен вебхук.'}
+- {id: webhookDisabledReason,       translation: 'Вебхук "{{ .Webhook }}" на {{ .Host }} был автоматически деактивирован: {{ .Reason }}.'}

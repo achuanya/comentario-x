@@ -87,7 +87,7 @@
 - {id: fieldYourNameOptional,       translation: 'O teu nome (opcional)'}
 - {id: fieldYourName,               translation: 'O teu nome'}
 - {id: forgotPasswordLink,          translation: 'Esqueceste-te da palavra-chave?'}
-- {id: helloName,                   translation: 'Olá {{ index . 0 }}!'}
+- {id: helloName,                   translation: 'Olá {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Texto oculto'}
 - {id: ignoreEmail,                 translation: 'Se não fez isto, então ignore este e-mail.'}
 - {id: labelThisPage,               translation: 'Esta página'}
@@ -96,7 +96,7 @@
 - {id: loginViaLocalAuth,           translation: 'Autenticar com e-mail e palavra-passe'}
 - {id: loginWith,                   translation: 'Autenticar com'}
 - {id: newComment,                  translation: 'Novo comentário'}
-- {id: newCommentOn,                translation: 'Novo comentário no {{ index . 0 }}'}
+- {id: newCommentOn,                translation: 'Novo comentário no {{ .Page }}'}
 - {id: noAccountYet,                translation: 'Não tens uma conta?'}
 - {id: notificationCommentStatus,   translation: 'Recebeste esta mensagem de correio eletrónica porque optaste por receber notificações por e-mail para estados de comentários atualizados.'}
 - {id: notificationModAll,          translation: 'Recebeste esta mensagem de correio eletrónica porque o proprietário do domínio escolheu notificar os moderadores para todos os comentários novos por e-mail.'}

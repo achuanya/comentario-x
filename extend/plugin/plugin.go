@@ -49,6 +49,8 @@ type HostApp interface {
 	// through them never expire. A name that doesn't validate isn't reported here, but by every method of the returned
 	// store
 	KVStore(tx intf.Tx, name string, defaultTTL time.Duration) intf.KVStore
+	// Mailer returns the host mailer, which emails users on the plugin's behalf
+	Mailer() intf.Mailer
 	// StatsStore returns an instance of the statistics store
 	StatsStore(tx intf.Tx) intf.StatsStore
 	// UserAttrStore returns an instance of the user attributes store for the plugin

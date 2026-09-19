@@ -82,13 +82,13 @@
 - {id: fieldYourNameOptional,       translation: '您的姓名（可选）'}
 - {id: fieldYourName,               translation: '您的姓名'}
 - {id: forgotPasswordLink,          translation: '忘记密码？'}
-- {id: helloName,                   translation: '{{ index . 0 }}，你好！'}
+- {id: helloName,                   translation: '{{ .Name }}，你好！'}
 - {id: hiddenText,                  translation: '隐藏文本'}
 - {id: ignoreEmail,                 translation: '如果这不是您的操作，请忽略此邮件。'}
 - {id: loginViaLocalAuth,           translation: '使用邮箱和密码登录'}
 - {id: loginWith,                   translation: '使用以下方式登录'}
 - {id: newComment,                  translation: '新评论'}
-- {id: newCommentOn,                translation: '{{ index . 0 }}上的新评论'}
+- {id: newCommentOn,                translation: '{{ .Page }}上的新评论'}
 - {id: noAccountYet,                translation: '还没有账户？'}
 - {id: notificationCommentStatus,   translation: '您收到此邮件是因为您选择接收评论状态更新的邮件通知。'}
 - {id: notificationModAll,          translation: '您收到此邮件是因为域名所有者选择邮件通知审核员所有新评论。'}
