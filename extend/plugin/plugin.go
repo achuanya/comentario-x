@@ -53,6 +53,9 @@ type HostApp interface {
 	Mailer() intf.Mailer
 	// StatsStore returns an instance of the statistics store
 	StatsStore(tx intf.Tx) intf.StatsStore
+	// UILangFor returns the interface language to use for a URL into the UI: the given one if the frontend is available
+	// in it, the host's default otherwise
+	UILangFor(langID string) string
 	// UserAttrStore returns an instance of the user attributes store for the plugin
 	UserAttrStore(tx intf.Tx) intf.AttrStore
 	// UserStore returns an instance of the user store

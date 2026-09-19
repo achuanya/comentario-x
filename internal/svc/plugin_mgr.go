@@ -155,6 +155,14 @@ func (c *pluginConnector) StatsStore(tx intf.Tx) intf.StatsStore {
 	return &statsStore{tx: castTx(tx)}
 }
 
+func (c *pluginConnector) UILangFor(langID string) string {
+	// The same guard FrontendURL() applies to the app's own UI links
+	if Services.I18nService().IsFrontendLang(langID) {
+		return langID
+	}
+	return util.DefaultLanguage.String()
+}
+
 func (c *pluginConnector) UserAttrStore(tx intf.Tx) intf.AttrStore {
 	return &pluginAttrStore{p: c.px, s: Services.UserAttrStore(castTx(tx))}
 }
