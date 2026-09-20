@@ -149,19 +149,20 @@ type Msg struct {
 }
 
 // NewMsg returns a Msg with the given ID
-func NewMsg(id string) Msg {
-	return Msg{ID: id}
+func NewMsg(id string) *Msg {
+	return &Msg{ID: id}
 }
 
-// WithParams returns the message with the given parameters added, as alternating name/value pairs:
+// WithParams returns a copy of the message with the given parameters added, as alternating name/value pairs:
 //
 //	NewMsg("promoteDomain").WithParams("Host", domain.Host, "On", date)
 //
 // which the message refers to as "{{ .Host }}" and "{{ .On }}". An odd number of pairs, or a name that isn't a string,
 // is a programming error and the pair is dropped: what the message says in its place is "<no value>", the same as for a
-// name the translation doesn't use
-func (m Msg) WithParams(nameValuePairs ...any) Msg {
-	if len(nameValuePairs) == 0 {
+// name the translation doesn't use. The receiver is left alone, so a message kept around as a template can be given
+// parameters more than once
+func (m *Msg) WithParams(nameValuePairs ...any) *Msg {
+	if m == nil || len(nameValuePairs) == 0 {
 		return m
 	}
 
@@ -173,8 +174,7 @@ func (m Msg) WithParams(nameValuePairs ...any) Msg {
 			params[name] = nameValuePairs[i+1]
 		}
 	}
-	m.Params = params
-	return m
+	return &Msg{ID: m.ID, Params: params}
 }
 
 // Mail is an email to a single user, stated as message IDs rather than as text: the plugin says what is to be said,
@@ -182,15 +182,15 @@ func (m Msg) WithParams(nameValuePairs ...any) Msg {
 // of its own emails
 type Mail struct {
 	Recipient  *User       // User the mail goes to, which supplies the address, the name to greet and the language
-	Subject    Msg         // Subject line
-	Paragraphs []Msg       // Body of the mail, one paragraph per message
+	Subject    *Msg        // Subject line
+	Paragraphs []*Msg      // Body of the mail, one paragraph per message
 	Action     *MailAction // Optional call to action, rendered as a button below the body
-	Reason     Msg         // Footer line saying why this user is receiving this mail
+	Reason     *Msg        // Footer line saying why this user is receiving this mail
 }
 
 // MailAction is the button at the end of a Mail, and the URL it leads to
 type MailAction struct {
-	Label Msg    // Button label
+	Label *Msg   // Button label
 	URL   string // Absolute URL the button leads to
 }
 

@@ -74,8 +74,7 @@ func ConfigWebhookEventsGet(api_general.ConfigWebhookEventsGetParams, *data.User
 	})
 }
 
-//goland:noinspection GoUnusedParameter
-func ConfigGet(api_general.ConfigGetParams) middleware.Responder {
+func ConfigGet(params api_general.ConfigGetParams) middleware.Responder {
 	// Prepare a slice of IdP IDs
 	var idps []*exmodels.FederatedIdentityProvider
 	for fid, fidp := range config.FederatedIdProviders {
@@ -110,8 +109,9 @@ func ConfigGet(api_general.ConfigGetParams) middleware.Responder {
 
 	// Convert plugin config into DTOs
 	var pluginCfgs []*models.PluginConfig
+	lang := i18n.GuessFrontendUserLanguage(params.HTTPRequest)
 	for id, cfg := range svc.Services.PluginManager().PluginConfigs() {
-		pluginCfgs = append(pluginCfgs, pluginConfigToDTO(id, cfg))
+		pluginCfgs = append(pluginCfgs, pluginConfigToDTO(id, cfg, lang))
 	}
 
 	// Succeeded
@@ -169,29 +169,29 @@ func ConfigVersionsGet(_ api_general.ConfigVersionsGetParams, user *data.User) m
 	})
 }
 
-// pluginConfigToDTO converts the given plugin config into a DTO model
-func pluginConfigToDTO(id string, cfg *plugin.Config) *models.PluginConfig {
-	// Convert plugs to DTOs
+// pluginConfigToDTO converts the given plugin config into a DTO model, in the given user interface language: all
+// language-specific parts get resolved here, so that the frontend only ever deals with the language it asked for
+func pluginConfigToDTO(id string, cfg *plugin.Config, lang string) *models.PluginConfig {
+	// Convert plugs to DTOs, translating each plug's optional label
+	i18n := svc.Services.I18nService()
 	var plugs []*models.PluginUIPlugConfig
 	for _, p := range cfg.UIPlugs {
-		// Convert the plug's labels into DTOs
-		var labels []*models.PluginUILabel
-		for _, l := range p.Labels {
-			labels = append(labels, &models.PluginUILabel{Language: l.Language, Text: l.Text})
-		}
-
-		// Convert the plug itself into a DTO
 		plugs = append(plugs, &models.PluginUIPlugConfig{
 			ComponentTag: p.ComponentTag,
-			Labels:       labels,
+			Label:        i18n.TranslatePluginMsg(lang, id, p.Label),
 			Location:     string(p.Location),
 			Path:         p.Path,
 		})
 	}
 
-	// Convert resources to DTOs
+	// Convert resources to DTOs, keeping only those of the language the plugin is to be served in
+	resLang := pluginResourceLang(cfg, lang)
 	var resources []*models.PluginUIResourceConfig
 	for _, r := range cfg.UIResources {
+		// A language-neutral resource is served in every language
+		if r.Language != "" && r.Language != resLang {
+			continue
+		}
 		resources = append(resources, &models.PluginUIResourceConfig{
 			Rel:  r.Rel,
 			Type: r.Type,
@@ -205,4 +205,16 @@ func pluginConfigToDTO(id string, cfg *plugin.Config) *models.PluginConfig {
 		UIPlugs:     plugs,
 		UIResources: resources,
 	}
+}
+
+// pluginResourceLang returns the language the given plugin's UI resources are to be served in for a user with the
+// given language: the requested one when the plugin has resources in it, otherwise the default UI language, which is
+// what a plugin that localises its UI at all is expected to provide
+func pluginResourceLang(cfg *plugin.Config, lang string) string {
+	for _, r := range cfg.UIResources {
+		if r.Language == lang {
+			return lang
+		}
+	}
+	return util.DefaultLanguage.String()
 }

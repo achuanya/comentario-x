@@ -43,7 +43,7 @@ func Test_pluginMailData(t *testing.T) {
 			mail: &intf.Mail{
 				Recipient:  recipient,
 				Subject:    intf.NewMsg("plugHole"),
-				Paragraphs: []intf.Msg{intf.NewMsg("actionCancel"), intf.NewMsg("plugHole")},
+				Paragraphs: []*intf.Msg{intf.NewMsg("actionCancel"), intf.NewMsg("plugHole")},
 				Reason:     intf.NewMsg("actionCancel"),
 			},
 			wantSubject: "Ein Loch stopfen",
@@ -62,7 +62,7 @@ func Test_pluginMailData(t *testing.T) {
 			mail: &intf.Mail{
 				Recipient:  recipient,
 				Subject:    intf.NewMsg("duckTape"),
-				Paragraphs: []intf.Msg{},
+				Paragraphs: []*intf.Msg{},
 			},
 			wantSubject: "Duct tape",
 			wantData: map[string]any{
@@ -119,7 +119,7 @@ func Test_pluginMailData_messageParams(t *testing.T) {
 	m := &intf.Mail{
 		Recipient:  &intf.User{ID: uuid.New(), Email: "x@example.com", LangID: "en"},
 		Subject:    intf.NewMsg("holeCount").WithParams("Host", "example.com", "Holes", 3),
-		Paragraphs: []intf.Msg{intf.NewMsg("appOnly")},
+		Paragraphs: []*intf.Msg{intf.NewMsg("appOnly")},
 	}
 	subject, data, err := pluginMailData(testPluginID, m)
 	if err != nil {

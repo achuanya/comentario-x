@@ -8,8 +8,8 @@ export interface UIPlug {
     id: string;
     /** Location of the plug. */
     location: string;
-    /** Plug's label in the current language. */
-    label: string;
+    /** Plug's label, translated by the backend in the current language. Absent for a plug in a location that renders no label. */
+    label?: string;
     /** Plug's component tag. */
     componentTag: string;
     /** Plug's path. */

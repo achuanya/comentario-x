@@ -62,11 +62,15 @@ type HostApp interface {
 	UserStore(tx intf.Tx) intf.UserStore
 }
 
-// UIResource describes a UI resource required by the plugin
+// UIResource describes a UI resource required by the plugin. Language is optional and is intended for a resource that
+// comes in a language-specific variant (such as a localised UI bundle); empty Language means the resource is
+// language-neutral and is served in every language. The host serves the variant matching the user's language, falling
+// back to the default UI language ("en") when the plugin has none for it
 type UIResource struct {
-	Type string // Resource type
-	URL  string // Resource URL, relative to "<base_path>/<plugin_path>"
-	Rel  string // Relationship to the host document
+	Type     string // Resource type
+	URL      string // Resource URL, relative to "<base_path>/<plugin_path>"
+	Rel      string // Relationship to the host document
+	Language string // Optional language tag of the resource
 }
 
 // UIPlugLocation denotes a plug's location in the UI
@@ -80,17 +84,11 @@ const (
 	UIPLugLocationAccountDelete UIPlugLocation = "profile.delete" // In the profile's "Danger zone", next to the "Delete my account" button
 )
 
-// UILabel provides a label displayed in the UI for a specific language
-type UILabel struct {
-	Language string // Language tag
-	Text     string // Label text
-}
-
 // UIPlug specifies a UI plug, i.e. a visual element that gets injected in the frontend
 // Warning: Unstable API
 type UIPlug struct {
 	Location     UIPlugLocation // Where to plug the specified component
-	Labels       []UILabel      // Optional plug labels, provided at least for the default UI language ("en")
+	Label        *intf.Msg      // Optional plug label, which the host translates in the user's language. nil for a plug in a location that renders no label
 	ComponentTag string         // HTML tag of the component to plug
 	Path         string         // Optional path the plug's component will be available at. Only required for "standalone" components available on a path
 }

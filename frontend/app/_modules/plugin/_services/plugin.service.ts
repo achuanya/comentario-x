@@ -5,8 +5,7 @@ import { BehaviorSubject, EMPTY, first, forkJoin, materialize, Observable, switc
 import { filter, map } from 'rxjs/operators';
 import { PluginPlugComponent } from '../plugin-plug/plugin-plug.component';
 import { ConfigService } from '../../../_services/config.service';
-import { LANGUAGE } from '../../../../environments/languages';
-import { Language, PluginRouteData } from '../../../_models/models';
+import { PluginRouteData } from '../../../_models/models';
 import { PluginConfig, PluginUIPlugConfig } from '../../../../generated-api';
 import { UIPlug } from '../_models/plugs';
 import { PluginMessageService } from './plugin-message.service';
@@ -33,10 +32,8 @@ interface PluginConfigAndStatus {
 export class PluginService {
 
     private readonly doc       = inject<Document>(DOCUMENT);
-    private readonly lang      = inject<Language>(LANGUAGE);
     private readonly router    = inject(Router);
     private readonly configSvc = inject(ConfigService);
-
 
     /** Map of plugin config/status entries by plugin ID. */
     private readonly plugins: Record<string, PluginConfigAndStatus> = {};
@@ -83,15 +80,6 @@ export class PluginService {
      * @param location UI plug locations to keep.
      */
     uiPlugsForLocation(location: string): UIPlug[] | undefined {
-        const defLang = this.configSvc.staticConfig.defaultLangId;
-
-        // Returns a label for the current app language, if any, or otherwise for the default language. A plug in a
-        // location that renders no heading may legitimately carry none at all
-        const findLabel = (plug: PluginUIPlugConfig): string =>
-            plug.labels?.find(l => l.language === this.lang.code)?.text ??
-            plug.labels?.find(l => l.language === defLang)?.text ??
-            '<UNKNOWN_PLUG_LABEL>';
-
         // Since this method is invoked AFTER the app is initialised, it's safe to refer to the pluginConfig here
         return this.configSvc.pluginConfig.plugins
             // Make a flat list of all plugin plugs
@@ -103,7 +91,7 @@ export class PluginService {
                         pluginPath:   plugin.path,
                         id:           Utils.makeId(plugin.id, plug.location, String(idx)),
                         location:     plug.location,
-                        label:        findLabel(plug),
+                        label:        plug.label,
                         componentTag: plug.componentTag,
                         path:         plug.path ?? '',
                     })) ??

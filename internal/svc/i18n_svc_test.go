@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/nicksnyder/go-i18n/v2/i18n"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/util"
 	"golang.org/x/text/language"
 )
@@ -225,6 +226,30 @@ func TestI18nService_Messages_picksBestLang(t *testing.T) {
 			}
 			if mm == nil {
 				t.Errorf("Messages(%q) returned no messages", tt.lang)
+			}
+		})
+	}
+}
+
+func TestI18nService_TranslatePluginMsg(t *testing.T) {
+	svc := newTestI18nService(t)
+	tests := []struct {
+		name string
+		lang string
+		msg  *intf.Msg
+		want string
+	}{
+		{"No message at all          ", "en", nil, ""},
+		{"Empty ID is an omitted msg ", "en", &intf.Msg{}, ""},
+		{"Plugin's own namespace (en)", "en", intf.NewMsg("actionCancel"), "Nope"},
+		{"Plugin's own namespace (de)", "de", intf.NewMsg("actionCancel"), "Nö"},
+		{"Falls back to the def. lang", "fr", intf.NewMsg("duckTape"), "Duct tape"},
+		{"Parameters are interpolated", "en", intf.NewMsg("holeCount").WithParams("Host", "example.com", "Holes", 3), "example.com has 3 holes"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := svc.TranslatePluginMsg(tt.lang, testPluginID, tt.msg); got != tt.want {
+				t.Errorf("TranslatePluginMsg(%q, %v) = %q, want %q", tt.lang, tt.msg, got, tt.want)
 			}
 		})
 	}

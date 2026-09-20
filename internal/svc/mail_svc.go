@@ -221,13 +221,7 @@ func pluginMailData(pluginID string, m *intf.Mail) (string, map[string]any, erro
 	// when they were merged into the message repository
 	lang := m.Recipient.LangID
 	i18n := Services.I18nService()
-	t := func(msg intf.Msg) string {
-		// An empty ID is an omitted message, not a missing translation
-		if msg.ID == "" {
-			return ""
-		}
-		return i18n.TranslateMap(lang, pluginID+util.PluginMessageIDSeparator+msg.ID, msg.Params)
-	}
+	t := func(msg *intf.Msg) string { return i18n.TranslatePluginMsg(lang, pluginID, msg) }
 
 	// Translate the body. The paragraphs stay plain strings and are escaped by the template: what a plugin provides is
 	// text, and no part of the contract lets it contribute markup

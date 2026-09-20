@@ -10,6 +10,7 @@ import (
 
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/op/go-logging"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/util"
 	"golang.org/x/text/language"
@@ -48,6 +49,11 @@ type I18nService interface {
 	Translate(lang, id string, nameValuePairs ...any) string
 	// TranslateMap is Translate with the parameters already in a map
 	TranslateMap(lang, id string, params map[string]any) string
+	// TranslatePluginMsg translates the given plugin message into the given language, namespacing its ID with the
+	// plugin's own, the way the plugin's messages were namespaced when they were merged into the message repository. A
+	// nil message, or one with an empty ID, is an omitted message rather than a missing translation, and translates
+	// into an empty string
+	TranslatePluginMsg(lang, pluginID string, msg *intf.Msg) string
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -300,6 +306,13 @@ func (svc *i18nService) TranslateMap(lang, id string, params map[string]any) str
 	default:
 		return fmt.Sprintf("!%v", err)
 	}
+}
+
+func (svc *i18nService) TranslatePluginMsg(lang, pluginID string, msg *intf.Msg) string {
+	if msg == nil || msg.ID == "" {
+		return ""
+	}
+	return svc.TranslateMap(lang, pluginID+util.PluginMessageIDSeparator+msg.ID, msg.Params)
 }
 
 // addMessageFile registers or merges the given message file into the service
