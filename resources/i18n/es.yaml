@@ -3,7 +3,6 @@
 - {id: actionApprove,               translation: 'Aprobar'}
 - {id: actionCancel,                translation: 'Cancelar'}
 - {id: actionClose,                 translation: 'Cerrar'}
-- {id: actionCollapseChildren,      translation: 'Contraer respuestas'}
 - {id: actionCommentUnreg,          translation: 'Comentar sin registrarse'}
 - {id: actionConfirmEmail,          translation: 'Confirma tu correo electrónico'}
 - {id: actionConfirmEmailUpdate,    translation: 'Confirma la actualización de tu correo electrónico'}
@@ -12,7 +11,6 @@
 - {id: actionDownvote,              translation: 'Voto negativo'}
 - {id: actionEdit,                  translation: 'Editar'}
 - {id: actionEditComentarioProfile, translation: 'Editar perfil de Comentario'}
-- {id: actionExpandChildren,        translation: 'Expandir respuestas'}
 - {id: actionLogIn,                 translation: 'Iniciar sesión'}
 - {id: actionOk,                    translation: 'Aceptar'}
 - {id: actionPreview,               translation: 'Vista previa'}
@@ -102,6 +100,7 @@
 - {id: pwdResetExplanation,         translation: 'Recibiste este correo porque tú (o alguien más) solicitó un restablecimiento de contraseña en nuestro servicio.'}
 - {id: pwdResetRequest,             translation: 'Recientemente iniciaste el procedimiento para restablecer la contraseña de tu cuenta de Comentario.'}
 - {id: pwdStrengthExplained,        translation: 'La contraseña debe tener al menos 8 caracteres, una letra mayúscula, una letra minúscula y un número o símbolo.'}
+- {id: replies,                     translation: 'Respuestas'}
 - {id: resetYourPassword,           translation: 'Restablece tu contraseña'}
 - {id: sampleText,                  translation: 'texto'}
 - {id: signUpAgreeAnd,              translation: 'y'}

@@ -3,7 +3,6 @@
 - {id: actionApprove,               translation: 'Confirmer'}
 - {id: actionCancel,                translation: 'Annuler'}
 - {id: actionClose,                 translation: 'Fermer'}
-- {id: actionCollapseChildren,      translation: 'Réduire les éléments enfants'}
 - {id: actionCommentUnreg,          translation: 'Commenter sans s''enregistrer'}
 - {id: actionConfirmEmail,          translation: 'Confirmer votre e-mail'}
 - {id: actionConfirmEmailUpdate,    translation: 'Confirmer la mise à jour votre e-mail'}
@@ -12,7 +11,6 @@
 - {id: actionDownvote,              translation: 'Vote négatif'}
 - {id: actionEdit,                  translation: 'Modifier'}
 - {id: actionEditComentarioProfile, translation: 'Modifier mon profil Comentario'}
-- {id: actionExpandChildren,        translation: 'Afficher les enfants'}
 - {id: actionLogIn,                 translation: 'Se Connecter'}
 - {id: actionOk,                    translation: 'OK'}
 - {id: actionPreview,               translation: 'Aperçu'}
@@ -102,6 +100,7 @@
 - {id: pwdResetExplanation,         translation: 'Vous recevez cet email car vous (ou quelqu''un d''autre) a fait une demande de réinitialisation de mot de passe sur notre service.'}
 - {id: pwdResetRequest,             translation: 'Vous avez initié une procédure pour réinitialiser votre mot de passe pour votre compte Comentario.'}
 - {id: pwdStrengthExplained,        translation: 'Le mot de passe doit faire au moins 8 caractères et contenir des lettres en minuscule et majuscule, et au moins un chiffre ou symbole.'}
+- {id: replies,                     translation: 'Réponses'}
 - {id: resetYourPassword,           translation: 'Réinitialiser votre mot de passe'}
 - {id: sampleText,                  translation: 'texte'}
 - {id: signUpAgreeAnd,              translation: 'et'}

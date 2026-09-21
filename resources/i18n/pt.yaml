@@ -3,7 +3,6 @@
 - {id: actionApprove,               translation: 'Aprovar'}
 - {id: actionCancel,                translation: 'Cancelar'}
 - {id: actionClose,                 translation: 'Fechar'}
-- {id: actionCollapseChildren,      translation: 'Colapsar descendentes'}
 - {id: actionCommentUnreg,          translation: 'Comentar sem registo'}
 - {id: actionConfirmEmail,          translation: 'Confirmar o Endereço de Correio eletrónico'}
 - {id: actionConfirmEmailUpdate,    translation: 'Confirmar atualização do E-mail'}
@@ -12,7 +11,6 @@
 - {id: actionDownvote,              translation: 'Downvote'}
 - {id: actionEdit,                  translation: 'Editar'}
 - {id: actionEditComentarioProfile, translation: 'Editar o perfil Comentario'}
-- {id: actionExpandChildren,        translation: 'Expandir descendentes'}
 - {id: actionLogIn,                 translation: 'Entrar'}
 - {id: actionOk,                    translation: 'Ok'}
 - {id: actionPreview,               translation: 'Antever'}
@@ -111,6 +109,7 @@
 - {id: pwdResetExplanation,         translation: 'You''ve received this email because you (or someone else) requested a password reset in our service.'}
 - {id: pwdResetRequest,             translation: 'You recently initiated the procedure to reset your Comentario account password.'}
 - {id: pwdStrengthExplained,        translation: 'A Palavra-passe tem de ter no mínimo 8 caracteres de comprimento e conter letras maiúsculas, letras minúsculas, números e/ou símbolos.'}
+- {id: replies,                     translation: 'Respostas'}
 - {id: resetYourPassword,           translation: 'Redefinir a tua Palavra-passe'}
 - {id: sampleText,                  translation: 'texto'}
 - {id: signUpAgreeAnd,              translation: 'e'}

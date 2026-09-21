@@ -3,7 +3,6 @@
 - {id: actionApprove,               translation: 'Goedkeuren'}
 - {id: actionCancel,                translation: 'Annuleren'}
 - {id: actionClose,                 translation: 'Sluiten'}
-- {id: actionCollapseChildren,      translation: 'Reacties inklappen'}
 - {id: actionCommentUnreg,          translation: 'Reageren zonder registratie'}
 - {id: actionConfirmEmail,          translation: 'Bevestig je e-mailadres'}
 - {id: actionConfirmEmailUpdate,    translation: 'Bevestig bewerken je e-mailadres'}
@@ -12,7 +11,6 @@
 - {id: actionDownvote,              translation: 'Slecht comment'}
 - {id: actionEdit,                  translation: 'Bijwerken'}
 - {id: actionEditComentarioProfile, translation: 'Comentario-profiel bijwerken'}
-- {id: actionExpandChildren,        translation: 'Reacties uitklappen'}
 - {id: actionLogIn,                 translation: 'Inloggen'}
 - {id: actionOk,                    translation: 'OK'}
 - {id: actionPreview,               translation: 'Voorbeeld'}
@@ -112,6 +110,7 @@
 - {id: pwdResetExplanation,         translation: 'Je hebt deze e-mail ontvangen omdat jij (of iemand anders) een wachtwoordreset hebt aangevraagd in onze service.'}
 - {id: pwdResetRequest,             translation: 'Je hebt onlangs de procedure gestart om het wachtwoord van je Comentario-account opnieuw in te stellen.'}
 - {id: pwdStrengthExplained,        translation: 'Het wachtwoord moet minstens 8 tekens lang zijn en een hoofdletter, een kleine letter en een cijfer of symbool bevatten.'}
+- {id: replies,                     translation: 'Reacties'}
 - {id: resetYourPassword,           translation: 'Reset je wachtwoord'}
 - {id: sampleText,                  translation: 'tekst'}
 - {id: signUpAgreeAnd,              translation: 'en'}

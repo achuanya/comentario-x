@@ -3,7 +3,6 @@
 - {id: actionApprove,               translation: 'Aprovar'}
 - {id: actionCancel,                translation: 'Cancelar'}
 - {id: actionClose,                 translation: 'Fechar'}
-- {id: actionCollapseChildren,      translation: 'Recolher'}
 - {id: actionCommentUnreg,          translation: 'Comentar anonimamente'}
 - {id: actionConfirmEmail,          translation: 'Confirme Seu Email'}
 - {id: actionConfirmEmailUpdate,    translation: 'Confirmar atualização de e-mail'}
@@ -12,7 +11,6 @@
 - {id: actionDownvote,              translation: 'Votar negativamente'}
 - {id: actionEdit,                  translation: 'Editar'}
 - {id: actionEditComentarioProfile, translation: 'Editar perfil do Comentario'}
-- {id: actionExpandChildren,        translation: 'Expandir'}
 - {id: actionLogIn,                 translation: 'Log in'}
 - {id: actionOk,                    translation: 'OK'}
 - {id: actionPreview,               translation: 'Prévia'}
@@ -102,6 +100,7 @@
 - {id: pwdResetExplanation,         translation: 'Você recebeu este email pois você (ou outra pessoa) requisitou a redefinição de senha em nosso serviço.'}
 - {id: pwdResetRequest,             translation: 'Você recentemente iniciou o procedimento para redefinir a senha da sua conta do Comentario.'}
 - {id: pwdStrengthExplained,        translation: 'A senha deve ter pelo menos 8 caracteres e conter uma letra maiúscula, uma letra minúscula e um dígito ou símbolo.'}
+- {id: replies,                     translation: 'Respostas'}
 - {id: resetYourPassword,           translation: 'Redefina Sua Senha'}
 - {id: sampleText,                  translation: 'texto'}
 - {id: signUpAgreeAnd,              translation: 'e'}

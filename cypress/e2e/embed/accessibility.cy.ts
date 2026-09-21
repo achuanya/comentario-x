@@ -51,6 +51,30 @@ context('Accessibility', () => {
                 .and('have.attr', 'aria-expanded', 'true');
         });
 
+        it('names the children list it controls', () => {
+            EmbedPage.cardToggler(rootId)
+                .should('have.attr', 'aria-label', 'Replies')
+                .and('have.attr', 'title', 'Replies')
+                .and('have.attr', 'aria-controls', `comentario-${rootId}-children`);
+
+            // The referred element is the card's list of child comments
+            EmbedPage.root().find(`#comentario-${rootId}-children`)
+                .should('match', 'ul.comentario-card-children');
+        });
+
+        // The accessible name must stay put while toggling: only aria-expanded conveys the state
+        it('retains its accessible name when toggled', () => {
+            EmbedPage.cardToggler(rootId).click({force: true})
+                .should('have.attr', 'aria-expanded', 'false')
+                .and('have.attr', 'aria-label', 'Replies')
+                .and('have.attr', 'title', 'Replies');
+
+            EmbedPage.cardToggler(rootId).click({force: true})
+                .should('have.attr', 'aria-expanded', 'true')
+                .and('have.attr', 'aria-label', 'Replies')
+                .and('have.attr', 'title', 'Replies');
+        });
+
         // The toggler is a thin border strip whose centre is covered by the card body, so interactions are forced
         it('toggles on click', () => {
             EmbedPage.cardToggler(rootId).click({force: true})

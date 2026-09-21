@@ -6,7 +6,6 @@
 - {id: actionApprove,               translation: 'Approve'}
 - {id: actionCancel,                translation: 'Cancel'}
 - {id: actionClose,                 translation: 'Close'}
-- {id: actionCollapseChildren,      translation: 'Collapse children'}
 - {id: actionCommentUnreg,          translation: 'Comment without registration'}
 - {id: actionConfirmEmail,          translation: 'Confirm Your Email'}
 - {id: actionConfirmEmailUpdate,    translation: 'Confirm Updating Your Email'}
@@ -15,7 +14,6 @@
 - {id: actionDownvote,              translation: 'Downvote'}
 - {id: actionEdit,                  translation: 'Edit'}
 - {id: actionEditComentarioProfile, translation: 'Edit Comentario profile'}
-- {id: actionExpandChildren,        translation: 'Expand children'}
 - {id: actionLogIn,                 translation: 'Log in'}
 - {id: actionOk,                    translation: 'OK'}
 - {id: actionOpenDomain,            translation: 'Open Domain Properties'}
@@ -116,6 +114,7 @@
 - {id: pwdResetExplanation,         translation: 'You''ve received this email because you (or someone else) requested a password reset in our service.'}
 - {id: pwdResetRequest,             translation: 'You recently initiated the procedure to reset your Comentario account password.'}
 - {id: pwdStrengthExplained,        translation: 'Password must be at least 8 characters long and contain an uppercase letter, a lowercase letter, and a digit or symbol.'}
+- {id: replies,                     translation: 'Replies'}
 - {id: resetYourPassword,           translation: 'Reset Your Password'}
 - {id: sampleText,                  translation: 'text'}
 - {id: signUpAgreeAnd,              translation: 'and'}

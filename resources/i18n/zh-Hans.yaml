@@ -3,7 +3,6 @@
 - {id: actionApprove,               translation: '批准'}
 - {id: actionCancel,                translation: '取消'}
 - {id: actionClose,                 translation: '关闭'}
-- {id: actionCollapseChildren,      translation: '折叠子评论'}
 - {id: actionCommentUnreg,          translation: '免注册评论'}
 - {id: actionConfirmEmail,          translation: '确认您的邮箱'}
 - {id: actionConfirmEmailUpdate,    translation: '确认更改您的邮箱'}
@@ -12,7 +11,6 @@
 - {id: actionDownvote,              translation: '踩'}
 - {id: actionEdit,                  translation: '编辑'}
 - {id: actionEditComentarioProfile, translation: '编辑Comentario个人资料'}
-- {id: actionExpandChildren,        translation: '展开子评论'}
 - {id: actionLogIn,                 translation: '登录'}
 - {id: actionOk,                    translation: '确定'}
 - {id: actionPreview,               translation: '预览'}
@@ -102,6 +100,7 @@
 - {id: pwdResetExplanation,         translation: '您收到此邮件是因为您（或其他人）在我们的服务中请求重置密码。'}
 - {id: pwdResetRequest,             translation: '您最近发起了重置Comentario账户密码的流程。'}
 - {id: pwdStrengthExplained,        translation: '密码必须至少8个字符长，并包含一个大写字母、一个小写字母和一个数字或符号。'}
+- {id: replies,                     translation: '回复'}
 - {id: resetYourPassword,           translation: '重置您的密码'}
 - {id: sampleText,                  translation: '文本'}
 - {id: signUpAgreeAnd,              translation: '和'}

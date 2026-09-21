@@ -3,7 +3,6 @@
 - {id: actionApprove,               translation: 'Утвердить'}
 - {id: actionCancel,                translation: 'Отмена'}
 - {id: actionClose,                 translation: 'Закрыть'}
-- {id: actionCollapseChildren,      translation: 'Свернуть дочерние комментарии'}
 - {id: actionCommentUnreg,          translation: 'Комментировать без регистрации'}
 - {id: actionConfirmEmail,          translation: 'Подтвердить емэйл'}
 - {id: actionConfirmEmailUpdate,    translation: 'Подтвердить смену емэйла'}
@@ -12,7 +11,6 @@
 - {id: actionDownvote,              translation: 'Плохой комментарий'}
 - {id: actionEdit,                  translation: 'Редактировать'}
 - {id: actionEditComentarioProfile, translation: 'Редактировать профиль Comentario'}
-- {id: actionExpandChildren,        translation: 'Развернуть дочерние комментарии'}
 - {id: actionLogIn,                 translation: 'Войти'}
 - {id: actionOk,                    translation: 'ОК'}
 - {id: actionPreview,               translation: 'Предпросмотр'}
@@ -112,6 +110,7 @@
 - {id: pwdResetExplanation,         translation: 'Вы получили это письмо, потому что вы (или кто-то другой) запросили сброс пароля в нашем сервисе.'}
 - {id: pwdResetRequest,             translation: 'Вы только что запустили процедуру сброса пароля от вашего аккаунта Comentario.'}
 - {id: pwdStrengthExplained,        translation: 'Пароль должен иметь в длину не менее 8 символов и содержать заглавную букву, строчную букву и цифру или спецсимвол.'}
+- {id: replies,                     translation: 'Ответы'}
 - {id: resetYourPassword,           translation: 'Сброс пароля'}
 - {id: sampleText,                  translation: 'текст'}
 - {id: signUpAgreeAnd,              translation: 'и'}

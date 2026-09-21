@@ -3,7 +3,6 @@
 - {id: actionApprove,               translation: 'Zatwierdź'}
 - {id: actionCancel,                translation: 'Anuluj'}
 - {id: actionClose,                 translation: 'Zamknij'}
-- {id: actionCollapseChildren,      translation: 'Zwiń odpowiedzi'}
 - {id: actionCommentUnreg,          translation: 'Komentuj bez rejestracji'}
 - {id: actionConfirmEmail,          translation: 'Potwierdź swój adres email'}
 - {id: actionConfirmEmailUpdate,    translation: 'Potwierdź zmianę adresu email'}
@@ -12,7 +11,6 @@
 - {id: actionDownvote,              translation: 'Zagłosuj przeciw'}
 - {id: actionEdit,                  translation: 'Edytuj'}
 - {id: actionEditComentarioProfile, translation: 'Edytuj profil Comentario'}
-- {id: actionExpandChildren,        translation: 'Rozwiń odpowiedzi'}
 - {id: actionLogIn,                 translation: 'Zaloguj się'}
 - {id: actionOk,                    translation: 'OK'}
 - {id: actionPreview,               translation: 'Podgląd'}
@@ -112,6 +110,7 @@
 - {id: pwdResetExplanation,         translation: 'Otrzymałeś(-aś) ten email, ponieważ Ty lub ktoś inny poprosił o zresetowanie hasła w naszym serwisie.'}
 - {id: pwdResetRequest,             translation: 'Niedawno zainicjowano procedurę resetowania hasła do konta Comentario.'}
 - {id: pwdStrengthExplained,        translation: 'Hasło musi mieć co najmniej 8 znaków i zawierać wielką literę, małą literę oraz cyfrę lub symbol.'}
+- {id: replies,                     translation: 'Odpowiedzi'}
 - {id: resetYourPassword,           translation: 'Zresetuj swoje hasło'}
 - {id: sampleText,                  translation: 'tekst'}
 - {id: signUpAgreeAnd,              translation: 'i'}

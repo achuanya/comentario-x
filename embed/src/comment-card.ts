@@ -356,6 +356,8 @@ export class CommentCard extends Wrap<HTMLLIElement> {
 
         // Render children
         this.children = UIToolkit.ul('card-children', this.level >= ctx.maxLevel && 'card-children-unnest')
+            // ID for referring to from the expand toggler
+            .id(`${id}-children`)
             // When children are collapsed, hide the element after the fade-out animation finished
             .animated(ch => ch.hasClass('fade-out') && ch.classes('hidden'))
             .append(...CommentCard.renderChildComments(ctx, this.level + 1, id));
@@ -389,8 +391,15 @@ export class CommentCard extends Wrap<HTMLLIElement> {
         this.eToggler = UIToolkit.div(hasChildren ? 'card-expand-toggler' : 'card-expand-spacer', `border-${bgColor}`);
         if (hasChildren) {
             this.eToggler
-                // Make the toggler keyboard-focusable and operable
-                .attr({role: 'button', tabindex: '0'})
+                .attr({
+                    // Make the toggler keyboard-focusable and operable, with a stable accessible name that identifies
+                    // the content it controls
+                    role:            'button',
+                    tabindex:        '0',
+                    'aria-label':    this.t('replies'),
+                    title:           this.t('replies'),
+                    'aria-controls': this.children.getAttr('id'),
+                })
                 .click((_, e) => this.toggle(e))
                 // Toggle on Enter or Space
                 .keydown((_, e) => (e.code === 'Enter' || e.code === 'Space') && this.toggle(e));
@@ -528,10 +537,7 @@ export class CommentCard extends Wrap<HTMLLIElement> {
         if (this.children?.ok) {
             this.eToggler
                 ?.setClasses(this.collapsed, 'collapsed')
-                .attr({
-                    title:           this.t(this.collapsed ? 'actionExpandChildren' : 'actionCollapseChildren'),
-                    'aria-expanded': !this.collapsed,
-                });
+                .attr({'aria-expanded': !this.collapsed});
         }
     }
 

@@ -3,7 +3,6 @@
 - {id: actionApprove,               translation: 'Схвалити'}
 - {id: actionCancel,                translation: 'Скасувати'}
 - {id: actionClose,                 translation: 'Закрити'}
-- {id: actionCollapseChildren,      translation: 'Згорнути відповіді'}
 - {id: actionCommentUnreg,          translation: 'Коментувати як гість'}
 - {id: actionConfirmEmail,          translation: 'Підтвердити пошту'}
 - {id: actionConfirmEmailUpdate,    translation: 'Підтвердити зміну пошти'}
@@ -12,7 +11,6 @@
 - {id: actionDownvote,              translation: 'Не подобається'}
 - {id: actionEdit,                  translation: 'Редагувати'}
 - {id: actionEditComentarioProfile, translation: 'Редагувати профіль у Comentario'}
-- {id: actionExpandChildren,        translation: 'Розгорнути відповіді'}
 - {id: actionLogIn,                 translation: 'Увійти'}
 - {id: actionOk,                    translation: 'ОК'}
 - {id: actionPreview,               translation: 'Попередній перегляд'}
@@ -112,6 +110,7 @@
 - {id: pwdResetExplanation,         translation: 'Ви отримали цей лист, тому що хтось (ви або інша людина) запросив скидання пароля.'}
 - {id: pwdResetRequest,             translation: 'Ви нещодавно ініціювали скидання пароля свого облікового запису Comentario.'}
 - {id: pwdStrengthExplained,        translation: 'Пароль має бути не коротшим за 8 символів і містити велику літеру, малу літеру та цифру або символ.'}
+- {id: replies,                     translation: 'Відповіді'}
 - {id: resetYourPassword,           translation: 'Скинути пароль'}
 - {id: sampleText,                  translation: 'текст'}
 - {id: signUpAgreeAnd,              translation: 'та'}

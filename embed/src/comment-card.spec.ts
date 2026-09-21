@@ -1,23 +1,24 @@
-import { CommentParentMap } from './comment-card';
+import { CommentCard, CommentParentMap, CommentRenderingContext } from './comment-card';
 import { Comment } from './models';
+import { Wrap } from './element-wrap';
+
+/** Make up a comment with the given ID and parent ID. */
+const comment = (id: string, parentId?: string): Comment => ({
+    id,
+    parentId,
+    pageId:      'page',
+    markdown:    `Comment ${id}`,
+    html:        `<p>Comment ${id}</p>`,
+    score:       0,
+    isSticky:    false,
+    isApproved:  true,
+    isPending:   false,
+    isDeleted:   false,
+    createdTime: '2024-01-01T00:00:00Z',
+    direction:   0,
+});
 
 describe('CommentParentMap', () => {
-
-    /** Make up a comment with the given ID and parent ID. */
-    const comment = (id: string, parentId?: string): Comment => ({
-        id,
-        parentId,
-        pageId:      'page',
-        markdown:    `Comment ${id}`,
-        html:        `<p>Comment ${id}</p>`,
-        score:       0,
-        isSticky:    false,
-        isApproved:  true,
-        isPending:   false,
-        isDeleted:   false,
-        createdTime: '2024-01-01T00:00:00Z',
-        direction:   0,
-    });
 
     const root     = comment('root');
     const child    = comment('child', 'root');
@@ -263,6 +264,91 @@ describe('CommentParentMap', () => {
             map.put(comment('newbie', 'root'));
             map.remove(child);
             expect(map.getListFor('root', false).map(c => c.id)).toEqual(['newbie']);
+        });
+    });
+});
+
+describe('CommentCard', () => {
+
+    /** Translation function stub. The language ID is passed to Intl, so it has to be a valid locale. */
+    const t = (id: string) => id === '_lang' ? 'en' : `[${id}]`;
+
+    /** Make up a rendering context for a tree consisting of the given comments. */
+    const context = (comments: Comment[]): CommentRenderingContext => {
+        const parentMap = new CommentParentMap();
+        parentMap.refill(comments);
+        return {
+            root:               Wrap.new('div'),
+            parentMap,
+            commenters:         {},
+            commentSort:        'ta',
+            canAddComments:     true,
+            ownCommentDeletion: true,
+            modCommentDeletion: true,
+            ownCommentEditing:  true,
+            modCommentEditing:  true,
+            maxLevel:           10,
+            enableVoting:       true,
+            t,
+            onGetAvatar:        () => Wrap.new('div'),
+            onModerate:         () => Promise.resolve(),
+            onDelete:           () => Promise.resolve(),
+            onEdit:             () => undefined,
+            onReply:            () => undefined,
+            onSticky:           () => Promise.resolve(),
+            onVote:             () => Promise.resolve(),
+        };
+    };
+
+    /** Render a card for the comment with the given ID, in a tree made up of the given comments. */
+    const card = (id: string, comments: Comment[]): CommentCard =>
+        CommentCard.renderChildComments(context(comments), 0).find(c => c.comment.id === id)!;
+
+    /** Return the expand toggler of the given card. */
+    const toggler = (c: CommentCard): HTMLElement =>
+        c.element.querySelector('.comentario-card-expand-toggler')!;
+
+    describe('expand toggler', () => {
+
+        /** Card of a root comment having one child. */
+        let c: CommentCard;
+
+        beforeEach(() => c = card('root', [comment('root'), comment('child', 'root')]));
+
+        it('is exposed as a focusable button controlling the children list', () => {
+            expect(toggler(c).getAttribute('role')).toBe('button');
+            expect(toggler(c).getAttribute('tabindex')).toBe('0');
+            expect(toggler(c).getAttribute('aria-controls')).toBe('comentario-root-children');
+            expect(c.children!.getAttr('id')).toBe('comentario-root-children');
+        });
+
+        it('is initially expanded', () => {
+            expect(toggler(c).getAttribute('aria-expanded')).toBe('true');
+            expect(toggler(c).classList).not.toContain('comentario-collapsed');
+        });
+
+        // The accessible name identifies the controlled content and must stay put while toggling: only aria-expanded
+        // conveys the state
+        it('retains its accessible name when toggled', () => {
+            const names = () => [toggler(c).getAttribute('aria-label'), toggler(c).getAttribute('title')];
+            expect(names()).toEqual(['[replies]', '[replies]']);
+
+            toggler(c).click();
+            expect(toggler(c).getAttribute('aria-expanded')).toBe('false');
+            expect(toggler(c).classList).toContain('comentario-collapsed');
+            expect(names()).toEqual(['[replies]', '[replies]']);
+
+            toggler(c).click();
+            expect(toggler(c).getAttribute('aria-expanded')).toBe('true');
+            expect(toggler(c).classList).not.toContain('comentario-collapsed');
+            expect(names()).toEqual(['[replies]', '[replies]']);
+        });
+
+        it('is replaced with a spacer, carrying no ARIA state, on a card without children', () => {
+            const childless = card('root', [comment('root')]);
+            expect(toggler(childless)).toBeNull();
+            expect(childless.element.querySelector('.comentario-card-expand-spacer')!.getAttribute('aria-expanded'))
+                .toBeNull();
         });
     });
 });
