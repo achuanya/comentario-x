@@ -229,11 +229,27 @@ export class Wrap<T extends HTMLElement | SVGElement> {
     }
 
     /**
-     * Bind a handler to the animation end and cancel events of the underlying element.
-     * @param handler Handler to bind.
+     * Invoke the given handler once the animation currently running on the underlying element has ended or got
+     * cancelled, or right away if the element isn't animated at all: no animation event is going to arrive in that case
+     * (which happens when the element isn't rendered, or the widget styles provide no animation).
+     * @param handler Handler to invoke.
      */
-    animated(handler: (target: Wrap<T>, e: AnimationEvent) => void): Wrap<T> {
-        return this.on('animationend', handler).on('animationcancel', handler);
+    animated(handler: (target: Wrap<T>) => void): Wrap<T> {
+        // getAnimations() isn't available in every environment: fall back to awaiting the event when it's missing
+        if (this.el && typeof this.el.getAnimations === 'function' && !this.el.getAnimations().length) {
+            handler(this);
+            return this;
+        }
+
+        // Whichever of the two events comes first, wins
+        let done = false;
+        const h = () => {
+            if (!done) {
+                done = true;
+                handler(this);
+            }
+        };
+        return this.on('animationend', h, true).on('animationcancel', h, true);
     }
 
     /**

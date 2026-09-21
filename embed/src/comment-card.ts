@@ -222,7 +222,7 @@ export class CommentCard extends Wrap<HTMLLIElement> {
 
     private eNameWrap?: Wrap<HTMLDivElement>;
     private eScore?: Wrap<HTMLDivElement>;
-    private eToggler?: Wrap<HTMLDivElement>;
+    private eToggler?: Wrap<HTMLElement>;
     private eCardSelf?: Wrap<HTMLDivElement>;
     private eHeader?: Wrap<HTMLDivElement>;
     private eBody?: Wrap<HTMLDivElement>;
@@ -358,8 +358,6 @@ export class CommentCard extends Wrap<HTMLLIElement> {
         this.children = UIToolkit.ul('card-children', this.level >= ctx.maxLevel && 'card-children-unnest')
             // ID for referring to from the expand toggler
             .id(`${id}-children`)
-            // When children are collapsed, hide the element after the fade-out animation finished
-            .animated(ch => ch.hasClass('fade-out') && ch.classes('hidden'))
             .append(...CommentCard.renderChildComments(ctx, this.level + 1, id));
 
         // Card self
@@ -386,24 +384,23 @@ export class CommentCard extends Wrap<HTMLLIElement> {
                 // Comment toolbar
                 this.commentToolbar(ctx));
 
-        // Expand toggler or spacer
-        const hasChildren = this.children.hasChildren;
-        this.eToggler = UIToolkit.div(hasChildren ? 'card-expand-toggler' : 'card-expand-spacer', `border-${bgColor}`);
-        if (hasChildren) {
-            this.eToggler
+        // Expand toggler for a card having children
+        if (this.children.hasChildren) {
+            // Toggler is a real keyboard-operable button, with a stable accessible name
+            this.eToggler = Wrap.new('button')
+                .classes('card-expand-toggler', `border-${bgColor}`)
                 .attr({
-                    // Make the toggler keyboard-focusable and operable, with a stable accessible name that identifies
-                    // the content it controls
-                    role:            'button',
-                    tabindex:        '0',
-                    'aria-label':    this.t('replies'),
+                    type:            'button',
                     title:           this.t('replies'),
+                    'aria-label':    this.t('replies'),
                     'aria-controls': this.children.getAttr('id'),
                 })
-                .click((_, e) => this.toggle(e))
-                // Toggle on Enter or Space
-                .keydown((_, e) => (e.code === 'Enter' || e.code === 'Space') && this.toggle(e));
+                .click((_, e) => this.toggle(e));
             this.updateExpandToggler();
+
+        // Spacer for a card without children
+        } else {
+            this.eToggler = UIToolkit.div('card-expand-spacer', `border-${bgColor}`);
         }
 
         // Render a card
@@ -494,6 +491,12 @@ export class CommentCard extends Wrap<HTMLLIElement> {
         this.children
             .noClasses('fade-in', 'fade-out', !c && 'hidden')
             .classes(c && 'fade-out', !c && 'fade-in');
+
+        // Hide the collapsed children as soon as they've faded out: as long as they're only made transparent, they
+        // remain available to assistive technologies, which contradicts the collapsed state the toggler reports
+        if (c) {
+            this.children.animated(ch => ch.hasClass('fade-out') && ch.classes('hidden'));
+        }
 
         // Update the toggler's state
         this.updateExpandToggler();

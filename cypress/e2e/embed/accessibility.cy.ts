@@ -44,11 +44,11 @@ context('Accessibility', () => {
             cy.testSiteVerifyLayout({numComments: 16, anonymous: true});
         });
 
-        it('is exposed as a focusable button with aria-expanded', () => {
+        it('is exposed as a real, focusable button with aria-expanded', () => {
             EmbedPage.cardToggler(rootId)
-                .should('have.attr', 'role', 'button')
-                .and('have.attr', 'tabindex', '0')
-                .and('have.attr', 'aria-expanded', 'true');
+                .should('match', 'button[type=button]')
+                .and('have.attr', 'aria-expanded', 'true')
+                .focus().should('have.focus');
         });
 
         it('names the children list it controls', () => {
@@ -86,18 +86,17 @@ context('Accessibility', () => {
                 .and('not.have.class', 'comentario-collapsed');
         });
 
-        it('toggles on Enter', () => {
-            EmbedPage.cardToggler(rootId).trigger('keydown', {code: 'Enter', force: true})
-                .should('have.attr', 'aria-expanded', 'false');
-            EmbedPage.cardToggler(rootId).trigger('keydown', {code: 'Enter', force: true})
-                .should('have.attr', 'aria-expanded', 'true');
-        });
+        // Collapsed children must end up removed from the layout, and not merely made transparent, or they'd stay
+        // available to assistive technologies while the toggler reports them collapsed
+        it('hides the children it collapses', () => {
+            const children = () => EmbedPage.root().find(`#comentario-${rootId}-children`);
+            children().should('be.visible');
 
-        it('toggles on Space', () => {
-            EmbedPage.cardToggler(rootId).trigger('keydown', {code: 'Space', force: true})
-                .should('have.attr', 'aria-expanded', 'false');
-            EmbedPage.cardToggler(rootId).trigger('keydown', {code: 'Space', force: true})
-                .should('have.attr', 'aria-expanded', 'true');
+            EmbedPage.cardToggler(rootId).click({force: true});
+            children().should('not.be.visible');
+
+            EmbedPage.cardToggler(rootId).click({force: true});
+            children().should('be.visible');
         });
     });
 

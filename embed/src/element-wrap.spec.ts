@@ -414,15 +414,62 @@ describe('Wrap', () => {
 
     describe('animated', () => {
 
-        it('binds a handler to both animation end and cancel events', () => {
+        /** Make the element report the given number of running animations, the way a browser would. */
+        const withAnimations = (w: Wrap<HTMLDivElement>, count: number) => {
+            (w.element as any).getAnimations = () => new Array(count).fill({});
+            return w;
+        };
+
+        it('invokes the handler on animation end', () => {
             const handler = jest.fn();
-            const w = div().animated(handler);
+            const w = withAnimations(div(), 1).animated(handler);
+            expect(handler).not.toHaveBeenCalled();
 
             w.element.dispatchEvent(new Event('animationend'));
-            expect(handler).toHaveBeenCalledTimes(1);
+            expect(handler).toHaveBeenCalledWith(w);
+        });
+
+        it('invokes the handler on animation cancellation', () => {
+            const handler = jest.fn();
+            const w = withAnimations(div(), 1).animated(handler);
 
             w.element.dispatchEvent(new Event('animationcancel'));
-            expect(handler).toHaveBeenCalledTimes(2);
+            expect(handler).toHaveBeenCalledWith(w);
+        });
+
+        it('invokes the handler exactly once', () => {
+            const handler = jest.fn();
+            const w = withAnimations(div(), 1).animated(handler);
+
+            w.element.dispatchEvent(new Event('animationend'));
+            w.element.dispatchEvent(new Event('animationcancel'));
+            w.element.dispatchEvent(new Event('animationend'));
+            expect(handler).toHaveBeenCalledTimes(1);
+        });
+
+        it('invokes the handler right away on a non-animated element', () => {
+            const handler = jest.fn();
+            const w = withAnimations(div(), 0).animated(handler);
+            expect(handler).toHaveBeenCalledWith(w);
+
+            // No event is awaited anymore
+            w.element.dispatchEvent(new Event('animationend'));
+            expect(handler).toHaveBeenCalledTimes(1);
+        });
+
+        it('awaits the event where getAnimations() is unavailable', () => {
+            const handler = jest.fn();
+            const w = div().animated(handler);
+            expect(handler).not.toHaveBeenCalled();
+
+            w.element.dispatchEvent(new Event('animationend'));
+            expect(handler).toHaveBeenCalledWith(w);
+        });
+
+        it('ignores an element-less wrapper', () => {
+            const handler = jest.fn();
+            expect(() => empty().animated(handler)).not.toThrow();
+            expect(handler).not.toHaveBeenCalled();
         });
     });
 

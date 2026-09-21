@@ -20,9 +20,15 @@
         flex: 0 0 12px;
     }
 
-    // Clickable toggler on the left side of a card that has children
+    // Clickable toggler on the left side of a card that has children: a real button, stripped of the browser's
+    // own button styling; only the coloured left border of .comentario-border-* remains visible
     .comentario-card-expand-toggler {
         flex: 0 0 12px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font: inherit;
         cursor: pointer;
         transition: border-left-width 0.1s linear;
 

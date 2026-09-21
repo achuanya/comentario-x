@@ -257,10 +257,8 @@ export class UIToolkit {
                 // Find the spoiler body
                 const body = new Wrap(e.querySelector('div.comentario-spoiler-body') as HTMLElement);
                 if (body.ok) {
-                    // Add an ID to the spoiler body and animate hiding it
-                    body
-                        .id(`${id}-body`)
-                        .animated(b => b.hasClass('fade-out') && b.noClasses('expanded'));
+                    // Add an ID to the spoiler body
+                    body.id(`${id}-body`);
 
                     // Insert a button that reveals/hides the spoiler's content
                     spoiler.prepend(
@@ -272,6 +270,12 @@ export class UIToolkit {
                                 body
                                     .noClasses('fade-in', 'fade-out')
                                     .classes(!expand && 'fade-out', expand && 'fade-in', expand && 'expanded');
+
+                                // Collapse the body as soon as it's faded out: while it's merely transparent, it
+                                // remains available to assistive technologies
+                                if (!expand) {
+                                    body.animated(b => b.hasClass('fade-out') && b.noClasses('expanded'));
+                                }
                                 btn.attr({'aria-expanded': expand});
                             },
                             'btn-outline', 'btn-sm', 'spoiler-toggle')

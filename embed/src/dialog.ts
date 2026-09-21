@@ -24,7 +24,6 @@ export class Dialog {
     private dialogBox?: Wrap<HTMLDivElement>;
     private btnClose?: Wrap<HTMLButtonElement>;
     private resolve?: () => void;
-    private animationDone?: () => void;
 
     /** Element that held the focus before the dialog was opened, to restore it on close. */
     private previouslyFocused?: HTMLElement;
@@ -73,8 +72,6 @@ export class Dialog {
                 .click((_, e) => e.stopPropagation())
                 // Close the dialog on Escape key, and keep the focus trapped inside the dialog on Tab
                 .keydown((_, e) => this.handleKeydown(e))
-                // Invoke the animation callback when animation has ended or was interrupted
-                .animated(() => this.animationDone?.())
                 .append(
                     // Dialog header
                     this.renderHeader(titleId),
@@ -87,27 +84,25 @@ export class Dialog {
                 .click(() => this.dismiss())
                 .appendTo(this.parent);
 
-            // Set up the animation end callback
-            this.animationDone = () => {
-                this.animationDone = undefined;
-
-                // Scroll to the dialog element, if necessary
-                this.dialogBox!.scrollTo();
-
-                // Move the focus into the dialog (to the close button), unless a subclass has already focused something
-                if (!this.dialogBox!.element.contains(document.activeElement)) {
-                    this.btnClose?.focus();
-                }
-
-                // Call the callback
-                this.onShow();
-            };
-
             // Insert the dialog into the DOM
             this.dialogBox.appendTo(this.parent);
 
             // Position the element using Popper, if required
             this.popperBind();
+
+            // Once the dialog has faded in, or immediately, if it isn't animated
+            this.dialogBox.animated(dlg => {
+                // Scroll to the dialog element, if necessary
+                dlg.scrollTo();
+
+                // Move the focus into the dialog (to the close button), unless a subclass has already focused something
+                if (!dlg.element.contains(document.activeElement)) {
+                    this.btnClose?.focus();
+                }
+
+                // Call the callback
+                this.onShow();
+            });
         });
     }
 
@@ -125,10 +120,12 @@ export class Dialog {
      * @protected
      */
     protected dismiss(confirmed?: boolean) {
-        // Set up the animation end callback
-        this.animationDone = () => {
-            this.animationDone = undefined;
+        // Animate-close the dialog
+        this.dialogBox!.noClasses('fade-in').classes('fade-out');
+        this.backdrop!.noClasses('fade-in').classes('fade-out');
 
+        // Once the dialog has faded out, or immediately, if it isn't animated
+        this.dialogBox!.animated(() => {
             // Clean up the elements
             this.dialogBox!.remove();
             this.backdrop!.remove();
@@ -140,11 +137,7 @@ export class Dialog {
             // Resolve the promise, returning the dialog
             this._confirmed = !!confirmed;
             this.resolve?.();
-        };
-
-        // Animate-close the dialog
-        this.dialogBox!.noClasses('fade-in').classes('fade-out');
-        this.backdrop!.noClasses('fade-in').classes('fade-out');
+        });
     }
 
     /**

@@ -315,9 +315,9 @@ describe('CommentCard', () => {
 
         beforeEach(() => c = card('root', [comment('root'), comment('child', 'root')]));
 
-        it('is exposed as a focusable button controlling the children list', () => {
-            expect(toggler(c).getAttribute('role')).toBe('button');
-            expect(toggler(c).getAttribute('tabindex')).toBe('0');
+        it('is a button element controlling the children list', () => {
+            expect(toggler(c).tagName).toBe('BUTTON');
+            expect(toggler(c).getAttribute('type')).toBe('button');
             expect(toggler(c).getAttribute('aria-controls')).toBe('comentario-root-children');
             expect(c.children!.getAttr('id')).toBe('comentario-root-children');
         });
@@ -349,6 +349,64 @@ describe('CommentCard', () => {
             expect(toggler(childless)).toBeNull();
             expect(childless.element.querySelector('.comentario-card-expand-spacer')!.getAttribute('aria-expanded'))
                 .toBeNull();
+        });
+    });
+
+    // Collapsed children must end up hidden and not just transparent, otherwise they stay exposed to assistive
+    // technologies while the toggler reports them collapsed
+    describe('collapsed children', () => {
+
+        /** Card of a root comment having one child. */
+        let c: CommentCard;
+
+        /** Child comment list of the card. */
+        let children: HTMLElement;
+
+        /** Simulate the end of the CSS animation currently running on the children. */
+        const animationEnd = () => children.dispatchEvent(new Event('animationend'));
+
+        /** Make the children report the given number of running animations, the way a browser would. */
+        const withAnimations = (count: number) => (children as any).getAnimations = () => new Array(count).fill({});
+
+        beforeEach(() => {
+            c = card('root', [comment('root'), comment('child', 'root')]);
+            children = c.children!.element;
+        });
+
+        it('are only faded out while the animation is running', () => {
+            withAnimations(1);
+            toggler(c).click();
+            expect(children.classList).toContain('comentario-fade-out');
+            expect(children.classList).not.toContain('comentario-hidden');
+
+            animationEnd();
+            expect(children.classList).toContain('comentario-hidden');
+        });
+
+        it('are hidden right away when nothing is animated', () => {
+            withAnimations(0);
+            toggler(c).click();
+            expect(children.classList).toContain('comentario-hidden');
+        });
+
+        it('are revealed again on expansion', () => {
+            withAnimations(0);
+            toggler(c).click();
+            expect(children.classList).toContain('comentario-hidden');
+
+            toggler(c).click();
+            expect(children.classList).not.toContain('comentario-hidden');
+            expect(children.classList).toContain('comentario-fade-in');
+        });
+
+        it('stay visible when expanded before the fade-out is over', () => {
+            withAnimations(1);
+            toggler(c).click();
+            toggler(c).click();
+
+            // The pending handler of the cancelled fade-out must not hide the re-expanded children
+            animationEnd();
+            expect(children.classList).not.toContain('comentario-hidden');
         });
     });
 });

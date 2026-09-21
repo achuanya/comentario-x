@@ -102,6 +102,20 @@ describe('UIToolkit', () => {
             expect(toggle().getAttribute('aria-expanded')).toBe('true');
         });
 
+        // A collapsed body that's merely transparent remains available to assistive technologies, which contradicts
+        // the aria-expanded state the button reports
+        it('collapses the body right away when nothing is animated', () => {
+            setup(spoilerHtml('<p>Boo!</p>'));
+            toggle().click();
+            animationEnd();
+
+            // The body reports no running animation, so there's no animation event to wait for
+            (body() as any).getAnimations = () => [];
+            toggle().click();
+            expect(body().classList.contains('comentario-expanded')).toBe(false);
+            expect(toggle().getAttribute('aria-expanded')).toBe('false');
+        });
+
         it('processes every spoiler independently', () => {
             setup(spoilerHtml('A') + '<p>Text</p>' + spoilerHtml('B'));
 
