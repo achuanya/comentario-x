@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DomainManagerComponent } from './domain-manager.component';
-import { provideMockApiGeneralService, provideMockConfigService, provideMockDomainSelectorService, provideMockViewFilterSortService } from '../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockConfigService, provideMockDomainSelectorService, provideMockPluginService, provideMockViewFilterSortService } from '../../../../_testing/_mocks';
 
 describe('DomainManagerComponent', () => {
 
@@ -15,6 +15,7 @@ describe('DomainManagerComponent', () => {
                 provideMockViewFilterSortService(),
                 provideMockConfigService(),
                 provideMockDomainSelectorService(),
+                provideMockPluginService(),
             ],
         })
             .compileComponents();

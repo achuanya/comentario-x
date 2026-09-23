@@ -1,8 +1,20 @@
-<!-- Custom element container -->
-<div #elementHost [appSpinner]="!pluginAvailable() && !pluginError()" spinnerSize="lg"></div>
+@let inl = inline();
 
-<!-- Load error, if any -->
-@if (pluginError(); as err) {
+<!-- Plugin is loaded or being loaded -->
+@if (!pluginError()) {
+    <!-- Custom element container -->
+    <div #elementHost [class.d-inline]="inl" [appSpinner]="!pluginAvailable()" [spinnerSize]="inl ? 'sm' : 'lg'"></div>
+
+<!-- Plugin load errored -->
+} @else if (inl) {
+    <!-- Inline plug element -->
+    <span class="badge border border-secondary" role="img"
+          title="Plugin failed to load" i18n-title aria-label="Plugin failed to load" i18n-aria-label>
+        <fa-icon [icon]="faPlugCircleExclamation"/>
+    </span>
+
+} @else {
+    <!-- Block plug element -->
     <div class="container p-4 alert alert-danger" role="alert">
         <!-- Heading -->
         <div class="alert-heading lead fw-bold" i18n>Plugin error</div>
@@ -20,7 +32,7 @@
                 <fa-icon [icon]="faAngleDown"/>
             </button>
             <div #errDetails="ngbCollapse" [(ngbCollapse)]="collapseErrorDetails" id="pluginErrorDetails">
-                <code><pre>{{ err | json }}</pre></code>
+                <code><pre>{{ pluginError() | json }}</pre></code>
             </div>
         </div>
     </div>

@@ -15,3 +15,15 @@ export interface UIPlug {
     /** Plug's path. */
     path: string;
 }
+
+/**
+ * Context passed to plugs in domain-bound locations. Each field is set as a property on the plug's element.
+ * NB: Unstable API.
+ */
+export interface DomainPlugContext {
+    /** ID of the domain the plug is rendered for. */
+    domainId: string;
+}
+
+/** Any context a plug location can pass to its plugs. */
+export type PlugContext = DomainPlugContext;

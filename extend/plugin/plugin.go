@@ -73,15 +73,20 @@ type UIResource struct {
 	Language string // Optional language tag of the resource
 }
 
-// UIPlugLocation denotes a plug's location in the UI
+// UIPlugLocation denotes a plug's location in the UI. A location that names a context has the host set that context's
+// fields as properties on every element it creates there (for instance, the domainId property for DomainPlugContext),
+// before the element is attached, and update them in place whenever the context changes. See the frontend's plugs.ts
+// for the context types
 type UIPlugLocation string
 
 //goland:noinspection GoUnusedConst
 const (
-	UIPLugLocationNavbarMenu    UIPlugLocation = "navbar.menu"    // Top menu bar ("navbar") menu
-	UIPLugLocationFooterMenu    UIPlugLocation = "footer.menu"    // Page footer menu
-	UIPLugLocationUserProfile   UIPlugLocation = "profile"        // User profile page
-	UIPLugLocationAccountDelete UIPlugLocation = "profile.delete" // In the profile's "Danger zone", next to the "Delete my account" button
+	UIPlugLocationNavbarMenu           UIPlugLocation = "navbar.menu"             // Top menu bar ("navbar") menu
+	UIPlugLocationFooterMenu           UIPlugLocation = "footer.menu"             // Page footer menu
+	UIPlugLocationUserProfile          UIPlugLocation = "profile"                 // User profile page
+	UIPlugLocationAccountDelete        UIPlugLocation = "profile.delete"          // In the profile's "Danger zone", next to the "Delete my account" button
+	UIPlugLocationDomainListItemBadges UIPlugLocation = "domain.list.item.badges" // Inline, next to a domain's role badge in the domain list. Context: DomainPlugContext
+	UIPlugLocationDomainDetailsBadges  UIPlugLocation = "domain.details.badges"   // Inline, on the domain's detail page (below the heading). Context: DomainPlugContext
 )
 
 // UIPlug specifies a UI plug, i.e. a visual element that gets injected in the frontend

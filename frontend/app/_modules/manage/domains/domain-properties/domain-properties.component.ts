@@ -26,6 +26,8 @@ import { NoDataComponent } from '../../../tools/no-data/no-data.component';
 import { DomainRssLinkComponent } from '../domain-rss-link/domain-rss-link.component';
 import { CopyTextDirective } from '../../../tools/_directives/copy-text.directive';
 import { resValue } from '../../../../_utils/resource';
+import { PluginService } from '../../../plugin/_services/plugin.service';
+import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.component';
 
 @UntilDestroy()
 @Component({
@@ -53,6 +55,7 @@ import { resValue } from '../../../../_utils/resource';
         NoDataComponent,
         DomainRssLinkComponent,
         CopyTextDirective,
+        PluginPlugComponent,
     ],
 })
 export class DomainPropertiesComponent {
@@ -91,6 +94,9 @@ export class DomainPropertiesComponent {
         const domainExts = this.domainMeta().extensions;
         return resValue(this.configSvc.rsExtensions)?.filter(ex => domainExts?.some(me => me.id === ex.id));
     });
+
+    /** Plugin plugs to render below the title. */
+    readonly badgePlugs = inject(PluginService).uiPlugsForLocation('domain.details.badges');
 
     readonly domainLoading = this.domainSelectorSvc.domainLoading;
     readonly Paths = Paths;

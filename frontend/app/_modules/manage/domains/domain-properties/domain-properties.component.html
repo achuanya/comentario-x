@@ -1,11 +1,21 @@
+@let meta = domainMeta();
+
 <!-- Header with the badge -->
 <header class="d-flex flex-wrap align-items-center mb-3">
     <h1 class="mb-0 me-2" i18n="heading">Domain</h1>
     <app-domain-badge/>
+
+    <!-- Plugin badges, on a row of their own. Only if there are any, so that an empty row takes no space -->
+    @if (meta.domain && badgePlugs?.length) {
+        <div id="domain-plugin-badges">
+            @for (plug of badgePlugs; track plug.id) {
+                <app-plugin-plug [plug]="plug" [context]="{domainId: meta.domain.id!}" inline class="me-2"/>
+            }
+        </div>
+    }
 </header>
 
 <!-- Installation, only for an owner user -->
-@let meta = domainMeta();
 @if (meta.domainUser?.role === 'owner') {
     <section>
         <!-- Heading -->

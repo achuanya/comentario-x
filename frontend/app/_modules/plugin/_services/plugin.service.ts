@@ -103,12 +103,17 @@ export class PluginService {
      * @param parent Parent element.
      * @param tag Element tag to instantiate.
      * @param attrs Any additional element attributes.
+     * @param props Any properties to set on the element. They're set before the element is added to the DOM, so that a
+     *              custom element sees them as soon as it's connected.
      * @return The created element.
      */
-    insertElement(parent: HTMLElement, tag: string, attrs?: Record<string, any>): HTMLElement {
+    insertElement(parent: HTMLElement, tag: string, attrs?: Record<string, any>, props?: object): HTMLElement {
         const el = this.doc.createElement(tag);
         if (attrs) {
             Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+        }
+        if (props) {
+            Object.assign(el, props);
         }
         parent.appendChild(el);
         return el;

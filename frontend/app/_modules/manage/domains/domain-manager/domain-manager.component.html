@@ -76,6 +76,10 @@
                         <div>
                             <span class="fw-bold domain-host">{{ d.host }}</span>
                             <app-domain-user-role-badge [role]="domainUsers().get(d.id!)?.role" class="ms-2"/>
+                            <!-- Plugin badges -->
+                            @for (plug of badgePlugs; track plug.id) {
+                                <app-plugin-plug [plug]="plug" [context]="{domainId: d.id!}" inline class="ms-2"/>
+                            }
                         </div>
                         @if (d.name) {
                             <div class="domain-name">{{ d.name }}</div>

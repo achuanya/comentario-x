@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DomainPropertiesComponent } from './domain-properties.component';
-import { provideMockConfigService, provideMockDomainSelectorService } from '../../../../_testing/_mocks';
+import { provideMockConfigService, provideMockDomainSelectorService, provideMockPluginService } from '../../../../_testing/_mocks';
 
 describe('DomainPropertiesComponent', () => {
 
@@ -13,6 +13,7 @@ describe('DomainPropertiesComponent', () => {
             providers: [
                 provideMockConfigService(),
                 provideMockDomainSelectorService(),
+                provideMockPluginService(),
             ],
         })
             .compileComponents();

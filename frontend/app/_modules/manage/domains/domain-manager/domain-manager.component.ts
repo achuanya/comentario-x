@@ -21,6 +21,8 @@ import { ViewFilterSortService } from '../../../../_services/view-filter-sort.se
 import { Utils } from '../../../../_utils/utils';
 import { PrincipalService } from '../../../../_services/principal.service';
 import { paged, resValue } from '../../../../_utils/resource';
+import { PluginService } from '../../../plugin/_services/plugin.service';
+import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.component';
 
 /** Criteria used to filter the list. */
 interface DomainManagerFilter {
@@ -42,6 +44,7 @@ interface DomainManagerFilter {
         SortPropertyComponent,
         LoaderDirective,
         FormField,
+        PluginPlugComponent,
     ],
 })
 export class DomainManagerComponent {
@@ -132,6 +135,9 @@ export class DomainManagerComponent {
             return r;
         },
     });
+
+    /** Plugin plugs to render next to each domain's role badge. */
+    readonly badgePlugs = inject(PluginService).uiPlugsForLocation('domain.list.item.badges');
 
     readonly Paths = Paths;
 
