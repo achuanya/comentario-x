@@ -62,6 +62,7 @@ export class DomainPropertiesComponent {
 
     private readonly configSvc         = inject(ConfigService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
+    private readonly pluginSvc         = inject(PluginService);
 
     /** Domain/user metadata. */
     readonly domainMeta = this.domainSelectorSvc.domainMeta;
@@ -96,7 +97,10 @@ export class DomainPropertiesComponent {
     });
 
     /** Plugin plugs to render below the title. */
-    readonly badgePlugs = inject(PluginService).uiPlugsForLocation('domain.details.badges');
+    readonly badgePlugs = this.pluginSvc.uiPlugsForLocation('domain.details.badges');
+
+    /** Plugin plugs to render below the domain management buttons. */
+    readonly buttonPlugs = this.pluginSvc.uiPlugsForLocation('domain.details.buttons');
 
     readonly domainLoading = this.domainSelectorSvc.domainLoading;
     readonly Paths = Paths;

@@ -51,6 +51,10 @@
                         <fa-icon [icon]="faTicket" class="me-1"/>
                         <ng-container i18n>SSO secret</ng-container>
                     </a>
+                    <!-- Plugin buttons -->
+                    @for (plug of buttonPlugs; track plug.id) {
+                        <app-plugin-plug [plug]="plug" [context]="{domainId: domain.id!}" layout="compact"/>
+                    }
                 </div>
             }
 

@@ -217,28 +217,45 @@ export class PluginService {
     }
 
     /**
-     * Update the currently configured routing data by adding plugin routes to the list.
+     * Return routes of the plugin pages that belong in the Control Center, to be added to its children. Each one is at
+     * "plugin/<plugin_path>/<plug_path>", relative to the Control Center.
+     */
+    controlCenterRoutes(): Route[] {
+        const routes = this.plugRoutes(true);
+        return routes.length ? [{path: 'plugin', children: routes}] : [];
+    }
+
+    /**
+     * Update the currently configured routing data by adding plugin routes to the list. Control Center pages aren't
+     * among them, since they're routed by the Control Center itself (see controlCenterRoutes()).
      */
     private updateRoutes() {
-        // Prepare plugin routes
-        const routes = this.configSvc.pluginConfig.plugins
+        // If there's any route, replace the plugin routes with an up-to-date route list
+        const routes = this.plugRoutes(false);
+        if (routes.length) {
+            this.router.resetConfig(
+                this.router.config.map(r => r.path === 'plugin' ? {...r, children: routes} : r));
+        }
+    }
+
+    /**
+     * Return routes for the "standalone" plugin plugs, i.e. those having an own path.
+     * @param controlCenter Whether to return the routes of the Control Center pages, as opposed to all others.
+     */
+    private plugRoutes(controlCenter: boolean): Route[] {
+        return this.configSvc.pluginConfig.plugins
             ?.flatMap(plugin => {
                 const paths: any = {};
                 return plugin.uiPlugs
-                    // Filter out plugs without a path (they're not standalone pages)
-                    ?.filter(plug => plug.path)
+                    // Filter out plugs without a path (they're not standalone pages), and those of the other kind
+                    ?.filter(plug => plug.path && (plug.location === 'controlCenter') === controlCenter)
                     // Filter out repeated paths
                     .filter(plug => paths[plug.path!] ? false : (paths[plug.path!] = true))
                     // Map to a route
                     .map(plug => this.getPlugRoute(plugin, plug)) ??
                     [];
-            });
-
-        // If there's any route, replace the plugin routes with an up-to-date route list
-        if (routes?.length) {
-            this.router.resetConfig(
-                this.router.config.map(r => r.path === 'plugin' ? {...r, children: routes} : r));
-        }
+            }) ??
+            [];
     }
 
     /**

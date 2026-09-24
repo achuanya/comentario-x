@@ -81,6 +81,7 @@ type UIPlugLocation string
 
 //goland:noinspection GoUnusedConst
 const (
+	UIPlugLocationControlCenter         UIPlugLocation = "controlCenter"            // A page within the Control Center (authenticated user only), at "manage/plugin/<plugin_path>/<path>". Requires Path
 	UIPlugLocationNavbarMenu            UIPlugLocation = "navbar.menu"              // Top menu bar ("navbar") menu
 	UIPlugLocationFooterMenu            UIPlugLocation = "footer.menu"              // Page footer menu
 	UIPlugLocationUserProfile           UIPlugLocation = "profile"                  // User profile page
@@ -88,6 +89,7 @@ const (
 	UIPlugLocationDomainListItemBadges  UIPlugLocation = "domain.list.item.badges"  // Inline, next to a domain's role badge in the domain list. Context: DomainPlugContext
 	UIPlugLocationDomainListItemDetails UIPlugLocation = "domain.list.item.details" // In the main space of a domain list item, below its host and name. Context: DomainPlugContext
 	UIPlugLocationDomainDetailsBadges   UIPlugLocation = "domain.details.badges"    // Inline, on the domain's detail page (below the heading). Context: DomainPlugContext
+	UIPlugLocationDomainDetailsButtons  UIPlugLocation = "domain.details.buttons"   // On the domain's detail page, below the domain management buttons (only shown to a user who can manage the domain). Context: DomainPlugContext
 )
 
 // UIPlug specifies a UI plug, i.e. a visual element that gets injected in the frontend

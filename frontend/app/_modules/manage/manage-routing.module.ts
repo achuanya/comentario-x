@@ -1,5 +1,5 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { inject, NgModule } from '@angular/core';
+import { RouterModule, ROUTES, Routes } from '@angular/router';
 import { AuthGuard } from '../../_guards/auth.guard';
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { ControlCenterComponent } from './control-center/control-center.component';
@@ -35,6 +35,7 @@ import { DomainWebhookManagerComponent } from './domains/domain-webhooks/domain-
 import { DomainWebhookPropertiesComponent } from './domains/domain-webhooks/domain-webhook-properties/domain-webhook-properties.component';
 import { DomainWebhookEditComponent } from './domains/domain-webhooks/domain-webhook-edit/domain-webhook-edit.component';
 import { WebhookDeliveryPropertiesComponent } from './domains/domain-webhooks/webhook-delivery-properties/webhook-delivery-properties.component';
+import { PluginService } from '../plugin/_services/plugin.service';
 
 const children: Routes = [
     // Default route
@@ -113,17 +114,22 @@ const children: Routes = [
     {path: 'account/email',        component: EmailUpdateComponent, canActivate: [ManageGuard.isLocal]},
 ];
 
-// Make a parent route object, protected by the AuthGuard
-const routes: Routes = [{
+// Make a parent route object, protected by the AuthGuard, with the given plugin pages added to its children
+const routes = (pluginRoutes: Routes): Routes => [{
     path:                  '',
     component:             ControlCenterComponent,
     canActivate:           [AuthGuard.isAuthenticatedActivate],
     runGuardsAndResolvers: 'always', // Auth status can change over time, without a change in route or params
-    children,
+    children:              [...children, ...pluginRoutes],
 }];
 
 @NgModule({
-    imports: [RouterModule.forChild(routes)],
+    imports: [RouterModule.forChild([])],
     exports: [RouterModule],
+    providers: [
+        // Routes are only known at runtime, since plugins can add pages to the Control Center. The plugin config is
+        // loaded during app init, so it's there by the time this module is
+        {provide: ROUTES, multi: true, useFactory: () => routes(inject(PluginService).controlCenterRoutes())},
+    ],
 })
 export class ManageRoutingModule {}
