@@ -78,7 +78,7 @@
                             <app-domain-user-role-badge [role]="domainUsers().get(d.id!)?.role" class="ms-2"/>
                             <!-- Plugin badges -->
                             @for (plug of badgePlugs; track plug.id) {
-                                <app-plugin-plug [plug]="plug" [context]="{domainId: d.id!}" inline class="ms-2"/>
+                                <app-plugin-plug [plug]="plug" [context]="{domainId: d.id!}" layout="inline" class="ms-2"/>
                             }
                         </div>
                         @if (d.name) {
@@ -89,6 +89,12 @@
                             <div class="d-sm-none small text-dimmed">
                                 <ng-container>{{ d.countComments | number }}</ng-container>&nbsp;<ng-container i18n>{ d.countComments, plural, =1 {comment} other {comments} }</ng-container>
                                 <ng-container>, {{ d.countViews | number }}</ng-container>&nbsp;<ng-container i18n>{ d.countViews, plural, =1 {view} other {views} }</ng-container>
+                            </div>
+                        }
+                        <!-- Plugin details. Compact, so that a row gets no large spinner or alert -->
+                        @for (plug of detailsPlugs; track plug.id) {
+                            <div class="domain-plugin-details mt-1">
+                                <app-plugin-plug [plug]="plug" [context]="{domainId: d.id!}" layout="compact"/>
                             </div>
                         }
                     </div>

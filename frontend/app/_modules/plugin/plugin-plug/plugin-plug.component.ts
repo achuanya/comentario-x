@@ -1,4 +1,4 @@
-import { booleanAttribute, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { JsonPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -9,7 +9,7 @@ import { faAngleDown, faPlugCircleExclamation } from '@fortawesome/free-solid-sv
 import { NgbCollapse } from '@ng-bootstrap/ng-bootstrap';
 import { PluginService } from '../_services/plugin.service';
 import { PluginRouteData } from '../../../_models/models';
-import { PlugContext, UIPlug } from '../_models/plugs';
+import { PlugContext, PlugLayout, UIPlug } from '../_models/plugs';
 import { PluginConfig } from '../../../../generated-api';
 import { SpinnerDirective } from '../../tools/_directives/spinner.directive';
 
@@ -41,11 +41,8 @@ export class PluginPlugComponent {
      */
     readonly context = input<PlugContext>();
 
-    /**
-     * Whether the plug is rendered inline, within the surrounding text flow (as a badge would be). An inline plug shows
-     * a small spinner while the plugin is loading, and a load error as an icon badge rather than an alert.
-     */
-    readonly inline = input(false, {transform: booleanAttribute});
+    /** How the plug is laid out in its location. See PlugLayout for the options. */
+    readonly layout = input<PlugLayout>('block');
 
     /** Plugin ID to use. */
     readonly pluginId = computed(() => this.plug()?.pluginId ?? this.routeData?.plugin?.id);

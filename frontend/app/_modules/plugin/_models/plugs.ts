@@ -25,5 +25,15 @@ export interface DomainPlugContext {
     domainId: string;
 }
 
+/**
+ * How a plug is laid out in its location:
+ * - block: takes the full width, as a page or a section of one does. Shows a large spinner while the plugin is loading,
+ *   and a load error as an alert with technical details.
+ * - compact: takes the full width, but fits into a tight space such as a list item. Shows a small spinner while the
+ *   plugin is loading, and a load error as an icon badge.
+ * - inline: flows within the surrounding text, as a badge does. Loading and errors are shown as for compact.
+ */
+export type PlugLayout = 'block' | 'compact' | 'inline';
+
 /** Any context a plug location can pass to its plugs. */
 export type PlugContext = DomainPlugContext;

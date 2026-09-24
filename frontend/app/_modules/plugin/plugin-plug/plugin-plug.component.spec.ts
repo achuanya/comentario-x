@@ -3,7 +3,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { PluginPlugComponent } from './plugin-plug.component';
 import { mockProvider, provideMockActivatedRoute, provideMockPluginService } from '../../../_testing/_mocks';
 import { PluginService } from '../_services/plugin.service';
-import { UIPlug } from '../_models/plugs';
+import { PlugLayout, UIPlug } from '../_models/plugs';
 
 describe('PluginPlugComponent', () => {
 
@@ -44,7 +44,7 @@ describe('PluginPlugComponent with a context', () => {
     /** Properties the element had at the moment it was attached to the DOM. */
     let propsOnAttach: Record<string, unknown> | undefined;
 
-    const setup = async (available: Observable<boolean>, inline: boolean) => {
+    const setup = async (available: Observable<boolean>, layout: PlugLayout) => {
         propsOnAttach = undefined;
         await TestBed.configureTestingModule({
             imports: [PluginPlugComponent],
@@ -68,7 +68,7 @@ describe('PluginPlugComponent with a context', () => {
         const f = TestBed.createComponent(PluginPlugComponent);
         f.componentRef.setInput('plug', plug);
         f.componentRef.setInput('context', {domainId: 'd1'});
-        f.componentRef.setInput('inline', inline);
+        f.componentRef.setInput('layout', layout);
         f.detectChanges();
         return f;
     };
@@ -77,13 +77,13 @@ describe('PluginPlugComponent with a context', () => {
         (f.nativeElement as HTMLElement).querySelector('foo-badge') as (HTMLElement & {domainId?: string}) | null;
 
     it('sets the context on the element before attaching it', async () => {
-        const f = await setup(of(true), true);
+        const f = await setup(of(true), 'inline');
         expect(propsOnAttach).toEqual({domainId: 'd1'});
         expect(element(f)?.domainId).toBe('d1');
     });
 
     it('updates the context in place', async () => {
-        const f = await setup(of(true), true);
+        const f = await setup(of(true), 'inline');
         const el = element(f);
 
         f.componentRef.setInput('context', {domainId: 'd2'});
@@ -95,12 +95,17 @@ describe('PluginPlugComponent with a context', () => {
     });
 
     it('renders an inline container', async () => {
-        const f = await setup(of(true), true);
+        const f = await setup(of(true), 'inline');
         expect(element(f)?.parentElement?.classList).toContain('d-inline');
     });
 
-    it('shows a load error in the inline mode as a badge', async () => {
-        const f = await setup(throwError(() => 'Boom'), true);
+    it.each<PlugLayout>(['block', 'compact'])('renders a %s container that isn\'t inline', async layout => {
+        const f = await setup(of(true), layout);
+        expect(element(f)?.parentElement?.classList).not.toContain('d-inline');
+    });
+
+    it.each<PlugLayout>(['compact', 'inline'])('shows a load error in the %s layout as a badge', async layout => {
+        const f = await setup(throwError(() => 'Boom'), layout);
         const el = f.nativeElement as HTMLElement;
 
         // A badge with an icon in place of the container, and no alert
@@ -114,8 +119,8 @@ describe('PluginPlugComponent with a context', () => {
         expect(badge?.getAttribute('aria-label')).toBe('Plugin failed to load');
     });
 
-    it('shows a load error in the block mode as an alert', async () => {
-        const f = await setup(throwError(() => 'Boom'), false);
+    it('shows a load error in the block layout as an alert', async () => {
+        const f = await setup(throwError(() => 'Boom'), 'block');
         const el = f.nativeElement as HTMLElement;
         expect(el.querySelector('.alert-danger')?.textContent).toContain('Failed to load plugin foo.');
         expect(el.querySelector('span.badge')).toBeNull();

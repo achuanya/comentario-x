@@ -52,6 +52,7 @@ export class DomainManagerComponent {
     private readonly api               = inject(ApiGeneralService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
     private readonly configSvc         = inject(ConfigService);
+    private readonly pluginSvc         = inject(PluginService);
 
     /** Domain/user metadata. */
     readonly domainMeta = this.domainSelectorSvc.domainMeta;
@@ -137,7 +138,10 @@ export class DomainManagerComponent {
     });
 
     /** Plugin plugs to render next to each domain's role badge. */
-    readonly badgePlugs = inject(PluginService).uiPlugsForLocation('domain.list.item.badges');
+    readonly badgePlugs = this.pluginSvc.uiPlugsForLocation('domain.list.item.badges');
+
+    /** Plugin plugs to render in the main space of each domain's list item, below its host and name. */
+    readonly detailsPlugs = this.pluginSvc.uiPlugsForLocation('domain.list.item.details');
 
     readonly Paths = Paths;
 

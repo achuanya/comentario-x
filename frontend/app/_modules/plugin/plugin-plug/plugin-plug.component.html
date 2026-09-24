@@ -1,13 +1,13 @@
-@let inl = inline();
+@let lay = layout();
 
 <!-- Plugin is loaded or being loaded -->
 @if (!pluginError()) {
     <!-- Custom element container -->
-    <div #elementHost [class.d-inline]="inl" [appSpinner]="!pluginAvailable()" [spinnerSize]="inl ? 'sm' : 'lg'"></div>
+    <div #elementHost [class.d-inline]="lay === 'inline'" [appSpinner]="!pluginAvailable()" [spinnerSize]="lay === 'block' ? 'lg' : 'sm'"></div>
 
 <!-- Plugin load errored -->
-} @else if (inl) {
-    <!-- Inline plug element -->
+} @else if (lay !== 'block') {
+    <!-- Compact or inline plug element -->
     <span class="badge border border-secondary" role="img"
           title="Plugin failed to load" i18n-title aria-label="Plugin failed to load" i18n-aria-label>
         <fa-icon [icon]="faPlugCircleExclamation"/>
