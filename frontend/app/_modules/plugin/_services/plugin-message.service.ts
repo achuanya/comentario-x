@@ -1,17 +1,29 @@
-import { effect, inject, Injector, Service } from '@angular/core';
+import { effect, inject, Injector, SecurityContext, Service } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { fromEvent } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../_services/auth.service';
-import { ComentarioPortEventPayload, PluginEventKind, PluginEventPayload, PluginPortEventBase, PluginPortEventKind, PluginPortEventNavigationRequest, PluginPortEventReloadPrincipalRequest, PluginPortEventShowToastRequest, PluginSubscriptionKind } from '../_models/messaging';
+import { faCircleInfo, faCircleQuestion, faExclamationTriangle, IconDefinition } from '@fortawesome/free-solid-svg-icons';
+import { ComentarioPortEventPayload, ComentarioPortResponseError, ComentarioPortResponsePayload, PluginEventKind, PluginEventPayload, PluginPortConfirmResponse, PluginPortEventBase, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventNavigationRequest, PluginPortEventReloadPrincipalRequest, PluginPortEventRequest, PluginPortEventShowToastRequest, PluginSubscriptionKind } from '../_models/messaging';
 import { Principal } from '../../../../generated-api';
 import { ToastInitProps, ToastService } from '../../../_services/toast.service';
 import { DomainEventService } from '../../manage/_services/domain-event.service';
 import { DomainEvent } from '../../manage/_models/domain-event';
 import { PrincipalService } from '../../../_services/principal.service';
+import { DialogService } from '../../manage/_services/dialog.service';
 
 type MessageSender<T> = (msg: ComentarioPortEventPayload<T>) => void;
-type PluginPortEventHandler<T extends PluginPortEventBase> = (data: T) => void;
+type PluginPortResponder = <T>(requestId: string, data?: T, error?: ComentarioPortResponseError) => void;
+type PluginPortEventHandler<T extends PluginPortEventBase> = (data: T, respond: PluginPortResponder) => void;
+
+/** Icons available to plugins' confirmation dialogs, by name. */
+const ConfirmIcons: Record<NonNullable<PluginPortEventConfirmRequest['icon']>, IconDefinition> = {
+    warning:  faExclamationTriangle,
+    question: faCircleQuestion,
+    info:     faCircleInfo,
+};
 
 /**
  * Service that maintains communication with plugins.
@@ -26,6 +38,8 @@ export class PluginMessageService {
     private readonly principalSvc   = inject(PrincipalService);
     private readonly toastSvc       = inject(ToastService);
     private readonly domainEventSvc = inject(DomainEventService);
+    private readonly dialogSvc      = inject(DialogService);
+    private readonly sanitizer      = inject(DomSanitizer);
 
     /** Handle NavigationRequest port message. */
     private readonly handlePE_NavigationRequest: PluginPortEventHandler<PluginPortEventNavigationRequest> = data => {
@@ -51,18 +65,34 @@ export class PluginMessageService {
     private readonly handlePE_ShowToastRequest: PluginPortEventHandler<PluginPortEventShowToastRequest> = data =>
         this.toastSvc.add(data as ToastInitProps);
 
+    /**
+     * Handle ConfirmRequest port message. The dialog renders its content as trusted HTML, which a plugin's message
+     * isn't, so it's sanitised first.
+     */
+    private readonly handlePE_ConfirmRequest: PluginPortEventHandler<PluginPortEventConfirmRequest> = (data, respond) =>
+        this.dialogSvc.confirm(
+                this.sanitizer.sanitize(SecurityContext.HTML, data.message) ?? '',
+                data.actionLabel,
+                {title: data.title, actionType: data.actionType, icon: ConfirmIcons[data.icon ?? 'warning']})
+            .then(confirmed => respond<PluginPortConfirmResponse>(data.requestId, {confirmed}));
+
     /** Map of port event handlers by type. */
     private readonly PortEventHandlers: Record<PluginPortEventKind, PluginPortEventHandler<any>> = {
         [PluginPortEventKind.NavigationRequest]:      this.handlePE_NavigationRequest,
         [PluginPortEventKind.ReloadPrincipalRequest]: this.handlePE_ReloadPrincipalRequest,
         [PluginPortEventKind.ShowToastRequest]:       this.handlePE_ShowToastRequest,
+        [PluginPortEventKind.ConfirmRequest]:         this.handlePE_ConfirmRequest,
     };
 
     constructor() {
         // Subscribe to window message events carrying a port
         fromEvent<MessageEvent>(window, 'message', {capture: false})
-            // Only accept valid messages
-            .pipe(filter(e => this.validateIncomingEvent(e)))
+            .pipe(
+                // Only accept valid messages
+                filter(e => this.validateIncomingEvent(e)),
+                // Only matters in tests: the root injector lives as long as the app does, but TestBed destroys it
+                // after each test, while the window listener would otherwise remain
+                takeUntilDestroyed())
             .subscribe(e => {
                 // Add requested subscriptions
                 const p = e.ports[0];
@@ -135,9 +165,22 @@ export class PluginMessageService {
      * Install a listener on the port to monitor incoming messages.
      */
     private listenOnPort(port: MessagePort) {
-        fromEvent<MessageEvent<PluginPortEventBase>>(port, 'message', {capture: false})
-            // Try to find the appropriate handler, then handle the event
-            .subscribe(e => this.PortEventHandlers[e.data.kind]?.(e.data));
+        // Make a responder routine for the port
+        const respond: PluginPortResponder = (requestId, data, error) =>
+            port.postMessage({kind: PluginEventKind.Response, requestId, data, error} satisfies ComentarioPortResponsePayload<unknown>);
+
+        fromEvent<MessageEvent<PluginPortEventBase | PluginPortEventRequest>>(port, 'message', {capture: false})
+            .subscribe(e => {
+                // Try to find the appropriate handler, then handle the event
+                const handler = this.PortEventHandlers[e.data.kind];
+                if (handler) {
+                    handler(e.data, respond);
+
+                // Fail an unknown request right away, so that the plugin doesn't wait for a response forever
+                } else if ('requestId' in e.data && typeof e.data.requestId === 'string') {
+                    respond(e.data.requestId, undefined, 'unsupported');
+                }
+            });
         port.start();
     }
 }

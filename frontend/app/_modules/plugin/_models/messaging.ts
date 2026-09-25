@@ -8,6 +8,8 @@ export enum PluginEventKind {
     SubRequest = 'ComentarioPluginSubscriptionRequest',
     /** Subscription emission. */
     SubEmission = 'ComentarioPluginSubscriptionEmission',
+    /** Response to a plugin's port request carrying a request ID. */
+    Response = 'ComentarioPluginResponse',
 }
 
 /**
@@ -46,6 +48,25 @@ export interface ComentarioPortEventPayload<T> {
     data: T;
 }
 
+/** Reason for a port request to fail. */
+export type ComentarioPortResponseError =
+    /** The host doesn't know the request's kind. */
+    'unsupported';
+
+/**
+ * Payload of an outgoing response to a port request (see PluginPortEventRequest).
+ */
+export interface ComentarioPortResponsePayload<T> {
+    /** Event kind, always PluginEventKind.Response. */
+    kind: PluginEventKind.Response;
+    /** ID of the request being answered. */
+    requestId: string;
+    /** Response data, if the request succeeded. */
+    data?: T;
+    /** Reason for the failure, if the request failed. */
+    error?: ComentarioPortResponseError;
+}
+
 //======================================================================================================================
 // Plugin ⇒ Comentario port message events
 //======================================================================================================================
@@ -58,6 +79,8 @@ export enum PluginPortEventKind {
     ReloadPrincipalRequest = 'reloadPrincipalRequest',
     /** Request to show a toast notification. */
     ShowToastRequest = 'showToastRequest',
+    /** Request to show a confirmation dialog, answered with a response. */
+    ConfirmRequest = 'confirmRequest',
 }
 
 /**
@@ -66,6 +89,15 @@ export enum PluginPortEventKind {
 export interface PluginPortEventBase {
     /** Event kind. */
     readonly kind: PluginPortEventKind;
+}
+
+/**
+ * Base type of port message event payload that expects a response. The host answers every such request, whether it
+ * knows its kind or not, with a ComentarioPortResponsePayload carrying the same requestId.
+ */
+export interface PluginPortEventRequest extends PluginPortEventBase {
+    /** Request ID, chosen by the plugin and unique among its outstanding requests. */
+    readonly requestId: string;
 }
 
 /** Payload for the NavigationRequest event. */
@@ -100,4 +132,29 @@ export interface PluginPortEventShowToastRequest extends PluginPortEventBase {
 
     /** Whether to keep the toast upon the first upcoming route change. */
     readonly keepOnRouteChange?: boolean;
+}
+
+/** Payload for the ConfirmRequest event. Answered with PluginPortConfirmResponse. */
+export interface PluginPortEventConfirmRequest extends PluginPortEventRequest {
+
+    /** Optional dialog title, already translated. */
+    readonly title?: string;
+
+    /** Dialog content, already translated. Limited HTML (like p, strong, em, br), which is sanitised by the host. */
+    readonly message: string;
+
+    /** Action button label, already translated. */
+    readonly actionLabel: string;
+
+    /** Optional action button type, defaults to 'danger'. */
+    readonly actionType?: 'primary' | 'secondary' | 'success' | 'warning' | 'danger';
+
+    /** Optional dialog icon, defaults to 'warning'. */
+    readonly icon?: 'warning' | 'question' | 'info';
+}
+
+/** Response data for the ConfirmRequest event. */
+export interface PluginPortConfirmResponse {
+    /** Whether the user clicked the action button, as opposed to cancelling or dismissing the dialog. */
+    confirmed: boolean;
 }
