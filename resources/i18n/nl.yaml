@@ -76,6 +76,7 @@
 - {id: fieldComNewNotifications,    translation: 'Notificaties over nieuwe comments'}
 - {id: fieldComStatusNotifications, translation: 'Commentstatus-notificaties'}
 - {id: fieldCustomNameOptional,     translation: 'Aangepaste naam (optioneel)'}
+- {id: fieldEmail,                  translation: 'E-mail'}
 - {id: fieldModNotifications,       translation: 'Moderator-notificaties'}
 - {id: fieldOnlyThisPage,           translation: 'Alleen deze pagina'}
 - {id: fieldOnlyReplies,            translation: 'Alleen reacties op jouw comments'}
@@ -89,6 +90,7 @@
 - {id: helloName,                   translation: 'Hallo {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Verborgen tekst'}
 - {id: ignoreEmail,                 translation: 'Als je dit niet hebt gedaan, negeer dan deze e-mail.'}
+- {id: labelCommentToolbar,         translation: 'Opmaak van comment'}
 - {id: labelSortBy,                 translation: 'Sorteren op'}
 - {id: labelThisPage,               translation: 'Deze pagina'}
 - {id: labelUseRssLink,             translation: 'Gebruik deze link voor je RSS-reader'}

@@ -88,8 +88,8 @@ export class LoginDialog extends Dialog {
         // If there's a local login option, create a login form
         if (this.pageInfo.authLocal) {
             // Create inputs
-            this._email = UIToolkit.input('email',    'email',    'email@example.com',     'email',            true).attr({maxlength: '254'});
-            this._pwd   = UIToolkit.input('password', 'password', this.t('fieldPassword'), 'current-password', true).attr({maxlength: '63'});
+            this._email = UIToolkit.input('email',    'email',    'email@example.com', 'email',            true).attr({maxlength: '254'});
+            this._pwd   = UIToolkit.input('password', 'password', null,                'current-password', true).attr({maxlength: '63'});
 
             // Add a form with the inputs to the dialog
             sections.push(
@@ -133,13 +133,7 @@ export class LoginDialog extends Dialog {
                         UIToolkit.labelledInput(
                             'unregistered-name',
                             this.t(nameRequired ? 'fieldYourName' : 'fieldYourNameOptional'),
-                            this._userName = UIToolkit.input(
-                                'userName',
-                                'text',
-                                this.t(nameRequired ? 'fieldYourName' : 'fieldYourNameOptional'),
-                                'name',
-                                nameRequired)
-                                .attr({maxlength: '63'}),
+                            this._userName = UIToolkit.input('userName', 'text', null, 'name', nameRequired).attr({maxlength: '63'}),
                             UIToolkit.submit(this.t('actionCommentUnreg'), true))));
         }
 

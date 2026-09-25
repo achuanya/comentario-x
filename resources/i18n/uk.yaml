@@ -76,6 +76,7 @@
 - {id: fieldComNewNotifications,    translation: 'Сповіщення про нові коментарі'}
 - {id: fieldComStatusNotifications, translation: 'Сповіщення про зміну статусу коментарів'}
 - {id: fieldCustomNameOptional,     translation: 'Ім’я для відображення (необов’язково)'}
+- {id: fieldEmail,                  translation: 'Електронна пошта'}
 - {id: fieldModNotifications,       translation: 'Сповіщення для модераторів'}
 - {id: fieldOnlyThisPage,           translation: 'Тільки ця сторінка'}
 - {id: fieldOnlyReplies,            translation: 'Тільки відповіді на мої коментарі'}
@@ -89,6 +90,7 @@
 - {id: helloName,                   translation: 'Привіт, {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Прихований текст'}
 - {id: ignoreEmail,                 translation: 'Якщо це були не ви — просто проігноруйте цей лист.'}
+- {id: labelCommentToolbar,         translation: 'Форматування коментаря'}
 - {id: labelSortBy,                 translation: 'Сортувати за'}
 - {id: labelThisPage,               translation: 'Ця сторінка'}
 - {id: labelUseRssLink,             translation: 'Скористайтеся цим посиланням у вашому RSS-рідері'}

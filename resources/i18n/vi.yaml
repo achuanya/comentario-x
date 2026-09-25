@@ -72,6 +72,7 @@
 - {id: errorUnknownHost,            translation: 'Tên miền này không được đăng ký trong Comentario'}
 - {id: fieldComment,                translation: 'Bình luận'}
 - {id: fieldComStatusNotifications, translation: 'Thông báo trạng thái bình luận'}
+- {id: fieldEmail,                  translation: 'Email'}
 - {id: fieldModNotifications,       translation: 'Thông báo người kiểm duyệt'}
 - {id: fieldPassword,               translation: 'Mật khẩu'}
 - {id: fieldRealName,               translation: 'Tên thật'}
@@ -83,6 +84,7 @@
 - {id: helloName,                   translation: 'Xin chào {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Văn bản ẩn'}
 - {id: ignoreEmail,                 translation: 'Nếu bạn không thực hiện điều này, vui lòng bỏ qua email này.'}
+- {id: labelCommentToolbar,         translation: 'Định dạng bình luận'}
 - {id: labelSortBy,                 translation: 'Sắp xếp theo'}
 - {id: loginViaLocalAuth,           translation: 'Đăng nhập bằng email và mật khẩu của bạn'}
 - {id: loginWith,                   translation: 'Đăng nhập bằng'}

@@ -72,6 +72,7 @@
 - {id: errorUnknownHost,            translation: '此域名未在Comentario中註冊'}
 - {id: fieldComment,                translation: '評論'}
 - {id: fieldComStatusNotifications, translation: '評論狀態通知'}
+- {id: fieldEmail,                  translation: '電子郵件'}
 - {id: fieldModNotifications,       translation: '審核員通知'}
 - {id: fieldPassword,               translation: '密碼'}
 - {id: fieldRealName,               translation: '真實姓名'}
@@ -83,6 +84,7 @@
 - {id: helloName,                   translation: '{{ .Name }}，你好！'}
 - {id: hiddenText,                  translation: '隱藏文字'}
 - {id: ignoreEmail,                 translation: '如果這不是您的操作，請忽略此郵件。'}
+- {id: labelCommentToolbar,         translation: '評論格式'}
 - {id: labelSortBy,                 translation: '排序方式'}
 - {id: loginViaLocalAuth,           translation: '使用電子郵件和密碼登入'}
 - {id: loginWith,                   translation: '使用以下方式登入'}

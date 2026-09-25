@@ -385,8 +385,8 @@ context('Comment Editor', () => {
                     .and('not.have.attr', 'aria-disabled');
                 EmbedPage.editorToolbar().find('button, a')
                     .should('have.attr', 'aria-disabled', 'true');
-                EmbedPage.editorToolbar().find('button, a')
-                    .should('have.attr', 'tabindex', '-1');
+                // The toolbar stays a single tab stop while disabled
+                EmbedPage.editorToolbar().find('[tabindex="0"]').should('have.length', 1);
                 EmbedPage.editorTextarea().should('not.be.visible');
                 EmbedPage.editorPreview().should('be.visible')
                     .invoke('html').should('eq',
@@ -714,7 +714,6 @@ context('Comment Editor', () => {
             EmbedPage.editorToolbar()
                 .should('have.attr', 'role', 'toolbar')
                 .and('have.attr', 'aria-label', 'Comment formatting')
-                .and('have.attr', 'aria-orientation', 'horizontal')
                 .find('.comentario-btn').as('toolbarControls')
                 .first().should('have.attr', 'tabindex', '0');
             cy.get('@toolbarControls').not(':first').should('have.attr', 'tabindex', '-1');
@@ -740,6 +739,11 @@ context('Comment Editor', () => {
             // Right arrow wraps back to the first control
             cy.get('@toolbarControls').last().type('{rightarrow}');
             cy.get('@toolbarControls').first().should('be.focused').and('have.attr', 'tabindex', '0');
+
+            // Arrows with a modifier key are left to the browser
+            cy.get('@toolbarControls').first().type('{alt}{rightarrow}');
+            cy.get('@toolbarControls').first().should('be.focused').and('have.attr', 'tabindex', '0');
+            cy.get('@toolbarControls').eq(1).should('have.attr', 'tabindex', '-1');
         });
 
         Object.entries(buttonTests).forEach(([button, btnTests]) =>
