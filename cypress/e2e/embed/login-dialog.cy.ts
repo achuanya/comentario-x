@@ -139,6 +139,18 @@ context('Login dialog', () => {
                 cy.get('@loginForm').find('button[type=submit]') .as('submit')  .should('be.visible').and('be.enabled');
             });
 
+            it('has visible labels associated with its inputs', () => {
+                cy.get('@loginForm').find('label[for="comentario-login-email"]')
+                    .should('be.visible').and('have.text', 'Email');
+                cy.get('@email').should('have.id', 'comentario-login-email')
+                    .and('have.attr', 'placeholder', 'email@example.com');
+
+                cy.get('@loginForm').find('label[for="comentario-login-password"]')
+                    .should('be.visible').and('have.text', 'Password');
+                cy.get('@password').should('have.id', 'comentario-login-password')
+                    .and('not.have.attr', 'placeholder');
+            });
+
             it('validates input', () => {
                cy.get('@submit').click();
 
@@ -255,19 +267,26 @@ context('Login dialog', () => {
 
         it('allows optional name by default', () => {
             openLoginDlg();
-            cy.get('@loginDialog').find('#comentario-unregistered-form input[name=userName]')
-                .should('have.attr', 'placeholder', 'Your name (optional)')
-                .and('not.have.attr', 'required');
+            cy.get('@loginDialog').find('label[for="comentario-unregistered-name"]')
+                .should('be.visible').and('have.text', 'Your name (optional)');
+            // Negated attribute checks change the subject, hence the alias
+            cy.get('@loginDialog').find('#comentario-unregistered-form input[name=userName]').as('nameInput')
+                .should('have.id', 'comentario-unregistered-name');
+            cy.get('@nameInput').should('not.have.attr', 'required');
+            cy.get('@nameInput').should('not.have.attr', 'placeholder');
         });
 
         it('requires a name when configured', () => {
             cy.backendUpdateDomainConfig(domainId, {[DomainConfigKey.unregisteredRequireName]: true});
             openLoginDlg();
 
-            // The name input is required and its placeholder no longer says "optional"
+            // The name input is required and its label no longer says "optional"
+            cy.get('@loginDialog').find('label[for="comentario-unregistered-name"]')
+                .should('be.visible').and('have.text', 'Your name');
             cy.get('@loginDialog').find('#comentario-unregistered-form input[name=userName]').as('nameInput')
-                .should('have.attr', 'placeholder', 'Your name')
+                .should('have.id', 'comentario-unregistered-name')
                 .and('have.attr', 'required');
+            cy.get('@nameInput').should('not.have.attr', 'placeholder');
 
             // Submitting without a name keeps the dialog open
             cy.get('@loginDialog').find('#comentario-unregistered-form button[type=submit]').click();

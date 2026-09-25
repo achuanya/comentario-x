@@ -40,19 +40,19 @@ export class SignupDialog extends Dialog {
 
     override renderContent(): Wrap<any> {
         // Create inputs
-        this._email   = UIToolkit.input('email',    'email',    'email@example.com',       'email',            true).attr({minlength: '6', maxlength: '254'});
-        this._name    = UIToolkit.input('name',     'text',     this.t('fieldRealName'),   'name',             true).attr({pattern: '^.{2,63}$', maxlength: '63'});
-        this._pwd     = UIToolkit.input('password', 'password', this.t('fieldPassword'),   'current-password', true).attr({pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*[\\d\\W]).{8,63}$', maxlength: '63'});
-        this._website = UIToolkit.input('website',  'url',      this.t('fieldWebsiteOpt'), 'url')                   .attr({minlength: '8', maxlength: '2083'});
+        this._email   = UIToolkit.input('email',    'email',    'email@example.com', 'email',            true).attr({minlength: '6', maxlength: '254'});
+        this._name    = UIToolkit.input('name',     'text',     null,                'name',             true).attr({pattern: '^.{2,63}$', maxlength: '63'});
+        this._pwd     = UIToolkit.input('password', 'password', null,                'current-password', true).attr({pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*[\\d\\W]).{8,63}$', maxlength: '63'});
+        this._website = UIToolkit.input('website',  'url',      null,                'url')                   .attr({minlength: '8', maxlength: '2083'});
 
         // Add the inputs to a new form
         return UIToolkit.form(() => this.dismiss(true), () => this.dismiss())
             .append(
-                UIToolkit.div('input-group').append(this._email),
-                UIToolkit.div('input-group').append(this._name),
-                UIToolkit.div('input-group').append(this._pwd),
+                UIToolkit.labelledInput('signup-email', this.t('fieldEmail'), this._email),
+                UIToolkit.labelledInput('signup-name', this.t('fieldRealName'), this._name),
+                UIToolkit.labelledInput('signup-password', this.t('fieldPassword'), this._pwd),
                 UIToolkit.div('form-text').inner(this.t('pwdStrengthExplained')),
-                UIToolkit.div('input-group').append(this._website),
+                UIToolkit.labelledInput('signup-website', this.t('fieldWebsiteOpt'), this._website),
                 UIToolkit.div('dialog-centered')
                     .append(
                         UIToolkit.span(this.t('signUpAgreeTo') + ' '),

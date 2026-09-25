@@ -74,6 +74,7 @@
 - {id: errorUnknownHost,            translation: '이 도메인은 Comentario에 등록되지 않았습니다.'}
 - {id: fieldComment,                translation: '댓글'}
 - {id: fieldComStatusNotifications, translation: '댓글 상태 알림'}
+- {id: fieldEmail,                  translation: '이메일'}
 - {id: fieldModNotifications,       translation: '관리자 알림'}
 - {id: fieldOnlyThisPage,           translation: '이 페이지만'}
 - {id: fieldOnlyReplies,            translation: '내 댓글에 달린 답글만'}
@@ -87,6 +88,8 @@
 - {id: helloName,                   translation: '안녕하세요, {{ .Name }}님!'}
 - {id: hiddenText,                  translation: '숨겨진 텍스트'}
 - {id: ignoreEmail,                 translation: '본인이 요청한 것이 아니라면 이 이메일을 무시해 주세요.'}
+- {id: labelCommentToolbar,         translation: '댓글 서식'}
+- {id: labelSortBy,                 translation: '정렬 기준'}
 - {id: labelUseRssLink,             translation: 'RSS 리더에서 이 링크를 사용하세요'}
 - {id: loginViaLocalAuth,           translation: '이메일과 비밀번호로 로그인'}
 - {id: loginWith,                   translation: '다음으로 로그인:'}

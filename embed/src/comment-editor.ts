@@ -16,6 +16,7 @@ export class CommentEditor extends Wrap<HTMLFormElement>{
     private readonly btnPreview: Wrap<HTMLButtonElement>;
     private readonly btnSubmit:  Wrap<HTMLButtonElement>;
     private readonly toolbar:    Wrap<HTMLDivElement>;
+    private toolbarControls!:    Wrap<HTMLElement>[];
     private readonly commands = this.createCommands();
 
     private previewing = false;
@@ -293,8 +294,11 @@ export class CommentEditor extends Wrap<HTMLFormElement>{
      * @private
      */
     private updateControls() {
-        // Disable the toolbar while previewing or submitting
-        this.toolbar.setClasses(this.previewing || this.submitting, 'disabled');
+        // Disable the toolbar while previewing or submitting. Its tab stop remains focusable, so that keyboard users
+        // can still discover the toolbar and have it announced as disabled
+        const toolbarDisabled = this.previewing || this.submitting;
+        this.toolbar.setClasses(toolbarDisabled, 'disabled');
+        this.toolbarControls.forEach(control => control.attr({'aria-disabled': toolbarDisabled ? 'true' : undefined}));
 
         // Disable the textarea and the Cancel button during submission
         this.textarea.disabled(this.submitting);
@@ -302,7 +306,10 @@ export class CommentEditor extends Wrap<HTMLFormElement>{
 
         // Disable the Preview/Submit buttons if the text is empty or during submission
         const cannotPost = !this.markdown || this.submitting;
-        this.btnPreview.disabled(cannotPost).setClasses(this.previewing, 'btn-active');
+        this.btnPreview
+            .disabled(cannotPost)
+            .attr({'aria-pressed': this.previewing})
+            .setClasses(this.previewing, 'btn-active');
         this.btnSubmit.disabled(cannotPost).setClasses(this.submitting, 'spinner');
 
         // Hide the textarea and show the preview in the preview mode
@@ -311,19 +318,80 @@ export class CommentEditor extends Wrap<HTMLFormElement>{
     }
 
     private renderToolbar(): Wrap<HTMLDivElement> {
-        return UIToolkit.div('toolbar').append(
-            // Left section: add a button for each command
-            UIToolkit.div('toolbar-section')
-                .append(...this.commands.map(
-                    c => UIToolkit.toolButton(c.icon, this.t(c.titleId) + c.keyTitle, () => this.runCommand(c)))),
-            // Right section
-            UIToolkit.div('toolbar-section').append(
-                // Editor help link
-                UIToolkit.a('', Utils.joinUrl(this.pageInfo.baseDocsUrl, this.pageInfo.defaultLangId, 'kb/comment-editor/'))
-                    .classes('btn', 'btn-tool')
-                    .attr({title: this.t('btnEditorHelp')})
-                    .append(UIToolkit.icon('help')),
-            ));
+        const buttons = this.commands.map(
+            c => UIToolkit.toolButton(c.icon, this.t(c.titleId) + c.keyTitle, () => this.runCommand(c)));
+        const helpLink = UIToolkit.a('', Utils.joinUrl(this.pageInfo.baseDocsUrl, this.pageInfo.defaultLangId, 'kb/comment-editor/'))
+            .classes('btn', 'btn-tool')
+            .attr({title: this.t('btnEditorHelp')})
+            .on('click', (_, e) => {
+                if (this.previewing || this.submitting) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            })
+            .append(UIToolkit.icon('help'));
+        this.toolbarControls = [...buttons, helpLink];
+
+        // Make the toolbar a single tab stop whose controls are navigated with horizontal arrow keys
+        this.toolbarControls.forEach((control, i) => control
+            .attr({tabindex: i === 0 ? '0' : '-1'})
+            .on('focus', () => this.setToolbarTabStop(control)));
+
+        return UIToolkit.div('toolbar')
+            .attr({role: 'toolbar', 'aria-label': this.t('labelCommentToolbar')})
+            .keydown((_, e) => this.navigateToolbar(e))
+            .append(
+                // Left section: add a button for each command
+                UIToolkit.div('toolbar-section').append(...buttons),
+                // Right section
+                UIToolkit.div('toolbar-section').append(helpLink));
+    }
+
+    /**
+     * Make the specified control the toolbar's single tab stop.
+     */
+    private setToolbarTabStop(active: Wrap<HTMLElement>) {
+        if (this.previewing || this.submitting) {
+            return;
+        }
+        this.toolbarControls.forEach(control => control.attr({tabindex: control === active ? '0' : '-1'}));
+    }
+
+    /**
+     * Move focus between toolbar controls according to the WAI-ARIA toolbar keyboard pattern.
+     */
+    private navigateToolbar(e: KeyboardEvent) {
+        // Leave modified keys (such as Alt+ArrowLeft for browser Back) and a disabled toolbar alone
+        if (this.previewing || this.submitting || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) {
+            return;
+        }
+
+        const current = this.toolbarControls.findIndex(control => control.element === e.target);
+        if (current < 0) {
+            return;
+        }
+
+        let next: number;
+        switch (e.key) {
+            case 'ArrowRight':
+                next = (current + 1) % this.toolbarControls.length;
+                break;
+            case 'ArrowLeft':
+                next = (current - 1 + this.toolbarControls.length) % this.toolbarControls.length;
+                break;
+            case 'Home':
+                next = 0;
+                break;
+            case 'End':
+                next = this.toolbarControls.length - 1;
+                break;
+            default:
+                return;
+        }
+
+        e.preventDefault();
+        e.stopPropagation();
+        this.toolbarControls[next].focus();
     }
 
     /**
@@ -351,6 +419,11 @@ export class CommentEditor extends Wrap<HTMLFormElement>{
      * @private
      */
     private runCommand(c: EditorCommand) {
+        // Ignore commands while the toolbar is disabled
+        if (this.previewing || this.submitting) {
+            return;
+        }
+
         // Apply the command
         c.apply(this.textarea.element);
 

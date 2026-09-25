@@ -72,6 +72,7 @@
 - {id: errorUnknownHost,            translation: '此域名未在Comentario中注册'}
 - {id: fieldComment,                translation: '评论'}
 - {id: fieldComStatusNotifications, translation: '评论状态通知'}
+- {id: fieldEmail,                  translation: '电子邮箱'}
 - {id: fieldModNotifications,       translation: '审核员通知'}
 - {id: fieldPassword,               translation: '密码'}
 - {id: fieldRealName,               translation: '真实姓名'}
@@ -83,6 +84,8 @@
 - {id: helloName,                   translation: '{{ .Name }}，你好！'}
 - {id: hiddenText,                  translation: '隐藏文本'}
 - {id: ignoreEmail,                 translation: '如果这不是您的操作，请忽略此邮件。'}
+- {id: labelCommentToolbar,         translation: '评论格式'}
+- {id: labelSortBy,                 translation: '排序方式'}
 - {id: loginViaLocalAuth,           translation: '使用邮箱和密码登录'}
 - {id: loginWith,                   translation: '使用以下方式登录'}
 - {id: newComment,                  translation: '新评论'}

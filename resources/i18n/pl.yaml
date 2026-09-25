@@ -76,6 +76,7 @@
 - {id: fieldComNewNotifications,    translation: 'Powiadomienia o nowych komentarzach'}
 - {id: fieldComStatusNotifications, translation: 'Powiadomienia o statusie komentarza'}
 - {id: fieldCustomNameOptional,     translation: 'Niestandardowa nazwa (opcjonalnie)'}
+- {id: fieldEmail,                  translation: 'E-mail'}
 - {id: fieldModNotifications,       translation: 'Powiadomienia dla moderatora'}
 - {id: fieldOnlyThisPage,           translation: 'Tylko ta strona'}
 - {id: fieldOnlyReplies,            translation: 'Tylko odpowiedzi na Twoje komentarze'}
@@ -89,6 +90,8 @@
 - {id: helloName,                   translation: 'Witaj, {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Ukryty tekst'}
 - {id: ignoreEmail,                 translation: 'Jeśli to nie Ty, zignoruj tę wiadomość.'}
+- {id: labelCommentToolbar,         translation: 'Formatowanie komentarza'}
+- {id: labelSortBy,                 translation: 'Sortuj według'}
 - {id: labelThisPage,               translation: 'Ta strona'}
 - {id: labelUseRssLink,             translation: 'Użyj tego linku w swoim czytniku RSS'}
 - {id: labelWebsite,                translation: 'Strona internetowa'}

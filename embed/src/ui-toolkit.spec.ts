@@ -156,4 +156,41 @@ describe('UIToolkit', () => {
             expect(() => UIToolkit.setupSpoilers(t, new Wrap<HTMLDivElement>())).not.toThrow();
         });
     });
+
+    describe('label', () => {
+
+        it('creates a label associated with the input', () => {
+            const label = UIToolkit.label(UIToolkit.checkbox('cb'), 'Check me').element;
+            expect(label.tagName).toBe('LABEL');
+            expect(label.htmlFor).toBe('comentario-cb');
+            expect((label as any).innerText).toBe('Check me'); // jsdom doesn't implement innerText, see element-wrap.spec
+        });
+    });
+
+    describe('labelledInput', () => {
+
+        it('wraps the input in a form field with an associated visible label', () => {
+            const input = UIToolkit.input('email', 'email', 'email@example.com');
+            const field = UIToolkit.labelledInput('login-email', 'Email', input).element;
+
+            expect(field.classList).toContain('comentario-form-field');
+            expect(input.element.id).toBe('comentario-login-email');
+
+            const label = field.querySelector('label')!;
+            expect(label.classList).toContain('comentario-input-label');
+            expect(label.htmlFor).toBe(input.element.id);
+            expect((label as any).innerText).toBe('Email');
+            expect(label.nextElementSibling!.classList).toContain('comentario-input-group');
+            expect(label.nextElementSibling!.firstElementChild).toBe(input.element);
+        });
+
+        it('places suffix elements after the input in the same group', () => {
+            const input = UIToolkit.input('password', 'password');
+            const btn = UIToolkit.submit('Log in', true);
+            const group = UIToolkit.labelledInput('login-password', 'Password', input, btn).element
+                .querySelector('.comentario-input-group')!;
+
+            expect(Array.from(group.children)).toEqual([input.element, btn.element]);
+        });
+    });
 });

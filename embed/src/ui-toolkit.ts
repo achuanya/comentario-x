@@ -150,6 +150,28 @@ export class UIToolkit {
     }
 
     /**
+     * Create and return a new label associated with the given input.
+     * @param input Input to label. Must already have an ID.
+     * @param text Label text.
+     */
+    static label(input: Wrap<HTMLInputElement>, text: string): Wrap<HTMLLabelElement> {
+        return Wrap.new('label').attr({for: input.getAttr('id')}).inner(text);
+    }
+
+    /**
+     * Wrap an input in a form field with a permanently visible, associated label.
+     * @param id ID to assign to the input (without the Wrap.idPrefix, which gets prepended).
+     * @param label Label text.
+     * @param input Input to label.
+     * @param suffix Optional elements to place after the input in the same input group, such as a submit button.
+     */
+    static labelledInput(id: string, label: string, input: Wrap<HTMLInputElement>, ...suffix: Wrap<any>[]): Wrap<HTMLDivElement> {
+        return UIToolkit.div('form-field').append(
+            UIToolkit.label(input.id(id), label).classes('input-label'),
+            UIToolkit.div('input-group').append(input, ...suffix));
+    }
+
+    /**
      * Create and return a new checkbox input element.
      * @param id ID of the element to assign.
      * @param checked Whether the checkbox is initially checked.
