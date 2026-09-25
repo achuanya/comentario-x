@@ -77,6 +77,7 @@
 - {id: errorUnknown,                translation: 'Unknown error'}
 - {id: errorUnknownHost,            translation: 'This domain is not registered in Comentario'}
 - {id: fieldComment,                translation: 'Comment'}
+- {id: fieldEmail,                  translation: 'Email'}
 - {id: fieldComNewNotifications,    translation: 'Notifications about new comments'}
 - {id: fieldComStatusNotifications, translation: 'Comment status notifications'}
 - {id: fieldCustomNameOptional,     translation: 'Custom name (optional)'}
@@ -93,6 +94,8 @@
 - {id: helloName,                   translation: 'Hello {{ .Name }}!'}
 - {id: hiddenText,                  translation: 'Hidden text'}
 - {id: ignoreEmail,                 translation: 'If you didn''t do this, please ignore this email.'}
+- {id: labelCommentToolbar,         translation: 'Comment formatting'}
+- {id: labelSortBy,                 translation: 'Sort by'}
 - {id: labelThisPage,               translation: 'This page'}
 - {id: labelUseRssLink,             translation: 'Use this link for your RSS reader'}
 - {id: labelWebsite,                translation: 'Website'}
