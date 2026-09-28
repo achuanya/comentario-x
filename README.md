@@ -19,6 +19,8 @@ Deploy Comentario using a cloud provider:
   Comentario adds no tracking scripts or pixels, and shows no ads. It does collect some high-level statistics, such as visitor's country, browser, and language.
 * **Multilingual**\
   Embedded comment engine supports i18n out-of-the-box.
+* **Accessible**\
+  The embedded comment widget is built to meet WCAG 2.2 Level AA: it's fully keyboard-operable, screen reader-friendly, and switches to a high-contrast palette when the user's system asks for more contrast.
 * **Role-based access**\
   Every user gets a role (Owner, Moderator, Commenter, or Read-only) within a specific domain. There's also the global superuser privilege.
 * **Multiple login options**
