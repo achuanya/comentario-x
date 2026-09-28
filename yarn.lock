@@ -5334,6 +5334,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"axe-core@npm:^4.13.0":
+  version: 4.13.0
+  resolution: "axe-core@npm:4.13.0"
+  checksum: 10c0/0e3be8be10eea64beddefd3007e1425424ff60c26c5f4d5f748ec48c2825356839c02ad4167fc1f03a6d84ecd82108f49fb2846ab7fe949273787391745561ca
+  languageName: node
+  linkType: hard
+
 "axios@npm:^1.19.0":
   version: 1.20.0
   resolution: "axios@npm:1.20.0"
@@ -6265,8 +6272,10 @@ __metadata:
     "@eslint/js": "npm:^9.39.5"
     "@types/node": "npm:^24.13.3"
     "@types/yamljs": "npm:^0.2.34"
+    axe-core: "npm:^4.13.0"
     baseline-browser-mapping: "npm:^2.11.21"
     cypress: "npm:^15.21.1"
+    cypress-axe: "npm:^1.7.0"
     cypress-terminal-report: "npm:^7.3.3"
     eslint: "npm:^9.39.5"
     eslint-plugin-cypress: "npm:^7.0.1"
@@ -6509,6 +6518,16 @@ __metadata:
     "@asamuzakjp/css-color": "npm:^3.2.0"
     rrweb-cssom: "npm:^0.8.0"
   checksum: 10c0/71add1b0ffafa1bedbef6855db6189b9523d3320e015a0bf3fbd504760efb9a81e1f1a225228d5fa892ee58e56d06994ca372e7f4e461cda7c4c9985fe075f65
+  languageName: node
+  linkType: hard
+
+"cypress-axe@npm:^1.7.0":
+  version: 1.7.0
+  resolution: "cypress-axe@npm:1.7.0"
+  peerDependencies:
+    axe-core: ^3 || ^4
+    cypress: ^10 || ^11 || ^12 || ^13 || ^14 || ^15
+  checksum: 10c0/93d53eaaf0abb2eed61b0ecbf890bbb2b063db0941be70fa945697f09f5d33d0747fe518778eb25b32326bdea08cd8f4a00b8e4633aea4fe8a8d00b55fb02b15
   languageName: node
   linkType: hard
 

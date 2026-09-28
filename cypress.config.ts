@@ -14,6 +14,14 @@ export default defineConfig({
                     'log.txt':  'txt',
                 },
             });
+
+            // Print a table to the terminal, used for reporting accessibility violations
+            on('task', {
+                table(rows: object[]) {
+                    console.table(rows);
+                    return null;
+                },
+            });
         },
 
         // Backend's (API and the admin app) base URL

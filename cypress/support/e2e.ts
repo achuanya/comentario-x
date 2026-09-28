@@ -1,4 +1,5 @@
 import installLogsCollector from 'cypress-terminal-report/src/installLogsCollector';
+import 'cypress-axe';
 import './assertions';
 import './commands';
 

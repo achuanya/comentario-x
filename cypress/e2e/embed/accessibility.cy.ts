@@ -1,4 +1,4 @@
-import { TEST_PATHS } from '../../support/cy-utils';
+import { TEST_PATHS, USERS } from '../../support/cy-utils';
 import { EmbedDialogPage, EmbedPage } from '../../support/page-objects/embed.page';
 
 context('Accessibility', () => {
@@ -273,6 +273,100 @@ context('Accessibility', () => {
 
             EmbedPage.root().find('#comentario-ef81dbe5-22f6-4d90-958f-834e6f2cdc63 .comentario-avatar-img')
                 .should('have.attr', 'alt', 'Avatar');
+        });
+    });
+
+    //------------------------------------------------------------------------------------------------------------------
+    // Axe scans: no WCAG A/AA violations in the widget's main states
+    //------------------------------------------------------------------------------------------------------------------
+
+    context('Axe check', () => {
+
+        context('anonymous', () => {
+
+            beforeEach(() => {
+                cy.testSiteVisit(TEST_PATHS.home);
+                cy.testSiteVerifyLayout({numComments: 16, anonymous: true});
+            });
+
+            it('passes for the comment thread', () => cy.testSiteCheckA11y());
+
+            it('passes for the collapsed comment thread', () => {
+                EmbedPage.cardToggler('ef81dbe5-22f6-4d90-958f-834e6f2cdc63').click({force: true})
+                    .should('have.attr', 'aria-expanded', 'false');
+                cy.testSiteCheckA11y();
+            });
+
+            it('passes for the comment editor', () => {
+                EmbedPage.addCommentPlaceholder().click();
+                EmbedPage.editorTextarea().should('be.focused').type('Some **bold** text');
+                cy.testSiteCheckA11y();
+
+                // Check the preview, too
+                EmbedPage.editorBtnPreview().click();
+                EmbedPage.editorPreview().should('be.visible');
+                cy.testSiteCheckA11y();
+            });
+        });
+
+        context('anonymous dialog', () => {
+
+            beforeEach(() => {
+                cy.testSiteVisit(TEST_PATHS.comments);
+                cy.testSiteVerifyLayout({numComments: 1, anonymous: true});
+            });
+
+            it('passes for the login dialog', () => {
+                EmbedPage.profileBarBtnSignIn().click();
+                EmbedPage.dialog().should('be.visible');
+                cy.testSiteCheckA11y();
+            });
+
+            it('passes for the signup dialog', () => {
+                EmbedPage.profileBarBtnSignIn().click();
+                EmbedPage.dialog().contains('button', 'Sign up here').click();
+                // Only check the presence: the dialog may still be fading in, which the check fast-forwards
+                EmbedPage.dialog().contains('.comentario-dialog-header', 'Create an account');
+                cy.testSiteCheckA11y();
+            });
+
+            it('passes for the RSS dialog', () => {
+                EmbedPage.threadToolbarBtnRss().click();
+                EmbedPage.dialog().should('be.visible');
+                cy.testSiteCheckA11y();
+            });
+        });
+
+        context('authenticated', () => {
+
+            beforeEach(() => cy.testSiteLoginViaApi(USERS.commenterOne, TEST_PATHS.home));
+
+            it('passes for the comment thread', () => cy.testSiteCheckA11y());
+
+            it('passes for the comment editor', () => {
+                EmbedPage.addCommentPlaceholder().click();
+                EmbedPage.editorTextarea().should('be.focused');
+                cy.testSiteCheckA11y();
+            });
+
+            it('passes for the settings dialog', () => {
+                EmbedPage.profileBarBtnSettings().click();
+                EmbedPage.dialog().should('be.visible');
+                cy.testSiteCheckA11y();
+            });
+        });
+
+        it('passes in dark mode', () => {
+            cy.testSiteVisit(TEST_PATHS.darkMode);
+            cy.testSiteVerifyLayout({anonymous: true});
+            cy.testSiteCheckA11y();
+        });
+
+        it('passes for an error message', () => {
+            cy.intercept('/api/embed/comments', {statusCode: 500});
+            cy.testSiteVisit(TEST_PATHS.comments);
+            EmbedPage.messageBox().should('be.visible');
+            cy.testSiteCheckA11y();
         });
     });
 });

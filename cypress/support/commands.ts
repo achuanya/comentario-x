@@ -834,6 +834,38 @@ Cypress.Commands.add(
         });
     });
 
+Cypress.Commands.add('testSiteCheckA11y', {prevSubject: false}, (context?: string) => {
+    // Axe has to be injected into every newly loaded page. Pass the path explicitly as require.resolve() doesn't yield
+    // a file path in the bundled spec
+    cy.injectAxe({axeCorePath: 'node_modules/axe-core/axe.min.js'});
+
+    // Fast-forward any fade-in, as it'd skew the colour contrast. Don't wait for it to end by itself: headless Electron
+    // can take seconds to render the frames. Infinite animations can't be finished, so skip them
+    cy.document().then(doc => doc.getAnimations()
+        .filter(a => a.effect?.getComputedTiming().endTime !== Infinity)
+        .forEach(a => a.finish()));
+    cy.checkA11y(
+        context ?? '.comentario-root',
+        {
+            runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']},
+            rules: {
+                // TODO The default theme's muted text, placeholder, score colours, badges, and secondary and
+                // brand-coloured login buttons fall short of the 4.5:1 ratio. To be addressed with a high-contrast mode
+                // (prefers-contrast and an explicit attribute), after which the check must be re-enabled (#234)
+                'color-contrast': {enabled: false},
+                // The comment card's expand toggler is a deliberately thin strip along the card border (a design
+                // choice), and inline links in comment headers and text are too close to each other to pass
+                'target-size': {enabled: false},
+            },
+        },
+        violations => cy.task('table', violations.map(v => ({
+            id:          v.id,
+            impact:      v.impact,
+            description: v.description,
+            nodes:       v.nodes.map(n => n.target.join(' ')).join(', '),
+        }))));
+});
+
 Cypress.Commands.addQuery(
     'commentTree',
     function commentTree(...properties: (keyof Cypress.Comment)[]) {
