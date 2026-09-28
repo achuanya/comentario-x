@@ -17,6 +17,15 @@ a {
     }
 }
 
+// Make the keyboard focus clearly visible when the user asks for more contrast, and with forced colours, which drop the
+// colours and shadows otherwise indicating the focus. Overrides the elements that suppress the outline
+@media (prefers-contrast: more), (forced-colors: active) {
+    :focus-visible {
+        outline: 2px solid var(--cmntr-link-color) !important;
+        outline-offset: 1px;
+    }
+}
+
 blockquote {
     margin: 0 0 0 8px;
     padding: 0 0 0 5px;
@@ -45,6 +54,10 @@ blockquote {
         border: 1px solid colours.$gray-2;
         border-radius: 3px;
         cursor: text;
+
+        @media (prefers-contrast: more) {
+            border-color: var(--cmntr-muted-color);
+        }
 
         .comentario-add-comment-placeholder {
             display: flex;

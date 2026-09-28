@@ -277,96 +277,148 @@ context('Accessibility', () => {
     });
 
     //------------------------------------------------------------------------------------------------------------------
-    // Axe scans: no WCAG A/AA violations in the widget's main states
+    // Axe scans: no WCAG A/AA violations in the widget's main states, in both the default look and the high-contrast
+    // mode. Colour contrast is only enforced in the latter (see cy.testSiteCheckA11y())
     //------------------------------------------------------------------------------------------------------------------
 
     context('Axe check', () => {
 
-        context('anonymous', () => {
+        const scans = () => {
 
-            beforeEach(() => {
-                cy.testSiteVisit(TEST_PATHS.home);
-                cy.testSiteVerifyLayout({numComments: 16, anonymous: true});
+            context('anonymous', () => {
+
+                beforeEach(() => {
+                    cy.testSiteVisit(TEST_PATHS.home);
+                    cy.testSiteVerifyLayout({numComments: 16, anonymous: true});
+                });
+
+                it('passes for the comment thread', () => cy.testSiteCheckA11y());
+
+                it('passes for the collapsed comment thread', () => {
+                    EmbedPage.cardToggler('ef81dbe5-22f6-4d90-958f-834e6f2cdc63').click({force: true})
+                        .should('have.attr', 'aria-expanded', 'false');
+                    cy.testSiteCheckA11y();
+                });
+
+                it('passes for the comment editor', () => {
+                    EmbedPage.addCommentPlaceholder().click();
+                    EmbedPage.editorTextarea().should('be.focused').type('Some **bold** text');
+                    cy.testSiteCheckA11y();
+
+                    // Check the preview, too
+                    EmbedPage.editorBtnPreview().click();
+                    EmbedPage.editorPreview().should('be.visible');
+                    cy.testSiteCheckA11y();
+                });
             });
 
-            it('passes for the comment thread', () => cy.testSiteCheckA11y());
+            context('anonymous dialog', () => {
 
-            it('passes for the collapsed comment thread', () => {
-                EmbedPage.cardToggler('ef81dbe5-22f6-4d90-958f-834e6f2cdc63').click({force: true})
-                    .should('have.attr', 'aria-expanded', 'false');
+                beforeEach(() => {
+                    cy.testSiteVisit(TEST_PATHS.comments);
+                    cy.testSiteVerifyLayout({numComments: 1, anonymous: true});
+                });
+
+                it('passes for the login dialog', () => {
+                    EmbedPage.profileBarBtnSignIn().click();
+                    EmbedPage.dialog().should('be.visible');
+                    cy.testSiteCheckA11y();
+                });
+
+                it('passes for the signup dialog', () => {
+                    EmbedPage.profileBarBtnSignIn().click();
+                    EmbedPage.dialog().contains('button', 'Sign up here').click();
+                    // Only check the presence: the dialog may still be fading in, which the check fast-forwards
+                    EmbedPage.dialog().contains('.comentario-dialog-header', 'Create an account');
+                    cy.testSiteCheckA11y();
+                });
+
+                it('passes for the RSS dialog', () => {
+                    EmbedPage.threadToolbarBtnRss().click();
+                    EmbedPage.dialog().should('be.visible');
+                    cy.testSiteCheckA11y();
+                });
+            });
+
+            context('authenticated', () => {
+
+                beforeEach(() => cy.testSiteLoginViaApi(USERS.commenterOne, TEST_PATHS.home));
+
+                it('passes for the comment thread', () => cy.testSiteCheckA11y());
+
+                it('passes for the comment editor', () => {
+                    EmbedPage.addCommentPlaceholder().click();
+                    EmbedPage.editorTextarea().should('be.focused');
+                    cy.testSiteCheckA11y();
+                });
+
+                it('passes for the settings dialog', () => {
+                    EmbedPage.profileBarBtnSettings().click();
+                    EmbedPage.dialog().should('be.visible');
+                    cy.testSiteCheckA11y();
+                });
+            });
+
+            // A moderator gets extra toolbar buttons and badges
+            it('passes for a moderator', () => {
+                cy.testSiteLoginViaApi(USERS.ace, TEST_PATHS.home);
                 cy.testSiteCheckA11y();
             });
 
-            it('passes for the comment editor', () => {
-                EmbedPage.addCommentPlaceholder().click();
-                EmbedPage.editorTextarea().should('be.focused').type('Some **bold** text');
-                cy.testSiteCheckA11y();
-
-                // Check the preview, too
-                EmbedPage.editorBtnPreview().click();
-                EmbedPage.editorPreview().should('be.visible');
+            it('passes in dark mode', () => {
+                cy.testSiteVisit(TEST_PATHS.darkMode);
+                cy.testSiteVerifyLayout({anonymous: true});
                 cy.testSiteCheckA11y();
             });
-        });
 
-        context('anonymous dialog', () => {
-
-            beforeEach(() => {
+            it('passes for an error message', () => {
+                cy.intercept('/api/embed/comments', {statusCode: 500});
                 cy.testSiteVisit(TEST_PATHS.comments);
-                cy.testSiteVerifyLayout({numComments: 1, anonymous: true});
-            });
-
-            it('passes for the login dialog', () => {
-                EmbedPage.profileBarBtnSignIn().click();
-                EmbedPage.dialog().should('be.visible');
+                EmbedPage.messageBox().should('be.visible');
                 cy.testSiteCheckA11y();
             });
+        };
 
-            it('passes for the signup dialog', () => {
-                EmbedPage.profileBarBtnSignIn().click();
-                EmbedPage.dialog().contains('button', 'Sign up here').click();
-                // Only check the presence: the dialog may still be fading in, which the check fast-forwards
-                EmbedPage.dialog().contains('.comentario-dialog-header', 'Create an account');
-                cy.testSiteCheckA11y();
-            });
+        context('default look', scans);
 
-            it('passes for the RSS dialog', () => {
-                EmbedPage.threadToolbarBtnRss().click();
-                EmbedPage.dialog().should('be.visible');
-                cy.testSiteCheckA11y();
-            });
+        context('high contrast', () => {
+            beforeEach(() => cy.emulateMedia([{name: 'prefers-contrast', value: 'more'}]));
+            afterEach(() => cy.emulateMedia([]));
+            scans();
+        });
+    });
+
+    //------------------------------------------------------------------------------------------------------------------
+    // Forced colours (e.g. Windows' contrast themes) drop backgrounds and shadows, so the widget must mark states
+    // otherwise
+    //------------------------------------------------------------------------------------------------------------------
+
+    context('forced colours', () => {
+
+        beforeEach(() => {
+            cy.emulateMedia([{name: 'forced-colors', value: 'active'}]);
+            cy.testSiteVisit(TEST_PATHS.home);
+            cy.testSiteVerifyLayout({numComments: 16, anonymous: true});
+        });
+        afterEach(() => cy.emulateMedia([]));
+
+        it('outlines the current sort button', () => {
+            EmbedPage.sortButtons().find('button[aria-current="true"]').should('have.css', 'outline-style', 'solid');
+            EmbedPage.sortButtons().find('button:not([aria-current])').should('have.css', 'outline-style', 'none');
         });
 
-        context('authenticated', () => {
-
-            beforeEach(() => cy.testSiteLoginViaApi(USERS.commenterOne, TEST_PATHS.home));
-
-            it('passes for the comment thread', () => cy.testSiteCheckA11y());
-
-            it('passes for the comment editor', () => {
-                EmbedPage.addCommentPlaceholder().click();
-                EmbedPage.editorTextarea().should('be.focused');
-                cy.testSiteCheckA11y();
-            });
-
-            it('passes for the settings dialog', () => {
-                EmbedPage.profileBarBtnSettings().click();
-                EmbedPage.dialog().should('be.visible');
-                cy.testSiteCheckA11y();
-            });
+        it('outlines badges', () => {
+            EmbedPage.root().find('.comentario-badge-moderator').first().should('have.css', 'border-top-style', 'solid');
         });
 
-        it('passes in dark mode', () => {
-            cy.testSiteVisit(TEST_PATHS.darkMode);
-            cy.testSiteVerifyLayout({anonymous: true});
-            cy.testSiteCheckA11y();
+        it('shows the keyboard focus', () => {
+            EmbedPage.threadToolbarBtnRss().focus().should('have.css', 'outline-style', 'solid');
         });
 
-        it('passes for an error message', () => {
-            cy.intercept('/api/embed/comments', {statusCode: 500});
-            cy.testSiteVisit(TEST_PATHS.comments);
-            EmbedPage.messageBox().should('be.visible');
-            cy.testSiteCheckA11y();
+        it('renders native checkboxes', () => {
+            EmbedPage.threadToolbarBtnRss().click();
+            EmbedPage.dialog().find('input[type=checkbox]').should('have.length.gte', 1)
+                .each(cb => expect(cb.css('appearance'), 'checkbox appearance').to.eq('auto'));
         });
     });
 });

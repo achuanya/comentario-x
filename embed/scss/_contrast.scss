@@ -1,0 +1,70 @@
+@use "sass:color";
+@use "sass:list";
+@use "sass:math";
+
+// Minimum contrast ratio for normal text (WCAG 2 AA, SC 1.4.3)
+$text-ratio: 4.5;
+
+// Minimum contrast ratio for non-text elements, such as icons and borders (WCAG 2 AA, SC 1.4.11)
+$non-text-ratio: 3;
+
+// Relative luminance of the given colour, as defined by WCAG
+@function luminance($c) {
+    $lum: 0;
+    @each $channel, $weight in ("red": 0.2126, "green": 0.7152, "blue": 0.0722) {
+        $v: math.div(color.channel($c, $channel, $space: rgb), 255);
+        @if $v <= 0.04045 {
+            $v: math.div($v, 12.92);
+        } @else {
+            $v: math.pow(math.div($v + 0.055, 1.055), 2.4);
+        }
+        $lum: $lum + $weight * $v;
+    }
+    @return $lum;
+}
+
+// Contrast ratio between two colours, as defined by WCAG
+@function ratio($a, $b) {
+    $la: luminance($a);
+    $lb: luminance($b);
+    @return math.div(math.max($la, $lb) + 0.05, math.min($la, $lb) + 0.05);
+}
+
+// Lowest contrast ratio between the colour and any of the backgrounds
+@function min-ratio($c, $backgrounds) {
+    $min: null;
+    @each $bg in $backgrounds {
+        $r: ratio($c, $bg);
+        @if $min == null or $r < $min {
+            $min: $r;
+        }
+    }
+    @return $min;
+}
+
+// Return the colour, darkened (against light backgrounds) or lightened (against dark ones) just enough to reach the
+// given contrast ratio against each of the backgrounds, which are expected to be all light or all dark
+@function contrasting($c, $backgrounds, $min-ratio: $text-ratio) {
+    $step: 1%;
+    @if luminance(list.nth($backgrounds, 1)) > luminance($c) {
+        $step: -1%;
+    }
+    @while min-ratio($c, $backgrounds) < $min-ratio {
+        $l: color.channel($c, "lightness", $space: hsl);
+        @if ($step < 0 and $l <= 0%) or ($step > 0 and $l >= 100%) {
+            @error "Unable to reach a contrast of #{$min-ratio} for #{$c} against #{$backgrounds}";
+        }
+        $c: round-rgb(color.adjust($c, $lightness: $step, $space: hsl));
+    }
+    @return round-rgb($c);
+}
+
+// Clip the colour to the RGB gamut and round its channels to integers, so that it's output (and its contrast checked)
+// exactly as it will be used
+@function round-rgb($c) {
+    $c: color.to-gamut(color.to-space($c, rgb), $method: clip);
+    @return rgb(
+        math.round(color.channel($c, "red", $space: rgb)),
+        math.round(color.channel($c, "green", $space: rgb)),
+        math.round(color.channel($c, "blue", $space: rgb)));
+}

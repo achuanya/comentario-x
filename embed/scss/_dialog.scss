@@ -40,6 +40,11 @@
         line-height: 24px;
         font-weight: bold;
 
+        // Forced colours drop the background: separate the header from the body with a line
+        @media (forced-colors: active) {
+            border-bottom: 1px solid CanvasText;
+        }
+
         // Title heading: strip the default browser heading styling to match the surrounding header
         .comentario-dialog-title {
             margin: 0;

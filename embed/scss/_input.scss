@@ -23,6 +23,12 @@ input[type=password] {
     &:disabled {
         color: var(--cmntr-input-disabled-color);
     }
+
+    @media (prefers-contrast: more) {
+        &:not(.comentario-touched:invalid) {
+            border-color: var(--cmntr-muted-color);
+        }
+    }
 }
 
 textarea {
@@ -80,6 +86,17 @@ textarea {
         -moz-appearance: none;
         appearance: none;
 
+        @media (prefers-contrast: more) {
+            border-color: var(--cmntr-muted-color);
+        }
+
+        // Forced colours drop the background and turn the white check mark invisible: resort to the native control
+        @media (forced-colors: active) {
+            -webkit-appearance: auto;
+            -moz-appearance: auto;
+            appearance: auto;
+        }
+
         &:checked {
             background-color: colours.$primary;
             border-color: colours.$primary;
@@ -121,6 +138,14 @@ textarea {
     border-radius: 4px;
     background-color: var(--cmntr-bg);
     margin: 8px;
+
+    // The shadow is the only thing outlining the group
+    @media (prefers-contrast: more) {
+        box-shadow: 0 0 0 1px var(--cmntr-muted-color);
+    }
+    @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+    }
 
     .comentario-input {
         flex-grow: 1;

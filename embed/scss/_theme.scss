@@ -1,4 +1,5 @@
 @use "colours";
+@use "contrast";
 
 @mixin theme-props($theme: light) {
     // Light theme properties
@@ -78,5 +79,77 @@
         --cmntr-pending-border:       #{colours.$yellow-3};
         --cmntr-table-border:         #{colours.$gray-6};
         --cmntr-spoiler-bg:           #{colours.$blue-a};
+    }
+}
+
+// High-contrast overrides on top of the theme properties, applied when the user asks for more contrast. The colours are
+// derived from the regular theme ones, adjusted just enough to meet the WCAG contrast requirements against all the
+// backgrounds they can appear on
+@mixin contrast-props($theme: light) {
+    // Light theme overrides
+    @if $theme == light {
+        // Status backgrounds are kept; card and dialog backgrounds a text can appear on
+        $danger-bg:  colours.$red-1;
+        $success-bg: colours.$green-1;
+        $warning-bg: colours.$yellow-1;
+        $bgs: (colours.$white, colours.$gray-1, colours.$gray-2, colours.$gray-3, colours.$yellow-1);
+
+        --cmntr-color:                #{colours.$gray-9};
+        --cmntr-danger-color:         #{contrast.contrasting(colours.$red-7, ($danger-bg, colours.$white, colours.$gray-1))};
+        --cmntr-input-color:          #{colours.$gray-9};
+        --cmntr-input-ph-color:       #{contrast.contrasting(colours.$gray-5, $bgs)};
+        --cmntr-input-disabled-color: #{contrast.contrasting(colours.$gray-6, $bgs)};
+        --cmntr-label-color:          #{colours.$gray-9};
+        --cmntr-link-hover-color:     #{contrast.contrasting(colours.$blue-6, $bgs)};
+        --cmntr-muted-color:          #{contrast.contrasting(colours.$gray-6, $bgs)};
+        --cmntr-score-color:          #{contrast.contrasting(colours.$gray-4, $bgs)};
+        --cmntr-score-up-color:       #{contrast.contrasting(colours.$green-6, $bgs)};
+        --cmntr-score-down-color:     #{contrast.contrasting(colours.$orange-6, $bgs)};
+        --cmntr-sticky-color:         #{contrast.contrasting(colours.$yellow-4, $bgs, contrast.$non-text-ratio)};
+        --cmntr-success-color:        #{contrast.contrasting(colours.$green-7, ($success-bg, colours.$white))};
+        --cmntr-warning-color:        #{contrast.contrasting(colours.$yellow-7, ($warning-bg, colours.$white, colours.$gray-2))};
+
+        --cmntr-card-border:          #{contrast.contrasting(colours.$gray-4, colours.$white, contrast.$non-text-ratio)};
+        --cmntr-dlg-border:           #{colours.$gray-7};
+        --cmntr-pending-border:       #{contrast.contrasting(colours.$yellow-6, $bgs, contrast.$non-text-ratio)};
+        --cmntr-table-border:         #{contrast.contrasting(colours.$gray-3, colours.$white, contrast.$non-text-ratio)};
+
+    // Dark theme overrides
+    } @else {
+        // Status backgrounds are darkened for a light text to stand out
+        $danger-bg:   contrast.contrasting(colours.$red-9,    colours.$white, 7);
+        $success-bg:  contrast.contrasting(colours.$green-8,  colours.$white, 7);
+        $warning-bg:  contrast.contrasting(colours.$yellow-8, colours.$white, 7);
+        $rejected-bg: contrast.contrasting(colours.$yellow-8, colours.$white, 7);
+        // The dialog header gets darker, too
+        $dlg-header-bg: colours.$gray-8;
+        $bgs: (colours.$gray-9, colours.$gray-8, colours.$gray-7, $rejected-bg);
+
+        --cmntr-danger-bg:            #{$danger-bg};
+        --cmntr-dlg-header-bg:        #{$dlg-header-bg};
+        --cmntr-rejected-bg:          #{$rejected-bg};
+        --cmntr-success-bg:           #{$success-bg};
+        --cmntr-warning-bg:           #{$warning-bg};
+
+        --cmntr-color:                #{colours.$white};
+        --cmntr-danger-color:         #{contrast.contrasting(colours.$red-2, ($danger-bg, colours.$gray-9, colours.$gray-8))};
+        --cmntr-input-color:          #{colours.$white};
+        --cmntr-input-ph-color:       #{contrast.contrasting(colours.$gray-4, $bgs)};
+        --cmntr-input-disabled-color: #{contrast.contrasting(colours.$gray-3, $bgs)};
+        --cmntr-label-color:          #{colours.$gray-0};
+        --cmntr-link-color:           #{contrast.contrasting(colours.$blue-3, $bgs)};
+        --cmntr-link-hover-color:     #{contrast.contrasting(colours.$blue-2, $bgs)};
+        --cmntr-muted-color:          #{contrast.contrasting(colours.$gray-3, $bgs)};
+        --cmntr-score-color:          #{contrast.contrasting(colours.$gray-5, $bgs)};
+        --cmntr-score-up-color:       #{contrast.contrasting(colours.$green-3, $bgs)};
+        --cmntr-score-down-color:     #{contrast.contrasting(colours.$orange-3, $bgs)};
+        --cmntr-sticky-color:         #{contrast.contrasting(colours.$yellow-5, $bgs, contrast.$non-text-ratio)};
+        --cmntr-success-color:        #{contrast.contrasting(colours.$green-2, ($success-bg, colours.$gray-9, colours.$gray-8))};
+        --cmntr-warning-color:        #{contrast.contrasting(colours.$yellow-2, ($warning-bg, colours.$gray-9, colours.$gray-8, colours.$gray-7))};
+
+        --cmntr-card-border:          #{contrast.contrasting(colours.$gray-6, colours.$gray-9, contrast.$non-text-ratio)};
+        --cmntr-dlg-border:           #{colours.$gray-3};
+        --cmntr-pending-border:       #{contrast.contrasting(colours.$yellow-3, $bgs, contrast.$non-text-ratio)};
+        --cmntr-table-border:         #{contrast.contrasting(colours.$gray-5, colours.$gray-9, contrast.$non-text-ratio)};
     }
 }

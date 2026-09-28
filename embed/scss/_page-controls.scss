@@ -8,6 +8,11 @@
     background-color: var(--cmntr-success-bg);
     color: var(--cmntr-success-color);
 
+    // Forced colours drop the background: outline the box instead
+    @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+    }
+
     &.comentario-error {
         background-color: var(--cmntr-danger-bg);
         color: var(--cmntr-danger-color);
@@ -33,6 +38,11 @@
     padding: 1rem;
     border-radius: 4px;
     text-align: center;
+
+    // Forced colours drop the background: outline the notification instead
+    @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+    }
 
     // Severity decides how loud the notification is: a neutral shade for a statement of fact, the warning and danger
     // colours for something the visitor may need to act upon

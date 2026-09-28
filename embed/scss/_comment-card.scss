@@ -158,6 +158,11 @@
     font-size: 20px;
     margin-right: 10px;
     border: 0 transparent;
+
+    // A letter avatar is an image of sorts, keep its colours
+    @media (forced-colors: active) {
+        forced-color-adjust: none;
+    }
 }
 
 .comentario-avatar-img {

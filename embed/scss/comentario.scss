@@ -8,17 +8,26 @@ comentario-comments {
 
     // Default theme properties (light)
     @include theme.theme-props();
+    @media (prefers-contrast: more) {
+        @include theme.contrast-props();
+    }
 
     // Dark theme properties, selected automatically with the dark mode, but only when no theme is explicitly set
     @media (prefers-color-scheme: dark) {
         &:not([theme]) {
             @include theme.theme-props(dark);
+            @media (prefers-contrast: more) {
+                @include theme.contrast-props(dark);
+            }
         }
     }
 
     // Dark theme properties selected explicitly with [theme="dark"] on the element
     &[theme=dark] {
         @include theme.theme-props(dark);
+        @media (prefers-contrast: more) {
+            @include theme.contrast-props(dark);
+        }
     }
 }
 

@@ -52,6 +52,12 @@
         var(--cmntr-placeholder-mask) 60%);
     mask-size: 200% 100%;
     animation: comentario-ph-bg 2s linear infinite;
+
+    // Forced colours would turn the loading placeholders invisible
+    @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: GrayText;
+    }
 }
 
 @keyframes comentario-ph-bg {

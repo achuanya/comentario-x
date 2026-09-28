@@ -1,4 +1,5 @@
 @use "colours";
+@use "contrast";
 
 .comentario-badge {
     display: inline-block;
@@ -9,12 +10,26 @@
     line-height: 17px;
     text-transform: uppercase;
     color: colours.$white;
+
+    // Forced colours drop the background: outline the badge to retain its shape
+    @media (forced-colors: active) {
+        border: 1px solid CanvasText;
+    }
 }
 
 .comentario-badge-moderator {
     background: colours.$green-5;
+
+    @media (prefers-contrast: more) {
+        background: contrast.contrasting(colours.$green-5, colours.$white);
+    }
 }
 
 .comentario-badge-pending {
     background: colours.$yellow-6;
+
+    // Switch to a dark text, which keeps the badge yellow
+    @media (prefers-contrast: more) {
+        color: colours.$gray-9;
+    }
 }

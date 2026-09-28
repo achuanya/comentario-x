@@ -267,6 +267,13 @@ declare namespace Cypress {
         _: string | RegExp;
     }
 
+    interface MediaFeature {
+        /** Media feature name, such as 'prefers-contrast'. */
+        name: string;
+        /** Emulated value of the feature, such as 'more'. */
+        value: string;
+    }
+
     interface IsAtOptions {
         /** If true, the query string is ignored. */
         ignoreQuery?: boolean;
@@ -645,11 +652,20 @@ declare namespace Cypress {
 
         /**
          * Run an Axe accessibility check against the first Comentario instance on the test site page, failing on any
-         * WCAG 2.2 level A/AA violation (colour contrast and target size aren't checked for now, see the command for
-         * details). The violations found, if any, are printed to the terminal.
+         * WCAG 2.2 level A/AA violation. Target size isn't checked, and colour contrast only is in the high-contrast
+         * mode (see the command for details). The violations found, if any, are printed to the terminal.
          * @param context Optional selector of the element to check, defaults to the Comentario root.
          */
         testSiteCheckA11y(context?: string): Chainable<void>;
+
+        /**
+         * Emulate the given CSS media features (such as prefers-contrast or forced-colors) in the browser. Only works
+         * in Chromium-based browsers, because it sends Emulation.setEmulatedMedia, a Chrome DevTools Protocol (CDP)
+         * command, through Cypress.automation('remote:debugger:protocol', ...), which gives direct access to the
+         * browser's DevTools protocol. The emulation persists across page loads until reset with an empty list.
+         * @param features Media features to emulate, replacing any previously emulated ones.
+         */
+        emulateMedia(features: MediaFeature[]): Chainable<void>;
 
         /**
          * Collect page comments and return them as a tree structure. Can be chained off an element containing the

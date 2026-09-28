@@ -1,6 +1,7 @@
 @use "sass:color";
 
 @use "colours";
+@use "contrast";
 @use "mixins";
 
 .comentario-btn {
@@ -54,6 +55,17 @@
     &.comentario-btn-link.comentario-btn-active {
         font-weight: bold;
     }
+
+    // Forced colours drop the colour and shadow otherwise marking a pressed, current, or active button: outline it instead
+    @media (forced-colors: active) {
+        &.comentario-btn-active,
+        &.comentario-is-sticky,
+        &[aria-pressed=true],
+        &[aria-current=true] {
+            outline: 2px solid ButtonText;
+            outline-offset: -1px;
+        }
+    }
 }
 
 .comentario-btn-sm {
@@ -67,6 +79,22 @@
     font-size: 20px;
 }
 
+// Button variants: name → (text colour, background colour[, border colour])
+$variants: (
+    "primary":   (colours.$white,     colours.$primary),
+    "secondary": (colours.$white,     colours.$secondary),
+    "outline":   (colours.$secondary, transparent, colours.$secondary),
+    "dark":      (colours.$white,     colours.$dark),
+    "danger":    (colours.$white,     colours.$red-8),
+    "apple":     (colours.$white,     colours.$black),
+    "facebook":  (colours.$white,     #1877f2),
+    "github":    (colours.$white,     colours.$black),
+    "gitlab":    (colours.$white,     #fc6d26),
+    "google":    (colours.$white,     #4285f4),
+    "twitter":   (colours.$white,     #1da1f2),
+    "sso":       (colours.$white,     #7275ab),
+);
+
 @mixin make-btn($name, $color, $bg-color, $border-color: transparent) {
     .comentario-btn-#{$name} {
         --cmntr-btn-color:        #{$color};
@@ -79,18 +107,33 @@
     }
 }
 
-@include make-btn("primary",   colours.$white,     colours.$primary);
-@include make-btn("secondary", colours.$white,     colours.$secondary);
-@include make-btn("outline",   colours.$secondary, transparent, colours.$secondary);
-@include make-btn("dark",      colours.$white,     colours.$dark);
-@include make-btn("danger",    colours.$white,     colours.$red-8);
-@include make-btn("apple",     colours.$white,     colours.$black);
-@include make-btn("facebook",  colours.$white,     #1877f2);
-@include make-btn("github",    colours.$white,     colours.$black);
-@include make-btn("gitlab",    colours.$white,     #fc6d26);
-@include make-btn("google",    colours.$white,     #4285f4);
-@include make-btn("twitter",   colours.$white,     #1da1f2);
-@include make-btn("sso",       colours.$white,     #7275ab);
+// With more contrast asked for, adjust the background for the text to stand out, or, for a transparent button, switch
+// to the theme-aware link colours
+@mixin make-btn-contrast($name, $color, $bg-color, $border-color: transparent) {
+    .comentario-btn-#{$name} {
+        @if $bg-color == transparent {
+            --cmntr-btn-color:        var(--cmntr-link-color);
+            --cmntr-btn-border-color: var(--cmntr-link-color);
+            --cmntr-btn-hover-color:  var(--cmntr-link-hover-color);
+            --cmntr-btn-active-color: var(--cmntr-link-hover-color);
+        } @else {
+            --cmntr-btn-bg:           #{contrast.contrasting($bg-color, $color)};
+            --cmntr-btn-hover-bg:     #{contrast.contrasting(color.adjust($bg-color, $lightness: 15%), $color)};
+            --cmntr-btn-active-bg:    #{contrast.contrasting(color.adjust($bg-color, $lightness: -15%), $color)};
+        }
+    }
+}
+
+@each $name, $variant in $variants {
+    @include make-btn($name, $variant...);
+}
+
+// All high-contrast overrides go in a single media block, to keep the CSS compact
+@media (prefers-contrast: more) {
+    @each $name, $variant in $variants {
+        @include make-btn-contrast($name, $variant...);
+    }
+}
 
 .comentario-oauth-buttons {
     display: flex;

@@ -21,6 +21,8 @@
     }
 
     .comentario-comment-count {
+        // Set the colour explicitly rather than inherit it, as the host page may style standalone comment counts
+        color: var(--cmntr-muted-color);
         flex-grow: 1;
         text-align: center;
     }
