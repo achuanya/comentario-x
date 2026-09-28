@@ -644,6 +644,14 @@ declare namespace Cypress {
         testSiteVerifyLayout(settings?: TestSiteLayoutSettings): Chainable<void>;
 
         /**
+         * Run an Axe accessibility check against the first Comentario instance on the test site page, failing on any
+         * WCAG 2.2 level A/AA violation (colour contrast and target size aren't checked for now, see the command for
+         * details). The violations found, if any, are printed to the terminal.
+         * @param context Optional selector of the element to check, defaults to the Comentario root.
+         */
+        testSiteCheckA11y(context?: string): Chainable<void>;
+
+        /**
          * Collect page comments and return them as a tree structure. Can be chained off an element containing the
          * desired Comentario instance, if no subject is provided, looks for the first <comentario-comments> tag.
          * @param properties Properties to keep for each comment. If not provided, keeps all properties.
