@@ -91,7 +91,7 @@ Below is a summary of the values in the secrets file, with their environment equ
 | `smtpServer.password`                                   | string  | Password to connect to SMTP server                                                          |                                | `COMENTARIO_SMTP_PASSWORD`         |
 | `smtpServer.encryption`                                 | string  | Encryption used for sending mails: `none`, `ssl`, `tls`                                     |      Derived from `port`       | `COMENTARIO_SMTP_ENCRYPTION`       |
 | `smtpServer.insecure`                                   | boolean | Whether to skip SMTP server's SSL certificate verification                                  |            `false`             | `COMENTARIO_SMTP_INSECURE`         |
-| `smtpServer.emailFrom`                                  | string  | 'From' address in sent emails                                                               | Value of `smtpServer.username` | `COMENTARIO_SMTP_EMAIL_FROM`       |
+| `smtpServer.emailFrom`                                  | string  | 'From' address in sent emails, optionally with a name: `Name <address>`                     | Value of `smtpServer.username` | `COMENTARIO_SMTP_EMAIL_FROM`       |
 | **[Identity providers](/configuration/idps)**           |         |                                                                                             |                                |                                    |
 | `idp.apple.disable`                                     | boolean | Whether to forcefully disable Apple authentication                                          |                                |                                    |
 | `idp.apple.key`                                         | string  | Services ID (client ID) for Apple authentication                                            |                                |                                    |
@@ -147,6 +147,7 @@ Comentario can optionally send notification emails. In order for this to work, S
 
 * If `smtpServer.host` is not provided, no emails will be sent.
 * If `smtpServer.username` is not provided, Comentario will try to connect to the SMTP server without authentication.
+* `smtpServer.emailFrom` sets the sender of the emails. It can be either a bare address (`noreply@example.com`) or an address with a display name (`Comentario <noreply@example.com>`). If not provided, `smtpServer.username` is used, which must then be a valid email address.
 
 You may also need to provide a correct SMTP server port number and the encryption used. Comentario will try to guess the encryption from the port number:
 

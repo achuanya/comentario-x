@@ -348,6 +348,8 @@ func TestSMTPServerConfig_Validate(t *testing.T) {
 		{"host + user@host    ", SMTPServerConfig{Host: "foo", User: "john@foo"}, ""},
 		{"host + creds        ", SMTPServerConfig{Host: "foo", User: "john@boo", Pass: "ouch"}, ""},
 		{"host + creds + email", SMTPServerConfig{Host: "foo", User: "john", Pass: "ouch", EmailFrom: "ash@ashes"}, ""},
+		{"host + named email  ", SMTPServerConfig{Host: "foo", EmailFrom: "Ash <ash@ashes>"}, ""},
+		{"host + bad named    ", SMTPServerConfig{Host: "foo", EmailFrom: "Ash <brick>"}, `invalid 'From' email address "Ash <brick>": mail: missing @ in addr-spec`},
 		{"bad encryption      ", SMTPServerConfig{Host: "foo", Encryption: "foul"}, `invalid SMTP encryption: "foul"`},
 	}
 	for _, tt := range tests {
@@ -357,6 +359,39 @@ func TestSMTPServerConfig_Validate(t *testing.T) {
 				t.Errorf("Validate() has error = %v (%v), want %v", err != nil, err, tt.err != "")
 			} else if err != nil && err.Error() != tt.err {
 				t.Errorf("Validate() error = %q, want %q", err, tt.err)
+			}
+		})
+	}
+}
+
+func TestSMTPServerConfig_EmailFromAddress(t *testing.T) {
+	tests := []struct {
+		name     string
+		cfg      SMTPServerConfig
+		wantAddr string
+		wantName string
+	}{
+		{"email               ", SMTPServerConfig{Host: "foo", EmailFrom: "foo@bar"}, "foo@bar", ""},
+		{"user fallback       ", SMTPServerConfig{Host: "foo", User: "john@boo"}, "john@boo", ""},
+		{"email with name     ", SMTPServerConfig{Host: "foo", EmailFrom: "Comentario <foo@bar>"}, "foo@bar", "Comentario"},
+		{"email with quoted   ", SMTPServerConfig{Host: "foo", EmailFrom: `"Foo, Bar" <foo@bar>`}, "foo@bar", "Foo, Bar"},
+		{"email with non-ASCII", SMTPServerConfig{Host: "foo", EmailFrom: "Коментаріо <foo@bar>"}, "foo@bar", "Коментаріо"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := tt.cfg
+			if err := c.Validate(); err != nil {
+				t.Fatalf("Validate() failed: %v", err)
+			}
+			got := c.EmailFromAddress()
+			if got == nil {
+				t.Fatal("EmailFromAddress() = nil")
+			}
+			if got.Address != tt.wantAddr {
+				t.Errorf("EmailFromAddress().Address = %q, want %q", got.Address, tt.wantAddr)
+			}
+			if got.Name != tt.wantName {
+				t.Errorf("EmailFromAddress().Name = %q, want %q", got.Name, tt.wantName)
 			}
 		})
 	}

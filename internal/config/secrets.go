@@ -248,7 +248,14 @@ type SMTPServerConfig struct {
 	Pass       string         `yaml:"password"   env:"PASSWORD"`   // SMTP server password
 	Encryption SMTPEncryption `yaml:"encryption" env:"ENCRYPTION"` // Encryption used for sending mails
 	Insecure   bool           `yaml:"insecure"   env:"INSECURE"`   // Skip SMTP server certificate verification
-	EmailFrom  string         `yaml:"emailFrom"  env:"EMAIL_FROM"` // 'From' address in sent emails (defaults to the value of User)
+	EmailFrom  string         `yaml:"emailFrom"  env:"EMAIL_FROM"` // 'From' address in sent emails, optionally with a name (defaults to the value of User)
+
+	emailFromAddr *mail.Address // Parsed EmailFrom, set by Validate()
+}
+
+// EmailFromAddress returns the parsed 'From' address; only available after a successful validation
+func (c *SMTPServerConfig) EmailFromAddress() *mail.Address {
+	return c.emailFromAddr
 }
 
 // MailerSettings returns derived mailer configuration parameters
@@ -305,9 +312,11 @@ func (c *SMTPServerConfig) Validate() error {
 		// If isn't provided, defaults to the username
 		c.EmailFrom = c.User
 	}
-	if _, err := mail.ParseAddress(c.EmailFrom); err != nil {
+	addr, err := mail.ParseAddress(c.EmailFrom)
+	if err != nil {
 		return fmt.Errorf("invalid 'From' email address %q: %w", c.EmailFrom, err)
 	}
+	c.emailFromAddr = addr
 
 	// Succeeded
 	return nil

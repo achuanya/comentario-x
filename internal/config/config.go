@@ -540,7 +540,7 @@ func configureMailer() {
 		port,
 		cfg.User,
 		cfg.Pass,
-		cfg.EmailFrom,
+		cfg.EmailFromAddress(),
 		cfg.Insecure,
 		useSSL,
 		useTLS)
