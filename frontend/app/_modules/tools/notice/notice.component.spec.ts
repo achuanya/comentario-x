@@ -1,0 +1,148 @@
+import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { vi } from 'vitest';
+import { NoticeComponent } from './notice.component';
+import { Notice } from '../../../_models/notice';
+import { NoticeService } from '../../../_services/notice.service';
+import { MockHighlightDirective, mockProvider, provideMockDocsService, provideMockHighlightLoaderStub } from '../../../_testing/_mocks';
+
+describe('NoticeComponent', () => {
+
+    let noticeSvc: NoticeService;
+    let dismissed: Set<string>;
+
+    const notice = (props: Partial<Notice>): Notice =>
+        ({key: 'k', severity: 'info', placement: 'page', lifetime: 'flash', dismiss: 'once', seq: 1, ...props});
+
+    beforeEach(async () => {
+        dismissed = new Set();
+        await TestBed.configureTestingModule({
+            imports: [NoticeComponent, MockHighlightDirective],
+            providers: [
+                provideMockDocsService(),
+                provideMockHighlightLoaderStub(),
+                mockProvider(NoticeService, {
+                    isDismissed:       vi.fn((k: string) => dismissed.has(k)),
+                    rememberDismissal: vi.fn((k: string) => dismissed.add(k)),
+                }),
+            ],
+        })
+            .compileComponents();
+        noticeSvc = TestBed.inject(NoticeService);
+    });
+
+    describe('with a service notice', () => {
+
+        let fixture: ComponentFixture<NoticeComponent>;
+        let el: HTMLElement;
+
+        const render = (n: Notice) => {
+            fixture = TestBed.createComponent(NoticeComponent);
+            fixture.componentRef.setInput('notice', n);
+            fixture.detectChanges();
+            el = fixture.nativeElement;
+        };
+
+        it('renders message, details, severity and role', () => {
+            render(notice({severity: 'error', messageId: 'data-saved', details: 'extra'}));
+            expect(el.querySelector('.notice')!.classList).toContain('notice-error');
+            expect(el.querySelector('.notice')!.getAttribute('role')).toBe('alert');
+            expect(el.querySelector('.message-id')!.textContent).toBe('data-saved');
+            expect(el.querySelector('.notice-details')!.textContent).toBe('(extra)');
+        });
+
+        it('announces non-alarming notices politely', () => {
+            render(notice({severity: 'success'}));
+            expect(el.querySelector('.notice')!.getAttribute('role')).toBe('status');
+        });
+
+        it('dismisses through the service', () => {
+            render(notice({}));
+            (el.querySelector('.btn-close') as HTMLButtonElement).click();
+            expect(noticeSvc.dismiss).toHaveBeenCalledWith('k');
+        });
+
+        it('has no close button when not dismissible', () => {
+            render(notice({dismiss: 'none'}));
+            expect(el.querySelector('.btn-close')).toBeNull();
+        });
+
+        it('runs actions', () => {
+            const router = TestBed.inject(Router);
+            const nav = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+            const cb = vi.fn();
+            render(notice({actions: [{label: 'Go', route: '/x', primary: true}, {label: 'Do', callback: cb}]}));
+            const buttons = el.querySelectorAll<HTMLButtonElement>('.notice-actions button');
+            expect(buttons[0].classList).toContain('btn-primary');
+            buttons[0].click();
+            buttons[1].click();
+            expect(nav).toHaveBeenCalledWith('/x');
+            expect(cb).toHaveBeenCalled();
+        });
+
+        it('holds and releases on hover', () => {
+            render(notice({}));
+            el.dispatchEvent(new MouseEvent('mouseenter'));
+            expect(noticeSvc.hold).toHaveBeenCalledWith('k');
+            el.dispatchEvent(new MouseEvent('mouseleave'));
+            expect(noticeSvc.release).toHaveBeenCalledWith('k');
+        });
+
+        it('offers technical details for an error', () => {
+            render(notice({error: {foo: 1}}));
+            expect(el.querySelector('.notice-tech-details')).not.toBeNull();
+        });
+    });
+
+    describe('inline', () => {
+
+        @Component({
+            imports: [NoticeComponent],
+            template: '<app-notice severity="warning" [key]="key()" [dismiss]="dismiss()">Hello</app-notice>',
+        })
+        class HostComponent {
+            readonly key = signal<string | undefined>('inl');
+            readonly dismiss = signal<'none' | 'once' | 'persist'>('none');
+        }
+
+        let fixture: ComponentFixture<HostComponent>;
+        const noticeEl = () => fixture.nativeElement.querySelector('app-notice') as HTMLElement;
+
+        beforeEach(() => {
+            fixture = TestBed.createComponent(HostComponent);
+            fixture.detectChanges();
+        });
+
+        it('projects its content', () => {
+            expect(noticeEl().textContent).toContain('Hello');
+            expect(noticeEl().querySelector('.notice-warning')).not.toBeNull();
+            expect(noticeEl().querySelector('.btn-close')).toBeNull();
+        });
+
+        it('hides when closed once, remembering nothing', () => {
+            fixture.componentInstance.dismiss.set('once');
+            fixture.detectChanges();
+            (noticeEl().querySelector('.btn-close') as HTMLButtonElement).click();
+            fixture.detectChanges();
+            expect(noticeEl().hidden).toBe(true);
+            expect(noticeSvc.rememberDismissal).not.toHaveBeenCalled();
+        });
+
+        it('remembers a persistent dismissal', () => {
+            fixture.componentInstance.dismiss.set('persist');
+            fixture.detectChanges();
+            (noticeEl().querySelector('.btn-close') as HTMLButtonElement).click();
+            fixture.detectChanges();
+            expect(noticeEl().hidden).toBe(true);
+            expect(noticeSvc.rememberDismissal).toHaveBeenCalledWith('inl', undefined);
+        });
+
+        it('stays hidden when dismissed for good earlier', () => {
+            dismissed.add('inl');
+            fixture.componentInstance.dismiss.set('persist');
+            fixture.detectChanges();
+            expect(noticeEl().hidden).toBe(true);
+        });
+    });
+});

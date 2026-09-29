@@ -1,0 +1,225 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { signal } from '@angular/core';
+import { afterEach, vi } from 'vitest';
+import { NoticeService } from './notice.service';
+import { PrincipalService } from './principal.service';
+import { LocalSettingService } from './local-setting.service';
+import { mockProvider } from '../_testing/_mocks';
+
+describe('NoticeService', () => {
+
+    let service: NoticeService;
+    let localSettingSvc: LocalSettingService;
+    let stored: Record<string, any>;
+
+    const setup = (userId?: string, initiallyStored: Record<string, any> = {}) => {
+        stored = {...initiallyStored};
+        TestBed.configureTestingModule({
+            providers: [
+                provideRouter([{path: '**', children: []}]),
+                mockProvider(PrincipalService, {principal: signal(userId ? {id: userId} : undefined)}),
+                mockProvider(LocalSettingService, {
+                    storeValue:   vi.fn((k: string, v: any) => stored[k] = v),
+                    restoreValue: vi.fn((k: string) => stored[k]),
+                }),
+            ],
+        });
+        service         = TestBed.inject(NoticeService);
+        localSettingSvc = TestBed.inject(LocalSettingService);
+    };
+
+    const navigate = () => TestBed.inject(Router).navigateByUrl(`/p${Math.random()}`);
+
+    afterEach(() => vi.useRealTimers());
+
+    describe('raising and retracting', () => {
+
+        beforeEach(() => setup());
+
+        it('applies defaults, keying a notice by its message ID', () => {
+            service.raise({messageId: 'data-saved'});
+            expect(service.page()).toEqual([expect.objectContaining(
+                {key: 'data-saved', severity: 'info', placement: 'page', lifetime: 'flash', dismiss: 'once'})]);
+            expect(service.global()).toEqual([]);
+        });
+
+        it('keys a notice without a message ID by its text, then its error code', () => {
+            service.raise({message: 'Boom'});
+            service.raise({errorCode: 500});
+            expect(service.page().map(n => n.key).sort()).toEqual(['Boom', 'error-500']);
+        });
+
+        it('replaces a notice with the same key', () => {
+            service.error({key: 'k', message: 'one'});
+            service.error({key: 'k', message: 'two'});
+            expect(service.page().map(n => n.message)).toEqual(['two']);
+        });
+
+        it('keeps notices of the same severity with different keys', () => {
+            service.error('one');
+            service.error('two');
+            expect(service.page().length).toBe(2);
+        });
+
+        it('orders by severity, then newest first', () => {
+            service.success('s1');
+            service.error('e1');
+            service.info('i1');
+            service.error('e2');
+            expect(service.page().map(n => n.key)).toEqual(['e2', 'e1', 'i1', 's1']);
+            expect(service.latestSeq()).toBe(service.page()[0].seq);
+        });
+
+        it('places global notices apart', () => {
+            service.raise({key: 'g', placement: 'global', lifetime: 'sticky', dismiss: 'none'});
+            expect(service.global().map(n => n.key)).toEqual(['g']);
+            expect(service.page()).toEqual([]);
+        });
+
+        it('retracts a notice', () => {
+            service.info('a');
+            service.retract('a');
+            expect(service.page()).toEqual([]);
+        });
+
+        it('clears a placement', () => {
+            service.info('a');
+            service.raise({key: 'g', placement: 'global', lifetime: 'sticky'});
+            service.clear();
+            expect(service.page()).toEqual([]);
+            expect(service.global().length).toBe(1);
+        });
+
+        it('gives shorthands their lifetimes', () => {
+            service.info('i');
+            service.success('s');
+            service.warning('w');
+            service.error('e');
+            service.error({messageId: 'x', lifetime: 'sticky'});
+            const lt = Object.fromEntries(service.page().map(n => [n.key, n.lifetime]));
+            expect(lt).toEqual({i: 'flash', s: 'flash', w: 'route', e: 'route', x: 'sticky'});
+        });
+    });
+
+    describe('flash notices', () => {
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+            setup();
+        });
+
+        it('go away after the delay', () => {
+            service.success('s');
+            service.error('e');
+            vi.advanceTimersByTime(NoticeService.FLASH_DELAY);
+            expect(service.page().map(n => n.key)).toEqual(['e']);
+        });
+
+        it('stay while held, and get the full delay again on release', () => {
+            service.success('s');
+            vi.advanceTimersByTime(NoticeService.FLASH_DELAY - 1);
+            service.hold('s');
+            vi.advanceTimersByTime(NoticeService.FLASH_DELAY * 2);
+            expect(service.page().length).toBe(1);
+            service.release('s');
+            vi.advanceTimersByTime(NoticeService.FLASH_DELAY - 1);
+            expect(service.page().length).toBe(1);
+            vi.advanceTimersByTime(1);
+            expect(service.page()).toEqual([]);
+        });
+
+        it('restart the delay when raised again', () => {
+            service.success('s');
+            vi.advanceTimersByTime(NoticeService.FLASH_DELAY - 1);
+            service.success('s');
+            vi.advanceTimersByTime(NoticeService.FLASH_DELAY - 1);
+            expect(service.page().length).toBe(1);
+        });
+    });
+
+    describe('navigation', () => {
+
+        beforeEach(() => setup());
+
+        it('drops page notices except sticky and carried over ones, carrying over only once', async () => {
+            service.success('flash');
+            service.error('route');
+            service.success({messageId: 'carried', carryOver: true});
+            service.raise({key: 'sticky', lifetime: 'sticky'});
+            service.raise({key: 'global', placement: 'global', lifetime: 'sticky'});
+
+            await navigate();
+            expect(service.page().map(n => n.key).sort()).toEqual(['carried', 'sticky']);
+            expect(service.global().length).toBe(1);
+
+            await navigate();
+            expect(service.page().map(n => n.key)).toEqual(['sticky']);
+            expect(service.global().length).toBe(1);
+        });
+    });
+
+    describe('dismissal', () => {
+
+        it('removes a once-dismissible notice until raised again', () => {
+            setup('u1');
+            service.info('a');
+            service.dismiss('a');
+            expect(service.page()).toEqual([]);
+            service.info('a');
+            expect(service.page().length).toBe(1);
+            expect(localSettingSvc.storeValue).not.toHaveBeenCalled();
+        });
+
+        it('ignores a non-dismissible notice', () => {
+            setup('u1');
+            service.raise({key: 'a', dismiss: 'none'});
+            service.dismiss('a');
+            expect(service.page().length).toBe(1);
+        });
+
+        it('remembers a persistent dismissal per key and revision', () => {
+            setup('u1');
+            const raise = (revision: string) =>
+                service.raise({key: 'a', revision, placement: 'global', lifetime: 'sticky', dismiss: 'persist'});
+            raise('r1');
+            service.dismiss('a');
+            expect(stored['notice.dismissed.u1']).toEqual(['a@r1']);
+
+            // The same revision stays hidden, a new one shows
+            raise('r1');
+            expect(service.global()).toEqual([]);
+            expect(service.isDismissed('a', 'r1')).toBe(true);
+            raise('r2');
+            expect(service.global().length).toBe(1);
+        });
+
+        it('restores persisted dismissals of the user', () => {
+            setup('u1', {'notice.dismissed.u1': ['b'], 'notice.dismissed.u2': ['c']});
+            expect(service.isDismissed('b')).toBe(true);
+            expect(service.isDismissed('c')).toBe(false);
+        });
+
+        it('doesn\'t store dismissals without a user', () => {
+            setup();
+            service.rememberDismissal('a');
+            expect(service.isDismissed('a')).toBe(true);
+            expect(localSettingSvc.storeValue).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('page outlets', () => {
+
+        beforeEach(() => setup());
+
+        it('tracks whether the page placed one', () => {
+            expect(service.hasPageOutlet()).toBe(false);
+            const unreg1 = service.registerPageOutlet();
+            const unreg2 = service.registerPageOutlet();
+            unreg1();
+            expect(service.hasPageOutlet()).toBe(true);
+            unreg2();
+            expect(service.hasPageOutlet()).toBe(false);
+        });
+    });
+});

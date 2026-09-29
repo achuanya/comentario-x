@@ -11,6 +11,7 @@ import { LocalSettingService } from '../_services/local-setting.service';
 import { ViewFilterSortService } from '../_services/view-filter-sort.service';
 import { ApiGeneralService, Configuration } from '../../generated-api';
 import { ToastService } from '../_services/toast.service';
+import { NoticeService } from '../_services/notice.service';
 import { AuthService } from '../_services/auth.service';
 import { PrincipalService } from '../_services/principal.service';
 import { PluginService } from '../_modules/plugin/_services/plugin.service';
@@ -119,6 +120,14 @@ export const provideMockPrincipalService = () => mockProvider(PrincipalService, 
 });
 
 export const provideMockToastService = () => mockProvider(ToastService);
+
+export const provideMockNoticeService = () => mockProvider(NoticeService, {
+    global:        signal([]),
+    page:          signal([]),
+    latestSeq:     signal(0),
+    hasPageOutlet: signal(false),
+    isDismissed:   () => false,
+});
 
 export const provideMockDomainSelectorService = () => mockProvider(DomainSelectorService, {
     domainLoading: signal(false),

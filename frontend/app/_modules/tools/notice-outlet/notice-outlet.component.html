@@ -1,0 +1,23 @@
+@let band = placement() === 'global';
+<!-- Flash notices, sticking to the top while there -->
+@if (flash().length) {
+    <div class="notice-stack notice-stack-flash">
+        @for (n of flash(); track n.key) {
+            <app-notice animate.enter="fade-in" [notice]="n" [class.notice-latest]="n.seq === latestSeq()"
+                        [class.notice-band]="band" [attr.data-notice-key]="n.key"/>
+        }
+    </div>
+}
+
+<!-- Other notices -->
+@if (lasting().length || hiddenCount()) {
+    <div class="notice-stack" [class.notice-stack-band]="band">
+        @for (n of lasting(); track n.key) {
+            <app-notice animate.enter="fade-in" [notice]="n" [class.notice-latest]="n.seq === latestSeq()"
+                        [class.notice-band]="band" [attr.data-notice-key]="n.key"/>
+        }
+        @if (hiddenCount(); as cnt) {
+            <button type="button" (click)="expanded.set(true)" class="btn btn-sm btn-link align-self-start" i18n>Show {{ cnt }} more</button>
+        }
+    </div>
+}

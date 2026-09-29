@@ -14,6 +14,7 @@ import { UpdatesBadgeComponent } from '../badges/updates-badge/updates-badge.com
 import { UserAvatarComponent } from '../../tools/user-avatar/user-avatar.component';
 import { ConfirmDirective } from '../../tools/_directives/confirm.directive';
 import { PrincipalService } from '../../../_services/principal.service';
+import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
 
 @UntilDestroy()
 @Component({
@@ -29,6 +30,7 @@ import { PrincipalService } from '../../../_services/principal.service';
         ConfirmDirective,
         RouterOutlet,
         NgOptimizedImage,
+        NoticeOutletComponent,
     ],
 })
 export class ControlCenterComponent implements OnInit {

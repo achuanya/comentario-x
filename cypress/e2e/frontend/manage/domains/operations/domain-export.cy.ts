@@ -72,8 +72,8 @@ context('Domain Export page', () => {
                         // Trigger export
                         cy.get('@btnSubmit').click();
 
-                        // Read the file name from the toast details
-                        cy.get('.top-toast .toast-details').should('be.visible')
+                        // Read the file name from the notice details
+                        cy.get('app-notice.notice-latest .notice-details').should('be.visible')
                             .invoke('text').should('match', /^\(localhost8000-.+\.json\.gz\)$/)
                             .then(details => {
                                 // Details contains file name in brackets. Strip off the brackets and the '.gz' extension

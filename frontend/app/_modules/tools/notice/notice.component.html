@@ -1,0 +1,62 @@
+@let s = sev();
+@let n = notice();
+<div class="notice notice-{{ s }}" [attr.role]="s === 'error' || s === 'warning' ? 'alert' : 'status'">
+    <!-- Icon -->
+    <fa-icon [icon]="Icons[s]" class="notice-icon" [fixedWidth]="true"/>
+
+    <div class="notice-body">
+        <!-- Title -->
+        @if (title(); as t) {
+            <div class="notice-title">{{ t }}</div>
+        }
+
+        <!-- Message -->
+        @if (n) {
+            <app-server-message [messageId]="n.messageId" [message]="n.message" [errorCode]="n.errorCode"/>
+        } @else {
+            <ng-content/>
+        }
+        @if (doc(); as d) {
+            <app-info-icon [docLink]="d" class="ms-2"/>
+        }
+
+        @if (n) {
+            <!-- Additional details, if any -->
+            @if (n.details) {
+                <div class="notice-details small mt-1">({{ n.details }})</div>
+            }
+
+            <!-- Actions -->
+            @if (n.actions?.length) {
+                <div class="notice-actions">
+                    @for (a of n.actions; track $index) {
+                        <button type="button" (click)="runAction(a)" class="btn btn-sm"
+                                [class.btn-primary]="a.primary" [class.btn-outline-secondary]="!a.primary">
+                            {{ a.label }}
+                        </button>
+                    }
+                </div>
+            }
+
+            <!-- Technical error details, if there's an error -->
+            @if (n.error) {
+                <div class="notice-tech-details small mt-1">
+                    <button [class.collapsed]="!techDetailsOpen()" [attr.aria-expanded]="techDetailsOpen()"
+                            (click)="techDetailsOpen.update(b => !b)"
+                            type="button" class="btn btn-sm btn-link px-0 collapse-toggler">
+                        <ng-container i18n>Technical details</ng-container>
+                        <fa-icon [icon]="faChevronDown" class="ms-1"/>
+                    </button>
+                    <div [ngbCollapse]="!techDetailsOpen()">
+                        <pre><code [highlight]="n.error | json" language="json"></code></pre>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <!-- Close button -->
+    @if (closeable()) {
+        <button type="button" class="btn-close" (click)="close()" aria-label="Close" i18n-aria-label></button>
+    }
+</div>

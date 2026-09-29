@@ -6,7 +6,7 @@ import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { SpinnerDirective } from '../_modules/tools/_directives/spinner.directive';
 import { NavbarComponent } from '../navbar/navbar.component';
-import { ToastComponent } from '../toast/toast.component';
+import { NoticeOutletComponent } from '../_modules/tools/notice-outlet/notice-outlet.component';
 import { FooterComponent } from '../footer/footer.component';
 
 @UntilDestroy()
@@ -17,7 +17,7 @@ import { FooterComponent } from '../footer/footer.component';
     imports: [
         SpinnerDirective,
         NavbarComponent,
-        ToastComponent,
+        NoticeOutletComponent,
         RouterOutlet,
         FooterComponent,
     ],

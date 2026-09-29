@@ -6,8 +6,12 @@
         <app-navbar/>
     }
 
-    <!-- Toasts -->
-    <app-toast/>
+    <!-- Page notices outside the Control Center -->
+    @if (!hasSidebar) {
+        <div class="container">
+            <app-notice-outlet placement="page" fallback/>
+        </div>
+    }
 
     <!-- Router outlet -->
     <router-outlet/>

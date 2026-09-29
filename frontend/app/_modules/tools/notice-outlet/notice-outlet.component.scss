@@ -1,0 +1,29 @@
+@import "/scss/vars";
+
+// The stacks lay out in the outlet's parent, so that the flash one can stick to the top of it
+:host {
+    display: contents;
+}
+
+.notice-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-block: 0.75rem;
+}
+
+.notice-stack-flash {
+    position: sticky;
+    top: 0.5rem;
+    z-index: $zindex-sticky;
+
+    app-notice {
+        box-shadow: $box-shadow;
+    }
+}
+
+// Global notices span the whole content area, one right under the other
+.notice-stack-band {
+    gap: 0;
+    margin-block: 0;
+}

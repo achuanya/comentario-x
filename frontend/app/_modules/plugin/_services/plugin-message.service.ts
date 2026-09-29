@@ -8,7 +8,7 @@ import { AuthService } from '../../../_services/auth.service';
 import { faCircleInfo, faCircleQuestion, faExclamationTriangle, IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { ComentarioPortEventPayload, ComentarioPortResponseError, ComentarioPortResponsePayload, PluginEventKind, PluginEventPayload, PluginPortConfirmResponse, PluginPortEventBase, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventNavigationRequest, PluginPortEventReloadPrincipalRequest, PluginPortEventRequest, PluginPortEventShowToastRequest, PluginSubscriptionKind } from '../_models/messaging';
 import { Principal } from '../../../../generated-api';
-import { ToastInitProps, ToastService } from '../../../_services/toast.service';
+import { ToastService } from '../../../_services/toast.service';
 import { DomainEventService } from '../../manage/_services/domain-event.service';
 import { DomainEvent } from '../../manage/_models/domain-event';
 import { PrincipalService } from '../../../_services/principal.service';
@@ -63,7 +63,7 @@ export class PluginMessageService {
 
     /** Handle ShowToastRequest port message. */
     private readonly handlePE_ShowToastRequest: PluginPortEventHandler<PluginPortEventShowToastRequest> = data =>
-        this.toastSvc.add(data as ToastInitProps);
+        this.toastSvc.add(data);
 
     /**
      * Handle ConfirmRequest port message. The dialog renders its content as trusted HTML, which a plugin's message

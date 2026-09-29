@@ -498,15 +498,6 @@ dl.detail-table.dt-50 {
     --bs-btn-active-color: #fff;
 }
 
-// Toast
-.toast {
-    // Fix the lower corners of the body sticking over the rounded corners of the toast
-    overflow: hidden;
-}
-.toast-body {
-    background-color: rgba($white, .8);
-}
-
 // nav-pill with .text-danger becomes white-on-red when .active
 .nav-pills .nav-link.active.text-danger {
     color: $light !important;

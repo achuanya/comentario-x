@@ -1,76 +1,44 @@
-import { inject, Service, signal } from '@angular/core';
-import { NavigationStart, Router } from '@angular/router';
-
-export enum Severity {
-    INFO    = 'info',
-    SUCCESS = 'success',
-    WARNING = 'warning',
-    ERROR   = 'error',
-}
+import { inject, Injector, Service } from '@angular/core';
+import { Router } from '@angular/router';
+import { NoticeInit } from '../_models/notice';
+import { NoticeService } from './notice.service';
+import { AuthService } from './auth.service';
+import { Paths } from '../_utils/consts';
 
 /** Toast initialisation properties. */
-export type ToastInitProps = Omit<Partial<Toast>, 'id'>;
-
-/**
- * A toast notification.
- */
-export class Toast {
-
-    /** Whether to keep the toast upon the first upcoming route change. */
-    keepOnRouteChange = false;
-
-    /** Unique toast ID. */
-    readonly id = Math.random().toString(36).substring(2);
-
+export interface ToastInitProps {
     /** Notification severity. */
-    readonly severity: Severity = Severity.INFO;
-
+    readonly severity?: 'info' | 'success' | 'warning' | 'error';
     /** Optional message ID, like 'this-fish-cannot-be-fried'. */
     readonly messageId?: string;
-
     /** Optional message text. Must be provided if `messageId` isn't specified. */
     readonly message?: string;
-
     /** Optional HTTP error code. */
     readonly errorCode?: number;
-
     /** Optional details. */
     readonly details?: string;
-
     /** Optional error object. */
     readonly error?: any;
-
-    constructor(props: ToastInitProps) {
-        Object.assign(this, props);
-    }
+    /** Whether to keep the toast upon the first upcoming route change. */
+    readonly keepOnRouteChange?: boolean;
 }
 
 /**
- * Service for showing toasts for the user.
+ * Service for showing toasts for the user. Toasts are now page notices: this is an adapter onto NoticeService, kept
+ * until the callers move over to it.
+ * @deprecated Use NoticeService.
  */
 @Service()
 export class ToastService {
 
-    readonly toasts = signal<Toast[]>([]);
-
-    constructor() {
-        // Remove toasts on route change
-        inject(Router).events.subscribe(e => e instanceof NavigationStart && this.clearOnRouteChange());
-    }
+    private readonly injector  = inject(Injector);
+    private readonly noticeSvc = inject(NoticeService);
 
     /**
      * Remove all toasts.
      */
     clear(): void {
-        this.toasts.set([]);
-    }
-
-    /**
-     * Remove the given toast from the list by its unique ID.
-     * @param uid Toast ID to remove
-     */
-    removeByUid(uid: string) {
-        this.toasts.update(tt => tt.filter(t => t.id !== uid));
+        this.noticeSvc.clear('page');
     }
 
     /**
@@ -78,7 +46,7 @@ export class ToastService {
      * @param propsOrMsgId Toast properties or message ID.
      */
     info(propsOrMsgId: ToastInitProps | string): void {
-        this.addWithSeverity(Severity.INFO, propsOrMsgId);
+        this.noticeSvc.info(this.toNotice(propsOrMsgId));
     }
 
     /**
@@ -86,7 +54,7 @@ export class ToastService {
      * @param propsOrMsgId Toast properties or message ID.
      */
     success(propsOrMsgId: ToastInitProps | string): void {
-        this.addWithSeverity(Severity.SUCCESS, propsOrMsgId);
+        this.noticeSvc.success(this.toNotice(propsOrMsgId));
     }
 
     /**
@@ -94,7 +62,7 @@ export class ToastService {
      * @param propsOrMsgId Toast properties or message ID.
      */
     warning(propsOrMsgId: ToastInitProps | string): void {
-        this.addWithSeverity(Severity.WARNING, propsOrMsgId);
+        this.noticeSvc.warning(this.toNotice(propsOrMsgId));
     }
 
     /**
@@ -102,34 +70,52 @@ export class ToastService {
      * @param propsOrMsgId Toast properties or message ID.
      */
     error(propsOrMsgId: ToastInitProps | string): void {
-        this.addWithSeverity(Severity.ERROR, propsOrMsgId);
+        this.noticeSvc.error(this.toNotice(propsOrMsgId));
     }
 
     /**
-     * Insert a new toast in the beginning of the list, removing any existing toasts of the same severity.
-     * @param props New toast properties.
+     * Add a toast of the severity given in the properties (info if none).
+     * @param props Toast properties.
      */
     add(props: ToastInitProps): void {
-        this.toasts.update(tt => [new Toast(props), ...tt.filter(t => t.severity !== (props.severity || Severity.INFO))]);
-    }
-
-    /**
-     * Remove all toasts that don't have `keepOnRouteChange` flag set, clear the flag for those that do.
-     */
-    private clearOnRouteChange(): void {
-        // Remove all toasts not having the keep-on-route-change flag set, then reset the flag
-        this.toasts.update(tt => tt.filter(t => t.keepOnRouteChange && !(t.keepOnRouteChange = false)));
-    }
-
-    /**
-     * Add a new toast at the head of the list, overriding any severity present in `propsOrMsgId`.
-     * @param severity Toast severity.
-     * @param propsOrMsgId Toast properties or message ID.
-     */
-    private addWithSeverity(severity: Severity, propsOrMsgId: ToastInitProps | string): void {
-        if (typeof propsOrMsgId === 'string') {
-            propsOrMsgId = {messageId: propsOrMsgId};
+        switch (props.severity) {
+            case 'success': return this.success(props);
+            case 'warning': return this.warning(props);
+            case 'error':   return this.error(props);
+            default:        return this.info(props);
         }
-        this.add({severity, ...propsOrMsgId});
+    }
+
+    /**
+     * Convert toast properties into notice ones.
+     */
+    private toNotice(propsOrMsgId: ToastInitProps | string): NoticeInit {
+        if (typeof propsOrMsgId === 'string') {
+            return {messageId: propsOrMsgId};
+        }
+        // Pick the fields one by one, since a plugin's request carries others
+        const {messageId, message, errorCode, details, error, keepOnRouteChange} = propsOrMsgId;
+        return {
+            messageId,
+            message,
+            errorCode,
+            details,
+            error,
+            carryOver: keepOnRouteChange,
+            // A 401 that isn't a login failure means the user has to log in (again)
+            actions:   errorCode === 401 && messageId !== 'invalid-credentials' ?
+                [{label: $localize`Log in`, primary: true, callback: () => this.goLogin()}] :
+                undefined,
+        };
+    }
+
+    /**
+     * Navigate to the login page, remembering the current URL as a return route.
+     */
+    private goLogin(): void {
+        // Resolved on click: the HTTP error interceptor injects this service, and AuthService makes HTTP calls
+        const router = this.injector.get(Router);
+        this.injector.get(AuthService).afterLoginRedirectUrl = router.url;
+        router.navigate([Paths.auth.login]);
     }
 }

@@ -406,13 +406,13 @@ declare namespace Cypress {
         loginFederatedViaApi(id: string, targetUrl?: string, visitOptions?: Partial<VisitOptions>): Chainable<void>;
 
         /**
-         * Verify there is no toast.
+         * Verify there is no page notice (formerly toast).
          */
         noToast(): Chainable<Element>;
 
         /**
-         * Verify the topmost toast has the given ID, and, optionally, details text, then close it with the Close
-         * button.
+         * Verify the latest page or global notice (formerly toast) has the given ID, and, optionally, details text,
+         * then close it with the Close button.
          * @param id ID of the toast to check.
          * @param details If provided, the toast must contain this text. Empty string explicitly indicates no details.
          */

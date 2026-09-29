@@ -287,18 +287,18 @@ Cypress.Commands.add('loginFederatedViaApi', (id: string, targetUrl?: string, vi
     }
 });
 
-Cypress.Commands.add('noToast', (): void => void cy.get('app-toast ngb-toast').should('not.exist'));
+Cypress.Commands.add('noToast', (): void => void cy.get('app-notice-outlet[data-placement="page"] app-notice').should('not.exist'));
 
 Cypress.Commands.add('toastCheckAndClose', (id: string, details?: string) => {
-    // Verify the toast's message ID
-    cy.get('app-toast ngb-toast.top-toast').as('topToast')
+    // Verify the latest notice's message ID
+    cy.get('app-notice-outlet app-notice.notice-latest').as('topToast')
         .should('have.length', 1)
         .should('be.visible')
         .find('.message-id').should('have.text', id);
 
-    // Verify the toast's details text, if any
+    // Verify the notice's details text, if any
     if (details !== undefined) {
-        cy.get('@topToast').find('.toast-details').should(details === '' ? 'not.exist' : 'have.text', details);
+        cy.get('@topToast').find('.notice-details').should(details === '' ? 'not.exist' : 'have.text', details);
     }
 
     // Close the toast and verify it's gone
