@@ -14,7 +14,7 @@ import { InfoBlockComponent } from '../../../../tools/info-block/info-block.comp
 import { SortSelectorComponent } from '../../../sort-selector/sort-selector.component';
 import { SortPropertyComponent } from '../../../sort-selector/sort-property/sort-property.component';
 import { ListFooterComponent } from '../../../../tools/list-footer/list-footer.component';
-import { LoaderDirective } from '../../../../tools/_directives/loader.directive';
+import { LoaderDirective } from '../../../../tools/loaders/loader.directive';
 import { ViewFilterSortService } from '../../../../../_services/view-filter-sort.service';
 import { Utils } from '../../../../../_utils/utils';
 import { paged, resValue } from '../../../../../_utils/resource';

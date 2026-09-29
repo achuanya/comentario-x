@@ -6,7 +6,7 @@ import { ApiGeneralService, WebhookDeliveryStatus } from '../../../../../../gene
 import { ConfigService } from '../../../../../_services/config.service';
 import { WebhookService } from '../../../_services/webhook.service';
 import { ListFooterComponent } from '../../../../tools/list-footer/list-footer.component';
-import { LoaderDirective } from '../../../../tools/_directives/loader.directive';
+import { LoaderDirective } from '../../../../tools/loaders/loader.directive';
 import { WebhookDeliveryStatusBadgeComponent } from '../../../badges/webhook-delivery-status-badge/webhook-delivery-status-badge.component';
 import { DatetimePipe } from '../../../_pipes/datetime.pipe';
 import { paged, resValue } from '../../../../../_utils/resource';

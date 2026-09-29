@@ -16,7 +16,7 @@ import { SuperuserBadgeComponent } from '../../badges/superuser-badge/superuser-
 import { CurrentUserBadgeComponent } from '../../badges/current-user-badge/current-user-badge.component';
 import { IdentityProviderIconComponent } from '../../../tools/identity-provider-icon/identity-provider-icon.component';
 import { ListFooterComponent } from '../../../tools/list-footer/list-footer.component';
-import { LoaderDirective } from '../../../tools/_directives/loader.directive';
+import { LoaderDirective } from '../../../tools/loaders/loader.directive';
 import { ViewFilterSortService } from '../../../../_services/view-filter-sort.service';
 import { Utils } from '../../../../_utils/utils';
 import { paged, resValue } from '../../../../_utils/resource';

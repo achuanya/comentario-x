@@ -8,18 +8,20 @@
         <p class="text-dimmed stats-chart-info" i18n>Last {{ cnt | number }} days.</p>
     }
     <!-- Daily charts -->
-    <div [appSpinner]="rsDailyViews.isLoading() || rsDailyComments.isLoading()" spinnerSize="lg">
-        @let vs = rsDailyViews.value();
-        @let cs = rsDailyComments.value();
-        @if (vs || cs) {
-            <app-daily-stats-chart [totalViews]="totalViews()"
-                                   [totalComments]="totalComments()"
-                                   [countsViews]="vs"
-                                   [countsComments]="cs"
-                                   id="stats-daily-charts"/>
-        } @else {
-            <app-no-data/>
-        }
+    <div>
+        <ng-template [appLoader]="rsDailyViews.isLoading() || rsDailyComments.isLoading()" loaderKind="chart">
+            @let vs = rsDailyViews.value();
+            @let cs = rsDailyComments.value();
+            @if (vs || cs) {
+                <app-daily-stats-chart [totalViews]="totalViews()"
+                                       [totalComments]="totalComments()"
+                                       [countsViews]="vs"
+                                       [countsComments]="cs"
+                                       id="stats-daily-charts"/>
+            } @else {
+                <app-no-data/>
+            }
+        </ng-template>
     </div>
 </div>
 

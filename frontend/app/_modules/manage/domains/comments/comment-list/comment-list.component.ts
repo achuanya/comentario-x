@@ -21,7 +21,7 @@ import { ExternalLinkDirective } from '../../../../tools/_directives/external-li
 import { DatetimePipe } from '../../../_pipes/datetime.pipe';
 import { ConfirmDirective } from '../../../../tools/_directives/confirm.directive';
 import { ListFooterComponent } from '../../../../tools/list-footer/list-footer.component';
-import { LoaderDirective } from '../../../../tools/_directives/loader.directive';
+import { LoaderDirective } from '../../../../tools/loaders/loader.directive';
 import { ViewFilterSortService } from '../../../../../_services/view-filter-sort.service';
 import { PrincipalService } from '../../../../../_services/principal.service';
 import { paged, resValue } from '../../../../../_utils/resource';

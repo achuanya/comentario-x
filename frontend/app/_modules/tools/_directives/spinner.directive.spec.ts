@@ -58,7 +58,7 @@ describe('SpinnerDirective', () => {
         expect(button.disabled).toBe(false);
 
         // It gets disabled after a delay
-        await vi.advanceTimersByTimeAsync(200);
+        await vi.advanceTimersByTimeAsync(500);
         fixture.detectChanges();
         expect(button.disabled).toBe(true);
 
@@ -91,7 +91,7 @@ describe('SpinnerDirective', () => {
         expect(button.disabled).toBe(false);
 
         // Wait for the timer: the spinner is spinning, the element is disabled
-        await vi.advanceTimersByTimeAsync(200);
+        await vi.advanceTimersByTimeAsync(500);
         expectClasses(['is-spinning-sm']);
         expect(button.disabled).toBe(true);
     });
@@ -108,7 +108,7 @@ describe('SpinnerDirective', () => {
         expect(button.disabled).toBe(false);
 
         // Wait for the timer: the spinner is spinning, the element is disabled
-        await vi.advanceTimersByTimeAsync(200);
+        await vi.advanceTimersByTimeAsync(500);
         expectClasses(['is-spinning-lg']);
         expect(button.disabled).toBe(true);
     });

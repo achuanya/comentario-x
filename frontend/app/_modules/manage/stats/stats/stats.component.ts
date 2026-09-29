@@ -3,12 +3,11 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { Observable, of } from 'rxjs';
 import { ApiGeneralService } from '../../../../../generated-api';
-import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
 import { DailyStatsChartComponent } from '../daily-stats-chart/daily-stats-chart.component';
 import { NoDataComponent } from '../../../tools/no-data/no-data.component';
 import { PieStatsChartComponent } from '../pie-stats-chart/pie-stats-chart.component';
 import { TopPagesStatsComponent } from '../top-pages-stats/top-pages-stats.component';
-import { LoaderDirective } from '../../../tools/_directives/loader.directive';
+import { LoaderDirective } from '../../../tools/loaders/loader.directive';
 import { ConfigService } from '../../../../_services/config.service';
 import { TopDomainsStatsComponent } from '../top-domains-stats/top-domains-stats.component';
 import { resValue } from '../../../../_utils/resource';
@@ -18,7 +17,6 @@ import { resValue } from '../../../../_utils/resource';
     templateUrl: './stats.component.html',
     imports: [
         DecimalPipe,
-        SpinnerDirective,
         DailyStatsChartComponent,
         NoDataComponent,
         PieStatsChartComponent,

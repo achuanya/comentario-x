@@ -12,7 +12,7 @@ import { DomainBadgeComponent } from '../../../badges/domain-badge/domain-badge.
 import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
 import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { ListFooterComponent } from '../../../../tools/list-footer/list-footer.component';
-import { LoaderDirective } from '../../../../tools/_directives/loader.directive';
+import { LoaderDirective } from '../../../../tools/loaders/loader.directive';
 import { ViewFilterSortService } from '../../../../../_services/view-filter-sort.service';
 import { Utils } from '../../../../../_utils/utils';
 import { paged, resValue } from '../../../../../_utils/resource';

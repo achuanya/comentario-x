@@ -96,4 +96,12 @@ export class Utils {
         deps.forEach(s => s());
         return value;
     }
+
+    /**
+     * Return a 0-based sequence of numbers as a numeric array.
+     * @param length Number of items in the sequence.
+     */
+    static range(length: number): number[] {
+        return Array.from({length}, (_, i) => i);
+    }
 }

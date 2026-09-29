@@ -1,7 +1,8 @@
 import { Component, DebugNode, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { LoaderDirective, LoaderKind } from './loader.directive';
+import { LoaderDirective } from './loader.directive';
+import { LoaderKind } from './loader';
 
 @Component({
     template: `
@@ -29,6 +30,7 @@ describe('LoaderDirective', () => {
         expect(content()).toBeTruthy();
         expect(loader('list')).toBeNull();
         expect(loader('cards')).toBeNull();
+        expect(loader('chart')).toBeNull();
         expect(loader('pie')).toBeNull();
     };
 
@@ -42,7 +44,7 @@ describe('LoaderDirective', () => {
     const activateLoader = async () => {
         fixture.componentRef.setInput('loading', true);
         fixture.detectChanges();
-        await vi.advanceTimersByTimeAsync(500);
+        await vi.advanceTimersByTimeAsync(1000);
         fixture.detectChanges();
     };
 
@@ -74,8 +76,12 @@ describe('LoaderDirective', () => {
         fixture.detectChanges();
         expectContent();
 
+        await vi.advanceTimersByTimeAsync(999);
+        fixture.detectChanges();
+        expectContent();
+
         // The loader replaces the content after the delay
-        await vi.advanceTimersByTimeAsync(500);
+        await vi.advanceTimersByTimeAsync(1);
         fixture.detectChanges();
         expectLoader('list');
     });
@@ -99,12 +105,12 @@ describe('LoaderDirective', () => {
         // Activate the loader, then deactivate it before the delay has elapsed
         fixture.componentRef.setInput('loading', true);
         fixture.detectChanges();
-        await vi.advanceTimersByTimeAsync(400);
+        await vi.advanceTimersByTimeAsync(900);
         fixture.componentRef.setInput('loading', false);
         fixture.detectChanges();
 
         // The loader never shows up
-        await vi.advanceTimersByTimeAsync(1000);
+        await vi.advanceTimersByTimeAsync(1500);
         fixture.detectChanges();
         expectContent();
     });
@@ -114,6 +120,13 @@ describe('LoaderDirective', () => {
         fixture.componentRef.setInput('kind', 'cards');
         await activateLoader();
         expectLoader('cards');
+    });
+
+    it('shows loader of kind "chart"', async () => {
+        vi.useFakeTimers();
+        fixture.componentRef.setInput('kind', 'chart');
+        await activateLoader();
+        expectLoader('chart');
     });
 
     it('shows loader of kind "pie"', async () => {

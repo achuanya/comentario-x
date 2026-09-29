@@ -6,7 +6,7 @@ import { ApiGeneralService, StatsTotals } from '../../../../generated-api';
 import { processingStatus } from '../../../_utils/processing-status';
 import { MetricCardComponent } from './metric-card/metric-card.component';
 import { StatsComponent } from '../stats/stats/stats.component';
-import { LoaderDirective } from '../../tools/_directives/loader.directive';
+import { LoaderDirective } from '../../tools/loaders/loader.directive';
 import { ConfigService } from '../../../_services/config.service';
 import { InstanceConfigItemKey } from '../../../_models/config';
 import { Paths } from '../../../_utils/consts';

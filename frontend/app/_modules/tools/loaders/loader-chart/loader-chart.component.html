@@ -1,0 +1,28 @@
+<div animate.enter="fade-in" class="row row-cols-1 row-cols-lg-2 g-2">
+    @for (i of [0, 1]; track i) {
+        <div class="col placeholder-wave">
+            <div class="card shadow-none border-0">
+                <div class="card-body">
+                    <div class="card-title">
+                        <span class="placeholder col-2"></span>
+                    </div>
+                    <div class="card-text">
+                        <span class="placeholder col-2"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="placeholder w-100">
+                <table class="chart-table">
+                    @for (row of rowItems(); track row) {
+                        <tr>
+                            @for (col of row; track col) {
+                                <td></td>
+                            }
+                        </tr>
+
+                    }
+                </table>
+            </div>
+        </div>
+    }
+</div>

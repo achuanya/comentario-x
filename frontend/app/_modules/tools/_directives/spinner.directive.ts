@@ -1,14 +1,16 @@
-import { debounced, Directive, input } from '@angular/core';
+import { Directive, effect, input, signal } from '@angular/core';
 
 export type SpinnerSize = 'sm' | 'lg';
+
+const SPINNER_DELAY_MS = 500;
 
 @Directive({
     selector: '[appSpinner]',
     host: {
-        '[class.is-spinning-lg]':   'spinnerSize() === "lg" && show.value()',
-        '[class.is-spinning-sm]':   'spinnerSize() === "sm" && show.value()',
+        '[class.is-spinning-lg]':   'spinnerSize() === "lg" && show()',
+        '[class.is-spinning-sm]':   'spinnerSize() === "sm" && show()',
         '[attr.data-spinner-text]': 'spinnerText()',
-        '[attr.disabled]':          'show.value() || disable() ? "true" : undefined',
+        '[attr.disabled]':          'show() || disable() ? "true" : undefined',
     },
 })
 export class SpinnerDirective {
@@ -25,6 +27,19 @@ export class SpinnerDirective {
     /** Text to display under the spinner, only when spinnerSize === 'lg'. */
     readonly spinnerText = input<string>();
 
-    /** Whether to show the spinner on the host element. The spinner is shown after a short delay, and removed immediately. */
-    readonly show = debounced(this.appSpinner, b => b ? new Promise<void>(resolve => setTimeout(resolve, 200)) : Promise.resolve());
+    /** Whether to show the spinner on the host element. */
+    readonly show = signal(false);
+
+    constructor() {
+        // Delay spinner activation, hide it immediately
+        let t: ReturnType<typeof setTimeout>;
+        effect(onCleanup => {
+            if (this.appSpinner()) {
+                t = setTimeout(() => this.show.set(true), SPINNER_DELAY_MS);
+            } else {
+                this.show.set(false);
+            }
+            onCleanup(() => clearTimeout(t));
+        });
+    }
 }

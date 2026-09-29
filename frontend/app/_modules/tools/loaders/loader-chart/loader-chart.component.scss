@@ -1,0 +1,17 @@
+@import '/scss/vars';
+
+.chart-table {
+    width: 100%;
+    border-collapse: separate;
+    min-height: 12rem;
+    height: 12rem;
+
+    @include media-breakpoint-up(lg) {
+        height: 20rem;
+    }
+
+    td {
+        background-color: $light;
+        margin: 1px;
+    }
+}

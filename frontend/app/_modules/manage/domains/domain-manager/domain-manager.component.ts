@@ -16,7 +16,7 @@ import { SortSelectorComponent } from '../../sort-selector/sort-selector.compone
 import { DomainUserRoleBadgeComponent } from '../../badges/domain-user-role-badge/domain-user-role-badge.component';
 import { ListFooterComponent } from '../../../tools/list-footer/list-footer.component';
 import { SortPropertyComponent } from '../../sort-selector/sort-property/sort-property.component';
-import { LoaderDirective } from '../../../tools/_directives/loader.directive';
+import { LoaderDirective } from '../../../tools/loaders/loader.directive';
 import { ViewFilterSortService } from '../../../../_services/view-filter-sort.service';
 import { Utils } from '../../../../_utils/utils';
 import { PrincipalService } from '../../../../_services/principal.service';

@@ -102,4 +102,16 @@ describe('Utils', () => {
             .forEach(test => it(`given parts=${test.parts}, returns '${test.want}'`, () =>
                 expect(Utils.makeId(...test.parts)).toBe(test.want)));
     });
+
+    describe('range', () => {
+        [
+            {length: -1, want: []},
+            {length:  0, want: []},
+            {length:  1, want: [0]},
+            {length:  2, want: [0, 1]},
+            {length:  5, want: [0, 1, 2, 3, 4]},
+        ]
+            .forEach(test => it(`given length=${test.length}, returns [${test.want}]`, () =>
+                expect(Utils.range(test.length)).toEqual(test.want)));
+    });
 });
