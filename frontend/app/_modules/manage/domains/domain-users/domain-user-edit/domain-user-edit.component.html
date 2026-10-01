@@ -10,7 +10,7 @@
 }
 
 <!-- Domain user edit form -->
-<form [formRoot]="domainUserEditForm" appSubmitForm [appSpinner]="rsDomainUser.isLoading()" spinnerSize="lg" id="domainUserEditForm">
+<form [formRoot]="domainUserEditForm" appSubmitForm [appSpinner]="rsDomainUser.isLoading" spinnerSize="lg" id="domainUserEditForm">
     <fieldset [disabled]="rsDomainUser.isLoading() || saving()">
         <!-- User role -->
         <div class="mb-3 row">
@@ -82,7 +82,7 @@
         <!-- Buttons -->
         <div class="form-footer">
             <a routerLink=".." class="btn btn-link" i18n="action">Cancel</a>
-            <button [appSpinner]="saving()" type="submit" class="btn btn-primary" i18n="action">Save</button>
+            <button [appSpinner]="saving" type="submit" class="btn btn-primary" i18n="action">Save</button>
         </div>
     </fieldset>
 </form>

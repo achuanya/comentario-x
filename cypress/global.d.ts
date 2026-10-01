@@ -419,6 +419,13 @@ declare namespace Cypress {
         toastCheckAndClose(id: string, details?: string): Chainable<Element>;
 
         /**
+         * Verify a button shows the tick confirming a successful action, and the message with the given ID is
+         * announced. Must follow the action right away, since the tick only lasts a couple of seconds.
+         * @param id ID of the announced message.
+         */
+        buttonDone(id: string): Chainable<void>;
+
+        /**
          * Click the label associated with the given element (based on the label's "for" attribute).
          */
         clickLabel(position?: PositionType): Chainable<JQueryWithSelector>;

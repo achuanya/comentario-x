@@ -1,7 +1,7 @@
 <!-- Heading -->
 <h1 i18n="heading">Domain user properties</h1>
 
-<div [appSpinner]="loading()" spinnerSize="lg">
+<div [appSpinner]="loading" spinnerSize="lg">
     @let user = userDomainUser()?.user;
     @let domainUser = userDomainUser()?.domainUser;
     @if (domainUser && user) {
@@ -14,7 +14,7 @@
                     <ng-container i18n>Edit</ng-container>
                 </a>
                 <!-- Delete -->
-                <button [appSpinner]="deleting()" [appConfirm]="deleteConfirm" [disable]="deleteDisabled()"
+                <button [appSpinner]="deleting" [appConfirm]="deleteConfirm" [disable]="deleteDisabled()"
                         confirmAction="Delete domain user" (confirmed)="delete()" type="button"
                         class="btn btn-outline-danger w-100 mb-2" i18n-confirmAction>
                     <fa-icon [icon]="faTrashAlt" class="me-1"/>

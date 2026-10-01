@@ -7,9 +7,9 @@ import { faBan, faCalendarXmark, faEdit, faLockOpen, faTrashAlt } from '@fortawe
 import { ApiGeneralService, Domain, UserSession } from '../../../../../generated-api';
 import { processingStatus } from '../../../../_utils/processing-status';
 import { Paths } from '../../../../_utils/consts';
-import { ToastService } from '../../../../_services/toast.service';
 import { Utils } from '../../../../_utils/utils';
 import { ConfigService } from '../../../../_services/config.service';
+import { NoticeService } from '../../../../_services/notice.service';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
 import { ConfirmDirective } from '../../../tools/_directives/confirm.directive';
 import { UserDetailsComponent } from '../user-details/user-details.component';
@@ -52,8 +52,8 @@ export class UserPropertiesComponent {
 
     private readonly router    = inject(Router);
     private readonly api       = inject(ApiGeneralService);
-    private readonly toastSvc  = inject(ToastService);
     private readonly configSvc = inject(ConfigService);
+    private readonly noticeSvc = inject(NoticeService);
 
     private readonly principal = inject(PrincipalService).principal;
 
@@ -125,7 +125,8 @@ export class UserPropertiesComponent {
             const ban = !u.banned;
             const vals = this.wipeCommentsModel();
             this.api.userBan(u.id!, {ban, deleteComments: vals.deleteComments, purgeComments: vals.purgeComments})
-                .pipe(this.banning.processing())
+                // Deleted comments are counted in a notice instead
+                .pipe(this.banning.processing({done: () => ban && vals.deleteComments ? undefined : ban ? 'user-is-banned' : 'user-is-unbanned'}))
                 .subscribe(r => {
                     // Reload the user
                     this.rsUser.reload();
@@ -134,11 +135,13 @@ export class UserPropertiesComponent {
                     this.wipeCommentsModel.set({deleteComments: false, purgeComments: false});
                     this.wipeCommentsForm().reset();
 
-                    // Add a success toast
-                    this.toastSvc.success({
-                        messageId: ban ? 'user-is-banned' : 'user-is-unbanned',
-                        details:   ban && vals.deleteComments ? $localize`${r.countDeletedComments} comments have been deleted` : undefined,
-                    });
+                    // Report the number of deleted comments
+                    if (ban && vals.deleteComments) {
+                        this.noticeSvc.success({
+                            messageId: 'user-is-banned',
+                            details:   $localize`${r.countDeletedComments} comments have been deleted`,
+                        });
+                    }
                 });
         }
     }
@@ -148,14 +151,17 @@ export class UserPropertiesComponent {
         if (u) {
             const vals = this.wipeCommentsModel();
             this.api.userDelete(u.id!, vals)
-                .pipe(this.deleting.processing())
+                // Deleted comments are counted in a notice instead
+                .pipe(this.deleting.processing({done: () => vals.deleteComments ? undefined : 'user-is-deleted'}))
                 .subscribe(r => {
-                    // Add a success toast
-                    this.toastSvc.success({
-                        messageId:         'user-is-deleted',
-                        details:           vals.deleteComments ? $localize`${r.countDeletedComments} comments have been deleted` : undefined,
-                        keepOnRouteChange: true,
-                    });
+                    // Report the number of deleted comments
+                    if (vals.deleteComments) {
+                        this.noticeSvc.success({
+                            messageId: 'user-is-deleted',
+                            details:   $localize`${r.countDeletedComments} comments have been deleted`,
+                            carryOver: true,
+                        });
+                    }
 
                     // Navigate to the user list
                     this.router.navigate([Paths.manage.users]);
@@ -193,14 +199,9 @@ export class UserPropertiesComponent {
         const id = this.id();
         if (id) {
             this.api.userUnlock(id)
-                .pipe(this.unlocking.processing())
-                .subscribe(() => {
-                    // Reload the user
-                    this.rsUser.reload();
-
-                    // Add a success toast
-                    this.toastSvc.success('user-is-unlocked');
-                });
+                .pipe(this.unlocking.processing({done: 'user-is-unlocked'}))
+                // Reload the user
+                .subscribe(() => this.rsUser.reload());
         }
     }
 }

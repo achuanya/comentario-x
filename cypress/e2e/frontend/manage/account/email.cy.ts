@@ -118,10 +118,10 @@ context('Email update page', () => {
                         cy.get('@email')    .setValue(test.user.email);
                         cy.get('@password') .setValue(test.user.password);
                         cy.get('@btnSubmit').click();
+                        cy.buttonDone('data-saved');
 
                         // We're immediately back to profile, skipping any confirmation
                         cy.isAt(PATHS.manage.account.profile);
-                        cy.toastCheckAndClose('data-saved');
                     });
 
                     it('refuses to change email with invalid password', () => {

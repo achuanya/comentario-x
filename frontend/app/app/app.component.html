@@ -18,4 +18,12 @@
 
     <!-- Footer -->
     <app-footer/>
+
+    <!-- Live region for messages read out but not shown -->
+    <div id="announcer" class="visually-hidden" role="status" aria-live="polite">
+        <!-- Re-rendered for each announcement, so that a repeated message is read out again -->
+        @for (a of announcements(); track a.seq) {
+            <app-server-message [messageId]="a.messageId"/>
+        }
+    </div>
 </main>

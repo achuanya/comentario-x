@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiGeneralService } from '../../../../../../generated-api';
 import { processingStatus } from '../../../../../_utils/processing-status';
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
-import { ToastService } from '../../../../../_services/toast.service';
 import { Paths } from '../../../../../_utils/consts';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { resValue } from '../../../../../_utils/resource';
@@ -30,7 +29,6 @@ export class DomainPageEditComponent {
     private readonly router            = inject(Router);
     private readonly api               = inject(ApiGeneralService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
-    private readonly toastSvc          = inject(ToastService);
 
     /** ID of the domain page to edit. */
     readonly id = input<string>();
@@ -71,10 +69,7 @@ export class DomainPageEditComponent {
         }
 
         // Submit the form
-        await this.saving.asPromise(this.api.domainPageUpdate(page.id!, form().value()));
-
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
+        await this.saving.asPromise(this.api.domainPageUpdate(page.id!, form().value()), {done: 'data-saved'});
 
         // Go back to the domain page properties
         await this.router.navigate([Paths.manage.domains, page.domainId, 'pages', page.id]);

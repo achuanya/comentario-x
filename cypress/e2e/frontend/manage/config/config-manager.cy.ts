@@ -232,10 +232,10 @@ context('Config Manager', () => {
             cy.get('@configEdit').find('#domain_defaults_signup_enableLocal-revert').click().should('not.exist');
             cy.get('@configEdit').find('#domain_defaults_signup_enableLocal').should('be.checked');
 
-            // Submit and get a success toast
+            // Submit and see the tick on the button
             cy.get('@configEdit').find('button[type=submit]').should('have.text', 'Save').click();
+            cy.buttonDone('data-saved');
             cy.isAt(pagePathDynamic);
-            cy.toastCheckAndClose('data-saved');
 
             // Verify the updated config
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch', [
@@ -276,7 +276,7 @@ context('Config Manager', () => {
             // Reset the config to the defaults
             cy.contains('app-dynamic-config button', 'Reset to defaults').click();
             cy.confirmationDialog('Are you sure you want to reset the configuration to defaults?').dlgButtonClick('Reset configuration');
-            cy.toastCheckAndClose('data-updated');
+            cy.buttonDone('data-updated');
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch',  [
                 ['Authentication'],
                     ['Allow users to update their emails',                  ''],

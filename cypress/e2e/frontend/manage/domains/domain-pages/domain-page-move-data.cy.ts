@@ -104,10 +104,10 @@ context('Domain Page Edit page', () => {
 
                     // We get a confirmation dialog
                     cy.confirmationDialog('Are you sure you want to move all data to the target page and permanently delete the source page?').dlgButtonClick('Move data');
+                    cy.buttonDone('data-updated');
 
                     // We're back to Domain page manager
                     cy.isAt(pagesPath);
-                    cy.toastCheckAndClose('data-updated');
 
                     // One fewer page on the list
                     cy.get('app-domain-page-manager').as('pageMgr').verifyListFooter(15, false);

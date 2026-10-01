@@ -438,6 +438,49 @@ dl.detail-table.dt-50 {
         animation: 1s linear infinite spinner-border; // Defined by Bootstrap
     }
 }
+// On a button, the spinner and the tick are drawn over the label, which keeps its place, so the button doesn't change
+// its size
+.btn.is-spinning-sm, .btn.is-done {
+    position: relative;
+    --bs-btn-color:          transparent;
+    --bs-btn-hover-color:    transparent;
+    --bs-btn-active-color:   transparent;
+    --bs-btn-disabled-color: transparent;
+
+    &::before {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+    }
+}
+
+// Tick on a button whose action has succeeded
+.btn.is-done {
+    pointer-events: none;
+    --bs-btn-bg:                    #{$success};
+    --bs-btn-border-color:          #{$success};
+    --bs-btn-hover-bg:              #{$success};
+    --bs-btn-hover-border-color:    #{$success};
+    --bs-btn-active-bg:             #{$success};
+    --bs-btn-active-border-color:   #{$success};
+    // The action may disable the button, e.g. a form's Save once the form isn't dirty anymore
+    --bs-btn-disabled-bg:           #{$success};
+    --bs-btn-disabled-border-color: #{$success};
+    --bs-btn-disabled-opacity:      1;
+
+    &::before {
+        content: '';
+        width: 1rem;
+        height: 1rem;
+        background-color: $white;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 448 512'%3E%3Cpath d='M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z'/%3E%3C/svg%3E") center/contain no-repeat;
+
+        @media (prefers-reduced-motion: no-preference) {
+            animation: 0.12s fade-in-animation;
+        }
+    }
+}
+
 .is-spinning-lg {
     position: relative;
     min-height: 100px;

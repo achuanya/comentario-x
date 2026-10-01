@@ -306,6 +306,11 @@ Cypress.Commands.add('toastCheckAndClose', (id: string, details?: string) => {
     cy.get('@topToast').should('not.exist');
 });
 
+Cypress.Commands.add('buttonDone', (id: string): void => {
+    cy.get('button.is-done').should('be.visible');
+    cy.get('#announcer .message-id').should('have.text', id);
+});
+
 Cypress.Commands.add(
     'clickLabel',
     {prevSubject: 'element'},

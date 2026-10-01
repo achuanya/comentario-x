@@ -47,16 +47,10 @@ export class NoticeOutletComponent implements OnInit {
     });
 
     /** Notices shown, capped unless expanded. */
-    private readonly shown = computed(() => {
+    readonly shown = computed(() => {
         const nn = this.notices();
         return this.expanded() ? nn : nn.slice(0, NoticeOutletComponent.MaxShown[this.placement()]);
     });
-
-    /** Flash notices shown, which stick to the top of the content while there. */
-    readonly flash = computed(() => this.shown().filter(n => n.lifetime === 'flash'));
-
-    /** Other notices shown, which scroll with the page. */
-    readonly lasting = computed(() => this.shown().filter(n => n.lifetime !== 'flash'));
 
     /** Number of notices not shown. */
     readonly hiddenCount = computed(() => this.notices().length - this.shown().length);

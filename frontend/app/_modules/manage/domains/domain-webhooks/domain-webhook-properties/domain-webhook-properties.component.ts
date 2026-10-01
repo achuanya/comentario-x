@@ -8,7 +8,6 @@ import { ApiGeneralService, WebhookTestResult } from '../../../../../../generate
 import { Paths } from '../../../../../_utils/consts';
 import { processingStatus } from '../../../../../_utils/processing-status';
 import { resValue } from '../../../../../_utils/resource';
-import { ToastService } from '../../../../../_services/toast.service';
 import { WebhookService } from '../../../_services/webhook.service';
 import { ConfirmDirective } from '../../../../tools/_directives/confirm.directive';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
@@ -36,7 +35,6 @@ export class DomainWebhookPropertiesComponent {
 
     private readonly router     = inject(Router);
     private readonly api        = inject(ApiGeneralService);
-    private readonly toastSvc   = inject(ToastService);
     private readonly webhookSvc = inject(WebhookService);
 
     /** ID of the webhook to display properties for. */
@@ -107,14 +105,9 @@ export class DomainWebhookPropertiesComponent {
         const w = this.webhook();
         if (w) {
             this.api.domainWebhookDelete(w.id!)
-                .pipe(this.deleting.processing())
-                .subscribe(() => {
-                    // Add a success toast
-                    this.toastSvc.success({messageId: 'domain-webhook-deleted', keepOnRouteChange: true});
-
-                    // Go back to the webhook list
-                    this.router.navigate([Paths.manage.domains, w.domainId, 'webhooks']);
-                });
+                .pipe(this.deleting.processing({done: 'domain-webhook-deleted'}))
+                // Go back to the webhook list
+                .subscribe(() => this.router.navigate([Paths.manage.domains, w.domainId, 'webhooks']));
         }
     }
 }

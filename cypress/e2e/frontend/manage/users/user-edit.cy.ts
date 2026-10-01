@@ -89,10 +89,10 @@ context('User Edit page', () => {
             cy.get('@lang')      .select('Nederlands (Dutch)');
             cy.get('@remarks')   .setValue('Twinkle twinkle little star');
 
-            // Submit and get a success toast
+            // Submit and see the tick on the button
             cy.get('@btnSubmit').click();
+            cy.buttonDone('data-saved');
             cy.isAt(PATHS.manage.users.id(user.id).props);
-            cy.toastCheckAndClose('data-saved');
 
             // Verify user details
             cy.get('app-user-properties #user-details').dlTexts().should('matrixMatch', [
@@ -131,10 +131,10 @@ context('User Edit page', () => {
             });
 
             it('keeping all values', () => {
-                // Submit without changing anything and get a success toast
+                // Submit without changing anything and see the tick on the button
                 cy.get('@btnSubmit').click();
+                cy.buttonDone('data-saved');
                 cy.isAt(propsPagePathKing);
-                cy.toastCheckAndClose('data-saved');
 
                 // Verify user details
                 cy.get('app-user-properties #user-details').dlTexts().should('matrixMatch', [
@@ -161,10 +161,10 @@ context('User Edit page', () => {
                 cy.get('@confirmed') .click();
                 cy.get('@superuser') .click();
 
-                // Submit and get a success toast
+                // Submit and see the tick on the button
                 cy.get('@btnSubmit').click();
+                cy.buttonDone('data-saved');
                 cy.isAt(propsPagePathKing);
-                cy.toastCheckAndClose('data-saved');
 
                 // Verify user details
                 cy.get('app-user-properties #user-details').dlTexts().should('matrixMatch', [
@@ -203,10 +203,10 @@ context('User Edit page', () => {
             });
 
             it('keeping values', () => {
-                // Submit without changing anything and get a success toast
+                // Submit without changing anything and see the tick on the button
                 cy.get('@btnSubmit').click();
+                cy.buttonDone('data-saved');
                 cy.isAt(PATHS.manage.users.id(user.id).props);
-                cy.toastCheckAndClose('data-saved');
 
                 // Verify user details
                 cy.get('app-user-properties #user-details').dlTexts().should('matrixMatch', [
@@ -231,10 +231,10 @@ context('User Edit page', () => {
                 cy.get('@confirmed').click();
                 cy.get('@superuser').click();
 
-                // Submit and get a success toast
+                // Submit and see the tick on the button
                 cy.get('@btnSubmit').click();
+                cy.buttonDone('data-saved');
                 cy.isAt(PATHS.manage.users.id(user.id).props);
-                cy.toastCheckAndClose('data-saved');
 
                 // Verify user details
                 cy.get('app-user-properties #user-details').dlTexts().should('matrixMatch', [

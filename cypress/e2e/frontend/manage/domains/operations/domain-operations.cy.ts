@@ -55,7 +55,7 @@ context('Domain Operations page', () => {
                 // Freeze
                 cy.get('@domainOperations').contains('button', 'Freeze').click();
                 cy.confirmationDialog(/Are you sure you want to freeze the domain\?/).dlgButtonClick('Freeze');
-                cy.toastCheckAndClose('data-saved');
+                cy.buttonDone('data-saved');
                 cy.get('@domainOperations').contains('button', 'Unfreeze').should('be.visible').and('be.enabled');
 
                 // Go to domain properties and verify it's readonly
@@ -66,7 +66,7 @@ context('Domain Operations page', () => {
                 cy.visit(pagePath);
                 cy.get('@domainOperations').contains('button', 'Unfreeze').click();
                 cy.confirmationDialog(/Are you sure you want to unfreeze the domain\?/).dlgButtonClick('Unfreeze');
-                cy.toastCheckAndClose('data-saved');
+                cy.buttonDone('data-saved');
                 cy.get('@domainOperations').contains('button', 'Freeze').should('be.visible').and('be.enabled');
 
                 // Go to domain properties and verify it's not readonly
@@ -150,7 +150,7 @@ context('Domain Operations page', () => {
                     cy.get('@domainOperations').contains('button', 'Clear').click();
                     cy.confirmationDialog(/Are you absolutely sure you want to remove all comments and pages from the domain/)
                         .dlgButtonClick('Clear domain');
-                    cy.toastCheckAndClose('domain-cleared');
+                    cy.buttonDone('domain-cleared');
 
                     // Verify comment/view counters in domain props
                     cy.visit(PATHS.manage.domains.id(DOMAINS.localhost.id).props);
@@ -166,7 +166,7 @@ context('Domain Operations page', () => {
                     cy.get('@domainOperations').contains('button', 'Delete').click();
                     cy.confirmationDialog(/Are you absolutely sure you want to delete the domain/)
                         .dlgButtonClick('Delete domain');
-                    cy.toastCheckAndClose('domain-deleted');
+                    cy.buttonDone('domain-deleted');
 
                     // We're back to the Domain Manager
                     cy.isAt(PATHS.manage.domains);

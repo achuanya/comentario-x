@@ -102,10 +102,10 @@ context('Domain User Edit page', () => {
 
                     // Submit the form
                     cy.get('@btnSubmit').click();
+                    cy.buttonDone('data-saved');
 
                     // We're back to user props
                     cy.isAt(`${usersPath}/${subj.user.id}`);
-                    cy.toastCheckAndClose('data-saved');
                     cy.get('app-domain-user-properties').as('userProps')
                         .find('#domainUserDetailTable').as('userDetails')
                         .dlTexts().should('matrixMatch',
@@ -137,10 +137,10 @@ context('Domain User Edit page', () => {
                     cy.get('@notifyReplies')      .should('not.be.checked').click();
                     cy.get('@notifyCommentStatus').should('not.be.checked').click();
                     cy.get('@btnSubmit').click();
+                    cy.buttonDone('data-saved');
 
                     // Verify the updated properties
                     cy.isAt(`${usersPath}/${subj.user.id}`);
-                    cy.toastCheckAndClose('data-saved');
                     cy.get('@userDetails').dlTexts().should('matrixMatch',
                         subj.toMod ?
                             [

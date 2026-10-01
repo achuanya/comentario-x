@@ -61,13 +61,6 @@ describe('NoticeOutletComponent', () => {
         expect(el.getAttribute('data-placement')).toBe('page');
     });
 
-    it('puts flash notices in a sticky stack first', () => {
-        page.set([notice('r', 3), notice('f', 2, 'flash')]);
-        render('page');
-        expect(keys('.notice-stack-flash app-notice')).toEqual(['f']);
-        expect(keys()).toEqual(['f', 'r']);
-    });
-
     it('caps the notices shown until expanded', () => {
         global.set([notice('a', 3), notice('b', 2), notice('c', 1)]);
         render('global');

@@ -69,20 +69,21 @@ context('Domain Export page', () => {
                             cy.get('@exportAvatars').clickLabel().should('not.be.checked');
                         }
 
-                        // Trigger export
+                        // Trigger export: the file is downloaded before the button shows the tick
                         cy.get('@btnSubmit').click();
+                        cy.buttonDone('file-downloaded');
 
-                        // Read the file name from the notice details
-                        cy.get('app-notice.notice-latest .notice-details').should('be.visible')
-                            .invoke('text').should('match', /^\(localhost8000-.+\.json\.gz\)$/)
-                            .then(details => {
-                                // Details contains file name in brackets. Strip off the brackets and the '.gz' extension
-                                const fn = details.substring(1, details.length - 4);
+                        // Find the latest downloaded file
+                        cy.task<string | null>('latestFile', {dir: downloadDir, pattern: '^localhost8000-.+\\.json\\.gz$'})
+                            .should('be.a', 'string')
+                            .then(file => {
+                                // Strip off the '.gz' extension
+                                const fn = file!.slice(0, -3);
 
-                                // Decompress the file, dumping the contents to stdout, then compare it against the expectation
-                                cy.exec(`gunzip -c "${downloadDir}/${fn}.gz"`).then(data =>
+                                // Decompress the file, then compare its contents against the expectation
+                                cy.task<string>('gunzip', `${downloadDir}/${file}`).then(data =>
                                     cy.fixture(`export/${fixture}`).then(expected => {
-                                        const actual = ignoreTimestamps(data.stdout);
+                                        const actual = ignoreTimestamps(data);
                                         expected = ignoreTimestamps(expected);
 
                                         // Write out both files if there's a discrepancy
@@ -98,9 +99,6 @@ context('Domain Export page', () => {
 
                         // We're back to the Operations page
                         cy.isAt(PATHS.manage.domains.id(DOMAINS.localhost.id).operations);
-
-                        // There's a success toast
-                        cy.toastCheckAndClose('file-downloaded');
                     }));
         }));
 });

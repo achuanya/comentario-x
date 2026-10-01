@@ -4,7 +4,6 @@ import { FieldTree, form, FormField, FormRoot } from '@angular/forms/signals';
 import { processingStatus } from '../../../_utils/processing-status';
 import { ApiGeneralService, Configuration } from '../../../../generated-api';
 import { Paths } from '../../../_utils/consts';
-import { ToastService } from '../../../_services/toast.service';
 import { SpinnerDirective } from '../../tools/_directives/spinner.directive';
 import { Schemas } from '../../../_utils/schemas';
 import { PasswordInputDirective } from '../../tools/password-input/password-input.directive';
@@ -26,7 +25,6 @@ import { SubmitFormDirective } from '../../tools/_directives/submit-form.directi
 export class ResetPasswordComponent implements OnDestroy {
 
     private readonly router = inject(Router);
-    private readonly toastSvc = inject(ToastService);
     private readonly api = inject(ApiGeneralService);
     private readonly apiConfig = inject(Configuration);
 
@@ -54,10 +52,9 @@ export class ResetPasswordComponent implements OnDestroy {
      */
     async submit(form: FieldTree<ReturnType<typeof this.resetPasswordModel>>) {
         // Submit the form
-        await this.submitting.asPromise(this.api.authPwdResetChange(form().value()));
-
-        // Add a success toast
-        this.toastSvc.success({messageId: 'password-changed', keepOnRouteChange: true});
+        await this.submitting.asPromise(
+            this.api.authPwdResetChange(form().value()),
+            {done: 'password-changed'});
 
         // Go back to the login page
         await this.router.navigate([Paths.auth.login]);

@@ -15,7 +15,6 @@ import { ApiGeneralService, DomainPage } from '../../../../../../generated-api';
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { DatetimePipe } from '../../../_pipes/datetime.pipe';
 import { DialogService } from '../../../_services/dialog.service';
-import { ToastService } from '../../../../../_services/toast.service';
 import { Paths } from '../../../../../_utils/consts';
 import { Utils } from '../../../../../_utils/utils';
 import { resValue } from '../../../../../_utils/resource';
@@ -45,7 +44,6 @@ export class DomainPageMoveDataComponent {
     private readonly router    = inject(Router);
     private readonly api       = inject(ApiGeneralService);
     private readonly dialogSvc = inject(DialogService);
-    private readonly toastSvc  = inject(ToastService);
 
     /** ID of the source domain page. */
     readonly id = input<string>();
@@ -146,10 +144,9 @@ export class DomainPageMoveDataComponent {
         }
 
         // Run data move with the API
-        await this.submitting.asPromise(this.api.domainPageMoveData(srcPage.id!, {targetPageId: tgtPage.id!}));
-
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-updated', keepOnRouteChange: true});
+        await this.submitting.asPromise(
+            this.api.domainPageMoveData(srcPage.id!, {targetPageId: tgtPage.id!}),
+            {done: 'data-updated'});
 
         // Go back to the page list
         await this.router.navigate([Paths.manage.domains, srcPage.domainId, 'pages']);

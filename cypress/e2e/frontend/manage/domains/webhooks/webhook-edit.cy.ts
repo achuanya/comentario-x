@@ -72,10 +72,10 @@ context('Webhook Edit page', () => {
             WebhookEditPage.eventBoxes().eq(1).click();
             WebhookEditPage.eventBoxes().eq(2).click();
             WebhookEditPage.btnSave().click();
+            cy.buttonDone('data-saved');
 
             // We land on the properties page of the new webhook
             cy.isAt(new RegExp(`^${webhooksPath}/[-a-f\\d]{36}$`));
-            cy.toastCheckAndClose('data-saved');
 
             // The generated secret is shown exactly once, with a warning saying so
             WebhookPropsPage.secretPanel().should('be.visible');
@@ -119,10 +119,10 @@ context('Webhook Edit page', () => {
                 WebhookEditPage.inputName().setValue('New Name');
                 WebhookEditPage.inputEnabled().click();
                 WebhookEditPage.btnSave().click();
+                cy.buttonDone('data-saved');
 
                 // We're back on the properties page, with the new values
                 cy.isAt(`${webhooksPath}/${webhook.id}`);
-                cy.toastCheckAndClose('data-saved');
                 WebhookPropsPage.details().dlTexts().should('matrixMatch', [
                     ['Domain',         DOMAINS.localhost.host],
                     ['Label',          'New Name'],

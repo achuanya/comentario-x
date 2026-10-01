@@ -6,7 +6,6 @@ import { ApiGeneralService, DomainUserRole } from '../../../../../../generated-a
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { processingStatus } from '../../../../../_utils/processing-status';
 import { Paths } from '../../../../../_utils/consts';
-import { ToastService } from '../../../../../_services/toast.service';
 import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
@@ -36,7 +35,6 @@ export class DomainUserEditComponent {
     private readonly router            = inject(Router);
     private readonly api               = inject(ApiGeneralService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
-    private readonly toastSvc          = inject(ToastService);
 
     /** ID of the domain user to edit. */
     readonly id = input<string>();
@@ -98,10 +96,9 @@ export class DomainUserEditComponent {
         }
 
         // Submit the form
-        await this.saving.asPromise(this.api.domainUserUpdate(du.userId, {domainId: du.domainId, ...form().value()}));
-
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
+        await this.saving.asPromise(
+            this.api.domainUserUpdate(du.userId, {domainId: du.domainId, ...form().value()}),
+            {done: 'data-saved'});
 
         // Go back to the domain user properties
         await this.router.navigate([Paths.manage.domains, du.domainId, 'users', du.userId]);

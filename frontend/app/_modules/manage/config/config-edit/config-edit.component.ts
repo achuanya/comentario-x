@@ -5,7 +5,6 @@ import { ApiGeneralService } from '../../../../../generated-api';
 import { ConfigService } from '../../../../_services/config.service';
 import { processingStatus } from '../../../../_utils/processing-status';
 import { Paths } from '../../../../_utils/consts';
-import { ToastService } from '../../../../_services/toast.service';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
 import { DynConfigSectionNamePipe } from '../../_pipes/dyn-config-section-name.pipe';
 import { ConfigSectionEditComponent } from '../config-section-edit/config-section-edit.component';
@@ -28,7 +27,6 @@ export class ConfigEditComponent {
     private readonly router    = inject(Router);
     private readonly configSvc = inject(ConfigService);
     private readonly api       = inject(ApiGeneralService);
-    private readonly toastSvc  = inject(ToastService);
 
     /** Config being edited, a clone of the instance config. */
     readonly config = linkedSignal(() => this.configSvc.dynamicConfig().clone());
@@ -52,13 +50,10 @@ export class ConfigEditComponent {
         this.config().updateFromModel(form().value());
 
         // Submit the config to the backend
-        await this.saving.asPromise(this.api.configDynamicUpdate(this.config().items));
+        await this.saving.asPromise(this.api.configDynamicUpdate(this.config().items), {done: 'data-saved'});
 
         // Reload the config
         this.configSvc.dynamicReload();
-
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
 
         // Go back to the list
         await this.router.navigate([Paths.manage.config.dynamic]);

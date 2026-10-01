@@ -7,7 +7,6 @@ import { faPencil, faStarOfLife, faUndo } from '@fortawesome/free-solid-svg-icon
 import { ConfigService } from '../../../../_services/config.service';
 import { ApiGeneralService } from '../../../../../generated-api';
 import { processingStatus } from '../../../../_utils/processing-status';
-import { ToastService } from '../../../../_services/toast.service';
 import { ConfigKeyDomainDefaultsPrefix } from '../../../../_models/config';
 import { InfoBlockComponent } from '../../../tools/info-block/info-block.component';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
@@ -39,7 +38,6 @@ export class DynamicConfigComponent {
 
     private readonly configSvc = inject(ConfigService);
     private readonly api       = inject(ApiGeneralService);
-    private readonly toastSvc  = inject(ToastService);
 
     /** Config items, grouped by section. */
     readonly bySection = computed(() => this.configSvc.dynamicConfig()?.bySection);
@@ -54,12 +52,8 @@ export class DynamicConfigComponent {
 
     reset() {
         this.api.configDynamicReset()
-            .pipe(this.resetting.processing())
-            .subscribe(() => {
-                // Add a success toast
-                this.toastSvc.success('data-updated');
-                // Reload the config
-                this.configSvc.dynamicReload();
-            });
+            .pipe(this.resetting.processing({done: 'data-updated'}))
+            // Reload the config
+            .subscribe(() => this.configSvc.dynamicReload());
     }
 }

@@ -9,7 +9,6 @@ import { ApiGeneralService } from '../../../../../../generated-api';
 import { Paths } from '../../../../../_utils/consts';
 import { processingStatus } from '../../../../../_utils/processing-status';
 import { resValue } from '../../../../../_utils/resource';
-import { ToastService } from '../../../../../_services/toast.service';
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { WebhookService } from '../../../_services/webhook.service';
 import { ConfirmDirective } from '../../../../tools/_directives/confirm.directive';
@@ -37,7 +36,6 @@ export class WebhookDeliveryPropertiesComponent {
 
     private readonly router     = inject(Router);
     private readonly api        = inject(ApiGeneralService);
-    private readonly toastSvc   = inject(ToastService);
     private readonly webhookSvc = inject(WebhookService);
 
     /** ID of the delivery to display properties for. */
@@ -88,15 +86,10 @@ export class WebhookDeliveryPropertiesComponent {
         const dl = this.delivery();
         if (dl) {
             this.api.domainWebhookRedeliver(dl.id!)
-                .pipe(this.redelivering.processing())
-                .subscribe(r => {
-                    // Add a success toast
-                    this.toastSvc.success({messageId: 'webhook-delivery-queued', keepOnRouteChange: true});
-
-                    // Navigate to the newly queued delivery
-                    this.router.navigate(
-                        [Paths.manage.domains, this.domain()!.id, 'webhooks', dl.webhookId, 'deliveries', r.delivery!.id]);
-                });
+                .pipe(this.redelivering.processing({done: 'webhook-delivery-queued'}))
+                // Navigate to the newly queued delivery
+                .subscribe(r => this.router.navigate(
+                    [Paths.manage.domains, this.domain()!.id, 'webhooks', dl.webhookId, 'deliveries', r.delivery!.id]));
         }
     }
 }

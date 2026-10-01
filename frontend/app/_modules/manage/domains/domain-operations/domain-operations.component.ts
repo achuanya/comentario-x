@@ -82,14 +82,12 @@ export class DomainOperationsComponent {
         if (domain) {
             // Run deletion with the API
             this.api.domainDelete(domain.id!)
-                .pipe(this.deleting.processing())
+                .pipe(this.deleting.processing({done: 'domain-deleted'}))
                 .subscribe(() => {
                     // Deselect the domain
                     this.domainSelectorSvc.selectDomainId(undefined);
                     // Emit a domain event
                     this.domainEventSvc.events.next({kind: 'delete', domain});
-                    // Add a toast
-                    this.toastSvc.success({messageId: 'domain-deleted', keepOnRouteChange: true});
                     // Navigate to the domain list page
                     this.router.navigate([Paths.manage.domains]);
                 });
@@ -113,10 +111,8 @@ export class DomainOperationsComponent {
         if (domain) {
             // Run cleaning with the API
             this.api.domainClear(domain.id!)
-                .pipe(this.clearing.processing())
+                .pipe(this.clearing.processing({done: 'domain-cleared'}))
                 .subscribe(() => {
-                    // Add a success toast
-                    this.toastSvc.success('domain-cleared');
                     // Reload the domain to reflect updated counters
                     this.domainSelectorSvc.reload();
                 });
@@ -128,10 +124,8 @@ export class DomainOperationsComponent {
         if (domain) {
             // Run toggle with the API
             this.api.domainReadonly(domain.id!, {readonly: !domain.isReadonly})
-                .pipe(this.freezing.processing())
+                .pipe(this.freezing.processing({done: 'data-saved'}))
                 .subscribe(() => {
-                    // Add a toast
-                    this.toastSvc.success('data-saved');
                     // Reload the details
                     this.domainSelectorSvc.reload();
                 });

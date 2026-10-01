@@ -5,13 +5,13 @@
     <h1 i18n="heading">Webhook delivery</h1>
 </header>
 
-<div [appSpinner]="rsDelivery.isLoading()" spinnerSize="lg">
+<div [appSpinner]="rsDelivery.isLoading" spinnerSize="lg">
     @if (dl) {
         <div class="row">
             <!-- Buttons -->
             <div class="col-md-4 order-md-last pb-3">
                 <!-- Send again -->
-                <button [disable]="!webhooksEnabled() || !dl.payload" [appSpinner]="redelivering()"
+                <button [disable]="!webhooksEnabled() || !dl.payload" [appSpinner]="redelivering"
                         [appConfirm]="redeliverConfirm" confirmAction="Send again" confirmActionType="warning"
                         (confirmed)="redeliver()"
                         type="button" class="btn btn-secondary w-100 mb-2" id="btn-redeliver"

@@ -6,7 +6,6 @@ import { ApiGeneralService, DomainWebhook } from '../../../../../../generated-ap
 import { Paths } from '../../../../../_utils/consts';
 import { Schemas } from '../../../../../_utils/schemas';
 import { ConfigService } from '../../../../../_services/config.service';
-import { ToastService } from '../../../../../_services/toast.service';
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { WebhookService } from '../../../_services/webhook.service';
 import { processingStatus } from '../../../../../_utils/processing-status';
@@ -49,7 +48,6 @@ export class DomainWebhookEditComponent {
     private readonly router            = inject(Router);
     private readonly api               = inject(ApiGeneralService);
     private readonly configSvc         = inject(ConfigService);
-    private readonly toastSvc          = inject(ToastService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
     private readonly webhookSvc        = inject(WebhookService);
 
@@ -147,18 +145,15 @@ export class DomainWebhookEditComponent {
         let webhookId: string;
         let secret: string | undefined;
         if (this.isNew) {
-            const r = await this.saving.asPromise(this.api.domainWebhookNew(domainId, dto));
+            const r = await this.saving.asPromise(this.api.domainWebhookNew(domainId, dto), {done: 'data-saved'});
             webhookId = r.webhook!.id!;
 
             // This is the only time the generated secret is disclosed, so it's handed over to the properties page
             secret = r.secret;
         } else {
             webhookId = this.webhook()!.id!;
-            await this.saving.asPromise(this.api.domainWebhookUpdate(webhookId, dto));
+            await this.saving.asPromise(this.api.domainWebhookUpdate(webhookId, dto), {done: 'data-saved'});
         }
-
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
 
         // Go to the webhook's properties
         await this.router.navigate(

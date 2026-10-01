@@ -1,7 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, combineLatestWith, EMPTY, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, combineLatestWith, EMPTY, switchMap } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { UntilDestroy } from '@ngneat/until-destroy';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -10,7 +10,6 @@ import { ApiGeneralService } from '../../../../../../generated-api';
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { Paths } from '../../../../../_utils/consts';
 import { processingStatus } from '../../../../../_utils/processing-status';
-import { ToastService } from '../../../../../_services/toast.service';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { CommentListComponent } from '../../comments/comment-list/comment-list.component';
 import { NoDataComponent } from '../../../../tools/no-data/no-data.component';
@@ -35,7 +34,6 @@ export class DomainPagePropertiesComponent {
 
     private readonly router   = inject(Router);
     private readonly api      = inject(ApiGeneralService);
-    private readonly toastSvc = inject(ToastService);
 
     /** ID of the domain page to display properties for. */
     readonly id = input<string>();
@@ -68,9 +66,7 @@ export class DomainPagePropertiesComponent {
         if (id) {
             this.api.domainPageUpdateTitle(id)
                 .pipe(
-                    this.updatingTitle.processing(),
-                    // Add a toast
-                    tap(d => this.toastSvc.success(d.changed ? 'data-updated' : 'no-change')),
+                    this.updatingTitle.processing({done: d => d?.changed ? 'data-updated' : 'no-change'}),
                     // Reload on changes
                     filter(d => d.changed!))
                 .subscribe(() => this.reload$.next());
@@ -81,10 +77,8 @@ export class DomainPagePropertiesComponent {
         const id = this.id();
         if (id) {
             this.api.domainPageDelete(id)
-                .pipe(this.deleting.processing())
+                .pipe(this.deleting.processing({done: 'domain-page-deleted'}))
                 .subscribe(() => {
-                    // Add a success toast
-                    this.toastSvc.success({messageId: 'domain-page-deleted', keepOnRouteChange: true});
                     // Go back to the page list
                     this.router.navigate([Paths.manage.domains, this.page()!.domainId, 'pages']);
                 });

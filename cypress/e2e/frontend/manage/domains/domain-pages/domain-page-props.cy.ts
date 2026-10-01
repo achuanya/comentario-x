@@ -193,10 +193,10 @@ context('Domain Page Properties page', () => {
                     // Confirmation dialog appears. Confirm deletion
                     cy.confirmationDialog(/Are you sure you want to delete this domain page\?/).as('dlg');
                     cy.get('@dlg').dlgButtonClick('Delete domain page');
+                    cy.buttonDone('domain-page-deleted');
 
-                    // We're back to the Domain Page Manager and there's a success toast
+                    // We're back to the Domain Page Manager
                     cy.isAt(PATHS.manage.domains.id(DOMAINS.localhost.id).pages);
-                    cy.toastCheckAndClose('domain-page-deleted');
 
                     // One fewer page on the list
                     cy.get('app-domain-page-manager').verifyListFooter(15, false);

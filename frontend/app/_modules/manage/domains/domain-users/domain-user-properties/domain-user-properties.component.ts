@@ -10,7 +10,6 @@ import { ApiGeneralService, DomainUser, User } from '../../../../../../generated
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { processingStatus } from '../../../../../_utils/processing-status';
 import { Paths } from '../../../../../_utils/consts';
-import { ToastService } from '../../../../../_services/toast.service';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { ConfirmDirective } from '../../../../tools/_directives/confirm.directive';
 import { DomainUserRoleBadgeComponent } from '../../../badges/domain-user-role-badge/domain-user-role-badge.component';
@@ -20,6 +19,7 @@ import { UserDetailsComponent } from '../../../users/user-details/user-details.c
 import { CommentListComponent } from '../../comments/comment-list/comment-list.component';
 import { NoDataComponent } from '../../../../tools/no-data/no-data.component';
 import { PrincipalService } from '../../../../../_services/principal.service';
+import { NoticeService } from '../../../../../_services/notice.service';
 
 /**
  * Object combining a domain user and a corresponding user; is implemented by the domainUserGet()'s response.
@@ -56,9 +56,9 @@ interface WipeCommentsData {
 })
 export class DomainUserPropertiesComponent {
 
-    private readonly router   = inject(Router);
-    private readonly api      = inject(ApiGeneralService);
-    private readonly toastSvc = inject(ToastService);
+    private readonly router    = inject(Router);
+    private readonly api       = inject(ApiGeneralService);
+    private readonly noticeSvc = inject(NoticeService);
 
     /** ID of the domain user to display properties for. */
     readonly id = input<string>();
@@ -112,14 +112,17 @@ export class DomainUserPropertiesComponent {
         if (du) {
             const vals = this.wipeCommentsModel();
             this.api.domainUserDelete(du.userId, {domainId: du.domainId, ...vals})
-                .pipe(this.deleting.processing())
+                // Deleted comments are counted in a notice instead
+                .pipe(this.deleting.processing({done: () => vals.deleteComments ? undefined : 'domain-user-deleted'}))
                 .subscribe(r => {
-                    // Add a success toast
-                    this.toastSvc.success({
-                        messageId:         'domain-user-deleted',
-                        details:           vals.deleteComments ? $localize`${r.countDeletedComments} comments have been deleted` : undefined,
-                        keepOnRouteChange: true,
-                    });
+                    // Report the number of deleted comments
+                    if (vals.deleteComments) {
+                        this.noticeSvc.success({
+                            messageId: 'domain-user-deleted',
+                            details:   $localize`${r.countDeletedComments} comments have been deleted`,
+                            carryOver: true,
+                        });
+                    }
 
                     // Navigate to the domain user list
                     this.router.navigate([Paths.manage.domains, du.domainId, 'users']);

@@ -179,10 +179,17 @@ context('Domain User Properties', () => {
             // Confirm deletion
             cy.get('@dlg').dlgButtonClick('Delete domain user');
 
-            // We're back at the Domain User Manager and there's a success toast
+            // The button confirms the deletion, unless comments were deleted too: a notice counts them then
+            if (!delComments) {
+                cy.buttonDone('domain-user-deleted');
+            }
+
+            // We're back at the Domain User Manager
             cy.isAt(usersPath);
-            // We can't rely on the number of deleted comments (reported in details) as it varies among databases
-            cy.toastCheckAndClose('domain-user-deleted');
+            if (delComments) {
+                // We can't rely on the number of deleted comments (reported in details) as it varies among databases
+                cy.toastCheckAndClose('domain-user-deleted');
+            }
 
             // One fewer user in the domain user list, and King isn't on it anymore
             cy.get('app-domain-user-manager').as('domainUserManager').verifyListFooter(5, false);

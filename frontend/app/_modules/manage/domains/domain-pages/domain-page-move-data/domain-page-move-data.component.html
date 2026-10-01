@@ -17,7 +17,7 @@
 </app-info-block>
 
 <!-- Move data form -->
-<form [formRoot]="moveDataForm" appSubmitForm [appSpinner]="rsSourcePage.isLoading()" spinnerSize="lg">
+<form [formRoot]="moveDataForm" appSubmitForm [appSpinner]="rsSourcePage.isLoading" spinnerSize="lg">
     <fieldset [disabled]="rsSourcePage.isLoading() || submitting()">
         <!-- Source -->
         <div class="mb-3 row">
@@ -66,7 +66,7 @@
         <!-- Buttons -->
         <div class="form-footer">
             <a routerLink=".." class="btn btn-link" i18n="action">Cancel</a>
-            <button [appSpinner]="submitting()" type="submit" class="btn btn-primary" i18n="action">Move data</button>
+            <button [appSpinner]="submitting" type="submit" class="btn btn-primary" i18n="action">Move data</button>
         </div>
     </fieldset>
 </form>

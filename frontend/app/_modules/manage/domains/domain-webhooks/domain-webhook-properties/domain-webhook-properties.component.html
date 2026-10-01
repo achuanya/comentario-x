@@ -5,7 +5,7 @@
     <h1 i18n="heading">Webhook properties</h1>
 </header>
 
-<div [appSpinner]="rsWebhook.isLoading()" spinnerSize="lg">
+<div [appSpinner]="rsWebhook.isLoading" spinnerSize="lg">
     @if (w) {
         <div class="row">
             <!-- Buttons -->
@@ -16,13 +16,13 @@
                     <ng-container i18n>Edit</ng-container>
                 </a>
                 <!-- Send test event -->
-                <button [disable]="!webhooksEnabled()" [appSpinner]="testing()" (click)="test()"
+                <button [disable]="!webhooksEnabled()" [appSpinner]="testing" (click)="test()"
                         type="button" class="btn btn-outline-secondary w-100 mb-2" id="btn-test-webhook">
                     <fa-icon [icon]="faPaperPlane" class="me-1"/>
                     <ng-container i18n>Send test event</ng-container>
                 </button>
                 <!-- Rotate secret -->
-                <button [disable]="!webhooksEnabled()" [appSpinner]="rotating()"
+                <button [disable]="!webhooksEnabled()" [appSpinner]="rotating"
                         [appConfirm]="rotateConfirm" confirmAction="Generate new secret" confirmActionType="warning"
                         (confirmed)="rotateSecret()"
                         type="button" class="btn btn-outline-secondary w-100 mb-2" id="btn-rotate-secret"
@@ -31,7 +31,7 @@
                     <ng-container i18n>Generate new secret</ng-container>
                 </button>
                 <!-- Delete -->
-                <button [appSpinner]="deleting()"
+                <button [appSpinner]="deleting"
                         [appConfirm]="deleteConfirm"
                         confirmAction="Delete webhook"
                         (confirmed)="delete()"

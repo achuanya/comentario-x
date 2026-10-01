@@ -8,7 +8,6 @@ import { ApiGeneralService, Domain, DomainExtension, DomainExtensionId } from '.
 import { Paths } from '../../../../_utils/consts';
 import { ConfigService } from '../../../../_services/config.service';
 import { processingStatus } from '../../../../_utils/processing-status';
-import { ToastService } from '../../../../_services/toast.service';
 import { DomainSelectorService } from '../../_services/domain-selector.service';
 import { DynamicConfig } from '../../../../_models/config';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
@@ -44,7 +43,6 @@ export class DomainEditComponent {
     private readonly router            = inject(Router);
     private readonly api               = inject(ApiGeneralService);
     private readonly cfgSvc            = inject(ConfigService);
-    private readonly toastSvc          = inject(ToastService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
     private readonly domainEventSvc    = inject(DomainEventService);
 
@@ -251,10 +249,8 @@ export class DomainEditComponent {
         const newDomain = await this.saving.asPromise(
             this.isNew ?
                 this.api.domainNew({domain, configuration, federatedIdpIds, extensions}) :
-                this.api.domainUpdate(curDomain!.id!, {domain, configuration, federatedIdpIds, extensions}));
-
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
+                this.api.domainUpdate(curDomain!.id!, {domain, configuration, federatedIdpIds, extensions}),
+            {done: 'data-saved'});
 
         // Reload the current domain
         this.domainSelectorSvc.reload();

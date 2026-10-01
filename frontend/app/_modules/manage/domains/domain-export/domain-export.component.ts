@@ -2,12 +2,12 @@ import { Component, inject, signal } from '@angular/core';
 import { FieldTree, form, FormField, FormRoot } from '@angular/forms/signals';
 import { DOCUMENT } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { ApiGeneralService } from '../../../../../generated-api';
+import { tap } from 'rxjs';
+import { ApiGeneralService, Domain } from '../../../../../generated-api';
 import { processingStatus } from '../../../../_utils/processing-status';
 import { Paths } from '../../../../_utils/consts';
 import { DomainSelectorService } from '../../_services/domain-selector.service';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
-import { ToastService } from '../../../../_services/toast.service';
 import { SubmitFormDirective } from '../../../tools/_directives/submit-form.directive';
 
 @Component({
@@ -26,7 +26,6 @@ export class DomainExportComponent {
     private readonly doc      = inject<Document>(DOCUMENT);
     private readonly router   = inject(Router);
     private readonly api      = inject(ApiGeneralService);
-    private readonly toastSvc = inject(ToastService);
 
     /** The current domain/user metadata. */
     readonly domain = inject(DomainSelectorService).domain;
@@ -45,27 +44,28 @@ export class DomainExportComponent {
             return;
         }
 
-        // Trigger an export and fetch the binary data
-        const blob = await this.exporting.asPromise(this.api.domainExport(domain.id!, form().value().exportAvatars));
+        // Trigger an export, then download it as soon as it's there, and go back after the tick
+        await this.exporting.asPromise(
+            this.api.domainExport(domain.id!, form().value().exportAvatars).pipe(tap(blob => this.download(domain, blob))),
+            {done: 'file-downloaded'});
 
-        // Create a filename
-        const filename = `${domain.host}-${new Date().toISOString()}.json.gz`.replaceAll(':', '');
+        // Go back to the operations page
+        await this.router.navigate([Paths.manage.domains, domain.id, 'operations']);
+    }
 
-        // Create a link element
+    /**
+     * Have the browser download the given exported data.
+     */
+    private download(domain: Domain, blob: Blob) {
+        // Create a link element, with a filename
         const a = this.doc.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = filename;
+        a.download = `${domain.host}-${new Date().toISOString()}.json.gz`.replaceAll(':', '');
 
         // "Click" the link: this should cause a file download
         a.click();
 
         // Cleanup
         URL.revokeObjectURL(a.href);
-
-        // Add a toast
-        this.toastSvc.success({messageId: 'file-downloaded', details: filename, keepOnRouteChange: true});
-
-        // Go back to the operations page
-        await this.router.navigate([Paths.manage.domains, domain.id, 'operations']);
     }
 }

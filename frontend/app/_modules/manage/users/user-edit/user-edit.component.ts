@@ -5,7 +5,6 @@ import { disabled, FieldTree, form, FormField, FormRoot, hidden, maxLength, requ
 import { map } from 'rxjs/operators';
 import { ApiGeneralService, User } from '../../../../../generated-api';
 import { processingStatus } from '../../../../_utils/processing-status';
-import { ToastService } from '../../../../_services/toast.service';
 import { Paths } from '../../../../_utils/consts';
 import { ConfigService } from '../../../../_services/config.service';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
@@ -36,7 +35,6 @@ export class UserEditComponent {
     private readonly router       = inject(Router);
     private readonly api          = inject(ApiGeneralService);
     private readonly principalSvc = inject(PrincipalService);
-    private readonly toastSvc     = inject(ToastService);
 
     /** ID of the domain page to edit. */
     readonly id = input<string>();
@@ -130,10 +128,9 @@ export class UserEditComponent {
             isSuperuser: this.selfUser() || v.superuser,
             ...(this.isFederated() ? {} : {email: v.email, name: v.name, websiteUrl: v.websiteUrl, password: v.password}),
         };
-        const r = await this.saving.asPromise(this.api.userUpdate(this.rsUser.value()!.id!, {user}));
-
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
+        const r = await this.saving.asPromise(
+            this.api.userUpdate(this.rsUser.value()!.id!, {user}),
+            {done: 'data-saved'});
 
         // Navigate to the user properties
         await this.router.navigate([Paths.manage.users, r.user!.id]);
