@@ -9,6 +9,7 @@ import { Paths } from '../../../../_utils/consts';
 import { DomainSelectorService } from '../../_services/domain-selector.service';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
 import { SubmitFormDirective } from '../../../tools/_directives/submit-form.directive';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-domain-export',
@@ -19,6 +20,7 @@ import { SubmitFormDirective } from '../../../tools/_directives/submit-form.dire
         FormRoot,
         SubmitFormDirective,
         FormField,
+        NoticeOutletComponent,
     ],
 })
 export class DomainExportComponent {
@@ -45,7 +47,7 @@ export class DomainExportComponent {
         }
 
         // Trigger an export, then download it as soon as it's there, and go back after the tick
-        await this.exporting.asPromise(
+        await this.exporting.runAsync(
             this.api.domainExport(domain.id!, form().value().exportAvatars).pipe(tap(blob => this.download(domain, blob))),
             {done: 'file-downloaded'});
 

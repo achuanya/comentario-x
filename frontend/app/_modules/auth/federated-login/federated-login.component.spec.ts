@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FederatedLoginComponent } from './federated-login.component';
-import { provideMockApiGeneralService, provideMockAuthService, provideMockConfigService, provideMockConfiguration, provideMockToastService } from '../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockAuthService, provideMockConfigService, provideMockConfiguration, provideMockNoticeService } from '../../../_testing/_mocks';
 
 describe('FederatedLoginComponent', () => {
 
@@ -13,7 +13,7 @@ describe('FederatedLoginComponent', () => {
             providers: [
                 provideMockConfiguration(),
                 provideMockApiGeneralService(),
-                provideMockToastService(),
+                provideMockNoticeService(),
                 provideMockAuthService(),
                 provideMockConfigService(),
             ],

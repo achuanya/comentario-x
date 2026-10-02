@@ -4,15 +4,17 @@
     <app-domain-badge/>
 </header>
 
-<!-- Info block -->
-<app-info-block>
-    <ng-container i18n>A webhook notifies an external service whenever something happens on this domain, by POSTing a signed JSON payload to a URL of your choosing.</ng-container>
-    <app-info-icon docLink="kb/webhooks/" class="ms-2"/>
-</app-info-block>
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
+<!-- Hint -->
+<app-notice key="domain-webhooks.intro" dismiss="persist" docLink="kb/webhooks/" class="my-2"
+            i18n>A webhook notifies an external service whenever something happens on this domain, by POSTing a signed JSON payload to a URL of your choosing.</app-notice>
 
 <!-- Feature switched off warning -->
 @if (!webhooksEnabled()) {
-    <div class="alert alert-warning" id="webhooks-disabled-warning" i18n>Outbound webhooks are switched off on this instance. Existing webhooks stay visible and can be removed, but no new ones can be registered and nothing gets delivered.</div>
+    <app-notice severity="warning" id="webhooks-disabled-warning" class="my-2"
+                i18n>Outbound webhooks are switched off on this instance. Existing webhooks stay visible and can be removed, but no new ones can be registered and nothing gets delivered.</app-notice>
 }
 
 <!-- Toolbar -->

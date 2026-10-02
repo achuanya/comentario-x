@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import { Paths } from '../../../../_utils/consts';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-config-manager',
@@ -10,6 +11,7 @@ import { Paths } from '../../../../_utils/consts';
         NgbNavModule,
         RouterLink,
         RouterOutlet,
+        NoticeOutletComponent,
     ],
 })
 export class ConfigManagerComponent {

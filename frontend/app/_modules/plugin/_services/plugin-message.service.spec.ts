@@ -201,10 +201,18 @@ describe('PluginMessageService', () => {
                 await vi.waitFor(() => expect(noticeSvc.retract).toHaveBeenCalledExactlyOnceWith('plg:b'));
             });
 
-            it('shows a toast as a page notice going away after a while', async () => {
-                channel.port1.postMessage({kind: PluginPortEventKind.ShowToastRequest, severity: 'error', messageId: 'oops', keepOnRouteChange: true});
-                await vi.waitFor(() => expect(noticeSvc.raise).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(
-                    {severity: 'error', placement: 'page', lifetime: 'flash', messageId: 'oops', carryOver: true})));
+            it('raises a notice by a message ID known to the host, with error details', async () => {
+                publish({message: undefined, messageId: 'unknown-error', errorCode: 500, details: 'boom', error: {x: 1}, placement: 'page', lifetime: 'route', dismiss: 'once'});
+                await responded(1);
+                expect(noticeSvc.raise).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+                    key:         'plg:payment-failed',
+                    placement:   'page',
+                    messageHtml: undefined,
+                    messageId:   'unknown-error',
+                    errorCode:   500,
+                    details:     'boom',
+                    error:       {x: 1},
+                }));
             });
         });
     });

@@ -7,7 +7,7 @@ import {
     provideMockConfigService,
     provideMockDocsService,
     provideMockDomainSelectorService,
-    provideMockToastService,
+    provideMockNoticeService,
 } from '../../../../../_testing/_mocks';
 
 describe('DomainWebhookEditComponent', () => {
@@ -25,7 +25,7 @@ describe('DomainWebhookEditComponent', () => {
                 provideMockConfigService(),
                 provideMockDocsService(),
                 provideMockDomainSelectorService(),
-                provideMockToastService(),
+                provideMockNoticeService(),
             ],
         })
             .compileComponents();

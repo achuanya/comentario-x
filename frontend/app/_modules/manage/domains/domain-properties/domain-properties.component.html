@@ -15,6 +15,9 @@
     }
 </header>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Installation, only for an owner user -->
 @if (meta.domainUser?.role === 'owner') {
     <section>

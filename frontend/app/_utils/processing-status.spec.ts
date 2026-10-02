@@ -157,8 +157,8 @@ describe('ProcessingStatus', () => {
             expect(ps.done()).toBeUndefined();
         });
 
-        it('works with asPromise', async () => {
-            const p = ps.asPromise(of(42), {done: 'data-saved'});
+        it('works with runAsync', async () => {
+            const p = ps.runAsync(of(42), {done: 'data-saved'});
             expect(ps()).toBe(true);
             expect(ps.done()).toBe('data-saved');
             await vi.advanceTimersByTimeAsync(DONE_DURATION_MS);

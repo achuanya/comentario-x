@@ -204,8 +204,8 @@ declare namespace Cypress {
         succeeds?: boolean;
         /** Path the user is redirected to after login. Only when succeeds is true. Defaults to the Dashboard path. */
         redirectPath?: string | RegExp | IsAtObjectWithUnderscore;
-        /** Error toast shown after login fails. Ignored unless succeeds is false, otherwise mandatory. */
-        errToast?: string;
+        /** ID of the error notice shown after login fails. Mandatory when `succeeds` is `false`, ignored otherwise. */
+        errNotice?: string;
     }
 
     /** Login options for test site (embedded Comentario comments). */
@@ -406,17 +406,17 @@ declare namespace Cypress {
         loginFederatedViaApi(id: string, targetUrl?: string, visitOptions?: Partial<VisitOptions>): Chainable<void>;
 
         /**
-         * Verify there is no page notice (formerly toast).
+         * Verify there is no page notice.
          */
-        noToast(): Chainable<Element>;
+        noNotice(): Chainable<Element>;
 
         /**
-         * Verify the latest page or global notice (formerly toast) has the given ID, and, optionally, details text,
-         * then close it with the Close button.
-         * @param id ID of the toast to check.
-         * @param details If provided, the toast must contain this text. Empty string explicitly indicates no details.
+         * Verify the latest page or global notice has the given ID, and, optionally, details text, then close it with
+         * the Close button.
+         * @param id ID of the notice's message to check.
+         * @param details If provided, the notice must contain this text. Empty string explicitly indicates no details.
          */
-        toastCheckAndClose(id: string, details?: string): Chainable<Element>;
+        dismissNotice(id: string, details?: string): Chainable<Element>;
 
         /**
          * Verify the modal notice is shown with the given ID, and, optionally, details text.

@@ -1,6 +1,9 @@
 <!-- Header -->
 <h1 i18n="heading">User properties</h1>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 @let u = user();
 @let dus = domainUsers();
 <div [appSpinner]="rsUser.isLoading" spinnerSize="lg">
@@ -92,7 +95,8 @@
                     <!-- Heading -->
                     <h2 class="mb-0" i18n>User sessions</h2>
                     <!-- Info -->
-                    <app-info-block i18n>Expired sessions are cleaned up automatically on a daily basis.</app-info-block>
+                    <app-notice key="user-properties.sessions-cleanup" dismiss="persist" class="my-2"
+                                i18n>Expired sessions are cleaned up automatically on a daily basis.</app-notice>
                 </div>
 
                 <!-- Buttons -->

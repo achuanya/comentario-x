@@ -1,8 +1,6 @@
 <!-- Info -->
-<app-info-block>
-    <ng-container i18n>Extensions allow to engage external services for spam and toxicity checking in comments.</ng-container>
-    <app-info-icon docLink="configuration/frontend/domain/extensions/" class="ms-2"/>
-</app-info-block>
+<app-notice key="domain-edit.extensions" dismiss="persist" docLink="configuration/frontend/domain/extensions/"
+            class="my-2" i18n>Extensions allow to engage external services for spam and toxicity checking in comments.</app-notice>
 
 <!-- Iterate extensions enabled globally -->
 @for (e of extensions(); track e.id) {

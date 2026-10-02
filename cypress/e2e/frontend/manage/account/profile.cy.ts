@@ -169,7 +169,7 @@ context('Profile', () => {
             cy.get('@newPwd').setValue(newPwd);
             cy.get('@curPwd').setValue(user.password + '!');
             cy.get('@submit').click();
-            cy.toastCheckAndClose('wrong-cur-password');
+            cy.dismissNotice('wrong-cur-password');
 
             // The password is unchanged
             cy.loginViaApi(user, pagePath);
@@ -226,8 +226,8 @@ context('Profile', () => {
                 cy.wait('@apiGravatar');
                 cy.wait('@apiGetAvatar');
 
-                // No toast is shown
-                cy.noToast();
+                // No notice is shown
+                cy.noNotice();
 
                 // Submit isn't available since there's no change
                 cy.get('@submit').should('be.disabled');
@@ -245,8 +245,8 @@ context('Profile', () => {
                 cy.get('@avatarGravatar').click();
                 cy.wait('@apiGravatar');
 
-                // There's an error toast
-                cy.toastCheckAndClose('resource-fetch-failed');
+                // There's an error notice
+                cy.dismissNotice('resource-fetch-failed');
 
                 // Avatar is unchanged
                 cy.get('@avatarPic').should('have.text', 'C');
@@ -368,7 +368,7 @@ context('Profile', () => {
                 cy.isLoggedIn(false);
 
                 // It's not possible to log in anymore
-                cy.login(creds, {succeeds: false, errToast: 'invalid-credentials'});
+                cy.login(creds, {succeeds: false, errNotice: 'invalid-credentials'});
 
             } else {
                 // Deletion fails, we're still on the profile page
@@ -528,7 +528,7 @@ context('Profile', () => {
 
             it('for the only superuser', () => {
                 loginAndDelete(USERS.root, true, false, false, false);
-                cy.toastCheckAndClose('deleting-last-superuser');
+                cy.dismissNotice('deleting-last-superuser');
 
                 // Login still works
                 cy.loginViaApi(USERS.root, PATHS.manage.users.id(USERS.ace.id).edit);
@@ -544,7 +544,7 @@ context('Profile', () => {
 
             it('for the last domain owner', () => {
                 loginAndDelete(USERS.ace, false, false, false, false);
-                cy.toastCheckAndClose('deleting-last-owner', `(${DOMAINS.localhost.host})`);
+                cy.dismissNotice('deleting-last-owner', `(${DOMAINS.localhost.host})`);
 
                 // Login still works
                 cy.loginViaApi(USERS.ace, PATHS.manage.domains.id(DOMAINS.localhost.id).users + `/${USERS.queen.id}/edit`);

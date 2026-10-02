@@ -8,20 +8,20 @@ import { ConfigService } from '../../../../_services/config.service';
 import { ApiGeneralService } from '../../../../../generated-api';
 import { processingStatus } from '../../../../_utils/processing-status';
 import { ConfigKeyDomainDefaultsPrefix } from '../../../../_models/config';
-import { InfoBlockComponent } from '../../../tools/info-block/info-block.component';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
 import { ConfirmDirective } from '../../../tools/_directives/confirm.directive';
 import { DynConfigSectionNamePipe } from '../../_pipes/dyn-config-section-name.pipe';
 import { InfoIconComponent } from '../../../tools/info-icon/info-icon.component';
 import { DynConfigItemNamePipe } from '../../_pipes/dyn-config-item-name.pipe';
 import { DynConfigItemValueComponent } from '../../dyn-config-item-value/dyn-config-item-value.component';
+import { NoticeComponent } from '../../../tools/notice/notice.component';
 
 @UntilDestroy()
 @Component({
     selector: 'app-dynamic-config',
     templateUrl: './dynamic-config.component.html',
     imports: [
-        InfoBlockComponent,
+        NoticeComponent,
         FaIconComponent,
         SpinnerDirective,
         RouterLink,
@@ -50,10 +50,10 @@ export class DynamicConfigComponent {
     readonly faStarOfLife = faStarOfLife;
     readonly faUndo       = faUndo;
 
-    reset() {
-        this.api.configDynamicReset()
-            .pipe(this.resetting.processing({done: 'data-updated'}))
-            // Reload the config
-            .subscribe(() => this.configSvc.dynamicReload());
+    async reset() {
+        // Reset the config via the API
+        await this.resetting.runAsync(this.api.configDynamicReset(), {done: 'data-updated'});
+        // Reload the config
+        this.configSvc.dynamicReload();
     }
 }

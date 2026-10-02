@@ -15,6 +15,7 @@ import { SubmitFormDirective } from '../../../../tools/_directives/submit-form.d
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
 import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { WebhookEventNamePipe } from '../../../_pipes/webhook-event-name.pipe';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 /** Data model of the webhook edit form. */
 interface DomainWebhookEditModel {
@@ -40,6 +41,7 @@ interface DomainWebhookEditModel {
         SubmitFormDirective,
         ValidationErrorsDirective,
         WebhookEventNamePipe,
+        NoticeOutletComponent,
     ],
 })
 export class DomainWebhookEditComponent {
@@ -145,14 +147,14 @@ export class DomainWebhookEditComponent {
         let webhookId: string;
         let secret: string | undefined;
         if (this.isNew) {
-            const r = await this.saving.asPromise(this.api.domainWebhookNew(domainId, dto), {done: 'data-saved'});
+            const r = await this.saving.runAsync(this.api.domainWebhookNew(domainId, dto), {done: 'data-saved'});
             webhookId = r.webhook!.id!;
 
             // This is the only time the generated secret is disclosed, so it's handed over to the properties page
             secret = r.secret;
         } else {
             webhookId = this.webhook()!.id!;
-            await this.saving.asPromise(this.api.domainWebhookUpdate(webhookId, dto), {done: 'data-saved'});
+            await this.saving.runAsync(this.api.domainWebhookUpdate(webhookId, dto), {done: 'data-saved'});
         }
 
         // Go to the webhook's properties

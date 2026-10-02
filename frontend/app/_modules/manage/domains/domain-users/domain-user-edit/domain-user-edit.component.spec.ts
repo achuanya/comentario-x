@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DomainUserEditComponent } from './domain-user-edit.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockConfigService, provideMockDomainSelectorService, provideMockToastService } from '../../../../../_testing/_mocks';
+import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockConfigService, provideMockDomainSelectorService, provideMockNoticeService } from '../../../../../_testing/_mocks';
 
 describe('DomainUserEditComponent', () => {
 
@@ -13,7 +13,7 @@ describe('DomainUserEditComponent', () => {
             providers: [
                 provideMockConfigService(),
                 provideMockApiGeneralService(),
-                provideMockToastService(),
+                provideMockNoticeService(),
                 provideMockDomainSelectorService(),
                 provideMockActivatedRoute(),
             ],

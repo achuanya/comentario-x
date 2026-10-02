@@ -50,7 +50,7 @@ export class ConfigEditComponent {
         this.config().updateFromModel(form().value());
 
         // Submit the config to the backend
-        await this.saving.asPromise(this.api.configDynamicUpdate(this.config().items), {done: 'data-saved'});
+        await this.saving.runAsync(this.api.configDynamicUpdate(this.config().items), {done: 'data-saved'});
 
         // Reload the config
         this.configSvc.dynamicReload();

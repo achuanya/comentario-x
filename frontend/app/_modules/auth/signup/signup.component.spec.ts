@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SignupComponent } from './signup.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockConfigService, provideMockToastService } from '../../../_testing/_mocks';
+import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockConfigService, provideMockNoticeService } from '../../../_testing/_mocks';
 
 describe('SignupComponent', () => {
 
@@ -12,7 +12,7 @@ describe('SignupComponent', () => {
             imports: [SignupComponent],
             providers: [
                 provideMockApiGeneralService(),
-                provideMockToastService(),
+                provideMockNoticeService(),
                 provideMockConfigService(),
                 provideMockActivatedRoute(),
             ],

@@ -63,7 +63,7 @@ context('Domain Page Edit page', () => {
         makeAliases(commentsPagePath, 'Comments', true, true, false);
         cy.get('@btnCancel').click();
         cy.isAt(commentsPropsPagePath);
-        cy.noToast();
+        cy.noNotice();
     });
 
     it('validates input', () => {
@@ -173,8 +173,8 @@ context('Domain Page Edit page', () => {
                     cy.get('@path').setValue('/dark-mode/');
                     cy.get('@btnSubmit').click();
 
-                    // We get an error toast and stay on the same page
-                    cy.toastCheckAndClose('page-path-already-exists');
+                    // We get an error notice and stay on the same page
+                    cy.dismissNotice('page-path-already-exists');
                     cy.isAt(commentsEditPagePath);
                 });
             });

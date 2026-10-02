@@ -79,11 +79,6 @@ export enum PluginPortEventKind {
     NavigationRequest = 'navigationRequest',
     /** Request to reload the current principal. */
     ReloadPrincipalRequest = 'reloadPrincipalRequest',
-    /**
-     * Request to show a toast notification.
-     * @deprecated Mapped to PublishNotice with placement 'page' and lifetime 'flash'; use PublishNotice.
-     */
-    ShowToastRequest = 'showToastRequest',
     /** Request to show a confirmation dialog, answered with a response. */
     ConfirmRequest = 'confirmRequest',
     /** Request to show a notice, or replace the one with the same key. */
@@ -118,31 +113,6 @@ export interface PluginPortEventNavigationRequest extends PluginPortEventBase {
 /** Payload for the ReloadPrincipalRequest event. */
 export type PluginPortEventReloadPrincipalRequest = PluginPortEventBase;
 
-/** Payload for the ShowToastRequest event. */
-export interface PluginPortEventShowToastRequest extends PluginPortEventBase {
-
-    /** Notification severity. */
-    readonly severity: 'info' | 'success' | 'warning' | 'error';
-
-    /** Optional message ID known to Comentario, like 'this-fish-cannot-be-fried'. */
-    readonly messageId?: string;
-
-    /** Optional message text. Must be provided if `messageId` isn't specified. */
-    readonly message?: string;
-
-    /** Optional HTTP error code. */
-    readonly errorCode?: number;
-
-    /** Optional details. */
-    readonly details?: string;
-
-    /** Optional error object. */
-    readonly error?: any;
-
-    /** Whether to keep the toast upon the first upcoming route change. */
-    readonly keepOnRouteChange?: boolean;
-}
-
 /**
  * Payload for the PublishNotice event. It needs no response, but gets one if it carries a request ID, so that a plugin
  * can tell whether the host took it: a host that doesn't know the kind, or a notice the host won't show (a modal one),
@@ -166,7 +136,15 @@ export interface PluginPortEventPublishNotice extends PluginPortEventBase {
     /** Optional title, already translated. */
     readonly title?: string;
     /** Notice text, already translated. Limited HTML (like strong, em, br, a), which is sanitised by the host. */
-    readonly message: string;
+    readonly message?: string;
+    /** Message ID known to Comentario, like 'this-fish-cannot-be-fried', used if there's no `message`. */
+    readonly messageId?: string;
+    /** Optional HTTP error code, which also stands for the message if neither of the above is known. */
+    readonly errorCode?: number;
+    /** Optional details, shown in brackets after the message. */
+    readonly details?: string;
+    /** Optional error object, shown as collapsible technical details. It must survive structured cloning. */
+    readonly error?: any;
     /** Optional buttons, each navigating to a route. */
     readonly actions?: PluginNoticeAction[];
 }

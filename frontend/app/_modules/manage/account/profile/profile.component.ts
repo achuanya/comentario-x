@@ -8,7 +8,6 @@ import { NgbCollapseModule, NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap'
 import { processingStatus } from '../../../../_utils/processing-status';
 import { AuthService } from '../../../../_services/auth.service';
 import { ApiGeneralService, CurUserUpdateRequest } from '../../../../../generated-api';
-import { ToastService } from '../../../../_services/toast.service';
 import { NoticeService } from '../../../../_services/notice.service';
 import { PluginService } from '../../../plugin/_services/plugin.service';
 import { Paths } from '../../../../_utils/consts';
@@ -24,6 +23,7 @@ import { Schemas } from '../../../../_utils/schemas';
 import { ValidationErrorsDirective } from '../../../tools/validation-errors/validation-errors.directive';
 import { PasswordInputDirective } from '../../../tools/password-input/password-input.directive';
 import { SubmitFormDirective } from '../../../tools/_directives/submit-form.directive';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-profile',
@@ -42,18 +42,18 @@ import { SubmitFormDirective } from '../../../tools/_directives/submit-form.dire
         ValidationErrorsDirective,
         PasswordInputDirective,
         SubmitFormDirective,
+        NoticeOutletComponent,
     ],
     templateUrl: './profile.component.html',
 })
 export class ProfileComponent {
 
-    private readonly router = inject(Router);
-    private readonly authSvc = inject(AuthService);
+    private readonly router       = inject(Router);
+    private readonly authSvc      = inject(AuthService);
     private readonly principalSvc = inject(PrincipalService);
-    private readonly toastSvc = inject(ToastService);
-    private readonly noticeSvc = inject(NoticeService);
-    private readonly api = inject(ApiGeneralService);
-    private readonly cfgSvc = inject(ConfigService);
+    private readonly noticeSvc    = inject(NoticeService);
+    private readonly api          = inject(ApiGeneralService);
+    private readonly cfgSvc       = inject(ConfigService);
 
     private readonly avatarFileInput = viewChild<ElementRef<HTMLInputElement>>('avatarFileInput');
 
@@ -182,7 +182,7 @@ export class ProfileComponent {
     async deleteAccount() {
         // Run deletion with the API
         const vals = this.deleteProfileModel();
-        const r = await this.deleting.asPromise(this.api.authDeleteProfile(vals));
+        const r = await this.deleting.runAsync(this.api.authDeleteProfile(vals));
 
         // Remove the principal and update the authentication status
         this.principalSvc.setPrincipal(undefined);
@@ -205,7 +205,7 @@ export class ProfileComponent {
      */
     async submit(form: FieldTree<ReturnType<typeof this.profileModel>>) {
         // Update profile/avatar
-        await this.saving.asPromise(
+        await this.saving.runAsync(
             defer(() => Promise.all([this.saveProfile(form), this.saveAvatar()])),
             {done: 'data-saved'});
 
@@ -225,7 +225,7 @@ export class ProfileComponent {
 
     async downloadGravatar() {
         // Trigger a Gravatar download on the backend
-        await this.settingGravatar.asPromise(this.api.curUserSetAvatarFromGravatar());
+        await this.settingGravatar.runAsync(this.api.curUserSetAvatarFromGravatar());
 
         // Reset avatar status
         this.clearAvatar(false, false);
@@ -245,9 +245,9 @@ export class ProfileComponent {
 
         // Verify its format and size
         if (f && f.type !== 'image/jpeg' && f.type !== 'image/png') {
-            this.toastSvc.error('invalid-avatar-format');
+            this.noticeSvc.error('invalid-avatar-format');
         } else if (f && f.size > 1024 * 1024) {
-            this.toastSvc.error('invalid-avatar-size');
+            this.noticeSvc.error('invalid-avatar-size');
         } else {
             this.avatarFile = f;
             this.avatarChanged.set(true);

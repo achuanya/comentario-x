@@ -9,6 +9,7 @@ import { Schemas } from '../../../_utils/schemas';
 import { PasswordInputDirective } from '../../tools/password-input/password-input.directive';
 import { ValidationErrorsDirective } from '../../tools/validation-errors/validation-errors.directive';
 import { SubmitFormDirective } from '../../tools/_directives/submit-form.directive';
+import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-reset-password',
@@ -20,6 +21,7 @@ import { SubmitFormDirective } from '../../tools/_directives/submit-form.directi
         ValidationErrorsDirective,
         FormField,
         SubmitFormDirective,
+        NoticeOutletComponent,
     ],
 })
 export class ResetPasswordComponent implements OnDestroy {
@@ -52,7 +54,7 @@ export class ResetPasswordComponent implements OnDestroy {
      */
     async submit(form: FieldTree<ReturnType<typeof this.resetPasswordModel>>) {
         // Submit the form
-        await this.submitting.asPromise(
+        await this.submitting.runAsync(
             this.api.authPwdResetChange(form().value()),
             {done: 'password-changed'});
 

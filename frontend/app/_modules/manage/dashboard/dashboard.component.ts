@@ -11,6 +11,7 @@ import { ConfigService } from '../../../_services/config.service';
 import { InstanceConfigItemKey } from '../../../_models/config';
 import { Paths } from '../../../_utils/consts';
 import { PrincipalService } from '../../../_services/principal.service';
+import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
 
 @UntilDestroy()
 @Component({
@@ -21,6 +22,7 @@ import { PrincipalService } from '../../../_services/principal.service';
         StatsComponent,
         LoaderDirective,
         RouterLink,
+        NoticeOutletComponent,
     ],
 })
 export class DashboardComponent implements OnInit {

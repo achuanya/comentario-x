@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LoginComponent } from './login.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockAuthService, provideMockConfigService, provideMockConfiguration, provideMockToastService } from '../../../_testing/_mocks';
+import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockAuthService, provideMockConfigService, provideMockConfiguration, provideMockNoticeService } from '../../../_testing/_mocks';
 
 describe('LoginComponent', () => {
     let component: LoginComponent;
@@ -13,7 +13,7 @@ describe('LoginComponent', () => {
                 provideMockApiGeneralService(),
                 provideMockConfiguration(),
                 provideMockConfigService(),
-                provideMockToastService(),
+                provideMockNoticeService(),
                 provideMockAuthService(),
                 provideMockActivatedRoute(),
             ],

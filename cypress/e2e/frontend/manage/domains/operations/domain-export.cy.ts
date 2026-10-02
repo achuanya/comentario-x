@@ -49,7 +49,7 @@ context('Domain Export page', () => {
             it('cancels', () => {
                 cy.get('@btnCancel').click();
                 cy.isAt(PATHS.manage.domains.id(DOMAINS.localhost.id).operations);
-                cy.noToast();
+                cy.noNotice();
             });
 
             [

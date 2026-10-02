@@ -1,7 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { combineLatestWith, EMPTY, switchMap } from 'rxjs';
 import { UntilDestroy } from '@ngneat/until-destroy';
 import { disabled, form, FormField } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -20,14 +19,8 @@ import { CommentListComponent } from '../../comments/comment-list/comment-list.c
 import { NoDataComponent } from '../../../../tools/no-data/no-data.component';
 import { PrincipalService } from '../../../../../_services/principal.service';
 import { NoticeService } from '../../../../../_services/notice.service';
-
-/**
- * Object combining a domain user and a corresponding user; is implemented by the domainUserGet()'s response.
- */
-interface UserDomainUser {
-    user?: User;
-    domainUser?: DomainUser;
-}
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
+import { resValue } from '../../../../../_utils/resource';
 
 interface WipeCommentsData {
     /** Whether to mark all user's comments in the domain as deleted. */
@@ -52,6 +45,7 @@ interface WipeCommentsData {
         NoDataComponent,
         RouterLink,
         FormField,
+        NoticeOutletComponent,
     ],
 })
 export class DomainUserPropertiesComponent {
@@ -69,27 +63,32 @@ export class DomainUserPropertiesComponent {
     /** Currently authenticated principal. */
     readonly principal = inject(PrincipalService).principal;
 
-    /** The domain user in question, and the corresponding user. */
-    readonly userDomainUser = toSignal<UserDomainUser>(
-        toObservable(this.domainMeta)
-            .pipe(
-                combineLatestWith(toObservable(this.id)),
-                switchMap(([meta, id]) => meta && id ?
-                    this.api.domainUserGet(id, meta.domain!.id!).pipe(this.loading.processing()) :
-                    EMPTY)));
+    /** Current User/DomainUser resource. */
+    readonly rsUserDomainUser = rxResource({
+        params: () => {
+            const id = this.id();
+            const domainId = this.domainMeta().domain?.id;
+            return id && domainId ? {id, domainId} : undefined;
+        },
+        stream: ({params}) => this.api.domainUserGet(params.id, params.domainId),
+    });
+
+    /** The domain user in question. */
+    readonly domainUser = computed<DomainUser | undefined>(() => resValue(this.rsUserDomainUser)?.domainUser);
+
+    /** The user that corresponds to domainUser. */
+    readonly user = computed<User | undefined>(() => resValue(this.rsUserDomainUser)?.user);
 
     /** Whether the currently authenticated principal is a superuser. */
     readonly isSuperuser = computed<boolean>(() => !!this.principal()?.isSuperuser);
 
     /** Whether the domain user in question is the currently authenticated principal. */
-    readonly isSelf = computed<boolean>(() => this.userDomainUser()?.domainUser?.userId === this.principal()?.id);
+    readonly isSelf = computed<boolean>(() => this.domainUser()?.userId === this.principal()?.id);
 
     /** Whether the Delete domain user button is to be disabled. */
-    readonly deleteDisabled = computed<boolean>(() =>
-        !!this.userDomainUser()?.user?.systemAccount || (this.isSelf() && !this.isSuperuser()));
+    readonly deleteDisabled = computed<boolean>(() => !!this.user()?.systemAccount || (this.isSelf() && !this.isSuperuser()));
 
     readonly Paths = Paths;
-    readonly loading  = processingStatus();
     readonly deleting = processingStatus();
 
     /** Model for the Delete domain user confirmation dialog. */
@@ -107,26 +106,26 @@ export class DomainUserPropertiesComponent {
     /**
      * Delete the domain user, unlinking them from the domain.
      */
-    delete() {
-        const du = this.userDomainUser()?.domainUser;
+    async delete() {
+        const du = this.domainUser();
         if (du) {
+            // Delete the domain user record via the API
             const vals = this.wipeCommentsModel();
-            this.api.domainUserDelete(du.userId, {domainId: du.domainId, ...vals})
-                // Deleted comments are counted in a notice instead
-                .pipe(this.deleting.processing({done: () => vals.deleteComments ? undefined : 'domain-user-deleted'}))
-                .subscribe(r => {
-                    // Report the number of deleted comments
-                    if (vals.deleteComments) {
-                        this.noticeSvc.success({
-                            messageId: 'domain-user-deleted',
-                            details:   $localize`${r.countDeletedComments} comments have been deleted`,
-                            carryOver: true,
-                        });
-                    }
+            const r = await this.deleting.runAsync(
+                this.api.domainUserDelete(du.userId, {domainId: du.domainId, ...vals}),
+                {done: () => vals.deleteComments ? undefined : 'domain-user-deleted'});
 
-                    // Navigate to the domain user list
-                    this.router.navigate([Paths.manage.domains, du.domainId, 'users']);
+            // Report the number of deleted comments, if deletion was requested
+            if (vals.deleteComments) {
+                this.noticeSvc.success({
+                    messageId: 'domain-user-deleted',
+                    details:   $localize`${r.countDeletedComments} comments have been deleted`,
+                    carryOver: true,
                 });
+            }
+
+            // Navigate to the domain user list
+            await this.router.navigate([Paths.manage.domains, du.domainId, 'users']);
         }
     }
 }

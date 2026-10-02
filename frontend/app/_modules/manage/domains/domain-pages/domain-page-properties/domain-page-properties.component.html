@@ -1,14 +1,16 @@
 @let meta = domainMeta();
-@let dp = page();
 
 <!-- Header -->
 <header class="mb-3">
     <h1 i18n="heading">Domain page properties</h1>
 </header>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Properties -->
-<div [appSpinner]="loading" spinnerSize="lg">
-    @if (dp) {
+<div [appSpinner]="rsPage.isLoading" spinnerSize="lg">
+    @if (page(); as dp) {
         <div class="row">
             <!-- Buttons: only for moderator+ -->
             @if (meta.canModerateDomain) {

@@ -1,10 +1,13 @@
 <!-- Heading -->
 <h1 i18n="heading">Domain user properties</h1>
 
-<div [appSpinner]="loading" spinnerSize="lg">
-    @let user = userDomainUser()?.user;
-    @let domainUser = userDomainUser()?.domainUser;
-    @if (domainUser && user) {
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
+<div [appSpinner]="rsUserDomainUser.isLoading" spinnerSize="lg">
+    @let u = user();
+    @let du = domainUser();
+    @if (u && du) {
         <div class="row">
             <!-- Buttons -->
             <div class="col-md-4 order-md-last pb-3">
@@ -28,32 +31,32 @@
                     <!-- Role -->
                     <div>
                         <dt i18n>Role</dt>
-                        <dd><app-domain-user-role-badge [role]="domainUser.role"/></dd>
+                        <dd><app-domain-user-role-badge [role]="du.role"/></dd>
                     </div>
                     <!-- Reply notifications -->
                     <div>
                         <dt i18n>Reply notifications</dt>
-                        <dd><app-checkmark [value]="domainUser.notifyReplies"/></dd>
+                        <dd><app-checkmark [value]="du.notifyReplies"/></dd>
                     </div>
                     <!-- Moderator notifications -->
                     <div>
                         <dt i18n>Moderator notifications</dt>
-                        <dd><app-checkmark [value]="domainUser.notifyModerator"/></dd>
+                        <dd><app-checkmark [value]="du.notifyModerator"/></dd>
                     </div>
                     <!-- Comment status notifications -->
                     <div>
                         <dt i18n>Comment status notifications</dt>
-                        <dd><app-checkmark [value]="domainUser.notifyCommentStatus"/></dd>
+                        <dd><app-checkmark [value]="du.notifyCommentStatus"/></dd>
                     </div>
                     <!-- Custom name -->
-                    @if (domainUser.customName; as v) {
+                    @if (du.customName; as v) {
                         <div>
                             <dt i18n>Custom name</dt>
                             <dd>{{ v }}</dd>
                         </div>
                     }
                     <!-- Created -->
-                    @if (domainUser.createdTime | datetime; as v) {
+                    @if (du.createdTime | datetime; as v) {
                         <div>
                             <dt i18n>Created</dt>
                             <dd>{{ v }}</dd>
@@ -64,7 +67,7 @@
                 <!-- Related user properties -->
                 <section>
                     <h2 i18n>Related user properties</h2>
-                    <app-user-details [user]="user" [userLink]="isSuperuser()" id="user-details"/>
+                    <app-user-details [user]="u" [userLink]="isSuperuser()" id="user-details"/>
                 </section>
             </div>
         </div>
@@ -75,7 +78,7 @@
             <h2 i18n>Comments</h2>
 
             <!-- Comment list -->
-            <app-comment-list [userId]="user.id"/>
+            <app-comment-list [userId]="u.id"/>
         </section>
 
     <!-- Placeholder when no data -->

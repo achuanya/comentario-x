@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { UserPropertiesComponent } from './user-properties.component';
-import { provideMockApiGeneralService, provideMockConfigService, provideMockPrincipalService, provideMockToastService } from '../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockConfigService, provideMockPrincipalService, provideMockNoticeService } from '../../../../_testing/_mocks';
 
 describe('UserPropertiesComponent', () => {
 
@@ -12,7 +12,7 @@ describe('UserPropertiesComponent', () => {
             imports: [UserPropertiesComponent],
             providers: [
                 provideMockApiGeneralService(),
-                provideMockToastService(),
+                provideMockNoticeService(),
                 provideMockPrincipalService(),
                 provideMockConfigService(),
             ],

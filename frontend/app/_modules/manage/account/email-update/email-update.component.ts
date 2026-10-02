@@ -10,6 +10,7 @@ import { Schemas } from '../../../../_utils/schemas';
 import { ValidationErrorsDirective } from '../../../tools/validation-errors/validation-errors.directive';
 import { PasswordInputDirective } from '../../../tools/password-input/password-input.directive';
 import { SubmitFormDirective } from '../../../tools/_directives/submit-form.directive';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-email-update',
@@ -22,13 +23,14 @@ import { SubmitFormDirective } from '../../../tools/_directives/submit-form.dire
         ValidationErrorsDirective,
         PasswordInputDirective,
         SubmitFormDirective,
+        NoticeOutletComponent,
     ],
 })
 export class EmailUpdateComponent {
 
-    private readonly router   = inject(Router);
-    private readonly api      = inject(ApiGeneralService);
-    private readonly authSvc  = inject(AuthService);
+    private readonly router  = inject(Router);
+    private readonly api     = inject(ApiGeneralService);
+    private readonly authSvc = inject(AuthService);
 
     /** Whether the form has been submitted and an email confirmation is expected. */
     readonly submitted = signal(false);
@@ -53,7 +55,7 @@ export class EmailUpdateComponent {
      */
     async submit(form: FieldTree<ReturnType<typeof this.emailUpdateModel>>) {
         // Submit the form
-        const r = await this.submitting.asPromise(
+        const r = await this.submitting.runAsync(
             this.api.curUserEmailUpdateRequest(form().value()),
             // The tick is only for an email changed right away
             {done: r => r?.confirmationExpected ? undefined : 'data-saved'});

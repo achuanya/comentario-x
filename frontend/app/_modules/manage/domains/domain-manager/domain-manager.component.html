@@ -4,9 +4,12 @@
 <!-- Heading -->
 <h1 class="mb-0" i18n="heading">Domains</h1>
 
-<!-- Info block -->
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
+<!-- Hint -->
 @if (meta.userKind; as uk) {
-    <app-info-block>
+    <app-notice [key]="'domains.role-' + uk" dismiss="persist" class="my-2">
         @switch (uk) {
             @case ('superuser') {
                 <ng-container i18n>As a superuser, you see all domains registered in the system. Other users only see domains they registered on.</ng-container>
@@ -17,7 +20,7 @@
         }
         &ngsp;
         <ng-container i18n>Select a domain to see its properties, pages, and comments.</ng-container>
-    </app-info-block>
+    </app-notice>
 }
 
 <!-- Toolbar. Hide when no domains are available and none can be added -->

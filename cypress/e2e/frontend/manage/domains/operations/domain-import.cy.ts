@@ -40,10 +40,10 @@ context('Domain Import page', () => {
 
         // Alert message
         if (warning) {
-            cy.get('@importComplete').contains('.alert-warning', 'Import finished with a warning:')
+            cy.get('@importComplete').contains('.notice-warning', 'Import finished with a warning:')
                 .as('importWarning').should('be.visible').and('contain', warning);
         } else {
-            cy.get('@importComplete').contains('.alert-success', 'Import finished successfully.').should('be.visible');
+            cy.get('@importComplete').contains('.notice-success', 'Import finished successfully.').should('be.visible');
         }
 
         // Result table
@@ -91,7 +91,7 @@ context('Domain Import page', () => {
             it('cancels', () => {
                 cy.get('@btnCancel').click();
                 cy.isAt(PATHS.manage.domains.id(DOMAINS.localhost.id).operations);
-                cy.noToast();
+                cy.noNotice();
             });
 
             it('validates input', () => {
@@ -104,7 +104,7 @@ context('Domain Import page', () => {
                 // Click on Import and get error feedback
                 cy.get('@btnSubmit').click();
                 cy.get('@importFileSelect').isInvalid('Please select a file.');
-                cy.noToast();
+                cy.noNotice();
                 cy.isAt(pagePath);
             });
 
@@ -292,15 +292,15 @@ context('Domain Import page', () => {
 
                 [
                     {file: 'wordpress-bad-format.zip',    warning: 'XML syntax error'},
-                    {file: 'wordpress-bad-no-files.zip',  toast: 'invalid-input-data', details: '(unsupported binary data format)'},
-                    {file: 'wordpress-bad-two-files.zip', toast: 'invalid-input-data', details: '(decompression failed)'},
+                    {file: 'wordpress-bad-no-files.zip',  notice: 'invalid-input-data', details: '(unsupported binary data format)'},
+                    {file: 'wordpress-bad-two-files.zip', notice: 'invalid-input-data', details: '(decompression failed)'},
                 ]
                     .forEach(test =>
                         it(`handles invalid file ${test.file}`, () => {
                             cy.get('@importFileSelect').selectFile(`cypress/fixtures/import/${test.file}`);
                             cy.get('@btnSubmit').click();
-                            if (test.toast) {
-                                cy.toastCheckAndClose(test.toast, test.details);
+                            if (test.notice) {
+                                cy.dismissNotice(test.notice, test.details);
                             } else {
                                 checkResults(test.warning, zeroResults);
                             }

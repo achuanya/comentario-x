@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DomainOperationsComponent } from './domain-operations.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockDomainEventService, provideMockDomainSelectorService, provideMockToastService } from '../../../../_testing/_mocks';
+import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockDomainEventService, provideMockDomainSelectorService, provideMockNoticeService } from '../../../../_testing/_mocks';
 
 describe('DomainOperationsComponent', () => {
 
@@ -12,7 +12,7 @@ describe('DomainOperationsComponent', () => {
             imports: [DomainOperationsComponent],
             providers: [
                 provideMockApiGeneralService(),
-                provideMockToastService(),
+                provideMockNoticeService(),
                 provideMockDomainEventService(),
                 provideMockDomainSelectorService(),
                 provideMockActivatedRoute(),

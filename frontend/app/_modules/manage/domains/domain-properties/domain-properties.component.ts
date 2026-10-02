@@ -28,6 +28,7 @@ import { CopyTextDirective } from '../../../tools/_directives/copy-text.directiv
 import { resValue } from '../../../../_utils/resource';
 import { PluginService } from '../../../plugin/_services/plugin.service';
 import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.component';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 @UntilDestroy()
 @Component({
@@ -56,6 +57,7 @@ import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.com
         DomainRssLinkComponent,
         CopyTextDirective,
         PluginPlugComponent,
+        NoticeOutletComponent,
     ],
 })
 export class DomainPropertiesComponent {

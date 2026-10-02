@@ -8,7 +8,6 @@ import { map } from 'rxjs/operators';
 import { NgbTypeahead } from '@ng-bootstrap/ng-bootstrap';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
-import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
 import { processingStatus } from '../../../../../_utils/processing-status';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { ApiGeneralService, DomainPage } from '../../../../../../generated-api';
@@ -20,12 +19,14 @@ import { Utils } from '../../../../../_utils/utils';
 import { resValue } from '../../../../../_utils/resource';
 import { SubmitFormDirective } from '../../../../tools/_directives/submit-form.directive';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
+import { NoticeComponent } from '../../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-domain-page-move-data',
     templateUrl: './domain-page-move-data.component.html',
     imports: [
-        InfoBlockComponent,
+        NoticeComponent,
         SpinnerDirective,
         NgbTypeahead,
         RouterLink,
@@ -37,6 +38,7 @@ import { ValidationErrorsDirective } from '../../../../tools/validation-errors/v
         SubmitFormDirective,
         FormField,
         ValidationErrorsDirective,
+        NoticeOutletComponent,
     ],
 })
 export class DomainPageMoveDataComponent {
@@ -144,7 +146,7 @@ export class DomainPageMoveDataComponent {
         }
 
         // Run data move with the API
-        await this.submitting.asPromise(
+        await this.submitting.runAsync(
             this.api.domainPageMoveData(srcPage.id!, {targetPageId: tgtPage.id!}),
             {done: 'data-updated'});
 

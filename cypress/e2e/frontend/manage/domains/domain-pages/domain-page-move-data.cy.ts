@@ -48,7 +48,7 @@ context('Domain Page Edit page', () => {
         makeAliases();
         cy.get('@btnCancel').click();
         cy.isAt(homePagePathProps);
-        cy.noToast();
+        cy.noNotice();
     });
 
     it('validates input', () => {

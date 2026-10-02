@@ -16,11 +16,12 @@ import { UserDetailsComponent } from '../user-details/user-details.component';
 import { AttributeTableComponent } from '../../attribute-table/attribute-table.component';
 import { DomainUserRoleBadgeComponent } from '../../badges/domain-user-role-badge/domain-user-role-badge.component';
 import { ListFooterComponent } from '../../../tools/list-footer/list-footer.component';
-import { InfoBlockComponent } from '../../../tools/info-block/info-block.component';
 import { DatetimePipe } from '../../_pipes/datetime.pipe';
 import { NoDataComponent } from '../../../tools/no-data/no-data.component';
 import { PrincipalService } from '../../../../_services/principal.service';
 import { paged, resValue } from '../../../../_utils/resource';
+import { NoticeComponent } from '../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 interface WipeCommentsData {
     /** Whether to mark all comments as deleted. */
@@ -41,11 +42,12 @@ interface WipeCommentsData {
         RouterLink,
         DomainUserRoleBadgeComponent,
         ListFooterComponent,
-        InfoBlockComponent,
+        NoticeComponent,
         DatetimePipe,
         NoDataComponent,
         FormField,
         FormField,
+        NoticeOutletComponent,
     ],
 })
 export class UserPropertiesComponent {
@@ -119,53 +121,51 @@ export class UserPropertiesComponent {
     /** Whether there are more sessions to load. */
     readonly sessionsCanLoadMore = computed(() => this.configSvc.canLoadMore(resValue(this.rsSessionsPage)));
 
-    toggleBan() {
+    async toggleBan() {
         const u = this.user();
         if (u) {
             const ban = !u.banned;
             const vals = this.wipeCommentsModel();
-            this.api.userBan(u.id!, {ban, deleteComments: vals.deleteComments, purgeComments: vals.purgeComments})
-                // Deleted comments are counted in a notice instead
-                .pipe(this.banning.processing({done: () => ban && vals.deleteComments ? undefined : ban ? 'user-is-banned' : 'user-is-unbanned'}))
-                .subscribe(r => {
-                    // Reload the user
-                    this.rsUser.reload();
+            const r = await this.banning.runAsync(
+                this.api.userBan(u.id!, {ban, deleteComments: vals.deleteComments, purgeComments: vals.purgeComments}),
+                {done: () => ban && vals.deleteComments ? undefined : ban ? 'user-is-banned' : 'user-is-unbanned'});
 
-                    // Reset the form
-                    this.wipeCommentsModel.set({deleteComments: false, purgeComments: false});
-                    this.wipeCommentsForm().reset();
+            // Reload the user
+            this.rsUser.reload();
 
-                    // Report the number of deleted comments
-                    if (ban && vals.deleteComments) {
-                        this.noticeSvc.success({
-                            messageId: 'user-is-banned',
-                            details:   $localize`${r.countDeletedComments} comments have been deleted`,
-                        });
-                    }
+            // Reset the form
+            this.wipeCommentsModel.set({deleteComments: false, purgeComments: false});
+            this.wipeCommentsForm().reset();
+
+            // Report the number of deleted comments
+            if (ban && vals.deleteComments) {
+                this.noticeSvc.success({
+                    messageId: 'user-is-banned',
+                    details:   $localize`${r.countDeletedComments} comments have been deleted`,
                 });
+            }
         }
     }
 
-    delete() {
+    async delete() {
         const u = this.user();
         if (u) {
             const vals = this.wipeCommentsModel();
-            this.api.userDelete(u.id!, vals)
-                // Deleted comments are counted in a notice instead
-                .pipe(this.deleting.processing({done: () => vals.deleteComments ? undefined : 'user-is-deleted'}))
-                .subscribe(r => {
-                    // Report the number of deleted comments
-                    if (vals.deleteComments) {
-                        this.noticeSvc.success({
-                            messageId: 'user-is-deleted',
-                            details:   $localize`${r.countDeletedComments} comments have been deleted`,
-                            carryOver: true,
-                        });
-                    }
+            const r = await this.deleting.runAsync(
+                this.api.userDelete(u.id!, vals),
+                {done: () => vals.deleteComments ? undefined : 'user-is-deleted'});
 
-                    // Navigate to the user list
-                    this.router.navigate([Paths.manage.users]);
+            // Report the number of deleted comments
+            if (vals.deleteComments) {
+                this.noticeSvc.success({
+                    messageId: 'user-is-deleted',
+                    details:   $localize`${r.countDeletedComments} comments have been deleted`,
+                    carryOver: true,
                 });
+            }
+
+            // Navigate to the user list
+            await this.router.navigate([Paths.manage.users]);
         }
     }
 
@@ -173,15 +173,14 @@ export class UserPropertiesComponent {
         this.sessionsPageNum.update(i => i+1);
     }
 
-    expireSessions() {
+    async expireSessions() {
         const id = this.id();
         if (id) {
-            this.api.userSessionsExpire(id)
-                .pipe(this.expiringSessions.processing())
-                .subscribe(() => {
-                    this.sessionsPageNum.set(1);
-                    this.rsSessionsPage.reload();
-                });
+            // Expire all sessions via the API
+            await this.expiringSessions.runAsync(this.api.userSessionsExpire(id));
+            // Reload the session list
+            this.sessionsPageNum.set(1);
+            this.rsSessionsPage.reload();
         }
     }
 
@@ -195,13 +194,12 @@ export class UserPropertiesComponent {
     /**
      * Unlock the current user.
      */
-    unlock() {
+    async unlock() {
         const id = this.id();
         if (id) {
-            this.api.userUnlock(id)
-                .pipe(this.unlocking.processing({done: 'user-is-unlocked'}))
-                // Reload the user
-                .subscribe(() => this.rsUser.reload());
+            await this.unlocking.runAsync(this.api.userUnlock(id), {done: 'user-is-unlocked'});
+            // Reload the user
+            this.rsUser.reload();
         }
     }
 }

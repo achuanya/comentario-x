@@ -5,6 +5,9 @@
     <h1 class="mb-3" i18n="heading">Edit webhook</h1>
 }
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Webhook edit form -->
 <form [formRoot]="webhookEditForm" appSubmitForm [appSpinner]="loading" spinnerSize="lg" id="domainWebhookEditForm">
     <fieldset [disabled]="loading() || saving()">

@@ -32,7 +32,7 @@ export interface ProcessingStatus extends Signal<boolean> {
     processing<T>(opts?: ProcessingOptions<T>): (observable: Observable<T>) => Observable<T>;
 
     /** Subscribe to the provided observable and return its first emitted result, while keeping the status active. */
-    asPromise<T>(o: Observable<T>, opts?: ProcessingOptions<T>): Promise<T>;
+    runAsync<T>(o: Observable<T>, opts?: ProcessingOptions<T>): Promise<T>;
 }
 
 /**
@@ -89,6 +89,6 @@ export function processingStatus(): ProcessingStatus {
                     fn.set(false);
                 };
             });
-    fn.asPromise = (o: Observable<any>, opts?: ProcessingOptions) => firstValueFrom(o.pipe(fn.processing(opts)));
+    fn.runAsync = (o: Observable<any>, opts?: ProcessingOptions) => firstValueFrom(o.pipe(fn.processing(opts)));
     return fn;
 }

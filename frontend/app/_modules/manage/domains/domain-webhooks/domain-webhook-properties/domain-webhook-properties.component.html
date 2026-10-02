@@ -5,6 +5,9 @@
     <h1 i18n="heading">Webhook properties</h1>
 </header>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <div [appSpinner]="rsWebhook.isLoading" spinnerSize="lg">
     @if (w) {
         <div class="row">
@@ -63,7 +66,7 @@
         <!-- Test delivery outcome -->
         @if (testResult(); as res) {
             <section animate.enter="fade-in">
-                <div [class.alert-success]="res.succeeded" [class.alert-danger]="!res.succeeded" class="alert" id="webhook-test-result">
+                <app-notice [severity]="res.succeeded ? 'success' : 'error'" id="webhook-test-result">
                     <!-- Verdict -->
                     <div class="fw-bold" id="webhook-test-verdict">
                         @if (res.succeeded) {
@@ -87,7 +90,7 @@
                             <pre class="mb-0 mt-2 small" id="webhook-test-response"><code [highlight]="res.responseBody" language="json"></code></pre>
                         }
                     </div>
-                </div>
+                </app-notice>
             </section>
         }
 

@@ -1,10 +1,8 @@
 @let modTree = fieldTree().moderation;
 
 <!-- Info -->
-<app-info-block>
-    <ng-container i18n>Here you can specify moderation policy settings for the domain.</ng-container>
-    <app-info-icon docLink="configuration/frontend/domain/moderation/" class="ms-2"/>
-</app-info-block>
+<app-notice key="domain-edit.moderation" dismiss="persist" docLink="configuration/frontend/domain/moderation/"
+            class="my-2" i18n>Here you can specify moderation policy settings for the domain.</app-notice>
 
 <!-- Require moderator approval -->
 <div class="mb-3 row">

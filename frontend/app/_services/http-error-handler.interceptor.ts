@@ -3,14 +3,13 @@ import { Router } from '@angular/router';
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { ToastService } from './toast.service';
 import { PrincipalService } from './principal.service';
 import { NoticeService } from './notice.service';
 import { AuthService } from './auth.service';
 import { Paths } from '../_utils/consts';
 import { Utils } from '../_utils/utils';
 
-/** HTTP context token that, when set to false, inhibits the standard error handling (error toasts and such). */
+/** HTTP context token that, when set to false, inhibits the standard error handling (error notices and such). */
 export const HTTP_ERROR_HANDLING = new HttpContextToken<boolean>(() => true);
 
 /** Key of the modal notice telling the user they've been signed out. */
@@ -26,10 +25,12 @@ const goLogin = (injector: Injector) => {
     router.navigate([Paths.auth.login]);
 };
 
-/** HTTP interceptor function that catches errors from HTTP requests and displays a corresponding error toasts. */
+/**
+ * HTTP interceptor function that catches errors from HTTP requests and displays a corresponding error notice, keyed by
+ * the request's method and URL, so that retrying a failing request doesn't stack copies of the same error.
+ */
 export const httpErrorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
     // Inject the dependencies
-    const toastSvc = inject(ToastService);
     const noticeSvc = inject(NoticeService);
     const principalSvc = inject(PrincipalService);
     const injector = inject(Injector);
@@ -41,10 +42,11 @@ export const httpErrorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
             if (req.context.get(HTTP_ERROR_HANDLING)) {
                 const errorId = error.error?.id;
                 const details = error.error?.details;
+                const key     = `${req.method} ${req.urlWithParams}`;
 
                 // Client-side error
                 if (error.error instanceof ErrorEvent) {
-                    toastSvc.error({messageId: errorId, errorCode: -1, details, error: error.error});
+                    noticeSvc.error({key, messageId: errorId, errorCode: -1, details, error: error.error});
 
                 // 401 Unauthorized from the backend, meaning the user isn't logged in
                 } else if (Utils.isUnauthenticated(error.status, errorId)) {
@@ -65,7 +67,13 @@ export const httpErrorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
 
                     // Otherwise just tell them they have to log in
                     } else {
-                        toastSvc.info({messageId: errorId, errorCode: 401, details});
+                        noticeSvc.info({
+                            key,
+                            messageId: errorId,
+                            errorCode: 401,
+                            details,
+                            actions:   [{label: $localize`Log in`, primary: true, callback: () => goLogin(injector)}],
+                        });
                     }
 
                     // Remove the current principal, since the user isn't logged in (anymore)
@@ -73,7 +81,7 @@ export const httpErrorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
 
                 // Any other server-side error
                 } else {
-                    toastSvc.error({messageId: errorId, errorCode: error.status, details, error});
+                    noticeSvc.error({key, messageId: errorId, errorCode: error.status, details, error});
                 }
             }
 

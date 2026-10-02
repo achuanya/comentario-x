@@ -64,7 +64,7 @@ context('User Edit page', () => {
         // Test cancelling: we return to user properties
         cy.get('@btnCancel').click();
         cy.isAt(propsPagePathKing);
-        cy.noToast();
+        cy.noNotice();
     });
 
     context('edit properties', () => {
@@ -259,10 +259,10 @@ context('User Edit page', () => {
             makeAliases();
             cy.get('@email').setValue(USERS.ace.email);
 
-            // Submit and get an error toast
+            // Submit and get an error notice
             cy.get('@btnSubmit').click();
             cy.isAt(pagePathKing);
-            cy.toastCheckAndClose('email-already-exists');
+            cy.dismissNotice('email-already-exists');
         });
 
         it('disallows editing Anonymous', () => {
@@ -276,7 +276,7 @@ context('User Edit page', () => {
             cy.get('@lang') .select('English (English)'); // Anonymous doesn't have a language set
             cy.get('@btnSubmit').click();
             cy.isAt(path);
-            cy.toastCheckAndClose('immutable-account');
+            cy.dismissNotice('immutable-account');
         });
     });
 });

@@ -354,7 +354,7 @@ context('User Properties page', () => {
             cy.isAt(PATHS.manage.users);
             if (delComments) {
                 // We can't rely on the number of deleted comments (reported in details) as it varies among databases
-                cy.toastCheckAndClose('user-is-deleted');
+                cy.dismissNotice('user-is-deleted');
             }
 
             // One fewer user on the list
@@ -362,7 +362,7 @@ context('User Properties page', () => {
 
             // The user is unable to log in
             cy.logout();
-            cy.login(USERS.ace, {succeeds: false, errToast: 'invalid-credentials'});
+            cy.login(USERS.ace, {succeeds: false, errNotice: 'invalid-credentials'});
         };
 
         it('keeping comments', () => {
@@ -531,7 +531,7 @@ context('User Properties page', () => {
             cy.isAt(pagePathAce);
             if (delComments) {
                 // We can't rely on the number of deleted comments (reported in details) as it varies among databases
-                cy.toastCheckAndClose('user-is-banned');
+                cy.dismissNotice('user-is-banned');
             } else {
                 cy.buttonDone('user-is-banned');
             }
@@ -539,7 +539,7 @@ context('User Properties page', () => {
 
             // The user is unable to log in
             cy.logout();
-            cy.login(USERS.ace, {succeeds: false, errToast: 'user-banned'});
+            cy.login(USERS.ace, {succeeds: false, errNotice: 'user-banned'});
         };
 
         it('keeping comments', () => {

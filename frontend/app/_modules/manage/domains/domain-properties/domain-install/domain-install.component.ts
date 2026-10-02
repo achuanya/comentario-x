@@ -8,10 +8,10 @@ import { Highlight } from 'ngx-highlightjs';
 import { Utils } from '../../../../../_utils/utils';
 import { ConfigService } from '../../../../../_services/config.service';
 import { CopyTextDirective } from '../../../../tools/_directives/copy-text.directive';
-import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
 import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { Schemas } from '../../../../../_utils/schemas';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
+import { NoticeComponent } from '../../../../tools/notice/notice.component';
 
 @UntilDestroy()
 @Component({
@@ -23,7 +23,7 @@ import { ValidationErrorsDirective } from '../../../../tools/validation-errors/v
         FaIconComponent,
         NgbCollapseModule,
         NgbTooltipModule,
-        InfoBlockComponent,
+        NoticeComponent,
         InfoIconComponent,
         FormField,
         ValidationErrorsDirective,

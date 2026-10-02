@@ -1,8 +1,6 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { applyEach, FieldTree, form, FormRoot, hidden, max, maxLength, min, minLength, readonly, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import { ApiGeneralService, Domain, DomainExtension, DomainExtensionId } from '../../../../../generated-api';
 import { Paths } from '../../../../_utils/consts';
@@ -20,6 +18,8 @@ import { Schemas } from '../../../../_utils/schemas';
 import { DomainEditModerationComponent } from './domain-edit-moderation/domain-edit-moderation.component';
 import { resValue } from '../../../../_utils/resource';
 import { DomainEditExtensionsComponent } from './domain-edit-extensions/domain-edit-extensions.component';
+import { NoticeComponent } from '../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-domain-edit',
@@ -28,13 +28,14 @@ import { DomainEditExtensionsComponent } from './domain-edit-extensions/domain-e
         NgbNavModule,
         SpinnerDirective,
         DomainEditGeneralComponent,
-        FaIconComponent,
         DomainEditAuthComponent,
         RouterLink,
         FormRoot,
         SubmitFormDirective,
         DomainEditModerationComponent,
         DomainEditExtensionsComponent,
+        NoticeComponent,
+        NoticeOutletComponent,
     ],
 })
 export class DomainEditComponent {
@@ -200,9 +201,6 @@ export class DomainEditComponent {
     /** Number of enabled extensions. */
     readonly numExtensions = computed<number>(() => Object.values(this.domainEditForm.extensions().value()).filter(e => e.enabled).length);
 
-    // Icons
-    readonly faExclamationTriangle = faExclamationTriangle;
-
     /**
      * Form submit action routine.
      */
@@ -246,7 +244,7 @@ export class DomainEditComponent {
             .map(([id, ex]) => ({id: id as DomainExtensionId, config: ex.config}));
 
         // Run creation/updating with the API
-        const newDomain = await this.saving.asPromise(
+        const newDomain = await this.saving.runAsync(
             this.isNew ?
                 this.api.domainNew({domain, configuration, federatedIdpIds, extensions}) :
                 this.api.domainUpdate(curDomain!.id!, {domain, configuration, federatedIdpIds, extensions}),

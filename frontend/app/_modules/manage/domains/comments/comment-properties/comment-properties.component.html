@@ -3,6 +3,9 @@
     <h1 i18n="heading">Comment properties</h1>
 </header>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <div [appSpinner]="rsComment.isLoading" spinnerSize="lg">
     @let meta = domainMeta();
     @let domain = meta.domain;

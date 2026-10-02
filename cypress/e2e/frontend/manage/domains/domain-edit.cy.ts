@@ -363,12 +363,12 @@ context('Domain Edit page', () => {
             it('doesn\'t allow adding domain with existing host', () => {
                 // Try localhost
                 cy.get('@host').setValue(DOMAINS.localhost.host).type('{enter}');
-                cy.toastCheckAndClose('host-already-exists');
+                cy.dismissNotice('host-already-exists');
 
                 // Another try
                 cy.get('@host').setValue(DOMAINS.charge.host);
                 cy.get('@btnSubmit').click();
-                cy.toastCheckAndClose('host-already-exists');
+                cy.dismissNotice('host-already-exists');
             });
 
             it('allows to add domain with only host', () => {
@@ -765,7 +765,7 @@ context('Domain Edit page', () => {
                 cy.get('@authTwitter')  .clickLabel();
                 cy.get('@authSso')      .clickLabel();
                 // Check there's "no auth method available" warning
-                cy.contains('div[ngbnavpane] .alert-warning', 'No authentication method enabled').should('be.visible');
+                cy.contains('div[ngbnavpane] .notice-warning', 'No authentication method enabled').should('be.visible');
                 // Enable local
                 cy.get('@authLocal').clickLabel();
 

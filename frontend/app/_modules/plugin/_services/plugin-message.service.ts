@@ -6,7 +6,7 @@ import { fromEvent } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../_services/auth.service';
 import { faCircleInfo, faCircleQuestion, faExclamationTriangle, IconDefinition } from '@fortawesome/free-solid-svg-icons';
-import { ComentarioPortEventPayload, ComentarioPortResponseError, ComentarioPortResponsePayload, PluginEventKind, PluginEventPayload, PluginPortConfirmResponse, PluginPortEventBase, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventNavigationRequest, PluginPortEventPublishNotice, PluginPortEventReloadPrincipalRequest, PluginPortEventRequest, PluginPortEventRetractNotice, PluginPortEventShowToastRequest, PluginSubscriptionKind } from '../_models/messaging';
+import { ComentarioPortEventPayload, ComentarioPortResponseError, ComentarioPortResponsePayload, PluginEventKind, PluginEventPayload, PluginPortConfirmResponse, PluginPortEventBase, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventNavigationRequest, PluginPortEventPublishNotice, PluginPortEventReloadPrincipalRequest, PluginPortEventRequest, PluginPortEventRetractNotice, PluginSubscriptionKind } from '../_models/messaging';
 import { Principal } from '../../../../generated-api';
 import { NoticeService } from '../../../_services/notice.service';
 import { DomainEventService } from '../../manage/_services/domain-event.service';
@@ -72,20 +72,6 @@ export class PluginMessageService {
     private readonly handlePE_ReloadPrincipalRequest: PluginPortEventHandler<PluginPortEventReloadPrincipalRequest> = () =>
         this.authSvc.update();
 
-    /** Handle ShowToastRequest port message, which is a page notice going away after a while. */
-    private readonly handlePE_ShowToastRequest: PluginPortEventHandler<PluginPortEventShowToastRequest> = data =>
-        this.noticeSvc.raise({
-            severity:  data.severity ?? 'info',
-            placement: 'page',
-            lifetime:  'flash',
-            messageId: data.messageId,
-            message:   data.message,
-            errorCode: data.errorCode,
-            details:   data.details,
-            error:     data.error,
-            carryOver: data.keepOnRouteChange,
-        });
-
     /**
      * Handle PublishNotice port message. The notice's key is scoped with the plugin's ID, so a plugin can only touch its
      * own notices, and its message is sanitised, since the notice renders it as HTML. A plugin may not (yet) raise a
@@ -103,7 +89,11 @@ export class PluginMessageService {
                 lifetime:    data.lifetime,
                 dismiss:     data.dismiss,
                 title:       data.title,
-                messageHtml: this.sanitizer.sanitize(SecurityContext.HTML, data.message) ?? '',
+                messageHtml: data.message ? this.sanitizer.sanitize(SecurityContext.HTML, data.message) ?? '' : undefined,
+                messageId:   data.messageId,
+                errorCode:   data.errorCode,
+                details:     data.details,
+                error:       data.error,
                 // Pick the fields one by one: a plugin's action can only navigate
                 actions:     data.actions?.map(({label, route, primary}) => ({label, route, primary})),
             });
@@ -141,7 +131,6 @@ export class PluginMessageService {
     private readonly PortEventHandlers: Record<PluginPortEventKind, PluginPortEventHandler<any>> = {
         [PluginPortEventKind.NavigationRequest]:      this.handlePE_NavigationRequest,
         [PluginPortEventKind.ReloadPrincipalRequest]: this.handlePE_ReloadPrincipalRequest,
-        [PluginPortEventKind.ShowToastRequest]:       this.handlePE_ShowToastRequest,
         [PluginPortEventKind.ConfirmRequest]:         this.handlePE_ConfirmRequest,
         [PluginPortEventKind.PublishNotice]:          this.handlePE_PublishNotice,
         [PluginPortEventKind.RetractNotice]:          this.handlePE_RetractNotice,

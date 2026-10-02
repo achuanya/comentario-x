@@ -5,20 +5,18 @@ import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { CommentSort } from '../../../../../../generated-api';
 import { DynamicConfig } from '../../../../../_models/config';
-import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
-import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { CommentSortPipe } from '../../../_pipes/comment-sort.pipe';
 import { DomainEditModel } from '../domain-edit-model';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
 import { DynConfigSectionNamePipe } from '../../../_pipes/dyn-config-section-name.pipe';
 import { ConfigSectionEditComponent } from '../../../config/config-section-edit/config-section-edit.component';
+import { NoticeComponent } from '../../../../tools/notice/notice.component';
 
 @Component({
     selector: 'app-domain-edit-general',
     templateUrl: './domain-edit-general.component.html',
     imports: [
-        InfoBlockComponent,
-        InfoIconComponent,
+        NoticeComponent,
         FaIconComponent,
         CommentSortPipe,
         NgbDropdownModule,

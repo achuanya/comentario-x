@@ -3,7 +3,7 @@ import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { UntilDestroy } from '@ngneat/until-destroy';
 import { AuthService } from '../_services/auth.service';
 import { Paths } from '../_utils/consts';
-import { ToastService } from '../_services/toast.service';
+import { NoticeService } from '../_services/notice.service';
 import { ConfigService } from '../_services/config.service';
 import { DocEmbedDirective } from '../_directives/doc-embed.directive';
 import { PrincipalService } from '../_services/principal.service';
@@ -22,7 +22,7 @@ export class HomeComponent {
     private readonly router       = inject(Router);
     private readonly authSvc      = inject(AuthService);
     private readonly principalSvc = inject(PrincipalService);
-    private readonly toastSvc     = inject(ToastService);
+    private readonly noticeSvc    = inject(NoticeService);
 
     readonly isAuthenticated = this.principalSvc.isAuthenticated;
 
@@ -33,7 +33,7 @@ export class HomeComponent {
     private readonly paramHandlers: Record<string, (value: string, allParams: ParamMap) => any> = {
         authToken:          (token, allParams) => this.handleAuth(token, allParams),
         passwordResetToken: token => this.handlePasswordReset(token),
-        unsubscribed:       () => this.toastSvc.success('unsubscribed-ok'),
+        unsubscribed:       () => this.noticeSvc.success('unsubscribed-ok'),
     };
 
     private canRedirect = true;

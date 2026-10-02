@@ -1,33 +1,21 @@
 <!-- Heading `-->
 <h1 i18n="heading">Import data</h1>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Import complete -->
 @if (result(); as res) {
     <div animate.enter="fade-in" id="import-complete">
         <!-- Import finished with warnings -->
         @if (res.error; as err) {
-            <div class="alert alert-warning d-flex align-items-start mb-4" role="alert">
-                <!-- Icon -->
-                <div><fa-icon [icon]="faExclamationTriangle" size="3x" class="text-warning"/></div>
-                <!-- Text -->
-                <div class="ms-3">
-                    <p class="lead fw-bold" i18n>Import finished with a warning:</p>
-                    <!-- Warning message -->
-                    <div class="border rounded p-3 mb-3">
-                        <code>{{ err }}</code>
-                    </div>
-                </div>
-            </div>
-        }
+            <app-notice severity="warning" heading="Import finished with a warning:" i18n-heading class="mb-4">
+                <code>{{ err }}</code>
+            </app-notice>
 
         <!-- Import finished without warnings -->
-        @if (!res.error) {
-            <div class="alert alert-success d-flex align-items-start mb-4" role="alert">
-                <!-- Icon -->
-                <div><fa-icon [icon]="faCheck" size="3x" class="text-success"/></div>
-                <!-- Text -->
-                <div class="ms-3 lead fw-bold" i18n>Import finished successfully.</div>
-            </div>
+        } @else {
+            <app-notice severity="success" class="mb-4" i18n>Import finished successfully.</app-notice>
         }
 
         <!-- Result counts -->
@@ -90,13 +78,8 @@
             <ng-container i18n>Use this operation to import data previously exported from another system.</ng-container>
             <app-info-icon docLink="/installation/migration/" class="ms-2"/>
         </p>
-        <div class="alert alert-warning" role="alert">
-            <h5 class="alert-heading text-start">
-                <fa-icon [icon]="faExclamationTriangle" class="text-warning me-1"/>
-                <ng-container i18n>Warning</ng-container>
-            </h5>
-            <div i18n>It is strongly recommended you perform an import only once. Importing multiple times may have unintended effects.</div>
-        </div>
+        <app-notice severity="warning" class="mb-3"
+                    i18n>It is strongly recommended you perform an import only once. Importing multiple times may have unintended effects.</app-notice>
         <hr>
 
         <!-- Edit form -->

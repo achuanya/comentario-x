@@ -109,7 +109,7 @@ context('Domain Operations page', () => {
                         cy.get('@delNoUser').clickLabel();
                         cy.get('@btnPurge').click();
                         // We can't rely on the number of deleted comments (reported in details) as it varies among databases
-                        cy.toastCheckAndClose('domain-cleared');
+                        cy.dismissNotice('domain-cleared');
 
                         // Verify no deleted comment
                         cy.visit(PATHS.manage.domains.id(DOMAINS.localhost.id).comments);
@@ -138,7 +138,7 @@ context('Domain Operations page', () => {
                         cy.get('@delNoUser').clickLabel();
                         cy.get('@btnPurge').click();
                         // We can't rely on the number of deleted comments (reported in details) as it varies among databases
-                        cy.toastCheckAndClose('domain-cleared');
+                        cy.dismissNotice('domain-cleared');
 
                         // Verify comments left
                         cy.visit(PATHS.manage.domains.id(DOMAINS.localhost.id).comments);

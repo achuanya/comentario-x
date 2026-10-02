@@ -6,7 +6,6 @@ import { ApiGeneralService, DomainUserRole } from '../../../../../../generated-a
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { processingStatus } from '../../../../../_utils/processing-status';
 import { Paths } from '../../../../../_utils/consts';
-import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { DomainUserRoleBadgeComponent } from '../../../badges/domain-user-role-badge/domain-user-role-badge.component';
@@ -14,12 +13,14 @@ import { PrincipalService } from '../../../../../_services/principal.service';
 import { resValue } from '../../../../../_utils/resource';
 import { SubmitFormDirective } from '../../../../tools/_directives/submit-form.directive';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
+import { NoticeComponent } from '../../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-domain-user-edit',
     templateUrl: './domain-user-edit.component.html',
     imports: [
-        InfoBlockComponent,
+        NoticeComponent,
         SpinnerDirective,
         InfoIconComponent,
         DomainUserRoleBadgeComponent,
@@ -28,6 +29,7 @@ import { ValidationErrorsDirective } from '../../../../tools/validation-errors/v
         SubmitFormDirective,
         FormField,
         ValidationErrorsDirective,
+        NoticeOutletComponent,
     ],
 })
 export class DomainUserEditComponent {
@@ -96,7 +98,7 @@ export class DomainUserEditComponent {
         }
 
         // Submit the form
-        await this.saving.asPromise(
+        await this.saving.runAsync(
             this.api.domainUserUpdate(du.userId, {domainId: du.domainId, ...form().value()}),
             {done: 'data-saved'});
 

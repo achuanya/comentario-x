@@ -1,6 +1,9 @@
 <!-- Heading -->
 <h1 i18n="heading">Edit user</h1>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Edit form -->
 <form [formRoot]="userEditForm" appSubmitForm [appSpinner]="rsUser.isLoading" spinnerSize="lg">
     <fieldset [disabled]="rsUser.isLoading() || saving()">

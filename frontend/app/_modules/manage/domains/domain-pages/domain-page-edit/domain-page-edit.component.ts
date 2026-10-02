@@ -11,6 +11,7 @@ import { resValue } from '../../../../../_utils/resource';
 import { Schemas } from '../../../../../_utils/schemas';
 import { SubmitFormDirective } from '../../../../tools/_directives/submit-form.directive';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-domain-page-edit',
@@ -22,6 +23,7 @@ import { ValidationErrorsDirective } from '../../../../tools/validation-errors/v
         SubmitFormDirective,
         FormField,
         ValidationErrorsDirective,
+        NoticeOutletComponent,
     ],
 })
 export class DomainPageEditComponent {
@@ -69,7 +71,7 @@ export class DomainPageEditComponent {
         }
 
         // Submit the form
-        await this.saving.asPromise(this.api.domainPageUpdate(page.id!, form().value()), {done: 'data-saved'});
+        await this.saving.runAsync(this.api.domainPageUpdate(page.id!, form().value()), {done: 'data-saved'});
 
         // Go back to the domain page properties
         await this.router.navigate([Paths.manage.domains, page.domainId, 'pages', page.id]);

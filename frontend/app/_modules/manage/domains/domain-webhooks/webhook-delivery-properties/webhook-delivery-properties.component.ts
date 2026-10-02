@@ -16,6 +16,7 @@ import { NoDataComponent } from '../../../../tools/no-data/no-data.component';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { DatetimePipe } from '../../../_pipes/datetime.pipe';
 import { WebhookDeliveryStatusBadgeComponent } from '../../../badges/webhook-delivery-status-badge/webhook-delivery-status-badge.component';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-webhook-delivery-properties',
@@ -30,6 +31,7 @@ import { WebhookDeliveryStatusBadgeComponent } from '../../../badges/webhook-del
         WebhookDeliveryStatusBadgeComponent,
         DecimalPipe,
         Highlight,
+        NoticeOutletComponent,
     ],
 })
 export class WebhookDeliveryPropertiesComponent {
@@ -82,14 +84,12 @@ export class WebhookDeliveryPropertiesComponent {
     /**
      * Queue the stored payload for delivery again, as a new delivery, and navigate to it.
      */
-    redeliver() {
+    async redeliver() {
         const dl = this.delivery();
         if (dl) {
-            this.api.domainWebhookRedeliver(dl.id!)
-                .pipe(this.redelivering.processing({done: 'webhook-delivery-queued'}))
-                // Navigate to the newly queued delivery
-                .subscribe(r => this.router.navigate(
-                    [Paths.manage.domains, this.domain()!.id, 'webhooks', dl.webhookId, 'deliveries', r.delivery!.id]));
+            const r = await this.redelivering.runAsync(this.api.domainWebhookRedeliver(dl.id!), {done: 'webhook-delivery-queued'});
+            // Navigate to the newly queued delivery
+            await this.router.navigate([Paths.manage.domains, this.domain()!.id, 'webhooks', dl.webhookId, 'deliveries', r.delivery!.id]);
         }
     }
 }

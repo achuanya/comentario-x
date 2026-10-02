@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommentService } from '../../../_services/comment.service';
 import { DomainBadgeComponent } from '../../../badges/domain-badge/domain-badge.component';
 import { CommentListComponent } from '../comment-list/comment-list.component';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-comment-manager',
@@ -9,6 +10,7 @@ import { CommentListComponent } from '../comment-list/comment-list.component';
     imports: [
         DomainBadgeComponent,
         CommentListComponent,
+        NoticeOutletComponent,
     ],
 })
 export class CommentManagerComponent implements OnInit {

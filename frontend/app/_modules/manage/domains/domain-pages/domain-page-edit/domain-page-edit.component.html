@@ -4,6 +4,9 @@
 <!-- Path spec -->
 <div class="mb-3" id="domain-page-path">{{ rsPage.hasValue() ? rsPage.value().page!.path : '…' }}</div>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Domain page edit form -->
 <form [formRoot]="domainPageEditForm" appSubmitForm [appSpinner]="rsPage.isLoading" spinnerSize="lg" id="domainPageEditForm">
     <fieldset [disabled]="rsPage.isLoading() || saving()">

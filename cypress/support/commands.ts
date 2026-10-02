@@ -232,13 +232,13 @@ Cypress.Commands.add('login', (creds: Cypress.Credentials, options?: Cypress.Log
         cy.isLoggedIn();
         cy.isAt(options?.redirectPath ?? PATHS.manage.dashboard);
 
-    } else if (!options?.errToast) {
-        throw Error('cy.login(): options.errToast must be provided when succeeds is false.');
+    } else if (!options?.errNotice) {
+        throw Error('cy.login(): options.errNotice must be provided when succeeds is false.');
 
     } else {
-        // Still on the login page, and there's an error toast
+        // Still on the login page, and there's an error notice
         cy.isAt(PATHS.auth.login);
-        cy.toastCheckAndClose(options.errToast);
+        cy.dismissNotice(options.errNotice);
     }
 });
 
@@ -287,23 +287,23 @@ Cypress.Commands.add('loginFederatedViaApi', (id: string, targetUrl?: string, vi
     }
 });
 
-Cypress.Commands.add('noToast', (): void => void cy.get('app-notice-outlet[data-placement="page"] app-notice').should('not.exist'));
+Cypress.Commands.add('noNotice', (): void => void cy.get('app-notice-outlet[data-placement="page"] app-notice').should('not.exist'));
 
-Cypress.Commands.add('toastCheckAndClose', (id: string, details?: string) => {
+Cypress.Commands.add('dismissNotice', (id: string, details?: string) => {
     // Verify the latest notice's message ID
-    cy.get('app-notice-outlet:not([data-placement="modal"]) app-notice.notice-latest').as('topToast')
+    cy.get('app-notice-outlet:not([data-placement="modal"]) app-notice.notice-latest').as('topNotice')
         .should('have.length', 1)
         .should('be.visible')
         .find('.message-id').should('have.text', id);
 
     // Verify the notice's details text, if any
     if (details !== undefined) {
-        cy.get('@topToast').find('.notice-details').should(details === '' ? 'not.exist' : 'have.text', details);
+        cy.get('@topNotice').find('.notice-details').should(details === '' ? 'not.exist' : 'have.text', details);
     }
 
-    // Close the toast and verify it's gone
-    cy.get('@topToast').find('button.btn-close').click();
-    cy.get('@topToast').should('not.exist');
+    // Close the notice and verify it's gone
+    cy.get('@topNotice').find('button.btn-close').click();
+    cy.get('@topNotice').should('not.exist');
 });
 
 Cypress.Commands.add('noticeModal', (id: string, details?: string) => {

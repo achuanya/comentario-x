@@ -2,17 +2,17 @@
     <!-- Heading -->
     <h1 i18n="heading">Sign up</h1>
 
+    <!-- Page notices -->
+    <app-notice-outlet placement="page"/>
+
     <!-- Sign up closed -->
     @if (!signupAllowed()) {
         <div class="text-center">
-            <!-- Alert -->
-            <div class="alert alert-secondary">
-                <h2 class="alert-heading" i18n>Sign-up closed</h2>
-                <hr>
-                <p><fa-icon [icon]="faBan" size="3x"/></p>
-                <p i18n>Unfortunately, registration of new users is currently disabled.</p>
-                <p class="small" i18n>If you believe it's an error, please contact the site owner.</p>
-            </div>
+            <!-- Notice -->
+            <app-notice severity="info" heading="Sign-up closed" i18n-heading class="mb-3 text-start">
+                <div i18n>Unfortunately, registration of new users is currently disabled.</div>
+                <div class="small" i18n>If you believe it's an error, please contact the site owner.</div>
+            </app-notice>
 
             <!-- Login prompt -->
             <p><a [routerLink]="Paths.auth.login" i18n>Already have an account?</a></p>

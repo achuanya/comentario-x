@@ -55,7 +55,7 @@ context('Domain User Edit page', () => {
         makeAliases(USERS.king, true, true);
         cy.get('@btnCancel').click();
         cy.isAt(propsPagePathKing);
-        cy.noToast();
+        cy.noNotice();
     });
 
     [

@@ -12,6 +12,7 @@ import { PluginRouteData } from '../../../_models/models';
 import { PlugContext, PlugLayout, UIPlug } from '../_models/plugs';
 import { PluginConfig } from '../../../../generated-api';
 import { SpinnerDirective } from '../../tools/_directives/spinner.directive';
+import { NoticeComponent } from '../../tools/notice/notice.component';
 
 @Component({
     selector: 'app-plugin-plug',
@@ -21,6 +22,7 @@ import { SpinnerDirective } from '../../tools/_directives/spinner.directive';
         JsonPipe,
         NgbCollapse,
         FaIconComponent,
+        NoticeComponent,
     ],
 })
 export class PluginPlugComponent {

@@ -5,6 +5,9 @@
     <h1 i18n="heading">Webhook delivery</h1>
 </header>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <div [appSpinner]="rsDelivery.isLoading" spinnerSize="lg">
     @if (dl) {
         <div class="row">

@@ -1,7 +1,6 @@
 import { Component, computed, effect, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { EMPTY, from, switchMap } from 'rxjs';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCheck, faTrashAlt, faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -23,6 +22,7 @@ import { NoDataComponent } from '../../../../tools/no-data/no-data.component';
 import { DialogService } from '../../../_services/dialog.service';
 import { PrincipalService } from '../../../../../_services/principal.service';
 import { resValue } from '../../../../../_utils/resource';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-comment-properties',
@@ -41,6 +41,7 @@ import { resValue } from '../../../../../_utils/resource';
         NgbNavModule,
         Highlight,
         NoDataComponent,
+        NoticeOutletComponent,
     ],
 })
 export class CommentPropertiesComponent {
@@ -145,23 +146,24 @@ export class CommentPropertiesComponent {
         });
     }
 
-    delete() {
+    async delete() {
         const c = this.comment();
         if (!c) {
             return;
         }
 
         // Show a confirmation dialog
-        from(this.dialogService.confirm($localize`Are you sure you want to delete this comment?`, $localize`Delete comment`))
-            // Run deletion when confirmed
-            .pipe(switchMap(b => b ? this.api.commentDelete(c.id!).pipe(this.deleting.processing()): EMPTY))
-            .subscribe(() => {
-                this.rsComment.reload();
-                this.commentService.refresh();
-            });
+        const conf = await this.dialogService.confirm($localize`Are you sure you want to delete this comment?`, $localize`Delete comment`);
+
+        // Run deletion when confirmed
+        if (conf) {
+            await this.deleting.runAsync(this.api.commentDelete(c.id!));
+            this.rsComment.reload();
+            this.commentService.refresh();
+        }
     }
 
-    moderate(approve: boolean) {
+    async moderate(approve: boolean) {
         const c = this.comment();
         if (!c) {
             return;
@@ -178,12 +180,9 @@ export class CommentPropertiesComponent {
         }
 
         // Update the comment
-        this.api.commentModerate(c.id!, {pending, approve})
-            .pipe(this.updating.processing())
-            .subscribe(() => {
-                this.rsComment.reload();
-                this.commentService.refresh();
-            });
+        await this.updating.runAsync(this.api.commentModerate(c.id!, {pending, approve}));
+        this.rsComment.reload();
+        this.commentService.refresh();
     }
 
     /**

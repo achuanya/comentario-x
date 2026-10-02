@@ -137,7 +137,7 @@ export class DomainSelectorService {
      */
     private fetchDomain(principal: Principal, id?: string): Observable<DomainMeta> {
         const o: Observable<DomainGet200Response | undefined> = id ?
-            // Inhibit error handling while fetching domain to avoid error toasts while navigating (not perfect, but
+            // Inhibit error handling while fetching domain to avoid error notices while navigating (not perfect, but
             // will do for now)
             this.api.domainGet(id, undefined, undefined, {context: new HttpContext().set(HTTP_ERROR_HANDLING, false)}) :
             of(undefined);

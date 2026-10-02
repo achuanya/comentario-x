@@ -2,12 +2,13 @@ import { Component, inject, signal } from '@angular/core';
 import { FieldTree, form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { processingStatus } from '../../../_utils/processing-status';
-import { ToastService } from '../../../_services/toast.service';
+import { NoticeService } from '../../../_services/notice.service';
 import { ApiGeneralService } from '../../../../generated-api';
 import { SpinnerDirective } from '../../tools/_directives/spinner.directive';
 import { Schemas } from '../../../_utils/schemas';
 import { ValidationErrorsDirective } from '../../tools/validation-errors/validation-errors.directive';
 import { SubmitFormDirective } from '../../tools/_directives/submit-form.directive';
+import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-forgot-password',
@@ -18,12 +19,13 @@ import { SubmitFormDirective } from '../../tools/_directives/submit-form.directi
         FormField,
         ValidationErrorsDirective,
         SubmitFormDirective,
+        NoticeOutletComponent,
     ],
 })
 export class ForgotPasswordComponent {
 
     private readonly router   = inject(Router);
-    private readonly toastSvc = inject(ToastService);
+    private readonly noticeSvc = inject(NoticeService);
     private readonly api      = inject(ApiGeneralService);
 
     readonly submitting = processingStatus();
@@ -40,10 +42,10 @@ export class ForgotPasswordComponent {
      */
     async submit(form: FieldTree<ReturnType<typeof this.forgotPasswordModel>>) {
         // Submit the reset request
-        await this.submitting.asPromise(this.api.authPwdResetSendEmail(form().value()));
+        await this.submitting.runAsync(this.api.authPwdResetSendEmail(form().value()));
 
-        // Add a success toast
-        this.toastSvc.success({messageId: 'pwd-reset-email-sent', keepOnRouteChange: true});
+        // Add a success notice, to be read on the page the user goes to
+        this.noticeSvc.success({messageId: 'pwd-reset-email-sent', carryOver: true});
 
         // Go home
         await this.router.navigate(['/']);

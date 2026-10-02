@@ -15,6 +15,7 @@ import { ValidationErrorsDirective } from '../../../tools/validation-errors/vali
 import { PasswordInputDirective } from '../../../tools/password-input/password-input.directive';
 import { resValue } from '../../../../_utils/resource';
 import { SubmitFormDirective } from '../../../tools/_directives/submit-form.directive';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-user-edit',
@@ -28,6 +29,7 @@ import { SubmitFormDirective } from '../../../tools/_directives/submit-form.dire
         ValidationErrorsDirective,
         PasswordInputDirective,
         SubmitFormDirective,
+        NoticeOutletComponent,
     ],
 })
 export class UserEditComponent {
@@ -128,7 +130,7 @@ export class UserEditComponent {
             isSuperuser: this.selfUser() || v.superuser,
             ...(this.isFederated() ? {} : {email: v.email, name: v.name, websiteUrl: v.websiteUrl, password: v.password}),
         };
-        const r = await this.saving.asPromise(
+        const r = await this.saving.runAsync(
             this.api.userUpdate(this.rsUser.value()!.id!, {user}),
             {done: 'data-saved'});
 

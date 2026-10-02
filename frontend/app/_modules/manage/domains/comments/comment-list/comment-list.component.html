@@ -1,9 +1,9 @@
 @let meta = domainMeta();
 @let mod = !!meta?.canModerateDomain;
 
-<!-- Info block -->
+<!-- Hint -->
 @if (meta?.userKind; as uk) {
-    <app-info-block>
+    <app-notice [key]="'comments.role-' + uk" dismiss="persist" class="my-2">
         @switch (uk) {
             @case ('superuser') {
                 <ng-container i18n>As a superuser, you see all comments on the domain, just like domain owners and moderators.</ng-container>
@@ -18,7 +18,7 @@
                 <ng-container i18n>Below you see all your comments on the domain.</ng-container>
             }
         }
-    </app-info-block>
+    </app-notice>
 }
 
 <!-- Toolbar -->

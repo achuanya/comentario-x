@@ -1,16 +1,17 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FieldTree, form, FormField, FormRoot } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../_services/auth.service';
 import { Paths } from '../../../_utils/consts';
 import { processingStatus } from '../../../_utils/processing-status';
-import { ToastService } from '../../../_services/toast.service';
+import { NoticeService } from '../../../_services/notice.service';
 import { SpinnerDirective } from '../../tools/_directives/spinner.directive';
 import { FederatedLoginComponent } from '../federated-login/federated-login.component';
 import { Schemas } from '../../../_utils/schemas';
 import { PasswordInputDirective } from '../../tools/password-input/password-input.directive';
 import { ValidationErrorsDirective } from '../../tools/validation-errors/validation-errors.directive';
 import { SubmitFormDirective } from '../../tools/_directives/submit-form.directive';
+import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-login',
@@ -24,15 +25,14 @@ import { SubmitFormDirective } from '../../tools/_directives/submit-form.directi
         PasswordInputDirective,
         ValidationErrorsDirective,
         SubmitFormDirective,
+        NoticeOutletComponent,
     ],
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent {
 
-    private readonly router   = inject(Router);
-    private readonly authSvc  = inject(AuthService);
-    private readonly toastSvc = inject(ToastService);
-
-    private readonly emailConfirmed = inject(ActivatedRoute).snapshot.queryParamMap.has('confirmed');
+    private readonly router    = inject(Router);
+    private readonly authSvc   = inject(AuthService);
+    private readonly noticeSvc = inject(NoticeService);
 
     submitting = processingStatus();
 
@@ -48,10 +48,10 @@ export class LoginComponent implements OnInit {
         },
         {submission: {action: f => this.submit(f)}});
 
-    ngOnInit(): void {
-        // If there's the 'confirmed' parameter in the URL, display a toast
-        if (this.emailConfirmed) {
-            this.toastSvc.success('email-confirmed');
+    constructor() {
+        // If there's the 'confirmed' parameter in the URL, display a notice
+        if (inject(ActivatedRoute).snapshot.queryParamMap.has('confirmed')) {
+            this.noticeSvc.success('email-confirmed');
         }
     }
 
@@ -59,11 +59,11 @@ export class LoginComponent implements OnInit {
      * Form submit action routine.
      */
     async submit(form: FieldTree<ReturnType<typeof this.loginModel>>) {
-        // Remove any toasts
-        this.toastSvc.clear();
+        // Remove any page notices
+        this.noticeSvc.clear();
 
         // Submit the form
-        await this.submitting.asPromise(this.authSvc.login(form.email().value(), form.password().value()));
+        await this.submitting.runAsync(this.authSvc.login(form.email().value(), form.password().value()));
 
         // Redirect to saved URL or the dashboard on success
         await this.router.navigateByUrl(this.authSvc.afterLoginRedirectUrl || Paths.manage.dashboard);

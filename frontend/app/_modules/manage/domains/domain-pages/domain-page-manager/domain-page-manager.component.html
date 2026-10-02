@@ -7,9 +7,12 @@
     <app-domain-badge/>
 </header>
 
-<!-- Info block -->
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
+<!-- Hint -->
 @if (meta.userKind; as uk) {
-    <app-info-block>
+    <app-notice [key]="'domain-pages.role-' + uk" dismiss="persist" class="my-2">
         @switch (uk) {
             @case ('superuser') {
                 <ng-container i18n>As a superuser, you see all pages of the domain, just like domain owners and moderators.</ng-container>
@@ -24,7 +27,7 @@
                 <ng-container i18n>Below you see pages you wrote a comment on.</ng-container>
             }
         }
-    </app-info-block>
+    </app-notice>
 }
 
 <!-- Toolbar -->

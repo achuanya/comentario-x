@@ -71,15 +71,15 @@ context('Login', () => {
         cy.logout();
 
         // Try to log in as a banned user and fail
-        cy.login(USERS.banned, {succeeds: false, errToast: 'user-banned'});
+        cy.login(USERS.banned, {succeeds: false, errNotice: 'user-banned'});
         cy.isAt(PATHS.auth.login);
 
         // Try to log in as a nonexistent user and fail
-        cy.login({email: 'who@knows', password: 'Passw0rd'}, {goTo: false, succeeds: false, errToast: 'invalid-credentials'});
+        cy.login({email: 'who@knows', password: 'Passw0rd'}, {goTo: false, succeeds: false, errNotice: 'invalid-credentials'});
         cy.isAt(PATHS.auth.login);
 
         // Try to log in with the wrong password and fail
-        cy.login(USERS.ace.withPassword('wrong'), {goTo: false, succeeds: false, errToast: 'invalid-credentials'});
+        cy.login(USERS.ace.withPassword('wrong'), {goTo: false, succeeds: false, errNotice: 'invalid-credentials'});
         cy.isAt(PATHS.auth.login);
     });
 
@@ -89,11 +89,11 @@ context('Login', () => {
 
         // Try to login with an invalid password, twice
         for (const {} of [1, 2]) {
-            cy.login(USERS.ace.withPassword('wrong'), {goTo: false, succeeds: false, errToast: 'invalid-credentials'});
+            cy.login(USERS.ace.withPassword('wrong'), {goTo: false, succeeds: false, errNotice: 'invalid-credentials'});
         }
 
         // Now try to login again with the correct password: the user is locked
-        cy.login(USERS.ace, {goTo: false, succeeds: false, errToast: 'user-locked'});
+        cy.login(USERS.ace, {goTo: false, succeeds: false, errNotice: 'user-locked'});
 
         // Open the user properties (as root) and unlock the user account
         cy.loginViaApi(USERS.root, PATHS.manage.users.id(USERS.ace.id).props);
@@ -110,10 +110,10 @@ context('Login', () => {
         cy.backendUpdateDynConfig({[InstanceConfigKey.authLoginLocalMaxAttempts]: 0});
 
         // Try to login with an invalid password multiple times
-        cy.login(USERS.ace.withPassword('wrong'), {goTo: false, succeeds: false, errToast: 'invalid-credentials'});
+        cy.login(USERS.ace.withPassword('wrong'), {goTo: false, succeeds: false, errNotice: 'invalid-credentials'});
         for (let i = 0; i < 20; i++) {
             cy.get('@submit').click();
-            cy.toastCheckAndClose('invalid-credentials');
+            cy.dismissNotice('invalid-credentials');
         }
 
         // Still able to login with the correct credentials

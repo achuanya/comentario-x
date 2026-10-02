@@ -188,7 +188,7 @@ context('Domain User Properties', () => {
             cy.isAt(usersPath);
             if (delComments) {
                 // We can't rely on the number of deleted comments (reported in details) as it varies among databases
-                cy.toastCheckAndClose('domain-user-deleted');
+                cy.dismissNotice('domain-user-deleted');
             }
 
             // One fewer user in the domain user list, and King isn't on it anymore

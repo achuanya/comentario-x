@@ -6,7 +6,7 @@ import { map, take } from 'rxjs/operators';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { ConfigService } from '../../../_services/config.service';
 import { ApiGeneralService, Configuration, FederatedIdentityProvider } from '../../../../generated-api';
-import { ToastService } from '../../../_services/toast.service';
+import { NoticeService } from '../../../_services/notice.service';
 import { AuthService } from '../../../_services/auth.service';
 import { Paths } from '../../../_utils/consts';
 import { SpinnerDirective } from '../../tools/_directives/spinner.directive';
@@ -26,11 +26,12 @@ export class FederatedLoginComponent {
 
     readonly federatedIdps = inject(ConfigService).staticConfig.federatedIdps;
 
-    private readonly router   = inject(Router);
-    private readonly api      = inject(ApiGeneralService);
-    private readonly toastSvc = inject(ToastService);
-    private readonly authSvc  = inject(AuthService);
-    private readonly apiPath  = inject(Configuration).basePath;
+    private readonly router    = inject(Router);
+    private readonly api       = inject(ApiGeneralService);
+    private readonly noticeSvc = inject(NoticeService);
+    private readonly authSvc   = inject(AuthService);
+
+    private readonly apiPath = inject(Configuration).basePath;
 
     loggingIn = false;
 
@@ -52,7 +53,7 @@ export class FederatedLoginComponent {
                 // Check the popup was open
                 switchMap(data => {
                     if (!data.popup) {
-                        this.toastSvc.error('oauth-popup-failed');
+                        this.noticeSvc.error('oauth-popup-failed');
                         return throwError(() => new Error('Failed to open OAuth popup'));
                     }
                     return of(data);
@@ -79,8 +80,8 @@ export class FederatedLoginComponent {
                 // The user is supposed to be authenticated now. Go to the previously stored URL, if any, or otherwise
                 // to the Dashboard
                 next: () => this.router.navigateByUrl(this.authSvc.afterLoginRedirectUrl || Paths.manage.dashboard),
-                // Show a toast on a failed authentication
-                error: error => this.toastSvc.error({messageId: 'oauth-login-failed', error}),
+                // Show a notice on a failed authentication
+                error: error => this.noticeSvc.error({messageId: 'oauth-login-failed', error}),
             });
     }
 

@@ -119,10 +119,10 @@ describe('PluginPlugComponent with a context', () => {
         expect(badge?.getAttribute('aria-label')).toBe('Plugin failed to load');
     });
 
-    it('shows a load error in the block layout as an alert', async () => {
+    it('shows a load error in the block layout as an error notice', async () => {
         const f = await setup(throwError(() => 'Boom'), 'block');
         const el = f.nativeElement as HTMLElement;
-        expect(el.querySelector('.alert-danger')?.textContent).toContain('Failed to load plugin foo.');
+        expect(el.querySelector('app-notice .notice-error')?.textContent).toContain('Failed to load plugin foo.');
         expect(el.querySelector('span.badge')).toBeNull();
     });
 });
