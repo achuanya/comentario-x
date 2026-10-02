@@ -178,7 +178,7 @@ export class CommentListComponent {
 
     async deleteComment(c: Comment) {
         // Delete the comment
-        await this.commentUpdating.runAsync(this.api.commentDelete(c.id!));
+        await this.commentUpdating.run(this.api.commentDelete(c.id!));
 
         // If deleted comments are to be shown, mark comment deleted
         if (!this.isModerator() || this.filterModel().deleted) {
@@ -210,7 +210,7 @@ export class CommentListComponent {
         }
 
         // Update the comment
-        await this.commentUpdating.runAsync(this.api.commentModerate(c.id!, {pending, approve}));
+        await this.commentUpdating.run(this.api.commentModerate(c.id!, {pending, approve}));
         c.isPending  = pending;
         c.isApproved = approve;
 

@@ -74,7 +74,7 @@ export class SignupComponent {
         this.noticeSvc.clear();
 
         // Submit the form
-        const r = await this.submitting.runAsync(this.api.authSignup(form().value()));
+        const r = await this.submitting.run(this.api.authSignup(form().value()));
 
         // If there's no confirmation email expected, redirect the user to login at once
         if (r.isConfirmed) {

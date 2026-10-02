@@ -55,7 +55,7 @@ export class EmailUpdateComponent {
      */
     async submit(form: FieldTree<ReturnType<typeof this.emailUpdateModel>>) {
         // Submit the form
-        const r = await this.submitting.runAsync(
+        const r = await this.submitting.run(
             this.api.curUserEmailUpdateRequest(form().value()),
             // The tick is only for an email changed right away
             {done: r => r?.confirmationExpected ? undefined : 'data-saved'});

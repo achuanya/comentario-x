@@ -54,7 +54,7 @@ export class ResetPasswordComponent implements OnDestroy {
      */
     async submit(form: FieldTree<ReturnType<typeof this.resetPasswordModel>>) {
         // Submit the form
-        await this.submitting.runAsync(
+        await this.submitting.run(
             this.api.authPwdResetChange(form().value()),
             {done: 'password-changed'});
 

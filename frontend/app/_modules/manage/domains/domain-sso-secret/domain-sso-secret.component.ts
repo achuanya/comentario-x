@@ -1,5 +1,4 @@
 import { Component, inject, signal } from '@angular/core';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { faCopy, faExclamationTriangle, faRotate } from '@fortawesome/free-solid-svg-icons';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap';
@@ -12,7 +11,6 @@ import { CopyTextDirective } from '../../../tools/_directives/copy-text.directiv
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
 import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
-@UntilDestroy()
 @Component({
     selector: 'app-domain-sso-secret',
     templateUrl: './domain-sso-secret.component.html',
@@ -48,7 +46,7 @@ export class DomainSsoSecretComponent {
         const id = this.domain()?.id;
         if (id) {
             // Generated a new secret via the API
-            const r = await this.generating.runAsync(this.api.domainSsoSecretNew(id));
+            const r = await this.generating.run(this.api.domainSsoSecretNew(id));
 
             // Display the returned generated secret
             this.ssoSecret.set(r.ssoSecret);

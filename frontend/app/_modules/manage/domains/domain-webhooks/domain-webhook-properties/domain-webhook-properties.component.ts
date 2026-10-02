@@ -84,7 +84,7 @@ export class DomainWebhookPropertiesComponent {
         const id = this.id();
         if (id) {
             this.testResult.set(undefined);
-            const r = await this.testing.runAsync(this.api.domainWebhookTest(id));
+            const r = await this.testing.run(this.api.domainWebhookTest(id));
             this.testResult.set(r.result);
         }
     }
@@ -95,7 +95,7 @@ export class DomainWebhookPropertiesComponent {
     async rotateSecret() {
         const id = this.id();
         if (id) {
-            const r = await this.rotating.runAsync(this.api.domainWebhookSecretNew(id));
+            const r = await this.rotating.run(this.api.domainWebhookSecretNew(id));
             this.secret.set(r.secret);
             this.rsWebhook.reload();
         }
@@ -105,7 +105,7 @@ export class DomainWebhookPropertiesComponent {
         const w = this.webhook();
         if (w) {
             // Delete the webhook via the API
-            await this.deleting.runAsync(this.api.domainWebhookDelete(w.id!), {done: 'domain-webhook-deleted'});
+            await this.deleting.run(this.api.domainWebhookDelete(w.id!), {done: 'domain-webhook-deleted'});
             // Go back to the webhook list after the tick, unless the user has already moved on
             if (await this.deleting.afterDone()) {
                 await this.router.navigate([Paths.manage.domains, w.domainId, 'webhooks']);

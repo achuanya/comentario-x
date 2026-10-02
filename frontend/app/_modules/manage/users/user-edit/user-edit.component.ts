@@ -130,7 +130,7 @@ export class UserEditComponent {
             isSuperuser: this.selfUser() || v.superuser,
             ...(this.isFederated() ? {} : {email: v.email, name: v.name, websiteUrl: v.websiteUrl, password: v.password}),
         };
-        const r = await this.saving.runAsync(
+        const r = await this.saving.run(
             this.api.userUpdate(this.rsUser.value()!.id!, {user}),
             {done: 'data-saved'});
 

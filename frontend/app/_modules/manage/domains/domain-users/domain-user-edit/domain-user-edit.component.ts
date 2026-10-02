@@ -98,7 +98,7 @@ export class DomainUserEditComponent {
         }
 
         // Submit the form
-        await this.saving.runAsync(
+        await this.saving.run(
             this.api.domainUserUpdate(du.userId, {domainId: du.domainId, ...form().value()}),
             {done: 'data-saved'});
 

@@ -24,9 +24,9 @@ import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.c
 })
 export class ForgotPasswordComponent {
 
-    private readonly router   = inject(Router);
+    private readonly router    = inject(Router);
     private readonly noticeSvc = inject(NoticeService);
-    private readonly api      = inject(ApiGeneralService);
+    private readonly api       = inject(ApiGeneralService);
 
     readonly submitting = processingStatus();
 
@@ -42,7 +42,7 @@ export class ForgotPasswordComponent {
      */
     async submit(form: FieldTree<ReturnType<typeof this.forgotPasswordModel>>) {
         // Submit the reset request
-        await this.submitting.runAsync(this.api.authPwdResetSendEmail(form().value()));
+        await this.submitting.run(this.api.authPwdResetSendEmail(form().value()));
 
         // Add a success notice, to be read on the page the user goes to
         this.noticeSvc.success({messageId: 'pwd-reset-email-sent', carryOver: true});

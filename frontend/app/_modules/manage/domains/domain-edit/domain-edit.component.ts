@@ -244,7 +244,7 @@ export class DomainEditComponent {
             .map(([id, ex]) => ({id: id as DomainExtensionId, config: ex.config}));
 
         // Run creation/updating with the API
-        const newDomain = await this.saving.runAsync(
+        const newDomain = await this.saving.run(
             this.isNew ?
                 this.api.domainNew({domain, configuration, federatedIdpIds, extensions}) :
                 this.api.domainUpdate(curDomain!.id!, {domain, configuration, federatedIdpIds, extensions}),

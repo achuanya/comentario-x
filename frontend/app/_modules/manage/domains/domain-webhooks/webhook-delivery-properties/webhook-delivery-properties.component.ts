@@ -87,7 +87,7 @@ export class WebhookDeliveryPropertiesComponent {
     async redeliver() {
         const dl = this.delivery();
         if (dl) {
-            const r = await this.redelivering.runAsync(this.api.domainWebhookRedeliver(dl.id!), {done: 'webhook-delivery-queued'});
+            const r = await this.redelivering.run(this.api.domainWebhookRedeliver(dl.id!), {done: 'webhook-delivery-queued'});
             // Navigate to the newly queued delivery after the tick, unless the user has already moved on
             if (await this.redelivering.afterDone()) {
                 await this.router.navigate([Paths.manage.domains, this.domain()!.id, 'webhooks', dl.webhookId, 'deliveries', r.delivery!.id]);

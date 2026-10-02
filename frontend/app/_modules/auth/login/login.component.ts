@@ -63,7 +63,7 @@ export class LoginComponent {
         this.noticeSvc.clear();
 
         // Submit the form
-        await this.submitting.runAsync(this.authSvc.login(form.email().value(), form.password().value()));
+        await this.submitting.run(this.authSvc.login(form.email().value(), form.password().value()));
 
         // Redirect to saved URL or the dashboard on success
         await this.router.navigateByUrl(this.authSvc.afterLoginRedirectUrl || Paths.manage.dashboard);

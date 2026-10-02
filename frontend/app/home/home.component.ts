@@ -1,6 +1,5 @@
 import { Component, effect, inject } from '@angular/core';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { AuthService } from '../_services/auth.service';
 import { Paths } from '../_utils/consts';
 import { NoticeService } from '../_services/notice.service';
@@ -8,7 +7,6 @@ import { ConfigService } from '../_services/config.service';
 import { DocEmbedDirective } from '../_directives/doc-embed.directive';
 import { PrincipalService } from '../_services/principal.service';
 
-@UntilDestroy()
 @Component({
     selector: 'app-home',
     templateUrl: './home.component.html',

@@ -157,7 +157,7 @@ export class CommentPropertiesComponent {
 
         // Run deletion when confirmed
         if (conf) {
-            await this.deleting.runAsync(this.api.commentDelete(c.id!));
+            await this.deleting.run(this.api.commentDelete(c.id!));
             this.rsComment.reload();
             this.commentService.refresh();
         }
@@ -180,7 +180,7 @@ export class CommentPropertiesComponent {
         }
 
         // Update the comment
-        await this.updating.runAsync(this.api.commentModerate(c.id!, {pending, approve}));
+        await this.updating.run(this.api.commentModerate(c.id!, {pending, approve}));
         this.rsComment.reload();
         this.commentService.refresh();
     }

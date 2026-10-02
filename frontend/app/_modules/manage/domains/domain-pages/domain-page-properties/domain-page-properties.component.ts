@@ -62,7 +62,7 @@ export class DomainPagePropertiesComponent {
     async updateTitle() {
         const id = this.id();
         if (id) {
-            const r = await this.updatingTitle.runAsync(
+            const r = await this.updatingTitle.run(
                 this.api.domainPageUpdateTitle(id),
                 {done: d => d?.changed ? 'data-updated' : 'no-change'});
 
@@ -77,7 +77,7 @@ export class DomainPagePropertiesComponent {
         const page = this.page();
         if (page?.id) {
             // Delete the page via the API
-            await this.deleting.runAsync(this.api.domainPageDelete(page.id), {done: 'domain-page-deleted'});
+            await this.deleting.run(this.api.domainPageDelete(page.id), {done: 'domain-page-deleted'});
 
             // Go back to the page list after the tick, unless the user has already moved on
             if (await this.deleting.afterDone()) {

@@ -83,7 +83,7 @@ export class DomainOperationsComponent {
         const domain = this.domain();
         if (domain) {
             // Run deletion with the API
-            await this.deleting.runAsync(this.api.domainDelete(domain.id!), {done: 'domain-deleted'});
+            await this.deleting.run(this.api.domainDelete(domain.id!), {done: 'domain-deleted'});
 
             // Emit a domain event right away, whether the user stays or not
             this.domainEventSvc.events.next({kind: 'delete', domain});
@@ -101,7 +101,7 @@ export class DomainOperationsComponent {
         const domain = this.domain();
         if (domain) {
             // Run purging with the API
-            const r = await this.purging.runAsync(this.api.domainPurge(domain.id!, this.purgeConfirmationModel()));
+            const r = await this.purging.run(this.api.domainPurge(domain.id!, this.purgeConfirmationModel()));
 
             // Add a notice
             this.noticeSvc.success({
@@ -115,7 +115,7 @@ export class DomainOperationsComponent {
         const domain = this.domain();
         if (domain) {
             // Run cleaning with the API
-            await this.clearing.runAsync(this.api.domainClear(domain.id!), {done: 'domain-cleared'});
+            await this.clearing.run(this.api.domainClear(domain.id!), {done: 'domain-cleared'});
 
             // Reload the domain to reflect updated counters
             this.domainSelectorSvc.reload();
@@ -126,7 +126,7 @@ export class DomainOperationsComponent {
         const domain = this.domain();
         if (domain) {
             // Run toggle with the API
-            await this.freezing.runAsync(
+            await this.freezing.run(
                 this.api.domainReadonly(domain.id!, {readonly: !domain.isReadonly}),
                 {done: 'data-saved'});
 

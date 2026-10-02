@@ -1,6 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { disabled, form, FormField, max, min } from '@angular/forms/signals';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faChevronDown, faCopy, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { NgbCollapseModule, NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap';
@@ -13,7 +12,6 @@ import { Schemas } from '../../../../../_utils/schemas';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
 import { NoticeComponent } from '../../../../tools/notice/notice.component';
 
-@UntilDestroy()
 @Component({
     selector: 'app-domain-install',
     templateUrl: './domain-install.component.html',

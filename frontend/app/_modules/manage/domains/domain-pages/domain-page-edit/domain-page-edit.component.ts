@@ -71,7 +71,7 @@ export class DomainPageEditComponent {
         }
 
         // Submit the form
-        await this.saving.runAsync(this.api.domainPageUpdate(page.id!, form().value()), {done: 'data-saved'});
+        await this.saving.run(this.api.domainPageUpdate(page.id!, form().value()), {done: 'data-saved'});
 
         // Go back to the domain page properties after the tick, unless the user has already moved on
         if (await this.saving.afterDone()) {

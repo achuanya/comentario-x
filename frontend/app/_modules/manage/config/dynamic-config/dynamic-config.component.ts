@@ -1,7 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { KeyValuePipe, LowerCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faPencil, faStarOfLife, faUndo } from '@fortawesome/free-solid-svg-icons';
 import { ConfigService } from '../../../../_services/config.service';
@@ -16,7 +15,6 @@ import { DynConfigItemNamePipe } from '../../_pipes/dyn-config-item-name.pipe';
 import { DynConfigItemValueComponent } from '../../dyn-config-item-value/dyn-config-item-value.component';
 import { NoticeComponent } from '../../../tools/notice/notice.component';
 
-@UntilDestroy()
 @Component({
     selector: 'app-dynamic-config',
     templateUrl: './dynamic-config.component.html',
@@ -52,7 +50,7 @@ export class DynamicConfigComponent {
 
     async reset() {
         // Reset the config via the API
-        await this.resetting.runAsync(this.api.configDynamicReset(), {done: 'data-updated'});
+        await this.resetting.run(this.api.configDynamicReset(), {done: 'data-updated'});
         // Reload the config
         this.configSvc.dynamicReload();
     }

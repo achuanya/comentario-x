@@ -146,7 +146,7 @@ export class DomainPageMoveDataComponent {
         }
 
         // Run data move with the API
-        await this.submitting.runAsync(
+        await this.submitting.run(
             this.api.domainPageMoveData(srcPage.id!, {targetPageId: tgtPage.id!}),
             {done: 'data-updated'});
 

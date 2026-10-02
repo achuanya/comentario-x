@@ -1,7 +1,7 @@
 import { Component, computed, effect, ElementRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { disabled, FieldTree, form, FormField, FormRoot, hidden, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { defer, firstValueFrom } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faAngleDown, faCopy, faPencil, faSkullCrossbones, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import { NgbCollapseModule, NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap';
@@ -182,7 +182,7 @@ export class ProfileComponent {
     async deleteAccount() {
         // Run deletion with the API
         const vals = this.deleteProfileModel();
-        const r = await this.deleting.runAsync(this.api.authDeleteProfile(vals));
+        const r = await this.deleting.run(this.api.authDeleteProfile(vals));
 
         // Remove the principal and update the authentication status
         this.principalSvc.setPrincipal(undefined);
@@ -205,8 +205,8 @@ export class ProfileComponent {
      */
     async submit(form: FieldTree<ReturnType<typeof this.profileModel>>) {
         // Update profile/avatar
-        await this.saving.runAsync(
-            defer(() => Promise.all([this.saveProfile(form), this.saveAvatar()])),
+        await this.saving.run(
+            Promise.all([this.saveProfile(form), this.saveAvatar()]),
             {done: 'data-saved'});
 
         // Reset form status
@@ -225,7 +225,7 @@ export class ProfileComponent {
 
     async downloadGravatar() {
         // Trigger a Gravatar download on the backend
-        await this.settingGravatar.runAsync(this.api.curUserSetAvatarFromGravatar());
+        await this.settingGravatar.run(this.api.curUserSetAvatarFromGravatar());
 
         // Reset avatar status
         this.clearAvatar(false, false);

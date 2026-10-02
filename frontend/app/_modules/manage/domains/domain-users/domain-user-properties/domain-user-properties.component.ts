@@ -1,7 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { disabled, form, FormField } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faEdit, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
@@ -29,7 +28,6 @@ interface WipeCommentsData {
     purgeComments: boolean;
 }
 
-@UntilDestroy()
 @Component({
     selector: 'app-domain-user-properties',
     templateUrl: './domain-user-properties.component.html',
@@ -111,7 +109,7 @@ export class DomainUserPropertiesComponent {
         if (du) {
             // Delete the domain user record via the API
             const vals = this.wipeCommentsModel();
-            const r = await this.deleting.runAsync(
+            const r = await this.deleting.run(
                 this.api.domainUserDelete(du.userId, {domainId: du.domainId, ...vals}),
                 {done: () => vals.deleteComments ? undefined : 'domain-user-deleted'});
 

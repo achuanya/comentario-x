@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { ApiGeneralService, ImportResult } from '../../../../../generated-api';
 import { processingStatus } from '../../../../_utils/processing-status';
 import { Paths } from '../../../../_utils/consts';
@@ -17,7 +16,6 @@ import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outle
 
 type ImportSource = 'comentario' | 'disqus' | 'wordpress';
 
-@UntilDestroy()
 @Component({
     selector: 'app-domain-import',
     templateUrl: './domain-import.component.html',
@@ -78,7 +76,7 @@ export class DomainImportComponent {
     async submit(form: FieldTree<ReturnType<typeof this.importModel>>) {
         // Send the file to the backend for import
         this.result.set(
-            await this.importing.runAsync(
+            await this.importing.run(
                 this.api.domainImport(this.domainId()!, form.source().value(), form.file().value()!)));
 
         // Reload the domain to update its metrics

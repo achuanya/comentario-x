@@ -1,7 +1,6 @@
 import { Component, computed, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { concatMap, tap } from 'rxjs';
-import { UntilDestroy } from '@ngneat/until-destroy';
+import { firstValueFrom } from 'rxjs';
 import { ApiGeneralService, StatsTotals } from '../../../../generated-api';
 import { processingStatus } from '../../../_utils/processing-status';
 import { MetricCardComponent } from './metric-card/metric-card.component';
@@ -13,7 +12,6 @@ import { Paths } from '../../../_utils/consts';
 import { PrincipalService } from '../../../_services/principal.service';
 import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
 
-@UntilDestroy()
 @Component({
     selector: 'app-dashboard',
     templateUrl: './dashboard.component.html',
@@ -54,27 +52,18 @@ export class DashboardComponent implements OnInit {
     readonly Paths = Paths;
     readonly loading = processingStatus();
 
-    ngOnInit(): void {
+    async ngOnInit() {
         // Fetch the totals from the backend. Serialise data fetching to unburden the backend
-        this.api.dashboardTotals()
-            .pipe(
-                this.loading.processing(),
-                concatMap(t => {
-                    this.totals = t;
-                    this.hasData =
-                        t.countUsersTotal >= 0 || // Superuser; regular users have this set to -1 (unknown)
-                        t.countDomainsOwned + t.countDomainsModerated + t.countDomainsCommenter + t.countDomainsReadonly > 0;
+        const t = await this.loading.run(this.api.dashboardTotals());
+        this.totals = t;
+        this.hasData =
+            t.countUsersTotal >= 0 || // Superuser; regular users have this set to -1 (unknown)
+            t.countDomainsOwned + t.countDomainsModerated + t.countDomainsCommenter + t.countDomainsReadonly > 0;
 
-                    // Fetch domain page stats
-                    return this.api.dashboardDailyStats('domainPages', this.numDays);
-                }),
-                concatMap(p => {
-                    this.domainPageCounts = p;
-                    // Fetch domain user stats
-                    return this.api.dashboardDailyStats('domainUsers', this.numDays);
-                }),
-                tap(u => this.domainUserCounts = u),
-            )
-            .subscribe();
+        // Fetch domain page stats
+        this.domainPageCounts = await firstValueFrom(this.api.dashboardDailyStats('domainPages', this.numDays));
+
+        // Fetch domain user stats
+        this.domainUserCounts = await firstValueFrom(this.api.dashboardDailyStats('domainUsers', this.numDays));
     }
 }

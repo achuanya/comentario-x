@@ -163,13 +163,14 @@ describe('SpinnerDirective', () => {
 
         it('spins while the status is active', async () => {
             const subj = new Subject<void>();
-            subj.pipe(fx.componentInstance.status.processing()).subscribe();
+            fx.componentInstance.status.run(subj);
             fx.detectChanges();
             await vi.advanceTimersByTimeAsync(500);
             fx.detectChanges();
             expect(btn.classList).toContain('is-spinning-sm');
 
-            subj.complete();
+            subj.next();
+            await vi.advanceTimersByTimeAsync(0);
             fx.detectChanges();
             expect(btn.classList).not.toContain('is-spinning-sm');
             expect(btn.classList).not.toContain('is-done');
@@ -177,14 +178,14 @@ describe('SpinnerDirective', () => {
 
         it('shows the tick instead of the spinner and announces the message while done', async () => {
             const subj = new Subject<number>();
-            subj.pipe(fx.componentInstance.status.processing({done: 'data-saved'})).subscribe();
+            fx.componentInstance.status.run(subj, {done: 'data-saved'});
             fx.detectChanges();
             await vi.advanceTimersByTimeAsync(500);
             fx.detectChanges();
             expect(btn.classList).toContain('is-spinning-sm');
 
             subj.next(1);
-            subj.complete();
+            await vi.advanceTimersByTimeAsync(0);
             fx.detectChanges();
             expect(btn.classList).not.toContain('is-spinning-sm');
             expect(btn.classList).toContain('is-done');

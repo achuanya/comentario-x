@@ -1,8 +1,8 @@
 import { AfterViewInit, Component, computed, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT } from '@angular/common';
 import { NavigationEnd, RouteConfigLoadEnd, RouteConfigLoadStart, Router, RouterOutlet } from '@angular/router';
 import { Subscription, timer } from 'rxjs';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { SpinnerDirective } from '../_modules/tools/_directives/spinner.directive';
 import { NavbarComponent } from '../navbar/navbar.component';
@@ -11,7 +11,6 @@ import { FooterComponent } from '../footer/footer.component';
 import { ServerMessageComponent } from '../_modules/tools/server-message/server-message.component';
 import { AnnounceService } from '../_services/announce.service';
 
-@UntilDestroy()
 @Component({
     selector: 'app-root',
     templateUrl: './app.component.html',
@@ -47,7 +46,7 @@ export class AppComponent implements AfterViewInit {
     constructor() {
         // Subscribe to route changes
         inject(Router).events
-            .pipe(untilDestroyed(this))
+            .pipe(takeUntilDestroyed())
             .subscribe(event => {
                 switch (true) {
                     // After a route change

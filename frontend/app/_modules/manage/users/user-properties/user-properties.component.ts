@@ -126,7 +126,7 @@ export class UserPropertiesComponent {
         if (u) {
             const ban = !u.banned;
             const vals = this.wipeCommentsModel();
-            const r = await this.banning.runAsync(
+            const r = await this.banning.run(
                 this.api.userBan(u.id!, {ban, deleteComments: vals.deleteComments, purgeComments: vals.purgeComments}),
                 {done: () => ban && vals.deleteComments ? undefined : ban ? 'user-is-banned' : 'user-is-unbanned'});
 
@@ -151,7 +151,7 @@ export class UserPropertiesComponent {
         const u = this.user();
         if (u) {
             const vals = this.wipeCommentsModel();
-            const r = await this.deleting.runAsync(
+            const r = await this.deleting.run(
                 this.api.userDelete(u.id!, vals),
                 {done: () => vals.deleteComments ? undefined : 'user-is-deleted'});
 
@@ -179,7 +179,7 @@ export class UserPropertiesComponent {
         const id = this.id();
         if (id) {
             // Expire all sessions via the API
-            await this.expiringSessions.runAsync(this.api.userSessionsExpire(id));
+            await this.expiringSessions.run(this.api.userSessionsExpire(id));
             // Reload the session list
             this.sessionsPageNum.set(1);
             this.rsSessionsPage.reload();
@@ -199,8 +199,9 @@ export class UserPropertiesComponent {
     async unlock() {
         const id = this.id();
         if (id) {
-            await this.unlocking.runAsync(this.api.userUnlock(id), {done: 'user-is-unlocked'});
-            // Reload the user
+            await this.unlocking.run(this.api.userUnlock(id), {done: 'user-is-unlocked'});
+            // Reload the user once the tick is over: an unlocked user has no Unlock button to show it on
+            await this.unlocking.afterDone();
             this.rsUser.reload();
         }
     }

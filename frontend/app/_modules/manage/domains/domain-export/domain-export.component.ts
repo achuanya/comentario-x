@@ -47,7 +47,7 @@ export class DomainExportComponent {
         }
 
         // Trigger an export, then download it as soon as it's there, and go back after the tick
-        await this.exporting.runAsync(
+        await this.exporting.run(
             this.api.domainExport(domain.id!, form().value().exportAvatars).pipe(tap(blob => this.download(domain, blob))),
             {done: 'file-downloaded'});
 
