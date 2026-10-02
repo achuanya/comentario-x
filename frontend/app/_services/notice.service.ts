@@ -1,5 +1,5 @@
 import { computed, inject, linkedSignal, Service, signal } from '@angular/core';
-import { NavigationStart, Router } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router, UrlTree } from '@angular/router';
 import { Notice, NoticeInit, NoticePlacement, NoticeSeverity, NoticeSeverityOrder } from '../_models/notice';
 import { PrincipalService } from './principal.service';
 import { LocalSettingService } from './local-setting.service';
@@ -16,6 +16,7 @@ export class NoticeService {
     /** Time a flash notice stays for, in milliseconds. */
     static readonly FLASH_DELAY = 10_000;
 
+    private readonly router          = inject(Router);
     private readonly principalSvc    = inject(PrincipalService);
     private readonly localSettingSvc = inject(LocalSettingService);
 
@@ -24,6 +25,9 @@ export class NoticeService {
 
     /** IDs of notices dismissed for good by the current user (see dismissalId()). */
     private readonly dismissed = linkedSignal<Set<string>>(() => new Set(this.restoreDismissed()));
+
+    /** Path of the current route, without query or fragment. */
+    private readonly path = signal(this.pathOf(this.router.url));
 
     /** Number of page notice outlets placed by pages themselves (as opposed to fallback ones). */
     private readonly pageOutletCount = signal(0);
@@ -34,8 +38,17 @@ export class NoticeService {
     /** Sequence number of the latest raised notice. */
     private lastSeq = 0;
 
-    /** Global notices to show, most important first. */
-    readonly global = computed(() => this.visible('global'));
+    /**
+     * Global notices to show, most important first. A notice whose only action leads to the current page isn't, since
+     * that page tells the same and more.
+     */
+    readonly global = computed(() => {
+        const path = this.path();
+        return this.visible('global').filter(n => {
+            const route = n.actions?.length === 1 ? n.actions[0].route : undefined;
+            return !route || this.pathOf(route) !== path;
+        });
+    });
 
     /** Page notices to show, most important first. */
     readonly page = computed(() => this.visible('page'));
@@ -51,7 +64,13 @@ export class NoticeService {
     readonly hasPageOutlet = computed(() => this.pageOutletCount() > 0);
 
     constructor() {
-        inject(Router).events.subscribe(e => e instanceof NavigationStart && this.onNavigation());
+        this.router.events.subscribe(e => {
+            if (e instanceof NavigationStart) {
+                this.onNavigation();
+            } else if (e instanceof NavigationEnd) {
+                this.path.set(this.pathOf(e.urlAfterRedirects));
+            }
+        });
     }
 
     /**
@@ -207,6 +226,14 @@ export class NoticeService {
         const keep = (n: Notice) => n.placement !== 'page' || n.lifetime === 'sticky' || n.carryOver;
         this.notices().filter(n => !keep(n)).forEach(n => this.stopTimer(n.key));
         this.notices.update(nn => nn.filter(keep).map(n => n.carryOver ? {...n, carryOver: false} : n));
+    }
+
+    /**
+     * Path of the given route (a URL or commands), without query or fragment.
+     */
+    private pathOf(route: string | any[]): string {
+        const t = typeof route === 'string' ? this.router.parseUrl(route) : this.router.createUrlTree(route);
+        return this.router.serializeUrl(new UrlTree(t.root));
     }
 
     private startTimer(key: string): void {

@@ -52,6 +52,12 @@ describe('NoticeComponent', () => {
             expect(el.querySelector('.notice-details')!.textContent).toBe('(extra)');
         });
 
+        it('renders an HTML message instead of a text one', () => {
+            render(notice({message: 'text', messageHtml: 'Your <strong>trial</strong> ends'}));
+            expect(el.querySelector('.notice-body strong')!.textContent).toBe('trial');
+            expect(el.querySelector('app-server-message')).toBeNull();
+        });
+
         it('announces non-alarming notices politely', () => {
             render(notice({severity: 'success'}));
             expect(el.querySelector('.notice')!.getAttribute('role')).toBe('status');

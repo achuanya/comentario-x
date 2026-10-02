@@ -59,6 +59,8 @@ export interface NoticeInit {
     readonly messageId?: string;
     /** Optional message text. Must be provided if `messageId` isn't specified. */
     readonly message?: string;
+    /** Optional message as HTML, taking precedence over the above. It's sanitised when rendered, but it's best given sanitised. */
+    readonly messageHtml?: string;
     /** Optional details, shown in brackets after the message. */
     readonly details?: string;
     /** Optional error object, shown as collapsible technical details. */

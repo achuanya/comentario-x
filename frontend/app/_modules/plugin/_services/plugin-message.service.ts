@@ -6,9 +6,9 @@ import { fromEvent } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../_services/auth.service';
 import { faCircleInfo, faCircleQuestion, faExclamationTriangle, IconDefinition } from '@fortawesome/free-solid-svg-icons';
-import { ComentarioPortEventPayload, ComentarioPortResponseError, ComentarioPortResponsePayload, PluginEventKind, PluginEventPayload, PluginPortConfirmResponse, PluginPortEventBase, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventNavigationRequest, PluginPortEventReloadPrincipalRequest, PluginPortEventRequest, PluginPortEventShowToastRequest, PluginSubscriptionKind } from '../_models/messaging';
+import { ComentarioPortEventPayload, ComentarioPortResponseError, ComentarioPortResponsePayload, PluginEventKind, PluginEventPayload, PluginPortConfirmResponse, PluginPortEventBase, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventNavigationRequest, PluginPortEventPublishNotice, PluginPortEventReloadPrincipalRequest, PluginPortEventRequest, PluginPortEventRetractNotice, PluginPortEventShowToastRequest, PluginSubscriptionKind } from '../_models/messaging';
 import { Principal } from '../../../../generated-api';
-import { ToastService } from '../../../_services/toast.service';
+import { NoticeService } from '../../../_services/notice.service';
 import { DomainEventService } from '../../manage/_services/domain-event.service';
 import { DomainEvent } from '../../manage/_models/domain-event';
 import { PrincipalService } from '../../../_services/principal.service';
@@ -16,7 +16,18 @@ import { DialogService } from '../../manage/_services/dialog.service';
 
 type MessageSender<T> = (msg: ComentarioPortEventPayload<T>) => void;
 type PluginPortResponder = <T>(requestId: string, data?: T, error?: ComentarioPortResponseError) => void;
-type PluginPortEventHandler<T extends PluginPortEventBase> = (data: T, respond: PluginPortResponder) => void;
+type PluginPortEventHandler<T extends PluginPortEventBase> = (data: T, respond: PluginPortResponder, ctx: PortContext) => void;
+
+/** What the host knows about a plugin's port. */
+interface PortContext {
+    /** ID of the plugin that opened the port. */
+    readonly pluginId: string;
+    /** Keys of the notices published through the port and not yet retracted, as scoped by the host. */
+    readonly noticeKeys: Set<string>;
+}
+
+/** Placements a plugin's notice may have. */
+const PluginNoticePlacements: readonly PluginPortEventPublishNotice['placement'][] = ['global', 'page'];
 
 /** Icons available to plugins' confirmation dialogs, by name. */
 const ConfirmIcons: Record<NonNullable<PluginPortEventConfirmRequest['icon']>, IconDefinition> = {
@@ -36,7 +47,7 @@ export class PluginMessageService {
     private readonly router         = inject(Router);
     private readonly authSvc        = inject(AuthService);
     private readonly principalSvc   = inject(PrincipalService);
-    private readonly toastSvc       = inject(ToastService);
+    private readonly noticeSvc      = inject(NoticeService);
     private readonly domainEventSvc = inject(DomainEventService);
     private readonly dialogSvc      = inject(DialogService);
     private readonly sanitizer      = inject(DomSanitizer);
@@ -61,9 +72,59 @@ export class PluginMessageService {
     private readonly handlePE_ReloadPrincipalRequest: PluginPortEventHandler<PluginPortEventReloadPrincipalRequest> = () =>
         this.authSvc.update();
 
-    /** Handle ShowToastRequest port message. */
+    /** Handle ShowToastRequest port message, which is a page notice going away after a while. */
     private readonly handlePE_ShowToastRequest: PluginPortEventHandler<PluginPortEventShowToastRequest> = data =>
-        this.toastSvc.add(data);
+        this.noticeSvc.raise({
+            severity:  data.severity ?? 'info',
+            placement: 'page',
+            lifetime:  'flash',
+            messageId: data.messageId,
+            message:   data.message,
+            errorCode: data.errorCode,
+            details:   data.details,
+            error:     data.error,
+            carryOver: data.keepOnRouteChange,
+        });
+
+    /**
+     * Handle PublishNotice port message. The notice's key is scoped with the plugin's ID, so a plugin can only touch its
+     * own notices, and its message is sanitised, since the notice renders it as HTML. A plugin may not (yet) raise a
+     * modal notice, which would block the whole app.
+     */
+    private readonly handlePE_PublishNotice: PluginPortEventHandler<PluginPortEventPublishNotice> = (data, respond, ctx) => {
+        const key = this.scopedKey(ctx, data.key);
+        const ok = !!key && PluginNoticePlacements.includes(data.placement);
+        if (ok) {
+            this.noticeSvc.raise({
+                key,
+                revision:    data.revision,
+                severity:    data.severity,
+                placement:   data.placement,
+                lifetime:    data.lifetime,
+                dismiss:     data.dismiss,
+                title:       data.title,
+                messageHtml: this.sanitizer.sanitize(SecurityContext.HTML, data.message) ?? '',
+                // Pick the fields one by one: a plugin's action can only navigate
+                actions:     data.actions?.map(({label, route, primary}) => ({label, route, primary})),
+            });
+            ctx.noticeKeys.add(key);
+        }
+        if (data.requestId) {
+            respond(data.requestId, undefined, ok ? undefined : 'unsupported');
+        }
+    };
+
+    /** Handle RetractNotice port message. */
+    private readonly handlePE_RetractNotice: PluginPortEventHandler<PluginPortEventRetractNotice> = (data, respond, ctx) => {
+        const key = this.scopedKey(ctx, data.key);
+        if (key) {
+            this.noticeSvc.retract(key);
+            ctx.noticeKeys.delete(key);
+        }
+        if (data.requestId) {
+            respond(data.requestId, undefined, key ? undefined : 'unsupported');
+        }
+    };
 
     /**
      * Handle ConfirmRequest port message. The dialog renders its content as trusted HTML, which a plugin's message
@@ -82,6 +143,8 @@ export class PluginMessageService {
         [PluginPortEventKind.ReloadPrincipalRequest]: this.handlePE_ReloadPrincipalRequest,
         [PluginPortEventKind.ShowToastRequest]:       this.handlePE_ShowToastRequest,
         [PluginPortEventKind.ConfirmRequest]:         this.handlePE_ConfirmRequest,
+        [PluginPortEventKind.PublishNotice]:          this.handlePE_PublishNotice,
+        [PluginPortEventKind.RetractNotice]:          this.handlePE_RetractNotice,
     };
 
     constructor() {
@@ -98,7 +161,7 @@ export class PluginMessageService {
                 const p = e.ports[0];
                 this.addSubscriptions(e.data, p);
                 // Install a listener on the port to monitor incoming messages
-                this.listenOnPort(p);
+                this.listenOnPort(p, {pluginId: e.data.pluginId, noticeKeys: new Set()});
             });
     }
 
@@ -109,6 +172,8 @@ export class PluginMessageService {
     private validateIncomingEvent(e: MessageEvent<PluginEventPayload>): e is MessageEvent<PluginEventPayload> {
         // Only handle valid subscription request messages
         return typeof e.data === 'object' && e.data.kind === PluginEventKind.SubRequest &&
+            // From a plugin that names itself
+            typeof e.data.pluginId === 'string' && !!e.data.pluginId &&
             // With at least one subscription kind
             e.data.subscriptionKinds?.length > 0 &&
             // With one port
@@ -162,9 +227,16 @@ export class PluginMessageService {
     }
 
     /**
+     * Key of a plugin's notice as the host keeps it, or undefined if the key is empty.
+     */
+    private scopedKey(ctx: PortContext, key: unknown): string | undefined {
+        return typeof key === 'string' && key ? `${ctx.pluginId}:${key}` : undefined;
+    }
+
+    /**
      * Install a listener on the port to monitor incoming messages.
      */
-    private listenOnPort(port: MessagePort) {
+    private listenOnPort(port: MessagePort, ctx: PortContext) {
         // Make a responder routine for the port
         const respond: PluginPortResponder = (requestId, data, error) =>
             port.postMessage({kind: PluginEventKind.Response, requestId, data, error} satisfies ComentarioPortResponsePayload<unknown>);
@@ -174,7 +246,7 @@ export class PluginMessageService {
                 // Try to find the appropriate handler, then handle the event
                 const handler = this.PortEventHandlers[e.data.kind];
                 if (handler) {
-                    handler(e.data, respond);
+                    handler(e.data, respond, ctx);
 
                 // Fail an unknown request right away, so that the plugin doesn't wait for a response forever
                 } else if ('requestId' in e.data && typeof e.data.requestId === 'string') {
@@ -182,5 +254,11 @@ export class PluginMessageService {
                 }
             });
         port.start();
+
+        // Nothing a plugin published outlives its port, which closes when the plugin's end is closed or gone
+        fromEvent(port, 'close').subscribe(() => {
+            ctx.noticeKeys.forEach(k => this.noticeSvc.retract(k));
+            ctx.noticeKeys.clear();
+        });
     }
 }

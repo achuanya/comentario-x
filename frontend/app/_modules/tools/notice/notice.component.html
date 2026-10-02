@@ -11,7 +11,9 @@
         }
 
         <!-- Message -->
-        @if (n) {
+        @if (n?.messageHtml) {
+            <span [innerHTML]="n!.messageHtml"></span>
+        } @else if (n) {
             <app-server-message [messageId]="n.messageId" [message]="n.message" [errorCode]="n.errorCode"/>
         } @else {
             <ng-content/>

@@ -4,22 +4,26 @@ import { faCircleQuestion, faExclamationTriangle } from '@fortawesome/free-solid
 import { PluginMessageService } from './plugin-message.service';
 import { mockProvider, provideMockAuthService } from '../../../_testing/_mocks';
 import { DialogService } from '../../manage/_services/dialog.service';
-import { ComentarioPortResponsePayload, PluginEventKind, PluginPortEventConfirmRequest, PluginPortEventKind, PluginSubscriptionKind } from '../_models/messaging';
+import { NoticeService } from '../../../_services/notice.service';
+import { ComentarioPortResponsePayload, PluginEventKind, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventPublishNotice, PluginSubscriptionKind } from '../_models/messaging';
 
 describe('PluginMessageService', () => {
 
     let service: PluginMessageService;
     let dialogSvc: DialogService;
+    let noticeSvc: NoticeService;
 
     beforeEach(() => {
         TestBed.configureTestingModule({
             providers: [
                 provideMockAuthService(),
                 mockProvider(DialogService, {confirm: vi.fn(() => Promise.resolve(true))}),
+                mockProvider(NoticeService),
             ],
         });
         service   = TestBed.inject(PluginMessageService);
         dialogSvc = TestBed.inject(DialogService);
+        noticeSvc = TestBed.inject(NoticeService);
     });
 
     it('is created', () => {
@@ -31,16 +35,18 @@ describe('PluginMessageService', () => {
         let channel: MessageChannel;
         let responses: ComentarioPortResponsePayload<unknown>[];
 
-        beforeEach(() => {
-            // Connect the way a plugin does, and collect the responses coming back on the plugin's end of the channel
+        /** Connect the way a plugin does, and collect the responses coming back on the plugin's end of the channel. */
+        const connect = (pluginId?: string) => {
             channel = new MessageChannel();
             responses = [];
             channel.port1.onmessage = e => e.data.kind === PluginEventKind.Response && responses.push(e.data);
             window.dispatchEvent(new MessageEvent('message', {
-                data:  {kind: PluginEventKind.SubRequest, subscriptionKinds: [PluginSubscriptionKind.DomainEvents]},
+                data:  {kind: PluginEventKind.SubRequest, subscriptionKinds: [PluginSubscriptionKind.DomainEvents], pluginId},
                 ports: [channel.port2],
             }));
-        });
+        };
+
+        beforeEach(() => connect('plg'));
 
         afterEach(() => channel.port1.close());
 
@@ -95,12 +101,111 @@ describe('PluginMessageService', () => {
             expect(dialogSvc.confirm).not.toHaveBeenCalled();
         });
 
+        it('ignores a subscription request without a plugin ID', async () => {
+            channel.port1.close();
+            connect();
+            channel.port1.postMessage({kind: 'fooRequest', requestId: 'r1'});
+            // Nobody listens on the port, so nothing ever comes back
+            await new Promise(resolve => setTimeout(resolve, 50));
+            expect(responses).toEqual([]);
+        });
+
         it('ignores an unknown message that expects no response', async () => {
             channel.port1.postMessage({kind: 'fooNotification'});
             // Follow it with a request, whose response is then the only one
             channel.port1.postMessage({kind: 'fooRequest', requestId: 'r4'});
             await responded(1);
             expect(responses[0].requestId).toBe('r4');
+        });
+
+        describe('notices', () => {
+
+            /** Publish a notice with the given overrides. */
+            const publish = (overrides: Partial<PluginPortEventPublishNotice> = {}) =>
+                channel.port1.postMessage({
+                    kind:      PluginPortEventKind.PublishNotice,
+                    requestId: 'n1',
+                    key:       'payment-failed',
+                    severity:  'warning',
+                    placement: 'global',
+                    lifetime:  'sticky',
+                    dismiss:   'none',
+                    message:   'Your <strong>payment</strong> failed',
+                    ...overrides,
+                } satisfies PluginPortEventPublishNotice);
+
+            it('raises a published notice under a key scoped with the plugin ID', async () => {
+                publish({revision: '7', title: 'Payment', actions: [{label: 'Fix', route: '/fix', primary: true}]});
+                await responded(1);
+                expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n1'});
+                expect(noticeSvc.raise).toHaveBeenCalledExactlyOnceWith({
+                    key:         'plg:payment-failed',
+                    revision:    '7',
+                    severity:    'warning',
+                    placement:   'global',
+                    lifetime:    'sticky',
+                    dismiss:     'none',
+                    title:       'Payment',
+                    messageHtml: 'Your <strong>payment</strong> failed',
+                    actions:     [{label: 'Fix', route: '/fix', primary: true}],
+                });
+            });
+
+            it('sanitises the message', async () => {
+                // noinspection HtmlRequiredAltAttribute,HtmlDeprecatedAttribute
+                publish({message: '<b onclick="alert(1)">Hi</b><script>alert(2)</script><img src="x" onerror="alert(3)">'});
+                await responded(1);
+                const html = vi.mocked(noticeSvc.raise).mock.calls[0][0].messageHtml!;
+                expect(html).toContain('Hi');
+                expect(html).not.toMatch(/onclick|onerror|<script|alert\(2\)/);
+            });
+
+            it('takes a notice without a request ID silently', async () => {
+                publish({requestId: undefined});
+                channel.port1.postMessage({kind: 'fooRequest', requestId: 'r5'});
+                await responded(1);
+                expect(responses[0].requestId).toBe('r5');
+                expect(noticeSvc.raise).toHaveBeenCalledOnce();
+            });
+
+            it('refuses a modal notice', async () => {
+                publish({placement: 'modal'});
+                await responded(1);
+                expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n1', error: 'unsupported'});
+                expect(noticeSvc.raise).not.toHaveBeenCalled();
+            });
+
+            it('refuses a notice without a key', async () => {
+                publish({key: ''});
+                channel.port1.postMessage({kind: PluginPortEventKind.RetractNotice, requestId: 'n2', key: ''});
+                await responded(2);
+                expect(responses.map(r => r.error)).toEqual(['unsupported', 'unsupported']);
+                expect(noticeSvc.raise).not.toHaveBeenCalled();
+                expect(noticeSvc.retract).not.toHaveBeenCalled();
+            });
+
+            it('retracts a notice by its scoped key', async () => {
+                channel.port1.postMessage({kind: PluginPortEventKind.RetractNotice, requestId: 'n2', key: 'payment-failed'});
+                await responded(1);
+                expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n2'});
+                expect(noticeSvc.retract).toHaveBeenCalledExactlyOnceWith('plg:payment-failed');
+            });
+
+            it('retracts the notices still published when the port closes', async () => {
+                publish({key: 'a'});
+                publish({key: 'b', requestId: 'n2'});
+                channel.port1.postMessage({kind: PluginPortEventKind.RetractNotice, requestId: 'n3', key: 'a'});
+                await responded(3);
+                vi.mocked(noticeSvc.retract).mockClear();
+                channel.port1.close();
+                await vi.waitFor(() => expect(noticeSvc.retract).toHaveBeenCalledExactlyOnceWith('plg:b'));
+            });
+
+            it('shows a toast as a page notice going away after a while', async () => {
+                channel.port1.postMessage({kind: PluginPortEventKind.ShowToastRequest, severity: 'error', messageId: 'oops', keepOnRouteChange: true});
+                await vi.waitFor(() => expect(noticeSvc.raise).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(
+                    {severity: 'error', placement: 'page', lifetime: 'flash', messageId: 'oops', carryOver: true})));
+            });
         });
     });
 });

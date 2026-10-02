@@ -167,6 +167,23 @@ describe('NoticeService', () => {
             expect(service.global().length).toBe(1);
             expect(service.modal().length).toBe(1);
         });
+
+        it('hides a global notice on the page its only action leads to', async () => {
+            const router = TestBed.inject(Router);
+            service.raise({key: 'url', placement: 'global', actions: [{label: 'Go', route: '/plans?x=1'}]});
+            service.raise({key: 'cmd', placement: 'global', actions: [{label: 'Go', route: ['/plans']}]});
+            service.raise({key: 'two', placement: 'global', actions: [{label: 'Go', route: '/plans'}, {label: 'Or', route: '/x'}]});
+            service.raise({key: 'cb', placement: 'global', actions: [{label: 'Go', callback: () => undefined}]});
+            service.raise({key: 'page', actions: [{label: 'Go', route: '/plans'}]});
+            expect(service.global().length).toBe(4);
+
+            await router.navigateByUrl('/plans#top');
+            expect(service.global().map(n => n.key).sort()).toEqual(['cb', 'two']);
+            expect(service.page().length).toBe(0); // A flash page notice goes with the navigation anyway
+
+            await navigate();
+            expect(service.global().length).toBe(4);
+        });
     });
 
     describe('dismissal', () => {
