@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { faCircleQuestion, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { PluginMessageService } from './plugin-message.service';
 import { mockProvider, provideMockAuthService } from '../../../_testing/_mocks';
+import { ConfigService } from '../../../_services/config.service';
 import { DialogService } from '../../manage/_services/dialog.service';
 import { NoticeService } from '../../../_services/notice.service';
 import { ComentarioPortResponsePayload, PluginEventKind, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventPublishNotice, PluginSubscriptionKind } from '../_models/messaging';
@@ -19,6 +20,7 @@ describe('PluginMessageService', () => {
                 provideMockAuthService(),
                 mockProvider(DialogService, {confirm: vi.fn(() => Promise.resolve(true))}),
                 mockProvider(NoticeService),
+                mockProvider(ConfigService, {pluginConfig: {plugins: [{id: 'plg', path: 'plg'}]}}),
             ],
         });
         service   = TestBed.inject(PluginMessageService);
@@ -35,15 +37,31 @@ describe('PluginMessageService', () => {
         let channel: MessageChannel;
         let responses: ComentarioPortResponsePayload<unknown>[];
 
-        /** Connect the way a plugin does, and collect the responses coming back on the plugin's end of the channel. */
-        const connect = (pluginId?: string) => {
+        /**
+         * Connect the way a plugin does, which posts to its own window, and collect the responses coming back on the
+         * plugin's end of the channel.
+         */
+        const connect = (pluginId?: string, init: MessageEventInit = {}) => {
             channel = new MessageChannel();
             responses = [];
             channel.port1.onmessage = e => e.data.kind === PluginEventKind.Response && responses.push(e.data);
             window.dispatchEvent(new MessageEvent('message', {
-                data:  {kind: PluginEventKind.SubRequest, subscriptionKinds: [PluginSubscriptionKind.DomainEvents], pluginId},
-                ports: [channel.port2],
+                data:   {kind: PluginEventKind.SubRequest, subscriptionKinds: [PluginSubscriptionKind.DomainEvents], pluginId},
+                ports:  [channel.port2],
+                source: window,
+                origin: location.origin,
+                ...init,
             }));
+        };
+
+        /** Reconnect with the given arguments and verify the host doesn't listen on the port. */
+        const expectIgnored = async (...args: Parameters<typeof connect>) => {
+            channel.port1.close();
+            connect(...args);
+            channel.port1.postMessage({kind: 'fooRequest', requestId: 'r1'});
+            // Nobody listens on the port, so nothing ever comes back
+            await new Promise(resolve => setTimeout(resolve, 50));
+            expect(responses).toEqual([]);
         };
 
         beforeEach(() => connect('plg'));
@@ -101,14 +119,18 @@ describe('PluginMessageService', () => {
             expect(dialogSvc.confirm).not.toHaveBeenCalled();
         });
 
-        it('ignores a subscription request without a plugin ID', async () => {
-            channel.port1.close();
-            connect();
-            channel.port1.postMessage({kind: 'fooRequest', requestId: 'r1'});
-            // Nobody listens on the port, so nothing ever comes back
-            await new Promise(resolve => setTimeout(resolve, 50));
-            expect(responses).toEqual([]);
+        it('ignores a subscription request without a plugin ID', () => expectIgnored());
+
+        it('ignores a subscription request from a plugin the instance has no config for', () => expectIgnored('other'));
+
+        it('ignores a subscription request posted by another window', () => {
+            // Whatever holds a reference to the app's window (an opener, a parent frame) can post to it
+            const other = new MessageChannel().port1;
+            return expectIgnored('plg', {source: other});
         });
+
+        it('ignores a subscription request from another origin', () =>
+            expectIgnored('plg', {origin: 'https://evil.example.com'}));
 
         it('ignores an unknown message that expects no response', async () => {
             channel.port1.postMessage({kind: 'fooNotification'});

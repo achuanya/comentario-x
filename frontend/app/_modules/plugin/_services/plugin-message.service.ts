@@ -13,6 +13,7 @@ import { DomainEventService } from '../../manage/_services/domain-event.service'
 import { DomainEvent } from '../../manage/_models/domain-event';
 import { PrincipalService } from '../../../_services/principal.service';
 import { DialogService } from '../../manage/_services/dialog.service';
+import { ConfigService } from '../../../_services/config.service';
 
 type MessageSender<T> = (msg: ComentarioPortEventPayload<T>) => void;
 type PluginPortResponder = <T>(requestId: string, data?: T, error?: ComentarioPortResponseError) => void;
@@ -50,6 +51,7 @@ export class PluginMessageService {
     private readonly noticeSvc      = inject(NoticeService);
     private readonly domainEventSvc = inject(DomainEventService);
     private readonly dialogSvc      = inject(DialogService);
+    private readonly configSvc      = inject(ConfigService);
     private readonly sanitizer      = inject(DomSanitizer);
 
     /** Handle NavigationRequest port message. */
@@ -159,14 +161,31 @@ export class PluginMessageService {
      * @private
      */
     private validateIncomingEvent(e: MessageEvent<PluginEventPayload>): e is MessageEvent<PluginEventPayload> {
-        // Only handle valid subscription request messages
-        return typeof e.data === 'object' && e.data.kind === PluginEventKind.SubRequest &&
-            // From a plugin that names itself
-            typeof e.data.pluginId === 'string' && !!e.data.pluginId &&
+        // Plugins run as scripts in this very document, so a message posted by any other window (an opener, a parent
+        // frame, a popup) isn't from a plugin, whatever it claims
+        return e.source === window && e.origin === location.origin &&
+            // Only handle valid subscription request messages
+            typeof e.data === 'object' && e.data?.kind === PluginEventKind.SubRequest &&
+            // From a plugin that names itself, and is one the instance is configured with
+            typeof e.data.pluginId === 'string' && this.isKnownPlugin(e.data.pluginId) &&
             // With at least one subscription kind
             e.data.subscriptionKinds?.length > 0 &&
             // With one port
             e.ports.length === 1;
+    }
+
+    /**
+     * Whether a plugin with the given ID is configured on the instance. PluginService knows the same, but it's the one
+     * instantiating this service, so the config is consulted directly. Until the app is initialised no plugin is known,
+     * and the plugin config isn't there to say otherwise (nor is any plugin loaded yet).
+     * @private
+     */
+    private isKnownPlugin(id: string): boolean {
+        try {
+            return !!id && !!this.configSvc.pluginConfig.plugins?.some(p => p.id === id);
+        } catch {
+            return false;
+        }
     }
 
     /**
