@@ -4,6 +4,7 @@ import { NoticeInit } from '../_models/notice';
 import { NoticeService } from './notice.service';
 import { AuthService } from './auth.service';
 import { Paths } from '../_utils/consts';
+import { Utils } from '../_utils/utils';
 
 /** Toast initialisation properties. */
 export interface ToastInitProps {
@@ -102,8 +103,8 @@ export class ToastService {
             details,
             error,
             carryOver: keepOnRouteChange,
-            // A 401 that isn't a login failure means the user has to log in (again)
-            actions:   errorCode === 401 && messageId !== 'invalid-credentials' ?
+            // A 401 meaning the user isn't logged in calls for logging in (again)
+            actions:   errorCode && Utils.isUnauthenticated(errorCode, messageId) ?
                 [{label: $localize`Log in`, primary: true, callback: () => this.goLogin()}] :
                 undefined,
         };

@@ -65,6 +65,7 @@ export class NoticeComponent {
     readonly title     = computed(() => this.notice() ? this.notice()!.title : this.heading());
     readonly doc       = computed(() => this.notice() ? this.notice()!.docLink : this.docLink());
     readonly closeable = computed(() => (this.notice()?.dismiss ?? this.dismiss()) !== 'none');
+    readonly modal     = computed(() => this.notice()?.placement === 'modal');
 
     /** Whether an inline notice was closed by the user. */
     private readonly closed = signal(false);
@@ -115,6 +116,12 @@ export class NoticeComponent {
      * Run the given action.
      */
     runAction(a: NoticeAction): void {
+        // An action is the answer to a modal notice, which then goes
+        const n = this.notice();
+        if (n?.placement === 'modal') {
+            this.noticeSvc.retract(n.key);
+        }
+
         if (typeof a.route === 'string') {
             this.router.navigateByUrl(a.route);
         } else if (Array.isArray(a.route)) {

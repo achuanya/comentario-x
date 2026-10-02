@@ -77,6 +77,13 @@ describe('NoticeService', () => {
             expect(service.page()).toEqual([]);
         });
 
+        it('makes modal notices sticky', () => {
+            service.raise({key: 'm', placement: 'modal', lifetime: 'flash'});
+            expect(service.modal().map(n => [n.key, n.lifetime])).toEqual([['m', 'sticky']]);
+            expect(service.page()).toEqual([]);
+            expect(service.latestSeq()).toBe(service.modal()[0].seq);
+        });
+
         it('retracts a notice', () => {
             service.info('a');
             service.retract('a');
@@ -148,14 +155,17 @@ describe('NoticeService', () => {
             service.success({messageId: 'carried', carryOver: true});
             service.raise({key: 'sticky', lifetime: 'sticky'});
             service.raise({key: 'global', placement: 'global', lifetime: 'sticky'});
+            service.raise({key: 'modal', placement: 'modal'});
 
             await navigate();
             expect(service.page().map(n => n.key).sort()).toEqual(['carried', 'sticky']);
             expect(service.global().length).toBe(1);
+            expect(service.modal().length).toBe(1);
 
             await navigate();
             expect(service.page().map(n => n.key)).toEqual(['sticky']);
             expect(service.global().length).toBe(1);
+            expect(service.modal().length).toBe(1);
         });
     });
 

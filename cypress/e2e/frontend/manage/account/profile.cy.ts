@@ -357,17 +357,12 @@ context('Profile', () => {
 
             // If the profile deletion is supposed to succeed
             if (succeeds) {
-                // The button confirms the deletion, unless comments were deleted too: a notice counts them then
-                if (!delComments) {
-                    cy.buttonDone('account-deleted');
-                }
-
-                // We're back to the home page
+                // We're back to the home page, with a modal notice confirming the deletion. We can't rely on the number of
+                // deleted comments (reported in details) as it varies among databases
                 cy.isAt(PATHS.home);
-                if (delComments) {
-                    // We can't rely on the number of deleted comments (reported in details) as it varies among databases
-                    cy.toastCheckAndClose('account-deleted');
-                }
+                cy.noticeModal('account-deleted', delComments ? undefined : '').as('modal')
+                    .contains('button', 'Close').click();
+                cy.get('@modal').should('not.exist');
 
                 // We're logged off
                 cy.isLoggedIn(false);

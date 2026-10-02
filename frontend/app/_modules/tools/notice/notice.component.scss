@@ -23,6 +23,31 @@
     border-radius: 0;
 }
 
+// The content of a modal notice's dialog
+:host(.notice-modal) {
+    .notice {
+        gap: 1rem;
+        padding: 1.25rem 1.5rem;
+        border-left: 0;
+        border-top: 4px solid var(--notice-accent);
+        border-radius: 0;
+    }
+
+    .notice-icon {
+        font-size: 1.5rem;
+    }
+
+    .notice-title {
+        font-size: 1.15rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .notice-actions {
+        justify-content: flex-end;
+        margin-top: 1rem;
+    }
+}
+
 .notice-icon {
     color: var(--notice-accent);
 }
@@ -48,7 +73,7 @@
     font-size: 0.75rem;
 }
 
-// Severities. A hint looks the way the info block did
+// Severity variants
 .notice-hint {
     --notice-bg:     #{color.adjust($primary, $alpha: -0.9)};
     --notice-fg:     #{$text-muted};

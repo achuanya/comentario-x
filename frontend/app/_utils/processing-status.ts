@@ -2,7 +2,7 @@ import { isSignal, Signal, signal, WritableSignal } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 
 /** How long the "done" state (a tick on the button) lasts after a successful completion, in milliseconds. */
-export const DONE_DURATION_MS = 2000;
+export const DONE_DURATION_MS = 1000;
 
 /**
  * Options of a processing run that ends, on success, with the "done" state: a tick on the button, lasting

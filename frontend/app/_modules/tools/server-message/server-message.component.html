@@ -62,9 +62,9 @@
     @case ('invalid-prop-value')      { <ng-container i18n>Property value is invalid.</ng-container> }
     @case ('invalid-url')             { <ng-container i18n>Invalid URL.</ng-container> }
     @case ('invalid-uuid')            { <ng-container i18n>Invalid UUID value.</ng-container> }
-    @case ('login-locally')           { <ng-container i18n>You already have a Comentario account. Please login with your email and password.</ng-container> }
-    @case ('login-using-idp')         { <ng-container i18n>You already have a Comentario account. Please login via external provider:</ng-container> }
-    @case ('login-using-sso')         { <ng-container i18n>You already have a Comentario account. Please login via your Single Sign-On provider.</ng-container> }
+    @case ('login-locally')           { <ng-container i18n>You already have a Comentario account. Please log in with your email and password.</ng-container> }
+    @case ('login-using-idp')         { <ng-container i18n>You already have a Comentario account. Please log in via external provider:</ng-container> }
+    @case ('login-using-sso')         { <ng-container i18n>You already have a Comentario account. Please log in via your Single Sign-On provider.</ng-container> }
     @case ('missing-prop-value')      { <ng-container i18n>Required property value is missing.</ng-container> }
     @case ('new-owners-forbidden')    { <ng-container i18n>Unfortunately, becoming an owner user is currently forbidden.</ng-container> }
     @case ('no-local-user')           { <ng-container i18n>This operation is only applicable to locally authenticated users.</ng-container> }
@@ -102,7 +102,7 @@
         } @else {
             @switch (errorCode()) {
                 @case (400) { <ng-container i18n>Invalid input data. Please try again.</ng-container> }
-                @case (401) { <ng-container i18n>You have been signed out, please login again.</ng-container> }
+                @case (401) { <ng-container i18n>You have been signed out, please log in again.</ng-container> }
                 @case (403) { <ng-container i18n>You're not authorised to perform this operation.</ng-container> }
                 @case (404) { <ng-container i18n>Requested element was not found. It was possibly deleted.</ng-container> }
                 @case (422) { <ng-container i18n>The value is invalid. Please correct and try again.</ng-container> }

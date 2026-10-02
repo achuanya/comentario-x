@@ -36,9 +36,9 @@ describe('ToastService', () => {
         expect(noticeSvc.info).toHaveBeenCalledWith(expect.objectContaining({message: 'i'}));
     });
 
-    it('offers to log in on a 401, unless it\'s a login failure', () => {
-        service.info({messageId: 'session-expired', errorCode: 401});
-        service.error({messageId: 'invalid-credentials', errorCode: 401});
+    it('offers to log in on a 401 meaning the user isn\'t logged in', () => {
+        service.info({messageId: 'unauthenticated', errorCode: 401});
+        service.error({messageId: 'email-already-exists', errorCode: 401});
         expect(noticeSvc.info).toHaveBeenCalledWith(expect.objectContaining({actions: [expect.objectContaining({primary: true})]}));
         expect(noticeSvc.error).toHaveBeenCalledWith(expect.objectContaining({actions: undefined}));
     });

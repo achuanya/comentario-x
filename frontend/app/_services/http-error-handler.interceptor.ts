@@ -1,18 +1,38 @@
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
+import { Router } from '@angular/router';
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ToastService } from './toast.service';
 import { PrincipalService } from './principal.service';
+import { NoticeService } from './notice.service';
+import { AuthService } from './auth.service';
+import { Paths } from '../_utils/consts';
+import { Utils } from '../_utils/utils';
 
 /** HTTP context token that, when set to false, inhibits the standard error handling (error toasts and such). */
 export const HTTP_ERROR_HANDLING = new HttpContextToken<boolean>(() => true);
+
+/** Key of the modal notice telling the user they've been signed out. */
+const SIGNED_OUT_KEY = 'signed-out';
+
+/**
+ * Navigate to the login page, remembering the current URL as a return route.
+ */
+const goLogin = (injector: Injector) => {
+    // Resolved on click: AuthService makes HTTP calls, which go through this interceptor
+    const router = injector.get(Router);
+    injector.get(AuthService).afterLoginRedirectUrl = router.url;
+    router.navigate([Paths.auth.login]);
+};
 
 /** HTTP interceptor function that catches errors from HTTP requests and displays a corresponding error toasts. */
 export const httpErrorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
     // Inject the dependencies
     const toastSvc = inject(ToastService);
+    const noticeSvc = inject(NoticeService);
     const principalSvc = inject(PrincipalService);
+    const injector = inject(Injector);
 
     // Run the original handler(s)
     return next(req)
@@ -26,13 +46,30 @@ export const httpErrorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
                 if (error.error instanceof ErrorEvent) {
                     toastSvc.error({messageId: errorId, errorCode: -1, details, error: error.error});
 
-                // 401 Unauthorized from the backend, but not a login-related error
-                } else if (error.status === 401 && errorId !== 'invalid-credentials') {
-                    // Remove the current principal if it's a 401 error, which means the user isn't logged in (anymore)
-                    principalSvc.setPrincipal(undefined);
+                // 401 Unauthorized from the backend, meaning the user isn't logged in
+                } else if (Utils.isUnauthenticated(error.status, errorId)) {
+                    // A logged-in user has been signed out: they must log in again before going on. Concurrent requests
+                    // failing the same way find the user already gone, and the modal notice already up
+                    if (principalSvc.principal() || noticeSvc.modal().some(n => n.key === SIGNED_OUT_KEY)) {
+                        noticeSvc.raise({
+                            key:       SIGNED_OUT_KEY,
+                            placement: 'modal',
+                            severity:  'warning',
+                            dismiss:   'none',
+                            title:     $localize`Signed out`,
+                            messageId: errorId,
+                            errorCode: 401,
+                            details,
+                            actions:   [{label: $localize`Log in`, primary: true, callback: () => goLogin(injector)}],
+                        });
 
-                    // Add an info toast that the user has to relogin
-                    toastSvc.info({messageId: errorId, errorCode: 401, details});
+                    // Otherwise just tell them they have to log in
+                    } else {
+                        toastSvc.info({messageId: errorId, errorCode: 401, details});
+                    }
+
+                    // Remove the current principal, since the user isn't logged in (anymore)
+                    principalSvc.setPrincipal(undefined);
 
                 // Any other server-side error
                 } else {

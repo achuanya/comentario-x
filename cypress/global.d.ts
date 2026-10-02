@@ -419,6 +419,14 @@ declare namespace Cypress {
         toastCheckAndClose(id: string, details?: string): Chainable<Element>;
 
         /**
+         * Verify the modal notice is shown with the given ID, and, optionally, details text.
+         * @param id ID of the notice's message.
+         * @param details If provided, the notice must contain this text. Empty string explicitly indicates no details.
+         * @return The notice's dialog.
+         */
+        noticeModal(id: string, details?: string): Chainable<JQueryWithSelector>;
+
+        /**
          * Verify a button shows the tick confirming a successful action, and the message with the given ID is
          * announced. Must follow the action right away, since the tick only lasts a couple of seconds.
          * @param id ID of the announced message.

@@ -81,6 +81,27 @@ describe('NoticeComponent', () => {
             expect(cb).toHaveBeenCalled();
         });
 
+        it('in a modal, closes with a Close button and goes away on an action', () => {
+            render(notice({placement: 'modal', actions: [{label: 'Go', callback: vi.fn()}]}));
+            expect(el.querySelector('.btn-close')).toBeNull();
+            const buttons = el.querySelectorAll<HTMLButtonElement>('.notice-actions button');
+            expect(buttons.length).toBe(2);
+            buttons[0].click();
+            expect(noticeSvc.retract).toHaveBeenCalledWith('k');
+            buttons[1].click();
+            expect(noticeSvc.dismiss).toHaveBeenCalledWith('k');
+        });
+
+        it('in a modal, makes Close the main button when there are no actions, and offers none when not dismissible', () => {
+            render(notice({placement: 'modal'}));
+            const buttons = el.querySelectorAll<HTMLButtonElement>('.notice-actions button');
+            expect(buttons.length).toBe(1);
+            expect(buttons[0].classList).toContain('btn-primary');
+            fixture.componentRef.setInput('notice', notice({placement: 'modal', dismiss: 'none'}));
+            fixture.detectChanges();
+            expect(el.querySelector('.notice-actions')).toBeNull();
+        });
+
         it('holds and releases on hover', () => {
             render(notice({}));
             el.dispatchEvent(new MouseEvent('mouseenter'));

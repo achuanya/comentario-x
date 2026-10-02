@@ -4,16 +4,18 @@ export type NoticeSeverity = 'hint' | 'info' | 'success' | 'warning' | 'error';
 /**
  * Where a notice raised through NoticeService is shown:
  * - global: a band atop every Control Center page, for conditions about the user or the instance;
- * - page: the top of the current page, for outcomes of what the user just did.
+ * - page: the top of the current page, for outcomes of what the user just did;
+ * - modal: a dialog over the whole app, for what the user must take in before going on (signed out, account deleted).
+ *   One is shown at a time; it's always sticky, and leaves through its close button or one of its actions.
  * Inline notices are declared in a template (<app-notice>) and never go through the service.
  */
-export type NoticePlacement = 'global' | 'page';
+export type NoticePlacement = 'global' | 'page' | 'modal';
 
 /**
  * How long a notice stays:
  * - flash: until a timeout (paused while hovered or focused) or the next navigation;
  * - route: until the next navigation;
- * - sticky: until retracted by whoever raised it.
+ * - sticky: until retracted by whoever raised it (or closed by the user, when `dismiss !== 'none'`).
  */
 export type NoticeLifetime = 'flash' | 'route' | 'sticky';
 
@@ -47,7 +49,7 @@ export interface NoticeInit {
     readonly severity?: NoticeSeverity;
     /** Where to show the notice. Defaults to 'page'. */
     readonly placement?: NoticePlacement;
-    /** How long the notice stays. Defaults to 'flash'. */
+    /** How long the notice stays. Defaults to 'flash'; a modal notice is always 'sticky'. */
     readonly lifetime?: NoticeLifetime;
     /** Whether the user can close it. Defaults to 'once'. */
     readonly dismiss?: NoticeDismiss;

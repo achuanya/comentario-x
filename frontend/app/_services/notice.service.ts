@@ -40,8 +40,12 @@ export class NoticeService {
     /** Page notices to show, most important first. */
     readonly page = computed(() => this.visible('page'));
 
+    /** Modal notices to show, most important first. Only the first one is shown at a time. */
+    readonly modal = computed(() => this.visible('modal'));
+
     /** Sequence number of the latest notice shown, or 0 if there's none. */
-    readonly latestSeq = computed(() => Math.max(0, ...this.global().map(n => n.seq), ...this.page().map(n => n.seq)));
+    readonly latestSeq = computed(() =>
+        Math.max(0, ...[...this.global(), ...this.page(), ...this.modal()].map(n => n.seq)));
 
     /** Whether the current page has placed its own page notice outlet, which makes fallback outlets stay empty. */
     readonly hasPageOutlet = computed(() => this.pageOutletCount() > 0);
@@ -55,12 +59,14 @@ export class NoticeService {
      * @param init Notice properties.
      */
     raise(init: NoticeInit): void {
+        const placement = init.placement ?? 'page';
         const n: Notice = {
             ...init,
             key:       init.key ?? init.messageId ?? init.message ?? (init.errorCode ? `error-${init.errorCode}` : `notice-${this.lastSeq + 1}`),
             severity:  init.severity  ?? 'info',
-            placement: init.placement ?? 'page',
-            lifetime:  init.lifetime  ?? 'flash',
+            placement,
+            // A modal notice stays until the user closes it or picks an action
+            lifetime:  placement === 'modal' ? 'sticky' : init.lifetime ?? 'flash',
             dismiss:   init.dismiss   ?? 'once',
             seq:       ++this.lastSeq,
         };
@@ -198,7 +204,7 @@ export class NoticeService {
      * Drop page notices on navigation, except sticky ones and those to be carried over, which lose the flag.
      */
     private onNavigation(): void {
-        const keep = (n: Notice) => n.placement === 'global' || n.lifetime === 'sticky' || n.carryOver;
+        const keep = (n: Notice) => n.placement !== 'page' || n.lifetime === 'sticky' || n.carryOver;
         this.notices().filter(n => !keep(n)).forEach(n => this.stopTimer(n.key));
         this.notices.update(nn => nn.filter(keep).map(n => n.carryOver ? {...n, carryOver: false} : n));
     }

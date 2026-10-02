@@ -1,9 +1,23 @@
-@let band = placement() === 'global';
-@if (shown().length || hiddenCount()) {
-    <div class="notice-stack" [class.notice-stack-band]="band">
+@let isGlobal = placement() === 'global';
+@let latest = latestSeq();
+
+<!-- Modal notices are displayed in a dialog, one at a time -->
+@if (placement() === 'modal') {
+    <!-- One modal notice at a time. Escape is handled here, so that a notice that can't be closed stays -->
+    @for (n of shown(); track n.key) {
+        <dialog #dialog class="notice-dialog" closedby="none" tabindex="-1" [attr.aria-label]="n.title"
+                (keydown.escape)="escape($event, n)" (cancel)="$event.preventDefault()">
+            <app-notice [notice]="n" [class.notice-latest]="n.seq === latest" [attr.data-notice-key]="n.key"
+                        class="notice-modal"/>
+        </dialog>
+    }
+
+<!-- Non-modal notices are shown inside a .notice-stack -->
+} @else if (shown().length || hiddenCount()) {
+    <div class="notice-stack" [class.notice-stack-band]="isGlobal">
         @for (n of shown(); track n.key) {
-            <app-notice animate.enter="fade-in" [notice]="n" [class.notice-latest]="n.seq === latestSeq()"
-                        [class.notice-band]="band" [attr.data-notice-key]="n.key"/>
+            <app-notice animate.enter="fade-in" [notice]="n" [class.notice-latest]="n.seq === latest"
+                        [class.notice-band]="isGlobal" [attr.data-notice-key]="n.key"/>
         }
         @if (hiddenCount(); as cnt) {
             <button type="button" (click)="expanded.set(true)" class="btn btn-sm btn-link align-self-start" i18n>Show {{ cnt }} more</button>

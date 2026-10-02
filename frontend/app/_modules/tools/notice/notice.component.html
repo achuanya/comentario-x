@@ -20,20 +20,26 @@
             <app-info-icon [docLink]="d" class="ms-2"/>
         }
 
+        @let closeableModal = modal() && closeable();
         @if (n) {
             <!-- Additional details, if any -->
             @if (n.details) {
                 <div class="notice-details small mt-1">({{ n.details }})</div>
             }
 
-            <!-- Actions -->
-            @if (n.actions?.length) {
+            <!-- Actions. A modal notice that can be closed gets a Close button among them instead of the cross -->
+            @let hasActions = !!n.actions?.length;
+            @if (hasActions || closeableModal) {
                 <div class="notice-actions">
                     @for (a of n.actions; track $index) {
-                        <button type="button" (click)="runAction(a)" class="btn btn-sm"
-                                [class.btn-primary]="a.primary" [class.btn-outline-secondary]="!a.primary">
-                            {{ a.label }}
-                        </button>
+                        <button [class.btn-primary]="a.primary" [class.btn-outline-secondary]="!a.primary"
+                                (click)="runAction(a)"
+                                type="button" class="btn btn-sm">{{ a.label }}</button>
+                    }
+                    @if (closeableModal) {
+                        <button [class.btn-primary]="!hasActions" [class.btn-outline-secondary]="hasActions"
+                                (click)="close()"
+                                type="button" class="btn btn-sm" i18n>Close</button>
                     }
                 </div>
             }
@@ -55,8 +61,8 @@
         }
     </div>
 
-    <!-- Close button -->
-    @if (closeable()) {
+    <!-- Close button for a non-modal notice -->
+    @if (closeable() && !closeableModal) {
         <button type="button" class="btn-close" (click)="close()" aria-label="Close" i18n-aria-label></button>
     }
 </div>

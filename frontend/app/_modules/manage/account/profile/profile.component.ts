@@ -179,29 +179,27 @@ export class ProfileComponent {
         });
     }
 
-    deleteAccount() {
+    async deleteAccount() {
         // Run deletion with the API
         const vals = this.deleteProfileModel();
-        this.api.authDeleteProfile(vals)
-            // Deleted comments are counted in a notice instead
-            .pipe(this.deleting.processing({done: () => vals.deleteComments ? undefined : 'account-deleted'}))
-            .subscribe(r => {
-                // Reset the principal and update the authentication status
-                this.principalSvc.setPrincipal(undefined);
+        const r = await this.deleting.asPromise(this.api.authDeleteProfile(vals));
 
-                // Report the number of deleted comments
-                if (vals.deleteComments) {
-                    this.noticeSvc.success({
-                        messageId: 'account-deleted',
-                        details:   $localize`${r.countDeletedComments} comments have been deleted`,
-                        carryOver: true,
-                    });
-                }
+        // Remove the principal and update the authentication status
+        this.principalSvc.setPrincipal(undefined);
 
-                // Navigate to the home page
-                this.router.navigate(['/']);
-            });
+        // Confirm the deletion in a modal notice, which stays over the home page until closed
+        this.noticeSvc.raise({
+            placement: 'modal',
+            severity:  'success',
+            title:     $localize`Account deleted`,
+            messageId: 'account-deleted',
+            details:   vals.deleteComments ? $localize`${r.countDeletedComments} comments have been deleted` : undefined,
+        });
+
+        // Navigate to the home page
+        await this.router.navigate(['/']);
     }
+
     /**
      * Form submit action routine.
      */
@@ -225,16 +223,15 @@ export class ProfileComponent {
         this.avatarFileInput()?.nativeElement.click();
     }
 
-    downloadGravatar() {
-        this.api.curUserSetAvatarFromGravatar()
-            .pipe(this.settingGravatar.processing())
-            .subscribe(() => {
-                // Reset avatar status
-                this.clearAvatar(false, false);
+    async downloadGravatar() {
+        // Trigger a Gravatar download on the backend
+        await this.settingGravatar.asPromise(this.api.curUserSetAvatarFromGravatar());
 
-                // Reload the principal with the new avatar
-                this.authSvc.update();
-            });
+        // Reset avatar status
+        this.clearAvatar(false, false);
+
+        // Reload the principal with the new avatar
+        this.authSvc.update();
     }
 
     removeAvatar() {

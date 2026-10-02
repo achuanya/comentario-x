@@ -94,9 +94,9 @@ var (
 	ErrorInvalidPropertyValue  = &Error{ID: "invalid-prop-value", Message: "Value of the property is invalid"}
 	ErrorInvalidURL            = &Error{ID: "invalid-url", Message: "Invalid URL value"}
 	ErrorInvalidUUID           = &Error{ID: "invalid-uuid", Message: "Invalid UUID value"}
-	ErrorLoginLocally          = &Error{ID: "login-locally", Message: "There's already a registered account with this email. Please login with your email and password instead", Status: http.StatusUnauthorized}
-	ErrorLoginUsingIdP         = &Error{ID: "login-using-idp", Message: "There's already a registered account with this email. Please login via the correct federated identity provider instead", Status: http.StatusUnauthorized}
-	ErrorLoginUsingSSO         = &Error{ID: "login-using-sso", Message: "There's already a registered account with this email. Please login via SSO", Status: http.StatusUnauthorized}
+	ErrorLoginLocally          = &Error{ID: "login-locally", Message: "There's already a registered account with this email. Please log in with your email and password instead", Status: http.StatusUnauthorized}
+	ErrorLoginUsingIdP         = &Error{ID: "login-using-idp", Message: "There's already a registered account with this email. Please log in via the correct federated identity provider instead", Status: http.StatusUnauthorized}
+	ErrorLoginUsingSSO         = &Error{ID: "login-using-sso", Message: "There's already a registered account with this email. Please log in via SSO", Status: http.StatusUnauthorized}
 	ErrorMissingPropertyValue  = &Error{ID: "missing-prop-value", Message: "Required property value is missing"}
 	ErrorNewOwnersForbidden    = &Error{ID: "new-owners-forbidden", Message: "New owner users are forbidden", Status: http.StatusForbidden}
 	ErrorNoLocalUser           = &Error{ID: "no-local-user", Message: "User is not locally authenticated"}

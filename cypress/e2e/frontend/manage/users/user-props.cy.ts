@@ -189,8 +189,11 @@ context('User Properties page', () => {
             cy.confirmationDialog('Are you sure you want to expire all user\'s sessions?')
                 .dlgButtonClick('Expire all sessions');
 
-            // We're logged out
-            cy.toastCheckAndClose('401');
+            // We're logged out: a modal notice tells so. Escape doesn't close it, only Log in does, taking us to login
+            cy.noticeModal('401').as('modal').trigger('keydown', {key: 'Escape'});
+            cy.get('@modal').should('be.visible').contains('button', 'Log in').click();
+            cy.get('@modal').should('not.exist');
+            cy.isAt(PATHS.auth.login);
         });
 
         it('of other user', () => {

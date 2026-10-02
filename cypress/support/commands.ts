@@ -291,7 +291,7 @@ Cypress.Commands.add('noToast', (): void => void cy.get('app-notice-outlet[data-
 
 Cypress.Commands.add('toastCheckAndClose', (id: string, details?: string) => {
     // Verify the latest notice's message ID
-    cy.get('app-notice-outlet app-notice.notice-latest').as('topToast')
+    cy.get('app-notice-outlet:not([data-placement="modal"]) app-notice.notice-latest').as('topToast')
         .should('have.length', 1)
         .should('be.visible')
         .find('.message-id').should('have.text', id);
@@ -304,6 +304,16 @@ Cypress.Commands.add('toastCheckAndClose', (id: string, details?: string) => {
     // Close the toast and verify it's gone
     cy.get('@topToast').find('button.btn-close').click();
     cy.get('@topToast').should('not.exist');
+});
+
+Cypress.Commands.add('noticeModal', (id: string, details?: string) => {
+    cy.get('app-notice-outlet[data-placement="modal"] dialog[open]').as('noticeDlg')
+        .should('have.length', 1).and('be.visible')
+        .find('.message-id').should('have.text', id);
+    if (details !== undefined) {
+        cy.get('@noticeDlg').find('.notice-details').should(details === '' ? 'not.exist' : 'have.text', details);
+    }
+    return cy.get('@noticeDlg');
 });
 
 Cypress.Commands.add('buttonDone', (id: string): void => {

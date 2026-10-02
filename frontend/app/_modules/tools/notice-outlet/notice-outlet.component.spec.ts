@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { vi } from 'vitest';
 import { NoticeOutletComponent } from './notice-outlet.component';
-import { Notice, NoticeLifetime } from '../../../_models/notice';
+import { Notice, NoticeLifetime, NoticePlacement } from '../../../_models/notice';
 import { NoticeService } from '../../../_services/notice.service';
 import { MockHighlightDirective, mockProvider, provideMockDocsService, provideMockHighlightLoaderStub } from '../../../_testing/_mocks';
 
@@ -12,6 +12,7 @@ describe('NoticeOutletComponent', () => {
     let el: HTMLElement;
     const page = signal<Notice[]>([]);
     const global = signal<Notice[]>([]);
+    const modal = signal<Notice[]>([]);
     const hasPageOutlet = signal(false);
     const unregister = vi.fn();
     let noticeSvc: NoticeService;
@@ -19,7 +20,7 @@ describe('NoticeOutletComponent', () => {
     const notice = (key: string, seq: number, lifetime: NoticeLifetime = 'route'): Notice =>
         ({key, seq, lifetime, severity: 'info', placement: 'page', dismiss: 'once', message: key});
 
-    const render = (placement: 'page' | 'global', fallback = false) => {
+    const render = (placement: NoticePlacement, fallback = false) => {
         fixture = TestBed.createComponent(NoticeOutletComponent);
         fixture.componentRef.setInput('placement', placement);
         fixture.componentRef.setInput('fallback', fallback);
@@ -32,6 +33,7 @@ describe('NoticeOutletComponent', () => {
     beforeEach(async () => {
         page.set([]);
         global.set([]);
+        modal.set([]);
         hasPageOutlet.set(false);
         await TestBed.configureTestingModule({
             imports: [NoticeOutletComponent, MockHighlightDirective],
@@ -41,6 +43,7 @@ describe('NoticeOutletComponent', () => {
                 mockProvider(NoticeService, {
                     page,
                     global,
+                    modal,
                     hasPageOutlet,
                     latestSeq:          signal(3),
                     isDismissed:        () => false,
@@ -90,5 +93,27 @@ describe('NoticeOutletComponent', () => {
         hasPageOutlet.set(false);
         fixture.detectChanges();
         expect(keys()).toEqual(['a']);
+    });
+
+    it('shows one modal notice at a time, in a dialog', () => {
+        modal.set([notice('a', 3), notice('b', 2)]);
+        render('modal');
+        expect(keys('dialog app-notice')).toEqual(['a']);
+        expect(el.querySelector('button.btn-link')).toBeNull();
+        modal.set([notice('b', 2)]);
+        fixture.detectChanges();
+        expect(keys('dialog app-notice')).toEqual(['b']);
+        modal.set([]);
+        fixture.detectChanges();
+        expect(el.querySelector('dialog')).toBeNull();
+    });
+
+    it('dismisses a modal notice on Escape, keeping the dialog open', () => {
+        modal.set([notice('a', 1)]);
+        render('modal');
+        const e = new KeyboardEvent('keydown', {key: 'Escape', cancelable: true});
+        el.querySelector('dialog')!.dispatchEvent(e);
+        expect(e.defaultPrevented).toBe(true);
+        expect(noticeSvc.dismiss).toHaveBeenCalledWith('a');
     });
 });
