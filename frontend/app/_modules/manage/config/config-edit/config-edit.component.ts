@@ -55,7 +55,9 @@ export class ConfigEditComponent {
         // Reload the config
         this.configSvc.dynamicReload();
 
-        // Go back to the list
-        await this.router.navigate([Paths.manage.config.dynamic]);
+        // Go back to the list after the tick, unless the user has already moved on
+        if (await this.saving.afterDone()) {
+            await this.router.navigate([Paths.manage.config.dynamic]);
+        }
     }
 }

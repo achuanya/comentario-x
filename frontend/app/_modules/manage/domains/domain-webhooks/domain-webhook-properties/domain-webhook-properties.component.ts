@@ -106,8 +106,10 @@ export class DomainWebhookPropertiesComponent {
         if (w) {
             // Delete the webhook via the API
             await this.deleting.runAsync(this.api.domainWebhookDelete(w.id!), {done: 'domain-webhook-deleted'});
-            // Go back to the webhook list
-            await this.router.navigate([Paths.manage.domains, w.domainId, 'webhooks']);
+            // Go back to the webhook list after the tick, unless the user has already moved on
+            if (await this.deleting.afterDone()) {
+                await this.router.navigate([Paths.manage.domains, w.domainId, 'webhooks']);
+            }
         }
     }
 }

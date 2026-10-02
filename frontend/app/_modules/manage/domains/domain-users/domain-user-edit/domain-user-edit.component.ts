@@ -102,7 +102,9 @@ export class DomainUserEditComponent {
             this.api.domainUserUpdate(du.userId, {domainId: du.domainId, ...form().value()}),
             {done: 'data-saved'});
 
-        // Go back to the domain user properties
-        await this.router.navigate([Paths.manage.domains, du.domainId, 'users', du.userId]);
+        // Go back to the domain user properties after the tick, unless the user has already moved on
+        if (await this.saving.afterDone()) {
+            await this.router.navigate([Paths.manage.domains, du.domainId, 'users', du.userId]);
+        }
     }
 }

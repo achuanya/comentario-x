@@ -85,14 +85,15 @@ export class DomainOperationsComponent {
             // Run deletion with the API
             await this.deleting.runAsync(this.api.domainDelete(domain.id!), {done: 'domain-deleted'});
 
-            // Deselect the domain
-            this.domainSelectorSvc.selectDomainId(undefined);
-
-            // Emit a domain event
+            // Emit a domain event right away, whether the user stays or not
             this.domainEventSvc.events.next({kind: 'delete', domain});
 
-            // Navigate to the domain list page
-            await this.router.navigate([Paths.manage.domains]);
+            // After the tick, deselect the domain and navigate to the domain list page, unless the user has already
+            // moved on. Deselecting takes the page (and so the tick) away, hence it waits, too
+            if (await this.deleting.afterDone()) {
+                this.domainSelectorSvc.selectDomainId(undefined);
+                await this.router.navigate([Paths.manage.domains]);
+            }
         }
     }
 

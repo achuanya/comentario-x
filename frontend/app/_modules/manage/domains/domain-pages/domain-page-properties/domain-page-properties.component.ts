@@ -79,8 +79,10 @@ export class DomainPagePropertiesComponent {
             // Delete the page via the API
             await this.deleting.runAsync(this.api.domainPageDelete(page.id), {done: 'domain-page-deleted'});
 
-            // Go back to the page list
-            await this.router.navigate([Paths.manage.domains, page.domainId, 'pages']);
+            // Go back to the page list after the tick, unless the user has already moved on
+            if (await this.deleting.afterDone()) {
+                await this.router.navigate([Paths.manage.domains, page.domainId, 'pages']);
+            }
         }
     }
 }

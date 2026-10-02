@@ -1,4 +1,5 @@
-import { signal } from '@angular/core';
+import { createEnvironmentInjector, EnvironmentInjector, runInInjectionContext, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { DONE_DURATION_MS, isProcessingStatus, ProcessingOptions, processingStatus, ProcessingStatus } from './processing-status';
 
@@ -6,9 +7,12 @@ describe('ProcessingStatus', () => {
 
     let ps: ProcessingStatus;
     let subj: Subject<void>;
+    /** Injector standing for the status' owner, which can be destroyed. */
+    let owner: EnvironmentInjector;
 
     beforeEach(() => {
-        ps = processingStatus();
+        owner = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+        ps = runInInjectionContext(owner, processingStatus);
         subj = new Subject<void>();
     });
 
@@ -94,42 +98,38 @@ describe('ProcessingStatus', () => {
 
         afterEach(() => vi.useRealTimers());
 
-        it('stays active through the tick and passes the result on after it', () => {
+        it('stays active through the tick, but passes the result on at completion', () => {
             run({done: 'data-saved'});
             src.next(42);
             expect(values).toEqual([]);
             expect(ps.done()).toBeUndefined();
 
-            // The tick is part of the processing
+            // The result arrives at completion, and the tick begins, still part of the processing
             src.complete();
-            expect(values).toEqual([]);
-            expect(completed).toBe(false);
+            expect(values).toEqual([42]);
+            expect(completed).toBe(true);
             expect(ps()).toBe(true);
             expect(ps.done()).toBe('data-saved');
 
             vi.advanceTimersByTime(DONE_DURATION_MS - 1);
-            expect(values).toEqual([]);
             expect(ps()).toBe(true);
 
-            // Once it's over, the result arrives
+            // Then it's over
             vi.advanceTimersByTime(1);
-            expect(values).toEqual([42]);
-            expect(completed).toBe(true);
             expect(ps()).toBe(false);
             expect(ps.done()).toBeUndefined();
         });
 
-        it('drops the tick and the result on unsubscribe', () => {
+        it('drops a run unsubscribed before completion', () => {
             const sub = run({done: 'data-saved'});
             src.next(42);
-            src.complete();
             sub.unsubscribe();
             expect(ps()).toBe(false);
-            expect(ps.done()).toBeUndefined();
 
-            vi.advanceTimersByTime(DONE_DURATION_MS);
+            src.complete();
             expect(values).toEqual([]);
             expect(completed).toBe(false);
+            expect(ps.done()).toBeUndefined();
         });
 
         it('takes the message from a function of the last value', () => {
@@ -159,12 +159,74 @@ describe('ProcessingStatus', () => {
 
         it('works with runAsync', async () => {
             const p = ps.runAsync(of(42), {done: 'data-saved'});
+            expect(await p).toBe(42);
+            // The result is there before the tick is over
             expect(ps()).toBe(true);
             expect(ps.done()).toBe('data-saved');
             await vi.advanceTimersByTimeAsync(DONE_DURATION_MS);
-            expect(await p).toBe(42);
             expect(ps()).toBe(false);
             expect(ps.done()).toBeUndefined();
+        });
+
+        describe('afterDone()', () => {
+
+            /** Settled value of the promise, or 'pending'. */
+            const settled = async (p: Promise<boolean>) => {
+                let r: boolean | 'pending' = 'pending';
+                p.then(v => r = v);
+                await vi.advanceTimersByTimeAsync(0);
+                return r;
+            };
+
+            it('resolves to true when the tick has run its course', async () => {
+                await ps.runAsync(of(42), {done: 'data-saved'});
+                const p = ps.afterDone();
+                expect(await settled(p)).toBe('pending');
+                await vi.advanceTimersByTimeAsync(DONE_DURATION_MS);
+                expect(await p).toBe(true);
+            });
+
+            it('resolves to true right away without a tick', async () => {
+                await ps.runAsync(of(42));
+                expect(await settled(ps.afterDone())).toBe(true);
+                await ps.runAsync(of(42), {done: () => undefined});
+                expect(await settled(ps.afterDone())).toBe(true);
+            });
+
+            it('resolves to false when the owner is destroyed during the tick, which ends it', async () => {
+                await ps.runAsync(of(42), {done: 'data-saved'});
+                const p = ps.afterDone();
+                owner.destroy();
+                expect(await p).toBe(false);
+                expect(ps()).toBe(false);
+                expect(ps.done()).toBeUndefined();
+            });
+
+            it('resolves to false once the owner is destroyed', async () => {
+                owner.destroy();
+                expect(await ps.afterDone()).toBe(false);
+            });
+
+            it('shows no tick when the owner is destroyed before completion', async () => {
+                const p = ps.runAsync(src, {done: 'data-saved'});
+                owner.destroy();
+                src.next(42);
+                src.complete();
+                // The result still arrives, so whatever reflects the server's state can be done
+                expect(await p).toBe(42);
+                expect(ps()).toBe(false);
+                expect(ps.done()).toBeUndefined();
+                expect(await ps.afterDone()).toBe(false);
+            });
+
+            it('resolves to false when another run cuts the tick short', async () => {
+                await ps.runAsync(of(42), {done: 'data-saved'});
+                const p = ps.afterDone();
+                run({done: 'data-updated'});
+                expect(await p).toBe(false);
+                expect(ps()).toBe(true);
+                expect(ps.done()).toBeUndefined();
+            });
         });
     });
 });

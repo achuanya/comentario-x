@@ -164,8 +164,10 @@ export class UserPropertiesComponent {
                 });
             }
 
-            // Navigate to the user list
-            await this.router.navigate([Paths.manage.users]);
+            // Navigate to the user list after the tick, unless the user has already moved on
+            if (await this.deleting.afterDone()) {
+                await this.router.navigate([Paths.manage.users]);
+            }
         }
     }
 

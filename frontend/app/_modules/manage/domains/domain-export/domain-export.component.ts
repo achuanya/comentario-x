@@ -51,8 +51,10 @@ export class DomainExportComponent {
             this.api.domainExport(domain.id!, form().value().exportAvatars).pipe(tap(blob => this.download(domain, blob))),
             {done: 'file-downloaded'});
 
-        // Go back to the operations page
-        await this.router.navigate([Paths.manage.domains, domain.id, 'operations']);
+        // Go back to the operations page after the tick, unless the user has already moved on
+        if (await this.exporting.afterDone()) {
+            await this.router.navigate([Paths.manage.domains, domain.id, 'operations']);
+        }
     }
 
     /**

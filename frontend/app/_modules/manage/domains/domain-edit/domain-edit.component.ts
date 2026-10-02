@@ -256,7 +256,9 @@ export class DomainEditComponent {
         // Emit a domain event
         this.domainEventSvc.events.next({kind: this.isNew ? 'create' : 'update', domain});
 
-        // Navigate to the edited/created domain
-        await this.router.navigate([Paths.manage.domains, newDomain.id]);
+        // Navigate to the edited/created domain after the tick, unless the user has already moved on
+        if (await this.saving.afterDone()) {
+            await this.router.navigate([Paths.manage.domains, newDomain.id]);
+        }
     }
 }

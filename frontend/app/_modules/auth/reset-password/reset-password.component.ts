@@ -58,7 +58,9 @@ export class ResetPasswordComponent implements OnDestroy {
             this.api.authPwdResetChange(form().value()),
             {done: 'password-changed'});
 
-        // Go back to the login page
-        await this.router.navigate([Paths.auth.login]);
+        // Go back to the login page after the tick, unless the user has already moved on
+        if (await this.submitting.afterDone()) {
+            await this.router.navigate([Paths.auth.login]);
+        }
     }
 }

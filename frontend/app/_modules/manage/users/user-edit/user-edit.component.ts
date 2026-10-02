@@ -134,7 +134,9 @@ export class UserEditComponent {
             this.api.userUpdate(this.rsUser.value()!.id!, {user}),
             {done: 'data-saved'});
 
-        // Navigate to the user properties
-        await this.router.navigate([Paths.manage.users, r.user!.id]);
+        // Navigate to the user properties after the tick, unless the user has already moved on
+        if (await this.saving.afterDone()) {
+            await this.router.navigate([Paths.manage.users, r.user!.id]);
+        }
     }
 }

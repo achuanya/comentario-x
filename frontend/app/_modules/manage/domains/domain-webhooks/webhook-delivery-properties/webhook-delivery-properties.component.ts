@@ -88,8 +88,10 @@ export class WebhookDeliveryPropertiesComponent {
         const dl = this.delivery();
         if (dl) {
             const r = await this.redelivering.runAsync(this.api.domainWebhookRedeliver(dl.id!), {done: 'webhook-delivery-queued'});
-            // Navigate to the newly queued delivery
-            await this.router.navigate([Paths.manage.domains, this.domain()!.id, 'webhooks', dl.webhookId, 'deliveries', r.delivery!.id]);
+            // Navigate to the newly queued delivery after the tick, unless the user has already moved on
+            if (await this.redelivering.afterDone()) {
+                await this.router.navigate([Paths.manage.domains, this.domain()!.id, 'webhooks', dl.webhookId, 'deliveries', r.delivery!.id]);
+            }
         }
     }
 }

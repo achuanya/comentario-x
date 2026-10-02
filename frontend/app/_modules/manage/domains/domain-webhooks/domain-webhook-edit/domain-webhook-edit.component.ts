@@ -157,9 +157,12 @@ export class DomainWebhookEditComponent {
             await this.saving.runAsync(this.api.domainWebhookUpdate(webhookId, dto), {done: 'data-saved'});
         }
 
-        // Go to the webhook's properties
-        await this.router.navigate(
-            [Paths.manage.domains, domainId, 'webhooks', webhookId],
-            {state: {webhookSecret: secret}});
+        // Go to the webhook's properties after the tick, unless the user has already moved on. A new webhook's secret
+        // is disclosed only once, on that page, so then it's worth taking the user there regardless
+        if (await this.saving.afterDone() || secret) {
+            await this.router.navigate(
+                [Paths.manage.domains, domainId, 'webhooks', webhookId],
+                {state: {webhookSecret: secret}});
+        }
     }
 }

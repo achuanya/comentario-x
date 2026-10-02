@@ -150,7 +150,9 @@ export class DomainPageMoveDataComponent {
             this.api.domainPageMoveData(srcPage.id!, {targetPageId: tgtPage.id!}),
             {done: 'data-updated'});
 
-        // Go back to the page list
-        await this.router.navigate([Paths.manage.domains, srcPage.domainId, 'pages']);
+        // Go back to the page list after the tick, unless the user has already moved on
+        if (await this.submitting.afterDone()) {
+            await this.router.navigate([Paths.manage.domains, srcPage.domainId, 'pages']);
+        }
     }
 }

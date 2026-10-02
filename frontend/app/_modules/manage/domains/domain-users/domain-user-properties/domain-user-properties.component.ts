@@ -124,8 +124,10 @@ export class DomainUserPropertiesComponent {
                 });
             }
 
-            // Navigate to the domain user list
-            await this.router.navigate([Paths.manage.domains, du.domainId, 'users']);
+            // Navigate to the domain user list after the tick, unless the user has already moved on
+            if (await this.deleting.afterDone()) {
+                await this.router.navigate([Paths.manage.domains, du.domainId, 'users']);
+            }
         }
     }
 }
