@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { inject, signal } from '@angular/core';
+import { inject, signal, WritableSignal } from '@angular/core';
 import { afterEach, vi } from 'vitest';
 import { NoticeService } from './notice.service';
 import { PrincipalService } from './principal.service';
@@ -12,9 +12,11 @@ describe('NoticeService', () => {
     let service: NoticeService;
     let localSettingSvc: LocalSettingService;
     let stored: Record<string, any>;
+    let principal: WritableSignal<{id: string} | undefined>;
 
     const setup = (userId?: string, initiallyStored: Record<string, any> = {}) => {
         stored = {...initiallyStored};
+        principal = signal(userId ? {id: userId} : undefined);
         TestBed.configureTestingModule({
             providers: [
                 provideRouter([
@@ -29,7 +31,7 @@ describe('NoticeService', () => {
                     },
                     {path: '**', children: []},
                 ]),
-                mockProvider(PrincipalService, {principal: signal(userId ? {id: userId} : undefined)}),
+                mockProvider(PrincipalService, {principal}),
                 mockProvider(LocalSettingService, {
                     storeValue:   vi.fn((k: string, v: any) => stored[k] = v),
                     restoreValue: vi.fn((k: string) => stored[k]),
@@ -277,6 +279,24 @@ describe('NoticeService', () => {
             setup('u1', {'notice.dismissed.u1': ['b'], 'notice.dismissed.u2': ['c']});
             expect(service.isDismissed('b')).toBe(true);
             expect(service.isDismissed('c')).toBe(false);
+        });
+
+        it('switches to the dismissals of another user', () => {
+            setup('u1', {'notice.dismissed.u1': ['a'], 'notice.dismissed.u2': ['b']});
+            expect(service.isDismissed('a')).toBe(true);
+
+            principal.set({id: 'u2'});
+            expect(service.isDismissed('a')).toBe(false);
+            expect(service.isDismissed('b')).toBe(true);
+            service.rememberDismissal('c');
+            expect(stored['notice.dismissed.u2'].sort()).toEqual(['b', 'c']);
+            expect(stored['notice.dismissed.u1']).toEqual(['a']);
+
+            // Logging out forgets them all, until the user is known again
+            principal.set(undefined);
+            expect(service.isDismissed('b')).toBe(false);
+            principal.set({id: 'u2'});
+            expect(service.isDismissed('c')).toBe(true);
         });
 
         it('doesn\'t store dismissals without a user', () => {
