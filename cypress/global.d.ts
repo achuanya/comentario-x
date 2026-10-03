@@ -267,6 +267,9 @@ declare namespace Cypress {
         _: string | RegExp;
     }
 
+    /** A key realPress() can press. */
+    type RealKey = 'Escape';
+
     interface MediaFeature {
         /** Media feature name, such as 'prefers-contrast'. */
         name: string;
@@ -406,9 +409,12 @@ declare namespace Cypress {
         loginFederatedViaApi(id: string, targetUrl?: string, visitOptions?: Partial<VisitOptions>): Chainable<void>;
 
         /**
-         * Verify there is no page notice.
+         * Verify there is no notice in the given placement. Only page notices are looked at by default: they're the
+         * outcome of what the user just did, while global ones are about the user or the instance, and may well be up
+         * whatever the test does.
+         * @param placement Placement to check, defaults to 'page'.
          */
-        noNotice(): Chainable<Element>;
+        noNotice(placement?: 'page' | 'global'): Chainable<Element>;
 
         /**
          * Verify the latest page or global notice has the given ID, and, optionally, details text, then close it with
@@ -427,11 +433,12 @@ declare namespace Cypress {
         noticeModal(id: string, details?: string): Chainable<JQueryWithSelector>;
 
         /**
-         * Verify a button shows the tick confirming a successful action, and the message with the given ID is
-         * announced. Must follow the action right away, since the tick only lasts a couple of seconds.
+         * Verify the subject button shows the tick confirming a successful action, and the message with the given ID
+         * is announced. Must follow the action right away, since the tick only lasts a second.
          * @param id ID of the announced message.
+         * @return The button.
          */
-        buttonDone(id: string): Chainable<void>;
+        buttonDone(id: string): Chainable<JQueryWithSelector>;
 
         /**
          * Click the label associated with the given element (based on the label's "for" attribute).
@@ -672,6 +679,15 @@ declare namespace Cypress {
          * @param context Optional selector of the element to check, defaults to the Comentario root.
          */
         testSiteCheckA11y(context?: string): Chainable<void>;
+
+        /**
+         * Press the given key the way a user does, through the browser's own input pipeline rather than with a
+         * synthetic event, so that the browser's default handling of the key (such as Escape cancelling a modal
+         * dialog) takes place. Only works in Chromium-based browsers, since it's sent as a CDP command (see
+         * emulateMedia()). The key goes to the focused element.
+         * @param key Key to press.
+         */
+        realPress(key: RealKey): Chainable<void>;
 
         /**
          * Emulate the given CSS media features (such as prefers-contrast or forced-colors) in the browser. Only works

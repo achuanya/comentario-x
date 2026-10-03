@@ -181,7 +181,7 @@ context('Domain User Properties', () => {
 
             // The button confirms the deletion, unless comments were deleted too: a notice counts them then
             if (!delComments) {
-                cy.buttonDone('domain-user-deleted');
+                cy.get('@btnDelete').buttonDone('domain-user-deleted');
             }
 
             // We're back at the Domain User Manager

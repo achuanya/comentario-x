@@ -108,8 +108,7 @@ context('Domain Page Edit page', () => {
                     cy.get('@path') .setValue(newPath);
                     cy.get('@title').setValue('Blah blah');
                     cy.get('@readOnly').click().should('be.checked');
-                    cy.get('@btnSubmit').click();
-                    cy.buttonDone('data-saved');
+                    cy.get('@btnSubmit').click().buttonDone('data-saved');
 
                     // We're back to page props
                     cy.isAt(commentsPropsPagePath);
@@ -130,8 +129,7 @@ context('Domain Page Edit page', () => {
                     cy.get('@pageProps').contains('a', 'Edit').click();
                     makeAliases(newPath, 'Blah blah', true, true, true);
                     cy.get('@path').setValue(commentsPagePath);
-                    cy.get('@btnSubmit').click();
-                    cy.buttonDone('data-saved');
+                    cy.get('@btnSubmit').click().buttonDone('data-saved');
 
                     // Login into a comment page and check the page is now readonly
                     checkIsReadonly(TEST_PATHS.comments);
@@ -142,8 +140,7 @@ context('Domain Page Edit page', () => {
                     makeAliases(commentsPagePath, 'Blah blah', true, true, true);
                     cy.get('@title').clear();
                     cy.get('@readOnly').click().should('not.be.checked');
-                    cy.get('@btnSubmit').click();
-                    cy.buttonDone('data-saved');
+                    cy.get('@btnSubmit').click().buttonDone('data-saved');
 
                     // Verify the updated properties
                     cy.isAt(commentsPropsPagePath);
@@ -186,8 +183,7 @@ context('Domain Page Edit page', () => {
 
             // Make the page readonly and submit
             cy.get('@readOnly').click().should('be.checked');
-            cy.get('@btnSubmit').click();
-            cy.buttonDone('data-saved');
+            cy.get('@btnSubmit').click().buttonDone('data-saved');
 
             // We're back to page props
             cy.isAt(commentsPropsPagePath);
@@ -209,8 +205,7 @@ context('Domain Page Edit page', () => {
             cy.get('@pageProps').contains('a', 'Edit').click();
             makeAliases(commentsPagePath, 'Comments', false, false, true);
             cy.get('@readOnly').click().should('not.be.checked');
-            cy.get('@btnSubmit').click();
-            cy.buttonDone('data-saved');
+            cy.get('@btnSubmit').click().buttonDone('data-saved');
 
             // Verify the updated properties
             cy.isAt(commentsPropsPagePath);

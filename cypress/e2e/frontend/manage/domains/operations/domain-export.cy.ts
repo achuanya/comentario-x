@@ -70,8 +70,7 @@ context('Domain Export page', () => {
                         }
 
                         // Trigger export: the file is downloaded before the button shows the tick
-                        cy.get('@btnSubmit').click();
-                        cy.buttonDone('file-downloaded');
+                        cy.get('@btnSubmit').click().buttonDone('file-downloaded');
 
                         // Find the latest downloaded file
                         cy.task<string | null>('latestFile', {dir: downloadDir, pattern: '^localhost8000-.+\\.json\\.gz$'})

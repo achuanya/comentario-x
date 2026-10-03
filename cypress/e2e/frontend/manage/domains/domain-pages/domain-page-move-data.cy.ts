@@ -104,7 +104,7 @@ context('Domain Page Edit page', () => {
 
                     // We get a confirmation dialog
                     cy.confirmationDialog('Are you sure you want to move all data to the target page and permanently delete the source page?').dlgButtonClick('Move data');
-                    cy.buttonDone('data-updated');
+                    cy.get('@btnSubmit').buttonDone('data-updated');
 
                     // We're back to Domain page manager
                     cy.isAt(pagesPath);

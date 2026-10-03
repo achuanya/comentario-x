@@ -97,8 +97,7 @@ context('Login', () => {
 
         // Open the user properties (as root) and unlock the user account
         cy.loginViaApi(USERS.root, PATHS.manage.users.id(USERS.ace.id).props);
-        cy.contains('app-user-properties button', 'Unlock').click();
-        cy.buttonDone('user-is-unlocked');
+        cy.contains('app-user-properties button', 'Unlock').click().buttonDone('user-is-unlocked');
         cy.logout();
 
         // The user is able to login again

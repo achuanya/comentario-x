@@ -100,7 +100,7 @@ context('Webhook Delivery page', () => {
                 'Are you sure you want to send this payload again?' +
                 'It will be queued as a new delivery, carrying the same event ID as the original one.')
                 .dlgButtonClick('Send again');
-            cy.buttonDone('webhook-delivery-queued');
+            WebhookDeliveryPage.btnRedeliver().buttonDone('webhook-delivery-queued');
 
             // We land on the new delivery, which is a different record carrying the same event ID
             cy.isAt(new RegExp(`^${webhooksPath}/${webhook.id}/deliveries/[-a-f\\d]{36}$`));

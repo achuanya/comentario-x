@@ -117,8 +117,7 @@ context('Email update page', () => {
                         // Try to submit the same email
                         cy.get('@email')    .setValue(test.user.email);
                         cy.get('@password') .setValue(test.user.password);
-                        cy.get('@btnSubmit').click();
-                        cy.buttonDone('data-saved');
+                        cy.get('@btnSubmit').click().buttonDone('data-saved');
 
                         // We're immediately back to profile, skipping any confirmation
                         cy.isAt(PATHS.manage.account.profile);

@@ -71,8 +71,7 @@ context('Webhook Edit page', () => {
             // Subscribe to comment.created and comment.deleted
             WebhookEditPage.eventBoxes().eq(1).click();
             WebhookEditPage.eventBoxes().eq(2).click();
-            WebhookEditPage.btnSave().click();
-            cy.buttonDone('data-saved');
+            WebhookEditPage.btnSave().click().buttonDone('data-saved');
 
             // We land on the properties page of the new webhook
             cy.isAt(new RegExp(`^${webhooksPath}/[-a-f\\d]{36}$`));
@@ -118,8 +117,7 @@ context('Webhook Edit page', () => {
                 WebhookEditPage.inputUrl() .setValue('https://example.com/new');
                 WebhookEditPage.inputName().setValue('New Name');
                 WebhookEditPage.inputEnabled().click();
-                WebhookEditPage.btnSave().click();
-                cy.buttonDone('data-saved');
+                WebhookEditPage.btnSave().click().buttonDone('data-saved');
 
                 // We're back on the properties page, with the new values
                 cy.isAt(`${webhooksPath}/${webhook.id}`);

@@ -189,8 +189,12 @@ context('User Properties page', () => {
             cy.confirmationDialog('Are you sure you want to expire all user\'s sessions?')
                 .dlgButtonClick('Expire all sessions');
 
-            // We're logged out: a modal notice tells so. Escape doesn't close it, only Log in does, taking us to login
-            cy.noticeModal('401').as('modal').trigger('keydown', {key: 'Escape'});
+            // We're logged out: a modal notice tells so. Escape doesn't close it, only Log in does, taking us to login. A
+            // real key press, so that the browser's own handling of Escape in a modal dialog gets its chance too
+            cy.noticeModal('401').as('modal');
+            cy.document().then(doc => doc.addEventListener('keydown', cy.stub().as('keydown'), {capture: true}));
+            cy.realPress('Escape');
+            cy.get('@keydown').should('have.been.calledWithMatch', {key: 'Escape', isTrusted: true});
             cy.get('@modal').should('be.visible').contains('button', 'Log in').click();
             cy.get('@modal').should('not.exist');
             cy.isAt(PATHS.auth.login);
@@ -347,7 +351,7 @@ context('User Properties page', () => {
 
             // The button confirms the deletion, unless comments were deleted too: a notice counts them then
             if (!delComments) {
-                cy.buttonDone('user-is-deleted');
+                cy.get('@btnDelete').buttonDone('user-is-deleted');
             }
 
             // We're back to the User Manager
@@ -533,7 +537,7 @@ context('User Properties page', () => {
                 // We can't rely on the number of deleted comments (reported in details) as it varies among databases
                 cy.dismissNotice('user-is-banned');
             } else {
-                cy.buttonDone('user-is-banned');
+                cy.get('@userProps').contains('button', /ban user/i).buttonDone('user-is-banned');
             }
             cy.get('@userProps').contains('button', 'Unban user').should('have.class', 'active');
 
@@ -600,7 +604,7 @@ context('User Properties page', () => {
             makeAliases(true, true, false, true, true, true, 0);
             cy.get('@btnBan').click();
             cy.confirmationDialog('Are you sure you want to unban this user?').dlgButtonClick('Proceed');
-            cy.buttonDone('user-is-unbanned');
+            cy.get('@userProps').contains('button', /ban user/i).buttonDone('user-is-unbanned');
 
             // We're still in user properties
             cy.isAt(pagePathAce);
@@ -710,8 +714,7 @@ context('User Properties page', () => {
         ]);
 
         // Unlock them
-        cy.get('@btnUnlock').click();
-        cy.buttonDone('user-is-unlocked');
+        cy.get('@btnUnlock').click().buttonDone('user-is-unlocked');
         cy.get('@btnUnlock').should('not.exist');
 
         // No locked status or failed attempts anymore

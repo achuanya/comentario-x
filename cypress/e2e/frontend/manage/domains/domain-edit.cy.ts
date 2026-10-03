@@ -377,7 +377,7 @@ context('Domain Edit page', () => {
 
                 // Add a domain
                 cy.get('@host').setValue('google.com').type('{enter}');
-                cy.buttonDone('data-saved');
+                cy.get('@btnSubmit').buttonDone('data-saved');
 
                 // Wait for the HTTP request: we should land in the new domain properties
                 cy.wait('@postDomain').then(int => {
@@ -524,8 +524,7 @@ context('Domain Edit page', () => {
                 cy.get('app-domain-edit #extension-perspective-config')         .setValue('name=perspective\nabc=xyz');
 
                 // Save the new domain
-                cy.get('app-domain-edit button[type=submit]').click();
-                cy.buttonDone('data-saved');
+                cy.get('app-domain-edit button[type=submit]').click().buttonDone('data-saved');
 
                 // Wait for the HTTP request: we should land in the new domain properties
                 cy.wait('@postDomain').then(int => {
@@ -791,8 +790,7 @@ context('Domain Edit page', () => {
                 cy.get('app-domain-edit #extension-apiLayer-spamChecker-config').setValue('name=apiLayer-spamChecker\nbaz=42');
                 cy.get('@extPerspectiveEnabled')                                .clickLabel();
                 cy.get('app-domain-edit #extension-perspective-config')         .setValue('name=perspective\nabc=xyz');
-                cy.get('app-domain-edit button[type=submit]').click();
-                cy.buttonDone('data-saved');
+                cy.get('app-domain-edit button[type=submit]').click().buttonDone('data-saved');
                 cy.isAt(PATHS.manage.domains.id(DOMAINS.localhost.id).props);
 
                 // Verify properties

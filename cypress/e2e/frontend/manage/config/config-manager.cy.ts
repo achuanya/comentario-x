@@ -233,8 +233,7 @@ context('Config Manager', () => {
             cy.get('@configEdit').find('#domain_defaults_signup_enableLocal').should('be.checked');
 
             // Submit and see the tick on the button
-            cy.get('@configEdit').find('button[type=submit]').should('have.text', 'Save').click();
-            cy.buttonDone('data-saved');
+            cy.get('@configEdit').find('button[type=submit]').should('have.text', 'Save').click().buttonDone('data-saved');
             cy.isAt(pagePathDynamic);
 
             // Verify the updated config
@@ -276,7 +275,7 @@ context('Config Manager', () => {
             // Reset the config to the defaults
             cy.contains('app-dynamic-config button', 'Reset to defaults').click();
             cy.confirmationDialog('Are you sure you want to reset the configuration to defaults?').dlgButtonClick('Reset configuration');
-            cy.buttonDone('data-updated');
+            cy.contains('app-dynamic-config button', 'Reset to defaults').buttonDone('data-updated');
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch',  [
                 ['Authentication'],
                     ['Allow users to update their emails',                  ''],

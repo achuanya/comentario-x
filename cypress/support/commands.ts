@@ -287,7 +287,8 @@ Cypress.Commands.add('loginFederatedViaApi', (id: string, targetUrl?: string, vi
     }
 });
 
-Cypress.Commands.add('noNotice', (): void => void cy.get('app-notice-outlet[data-placement="page"] app-notice').should('not.exist'));
+Cypress.Commands.add('noNotice', (placement: 'page' | 'global' = 'page'): void =>
+    void cy.get(`app-notice-outlet[data-placement="${placement}"] app-notice`).should('not.exist'));
 
 Cypress.Commands.add('dismissNotice', (id: string, details?: string) => {
     // The latest non-modal notice is the one with the highest sequence number. Picked by a filter, so that the query
@@ -323,9 +324,10 @@ Cypress.Commands.add('noticeModal', (id: string, details?: string) => {
     return cy.get('@noticeDlg');
 });
 
-Cypress.Commands.add('buttonDone', (id: string): void => {
-    cy.get('button.is-done').should('be.visible');
+Cypress.Commands.add('buttonDone', {prevSubject: 'element'}, (element: JQueryWithSelector, id: string) => {
+    cy.wrap(element, {log: false}).should('have.class', 'is-done').and('be.visible');
     cy.get('#announcer .message-id').should('have.text', id);
+    return cy.wrap(element, {log: false});
 });
 
 Cypress.Commands.add(
@@ -887,6 +889,18 @@ Cypress.Commands.add('testSiteCheckA11y', {prevSubject: false}, (context?: strin
                 nodes:       v.nodes.map(n => n.target.join(' ')).join(', '),
             }))));
     });
+});
+
+Cypress.Commands.add('realPress', {prevSubject: false}, (key: Cypress.RealKey): void => {
+    // Key properties as the browser's input pipeline expects them
+    const props = {
+        Escape: {key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27},
+    }[key];
+    cy.wrap(
+        Cypress.automation('remote:debugger:protocol', {command: 'Input.dispatchKeyEvent', params: {type: 'keyDown', ...props}})
+            .then(() =>
+                Cypress.automation('remote:debugger:protocol', {command: 'Input.dispatchKeyEvent', params: {type: 'keyUp', ...props}})),
+        {log: false});
 });
 
 Cypress.Commands.add('emulateMedia', {prevSubject: false}, (features: Cypress.MediaFeature[]): void => {

@@ -90,8 +90,7 @@ context('User Edit page', () => {
             cy.get('@remarks')   .setValue('Twinkle twinkle little star');
 
             // Submit and see the tick on the button
-            cy.get('@btnSubmit').click();
-            cy.buttonDone('data-saved');
+            cy.get('@btnSubmit').click().buttonDone('data-saved');
             cy.isAt(PATHS.manage.users.id(user.id).props);
 
             // Verify user details
@@ -132,8 +131,7 @@ context('User Edit page', () => {
 
             it('keeping all values', () => {
                 // Submit without changing anything and see the tick on the button
-                cy.get('@btnSubmit').click();
-                cy.buttonDone('data-saved');
+                cy.get('@btnSubmit').click().buttonDone('data-saved');
                 cy.isAt(propsPagePathKing);
 
                 // Verify user details
@@ -162,8 +160,7 @@ context('User Edit page', () => {
                 cy.get('@superuser') .click();
 
                 // Submit and see the tick on the button
-                cy.get('@btnSubmit').click();
-                cy.buttonDone('data-saved');
+                cy.get('@btnSubmit').click().buttonDone('data-saved');
                 cy.isAt(propsPagePathKing);
 
                 // Verify user details
@@ -204,8 +201,7 @@ context('User Edit page', () => {
 
             it('keeping values', () => {
                 // Submit without changing anything and see the tick on the button
-                cy.get('@btnSubmit').click();
-                cy.buttonDone('data-saved');
+                cy.get('@btnSubmit').click().buttonDone('data-saved');
                 cy.isAt(PATHS.manage.users.id(user.id).props);
 
                 // Verify user details
@@ -232,8 +228,7 @@ context('User Edit page', () => {
                 cy.get('@superuser').click();
 
                 // Submit and see the tick on the button
-                cy.get('@btnSubmit').click();
-                cy.buttonDone('data-saved');
+                cy.get('@btnSubmit').click().buttonDone('data-saved');
                 cy.isAt(PATHS.manage.users.id(user.id).props);
 
                 // Verify user details

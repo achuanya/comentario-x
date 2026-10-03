@@ -150,7 +150,7 @@ context('Webhook Properties page', () => {
                 'This will also delete its entire delivery log.' +
                 'Please note: this action cannot be undone.')
                 .dlgButtonClick('Delete webhook');
-            cy.buttonDone('domain-webhook-deleted');
+            WebhookPropsPage.btnDelete().buttonDone('domain-webhook-deleted');
 
             // We're back on the (now empty) list
             cy.isAt(webhooksPath);
