@@ -220,10 +220,11 @@ export class NoticeService {
     }
 
     /**
-     * Drop page notices on navigation, except sticky ones and those to be carried over, which lose the flag.
+     * Drop notices on navigation, whatever their placement, except sticky ones and those to be carried over, which lose
+     * the flag.
      */
     private onNavigation(): void {
-        const keep = (n: Notice) => n.placement !== 'page' || n.lifetime === 'sticky' || n.carryOver;
+        const keep = (n: Notice) => n.lifetime === 'sticky' || n.carryOver;
         this.notices().filter(n => !keep(n)).forEach(n => this.stopTimer(n.key));
         this.notices.update(nn => nn.filter(keep).map(n => n.carryOver ? {...n, carryOver: false} : n));
     }

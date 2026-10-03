@@ -149,31 +149,34 @@ describe('NoticeService', () => {
 
         beforeEach(() => setup());
 
-        it('drops page notices except sticky and carried over ones, carrying over only once', async () => {
+        it('drops notices except sticky and carried over ones, carrying over only once', async () => {
             service.success('flash');
             service.error('route');
             service.success({messageId: 'carried', carryOver: true});
             service.raise({key: 'sticky', lifetime: 'sticky'});
-            service.raise({key: 'global', placement: 'global', lifetime: 'sticky'});
+            service.raise({key: 'g-flash', placement: 'global'});
+            service.raise({key: 'g-route', placement: 'global', lifetime: 'route'});
+            service.raise({key: 'g-carried', placement: 'global', lifetime: 'route', carryOver: true});
+            service.raise({key: 'g-sticky', placement: 'global', lifetime: 'sticky'});
             service.raise({key: 'modal', placement: 'modal'});
 
             await navigate();
             expect(service.page().map(n => n.key).sort()).toEqual(['carried', 'sticky']);
-            expect(service.global().length).toBe(1);
+            expect(service.global().map(n => n.key).sort()).toEqual(['g-carried', 'g-sticky']);
             expect(service.modal().length).toBe(1);
 
             await navigate();
             expect(service.page().map(n => n.key)).toEqual(['sticky']);
-            expect(service.global().length).toBe(1);
+            expect(service.global().map(n => n.key)).toEqual(['g-sticky']);
             expect(service.modal().length).toBe(1);
         });
 
         it('hides a global notice on the page its only action leads to', async () => {
             const router = TestBed.inject(Router);
-            service.raise({key: 'url', placement: 'global', actions: [{label: 'Go', route: '/plans?x=1'}]});
-            service.raise({key: 'cmd', placement: 'global', actions: [{label: 'Go', route: ['/plans']}]});
-            service.raise({key: 'two', placement: 'global', actions: [{label: 'Go', route: '/plans'}, {label: 'Or', route: '/x'}]});
-            service.raise({key: 'cb', placement: 'global', actions: [{label: 'Go', callback: () => undefined}]});
+            service.raise({key: 'url', placement: 'global', lifetime: 'sticky', actions: [{label: 'Go', route: '/plans?x=1'}]});
+            service.raise({key: 'cmd', placement: 'global', lifetime: 'sticky', actions: [{label: 'Go', route: ['/plans']}]});
+            service.raise({key: 'two', placement: 'global', lifetime: 'sticky', actions: [{label: 'Go', route: '/plans'}, {label: 'Or', route: '/x'}]});
+            service.raise({key: 'cb',  placement: 'global', lifetime: 'sticky', actions: [{label: 'Go', callback: () => undefined}]});
             service.raise({key: 'page', actions: [{label: 'Go', route: '/plans'}]});
             expect(service.global().length).toBe(4);
 
