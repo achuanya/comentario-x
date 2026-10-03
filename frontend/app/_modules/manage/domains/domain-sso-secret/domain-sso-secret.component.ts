@@ -1,5 +1,4 @@
 import { Component, inject, signal } from '@angular/core';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { faCopy, faExclamationTriangle, faRotate } from '@fortawesome/free-solid-svg-icons';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap';
@@ -10,8 +9,8 @@ import { processingStatus } from '../../../../_utils/processing-status';
 import { DomainBadgeComponent } from '../../badges/domain-badge/domain-badge.component';
 import { CopyTextDirective } from '../../../tools/_directives/copy-text.directive';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
-@UntilDestroy()
 @Component({
     selector: 'app-domain-sso-secret',
     templateUrl: './domain-sso-secret.component.html',
@@ -21,6 +20,7 @@ import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
         FaIconComponent,
         SpinnerDirective,
         NgbTooltipModule,
+        NoticeOutletComponent,
     ],
 })
 export class DomainSsoSecretComponent {
@@ -42,16 +42,17 @@ export class DomainSsoSecretComponent {
     readonly faExclamationTriangle = faExclamationTriangle;
     readonly faRotate              = faRotate;
 
-    generateSsoSecret() {
+    async generateSsoSecret() {
         const id = this.domain()?.id;
-        if (!id) {
-            return;
+        if (id) {
+            // Generated a new secret via the API
+            const r = await this.generating.run(this.api.domainSsoSecretNew(id));
+
+            // Display the returned generated secret
+            this.ssoSecret.set(r.ssoSecret);
+
+            // Reload the domain's metadata
+            this.domainSelectorSvc.reload();
         }
-        this.api.domainSsoSecretNew(id)
-            .pipe(this.generating.processing())
-            .subscribe(r => {
-                this.ssoSecret.set(r.ssoSecret);
-                this.domainSelectorSvc.reload();
-            });
     }
 }

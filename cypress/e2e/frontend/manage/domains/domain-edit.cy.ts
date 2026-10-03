@@ -363,12 +363,12 @@ context('Domain Edit page', () => {
             it('doesn\'t allow adding domain with existing host', () => {
                 // Try localhost
                 cy.get('@host').setValue(DOMAINS.localhost.host).type('{enter}');
-                cy.toastCheckAndClose('host-already-exists');
+                cy.dismissNotice('host-already-exists');
 
                 // Another try
                 cy.get('@host').setValue(DOMAINS.charge.host);
                 cy.get('@btnSubmit').click();
-                cy.toastCheckAndClose('host-already-exists');
+                cy.dismissNotice('host-already-exists');
             });
 
             it('allows to add domain with only host', () => {
@@ -377,7 +377,7 @@ context('Domain Edit page', () => {
 
                 // Add a domain
                 cy.get('@host').setValue('google.com').type('{enter}');
-                cy.toastCheckAndClose('data-saved');
+                cy.get('@btnSubmit').buttonDone('data-saved');
 
                 // Wait for the HTTP request: we should land in the new domain properties
                 cy.wait('@postDomain').then(int => {
@@ -524,8 +524,7 @@ context('Domain Edit page', () => {
                 cy.get('app-domain-edit #extension-perspective-config')         .setValue('name=perspective\nabc=xyz');
 
                 // Save the new domain
-                cy.get('app-domain-edit button[type=submit]').click();
-                cy.toastCheckAndClose('data-saved');
+                cy.get('app-domain-edit button[type=submit]').click().buttonDone('data-saved');
 
                 // Wait for the HTTP request: we should land in the new domain properties
                 cy.wait('@postDomain').then(int => {
@@ -765,7 +764,7 @@ context('Domain Edit page', () => {
                 cy.get('@authTwitter')  .clickLabel();
                 cy.get('@authSso')      .clickLabel();
                 // Check there's "no auth method available" warning
-                cy.contains('div[ngbnavpane] .alert-warning', 'No authentication method enabled').should('be.visible');
+                cy.contains('div[ngbnavpane] .notice-warning', 'No authentication method enabled').should('be.visible');
                 // Enable local
                 cy.get('@authLocal').clickLabel();
 
@@ -791,8 +790,7 @@ context('Domain Edit page', () => {
                 cy.get('app-domain-edit #extension-apiLayer-spamChecker-config').setValue('name=apiLayer-spamChecker\nbaz=42');
                 cy.get('@extPerspectiveEnabled')                                .clickLabel();
                 cy.get('app-domain-edit #extension-perspective-config')         .setValue('name=perspective\nabc=xyz');
-                cy.get('app-domain-edit button[type=submit]').click();
-                cy.toastCheckAndClose('data-saved');
+                cy.get('app-domain-edit button[type=submit]').click().buttonDone('data-saved');
                 cy.isAt(PATHS.manage.domains.id(DOMAINS.localhost.id).props);
 
                 // Verify properties

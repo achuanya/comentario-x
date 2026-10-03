@@ -77,7 +77,7 @@ context('Webhook Properties page', () => {
             WebhookPropsPage.verify();
 
             WebhookPropsPage.btnTest().click();
-            WebhookPropsPage.testResult()  .should('be.visible').and('have.class', 'alert-success');
+            WebhookPropsPage.testResult()  .should('be.visible').find('.notice').should('have.class', 'notice-success');
             WebhookPropsPage.testVerdict() .should('have.text', 'The endpoint accepted the test event.');
             WebhookPropsPage.testCode()    .should('contain.text', 'HTTP 200');
             WebhookPropsPage.testResponse().should('have.text', '{"received":true}');
@@ -100,7 +100,7 @@ context('Webhook Properties page', () => {
             WebhookPropsPage.verify();
 
             WebhookPropsPage.btnTest().click();
-            WebhookPropsPage.testResult() .should('be.visible').and('have.class', 'alert-danger');
+            WebhookPropsPage.testResult() .should('be.visible').find('.notice').should('have.class', 'notice-error');
             WebhookPropsPage.testVerdict().should('have.text', 'The test event was not accepted.');
             WebhookPropsPage.testCode()   .should('contain.text', 'HTTP 503');
             WebhookPropsPage.testError()  .should('be.visible');
@@ -150,10 +150,10 @@ context('Webhook Properties page', () => {
                 'This will also delete its entire delivery log.' +
                 'Please note: this action cannot be undone.')
                 .dlgButtonClick('Delete webhook');
+            WebhookPropsPage.btnDelete().buttonDone('domain-webhook-deleted');
 
             // We're back on the (now empty) list
             cy.isAt(webhooksPath);
-            cy.toastCheckAndClose('domain-webhook-deleted');
             WebhookManagerPage.host().verifyListFooter(0, false);
         });
     });

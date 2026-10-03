@@ -232,13 +232,13 @@ Cypress.Commands.add('login', (creds: Cypress.Credentials, options?: Cypress.Log
         cy.isLoggedIn();
         cy.isAt(options?.redirectPath ?? PATHS.manage.dashboard);
 
-    } else if (!options?.errToast) {
-        throw Error('cy.login(): options.errToast must be provided when succeeds is false.');
+    } else if (!options?.errNotice) {
+        throw Error('cy.login(): options.errNotice must be provided when succeeds is false.');
 
     } else {
-        // Still on the login page, and there's an error toast
+        // Still on the login page, and there's an error notice
         cy.isAt(PATHS.auth.login);
-        cy.toastCheckAndClose(options.errToast);
+        cy.dismissNotice(options.errNotice);
     }
 });
 
@@ -287,23 +287,47 @@ Cypress.Commands.add('loginFederatedViaApi', (id: string, targetUrl?: string, vi
     }
 });
 
-Cypress.Commands.add('noToast', (): void => void cy.get('app-toast ngb-toast').should('not.exist'));
+Cypress.Commands.add('noNotice', (placement: 'page' | 'global' = 'page'): void =>
+    void cy.get(`app-notice-outlet[data-placement="${placement}"] app-notice`).should('not.exist'));
 
-Cypress.Commands.add('toastCheckAndClose', (id: string, details?: string) => {
-    // Verify the toast's message ID
-    cy.get('app-toast ngb-toast.top-toast').as('topToast')
+Cypress.Commands.add('dismissNotice', (id: string, details?: string) => {
+    // The latest non-modal notice is the one with the highest sequence number. Picked by a filter, so that the query
+    // is retried until a notice raised a moment later shows up
+    const sel = 'app-notice-outlet:not([data-placement="modal"]) app-notice[data-seq]';
+    const seq = (el: Element) => Number(el.getAttribute('data-seq'));
+    cy.get(sel)
+        .filter((_, el) => Array.from(el.ownerDocument.querySelectorAll(sel)).every(o => seq(o) <= seq(el)))
+        .as('topNotice')
         .should('have.length', 1)
         .should('be.visible')
         .find('.message-id').should('have.text', id);
 
-    // Verify the toast's details text, if any
+    // Verify the notice's details text, if any
     if (details !== undefined) {
-        cy.get('@topToast').find('.toast-details').should(details === '' ? 'not.exist' : 'have.text', details);
+        cy.get('@topNotice').find('.notice-details').should(details === '' ? 'not.exist' : 'have.text', details);
     }
 
-    // Close the toast and verify it's gone
-    cy.get('@topToast').find('button.btn-close').click();
-    cy.get('@topToast').should('not.exist');
+    // Close the notice and verify it's gone. By its sequence number: the alias, queried again, would find the next one
+    cy.get('@topNotice').invoke('attr', 'data-seq').then(n => {
+        cy.get('@topNotice').find('button.btn-close').click();
+        cy.get(`app-notice[data-seq="${n}"]`).should('not.exist');
+    });
+});
+
+Cypress.Commands.add('noticeModal', (id: string, details?: string) => {
+    cy.get('app-notice-outlet[data-placement="modal"] dialog[open]').as('noticeDlg')
+        .should('have.length', 1).and('be.visible')
+        .find('.message-id').should('have.text', id);
+    if (details !== undefined) {
+        cy.get('@noticeDlg').find('.notice-details').should(details === '' ? 'not.exist' : 'have.text', details);
+    }
+    return cy.get('@noticeDlg');
+});
+
+Cypress.Commands.add('buttonDone', {prevSubject: 'element'}, (element: JQueryWithSelector, id: string) => {
+    cy.wrap(element, {log: false}).should('have.class', 'is-done').and('be.visible');
+    cy.get('#announcer .message-id').should('have.text', id);
+    return cy.wrap(element, {log: false});
 });
 
 Cypress.Commands.add(
@@ -865,6 +889,18 @@ Cypress.Commands.add('testSiteCheckA11y', {prevSubject: false}, (context?: strin
                 nodes:       v.nodes.map(n => n.target.join(' ')).join(', '),
             }))));
     });
+});
+
+Cypress.Commands.add('realPress', {prevSubject: false}, (key: Cypress.RealKey): void => {
+    // Key properties as the browser's input pipeline expects them
+    const props = {
+        Escape: {key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27},
+    }[key];
+    cy.wrap(
+        Cypress.automation('remote:debugger:protocol', {command: 'Input.dispatchKeyEvent', params: {type: 'keyDown', ...props}})
+            .then(() =>
+                Cypress.automation('remote:debugger:protocol', {command: 'Input.dispatchKeyEvent', params: {type: 'keyUp', ...props}})),
+        {log: false});
 });
 
 Cypress.Commands.add('emulateMedia', {prevSubject: false}, (features: Cypress.MediaFeature[]): void => {

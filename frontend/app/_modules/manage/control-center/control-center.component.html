@@ -200,7 +200,12 @@
 
     <!-- Main page content -->
     <div class="cc-content">
+        <!-- Global notices, on every page -->
+        <app-notice-outlet placement="global"/>
+
         <section class="container-lg">
+            <!-- Page notices, unless the page places them itself -->
+            <app-notice-outlet placement="page" fallback/>
             <router-outlet></router-outlet>
         </section>
     </div>

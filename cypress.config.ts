@@ -1,5 +1,6 @@
 import { defineConfig } from 'cypress';
 import installLogsPrinter from "cypress-terminal-report/src/installLogsPrinter";
+import { tasks } from './cypress/support/tasks';
 
 export default defineConfig({
     e2e: {
@@ -15,13 +16,8 @@ export default defineConfig({
                 },
             });
 
-            // Print a table to the terminal, used for reporting accessibility violations
-            on('task', {
-                table(rows: object[]) {
-                    console.table(rows);
-                    return null;
-                },
-            });
+            // Register Node-side tasks
+            on('task', tasks);
         },
 
         // Backend's (API and the admin app) base URL

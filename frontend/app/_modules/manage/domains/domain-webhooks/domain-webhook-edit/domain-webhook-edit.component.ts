@@ -6,7 +6,6 @@ import { ApiGeneralService, DomainWebhook } from '../../../../../../generated-ap
 import { Paths } from '../../../../../_utils/consts';
 import { Schemas } from '../../../../../_utils/schemas';
 import { ConfigService } from '../../../../../_services/config.service';
-import { ToastService } from '../../../../../_services/toast.service';
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { WebhookService } from '../../../_services/webhook.service';
 import { processingStatus } from '../../../../../_utils/processing-status';
@@ -16,6 +15,7 @@ import { SubmitFormDirective } from '../../../../tools/_directives/submit-form.d
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
 import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { WebhookEventNamePipe } from '../../../_pipes/webhook-event-name.pipe';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 /** Data model of the webhook edit form. */
 interface DomainWebhookEditModel {
@@ -41,6 +41,7 @@ interface DomainWebhookEditModel {
         SubmitFormDirective,
         ValidationErrorsDirective,
         WebhookEventNamePipe,
+        NoticeOutletComponent,
     ],
 })
 export class DomainWebhookEditComponent {
@@ -49,7 +50,6 @@ export class DomainWebhookEditComponent {
     private readonly router            = inject(Router);
     private readonly api               = inject(ApiGeneralService);
     private readonly configSvc         = inject(ConfigService);
-    private readonly toastSvc          = inject(ToastService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
     private readonly webhookSvc        = inject(WebhookService);
 
@@ -147,22 +147,22 @@ export class DomainWebhookEditComponent {
         let webhookId: string;
         let secret: string | undefined;
         if (this.isNew) {
-            const r = await this.saving.asPromise(this.api.domainWebhookNew(domainId, dto));
+            const r = await this.saving.run(this.api.domainWebhookNew(domainId, dto), {done: 'data-saved'});
             webhookId = r.webhook!.id!;
 
             // This is the only time the generated secret is disclosed, so it's handed over to the properties page
             secret = r.secret;
         } else {
             webhookId = this.webhook()!.id!;
-            await this.saving.asPromise(this.api.domainWebhookUpdate(webhookId, dto));
+            await this.saving.run(this.api.domainWebhookUpdate(webhookId, dto), {done: 'data-saved'});
         }
 
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
-
-        // Go to the webhook's properties
-        await this.router.navigate(
-            [Paths.manage.domains, domainId, 'webhooks', webhookId],
-            {state: {webhookSecret: secret}});
+        // Go to the webhook's properties after the tick, unless the user has already moved on. A new webhook's secret
+        // is disclosed only once, on that page, so then it's worth taking the user there regardless
+        if (await this.saving.afterDone() || secret) {
+            await this.router.navigate(
+                [Paths.manage.domains, domainId, 'webhooks', webhookId],
+                {state: {webhookSecret: secret}});
+        }
     }
 }

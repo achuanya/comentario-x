@@ -4,9 +4,12 @@
     <app-domain-badge/>
 </header>
 
-<!-- Info block -->
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
+<!-- Hint -->
 @if (domainMeta().userKind; as uk) {
-    <app-info-block>
+    <app-notice [key]="'domain-users.role-' + uk" dismissal="persist" class="my-2">
         @switch (uk) {
             @case ('superuser') {
                 <ng-container i18n>As a superuser, you see all users registered on the domain, just like domain owners.</ng-container>
@@ -15,7 +18,7 @@
                 <ng-container i18n>As a domain owner, you see all users registered on the domain. Other types of users don't have access to this page.</ng-container>
             }
         }
-    </app-info-block>
+    </app-notice>
 }
 
 <!-- Toolbar -->

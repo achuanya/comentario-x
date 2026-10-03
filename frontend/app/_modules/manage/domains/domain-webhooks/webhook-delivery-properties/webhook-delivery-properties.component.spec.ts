@@ -7,7 +7,7 @@ import {
     provideMockConfigService,
     provideMockDomainSelectorService,
     provideMockNgbModal,
-    provideMockToastService,
+    provideMockNoticeService,
 } from '../../../../../_testing/_mocks';
 
 describe('WebhookDeliveryPropertiesComponent', () => {
@@ -25,7 +25,7 @@ describe('WebhookDeliveryPropertiesComponent', () => {
                 provideMockConfigService(),
                 provideMockDomainSelectorService(),
                 provideMockNgbModal(),
-                provideMockToastService(),
+                provideMockNoticeService(),
             ],
         })
             .compileComponents();

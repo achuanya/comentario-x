@@ -2,7 +2,6 @@ import { Component, inject, input } from '@angular/core';
 import { FieldTree, FormField } from '@angular/forms/signals';
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { DynamicConfig } from '../../../../../_models/config';
-import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
 import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { DomainEditModel } from '../domain-edit-model';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
@@ -10,12 +9,13 @@ import { ConfigService } from '../../../../../_services/config.service';
 import { IdentityProviderIconComponent } from '../../../../tools/identity-provider-icon/identity-provider-icon.component';
 import { FederatedIdentityProvider } from '../../../../../../generated-api';
 import { ConfigSectionEditComponent } from '../../../config/config-section-edit/config-section-edit.component';
+import { NoticeComponent } from '../../../../tools/notice/notice.component';
 
 @Component({
     selector: 'app-domain-edit-auth',
     templateUrl: './domain-edit-auth.component.html',
     imports: [
-        InfoBlockComponent,
+        NoticeComponent,
         InfoIconComponent,
         FormField,
         ValidationErrorsDirective,

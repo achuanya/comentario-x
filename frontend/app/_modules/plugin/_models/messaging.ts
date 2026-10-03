@@ -28,6 +28,8 @@ export enum PluginSubscriptionKind {
 export interface PluginEventPayload {
     /** Event kind. */
     kind: PluginEventKind;
+    /** ID of the plugin opening the port, as its config declares it. */
+    pluginId: string;
     /** Subscription kinds the plugin is interested in. */
     subscriptionKinds: PluginSubscriptionKind[];
 }
@@ -50,7 +52,7 @@ export interface ComentarioPortEventPayload<T> {
 
 /** Reason for a port request to fail. */
 export type ComentarioPortResponseError =
-    /** The host doesn't know the request's kind. */
+    /** The host doesn't know the request's kind, or doesn't allow what it asks for. */
     'unsupported';
 
 /**
@@ -77,10 +79,12 @@ export enum PluginPortEventKind {
     NavigationRequest = 'navigationRequest',
     /** Request to reload the current principal. */
     ReloadPrincipalRequest = 'reloadPrincipalRequest',
-    /** Request to show a toast notification. */
-    ShowToastRequest = 'showToastRequest',
     /** Request to show a confirmation dialog, answered with a response. */
     ConfirmRequest = 'confirmRequest',
+    /** Request to raise a notice, or replace the one with the same key. */
+    RaiseNoticeRequest = 'raiseNoticeRequest',
+    /** Request to retract a notice. */
+    RetractNoticeRequest = 'retractNoticeRequest',
 }
 
 /**
@@ -109,29 +113,59 @@ export interface PluginPortEventNavigationRequest extends PluginPortEventBase {
 /** Payload for the ReloadPrincipalRequest event. */
 export type PluginPortEventReloadPrincipalRequest = PluginPortEventBase;
 
-/** Payload for the ShowToastRequest event. */
-export interface PluginPortEventShowToastRequest extends PluginPortEventBase {
-
-    /** Notification severity. */
-    readonly severity: 'info' | 'success' | 'warning' | 'error';
-
-    /** Optional message ID known to Comentario, like 'this-fish-cannot-be-fried'. */
-    readonly messageId?: string;
-
-    /** Optional message text. Must be provided if `messageId` isn't specified. */
+/**
+ * Payload for the RaiseNoticeRequest event. It needs no response, but gets one if it carries a request ID, so that a
+ * plugin can tell whether the host took it: a host that doesn't know the kind fails it with 'unsupported', and so does
+ * one that won't show the notice: a modal one, one with an unknown severity, lifetime or dismissal policy, a text field
+ * that isn't a string, a malformed action, or a new key once the plugin has 10 notices up.
+ */
+export interface PluginPortEventRaiseNoticeRequest extends PluginPortEventBase {
+    /** Optional request ID, see above. */
+    readonly requestId?: string;
+    /** Notice key, unique within the plugin. The host prepends '<pluginId>:' to it. */
+    readonly key: string;
+    /** Optional revision of the notice's content: a persisted dismissal only holds for the revision it was made for. */
+    readonly revision?: string;
+    /** Notice severity. */
+    readonly severity: 'hint' | 'info' | 'success' | 'warning' | 'error';
+    /** Where to show the notice. 'modal' is refused for plugins. */
+    readonly placement: 'global' | 'page' | 'modal';
+    /** How long the notice stays: until a timeout or the next navigation, until the next navigation, until retracted. */
+    readonly lifetime: 'flash' | 'route' | 'sticky';
+    /** Whether the user can close the notice: not at all, until it's raised again, for good (per key and revision). */
+    readonly dismissal: 'none' | 'once' | 'persist';
+    /** Optional title, already translated. */
+    readonly title?: string;
+    /** Notice text, already translated. Limited HTML (like strong, em, br, a), which is sanitised by the host. */
     readonly message?: string;
-
-    /** Optional HTTP error code. */
+    /** Message ID known to Comentario, like 'this-fish-cannot-be-fried', used if there's no `message`. */
+    readonly messageId?: string;
+    /** Optional HTTP error code, which also stands for the message if neither of the above is known. */
     readonly errorCode?: number;
-
-    /** Optional details. */
+    /** Optional details, shown in brackets after the message. */
     readonly details?: string;
-
-    /** Optional error object. */
+    /** Optional error object, shown as collapsible technical details. It must survive structured cloning. */
     readonly error?: any;
+    /** Optional buttons, each navigating to a route. */
+    readonly actions?: PluginNoticeAction[];
+}
 
-    /** Whether to keep the toast upon the first upcoming route change. */
-    readonly keepOnRouteChange?: boolean;
+/** A button on a plugin's notice. */
+export interface PluginNoticeAction {
+    /** Button label, already translated. */
+    readonly label: string;
+    /** Route or commands to navigate to on click. */
+    readonly route: string | any[];
+    /** Whether it's the notice's main action. */
+    readonly primary?: boolean;
+}
+
+/** Payload for the RetractNoticeRequest event. Like RaiseNoticeRequest, it's answered if it carries a request ID. */
+export interface PluginPortEventRetractNoticeRequest extends PluginPortEventBase {
+    /** Optional request ID. */
+    readonly requestId?: string;
+    /** Key of the notice, as it was raised. */
+    readonly key: string;
 }
 
 /** Payload for the ConfirmRequest event. Answered with PluginPortConfirmResponse. */

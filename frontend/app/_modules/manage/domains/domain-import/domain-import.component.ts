@@ -1,9 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faCheck, faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { ApiGeneralService, ImportResult } from '../../../../../generated-api';
 import { processingStatus } from '../../../../_utils/processing-status';
 import { Paths } from '../../../../_utils/consts';
@@ -14,17 +11,17 @@ import { ConfigService } from '../../../../_services/config.service';
 import { FieldTree, form, FormRoot, required, validate } from '@angular/forms/signals';
 import { ValidationErrorsDirective } from '../../../tools/validation-errors/validation-errors.directive';
 import { SubmitFormDirective } from '../../../tools/_directives/submit-form.directive';
+import { NoticeComponent } from '../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 type ImportSource = 'comentario' | 'disqus' | 'wordpress';
 
-@UntilDestroy()
 @Component({
     selector: 'app-domain-import',
     templateUrl: './domain-import.component.html',
     styleUrls: ['./domain-import.component.scss'],
     imports: [
         InfoIconComponent,
-        FaIconComponent,
         DecimalPipe,
         RouterLink,
         SpinnerDirective,
@@ -32,6 +29,8 @@ type ImportSource = 'comentario' | 'disqus' | 'wordpress';
         ValidationErrorsDirective,
         FormRoot,
         SubmitFormDirective,
+        NoticeComponent,
+        NoticeOutletComponent,
     ],
 })
 export class DomainImportComponent {
@@ -67,10 +66,6 @@ export class DomainImportComponent {
         },
         {submission: {action: f => this.submit(f)}});
 
-    // Icons
-    readonly faCheck               = faCheck;
-    readonly faExclamationTriangle = faExclamationTriangle;
-
     setSource(source: ImportSource) {
         this.importForm.source().value.set(source);
     }
@@ -81,7 +76,7 @@ export class DomainImportComponent {
     async submit(form: FieldTree<ReturnType<typeof this.importModel>>) {
         // Send the file to the backend for import
         this.result.set(
-            await this.importing.asPromise(
+            await this.importing.run(
                 this.api.domainImport(this.domainId()!, form.source().value(), form.file().value()!)));
 
         // Reload the domain to update its metrics

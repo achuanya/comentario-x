@@ -9,14 +9,14 @@ import { DomainSelectorService } from '../../../_services/domain-selector.servic
 import { ConfigService } from '../../../../../_services/config.service';
 import { WebhookService } from '../../../_services/webhook.service';
 import { DomainBadgeComponent } from '../../../badges/domain-badge/domain-badge.component';
-import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
-import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { ListFooterComponent } from '../../../../tools/list-footer/list-footer.component';
 import { LoaderDirective } from '../../../../tools/loaders/loader.directive';
 import { ViewFilterSortService } from '../../../../../_services/view-filter-sort.service';
 import { Utils } from '../../../../../_utils/utils';
 import { paged, resValue } from '../../../../../_utils/resource';
 import { DomainWebhookHealthComponent } from '../domain-webhook-health/domain-webhook-health.component';
+import { NoticeComponent } from '../../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 /** Criteria used to filter the list. */
 interface DomainWebhookManagerFilter {
@@ -32,11 +32,11 @@ interface DomainWebhookManagerFilter {
         DomainWebhookHealthComponent,
         FaIconComponent,
         FormField,
-        InfoBlockComponent,
-        InfoIconComponent,
+        NoticeComponent,
         ListFooterComponent,
         LoaderDirective,
         RouterLink,
+        NoticeOutletComponent,
     ],
 })
 export class DomainWebhookManagerComponent {

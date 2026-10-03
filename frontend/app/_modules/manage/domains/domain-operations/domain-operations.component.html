@@ -7,6 +7,9 @@
     <app-domain-badge/>
 </header>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Clone -->
 <div class="row border-bottom py-3 pb-sm-0">
     <div class="col-sm-9">
@@ -56,7 +59,7 @@
         <p i18n>Freezing your domain will disable new comments and voting temporarily. You may unfreeze the domain later.</p>
     </div>
     <div class="col-sm-3 d-flex align-items-center">
-        <button [disable]="!domainId" [appSpinner]="freezing()" [appConfirm]="freezeDlg"
+        <button [disable]="!domainId" [appSpinner]="freezing" [appConfirm]="freezeDlg"
                 [confirmAction]="freezeAction" confirmActionType="warning" [confirmIcon]="faCircleQuestion"
                 (confirmed)="toggleFrozen()" class="btn btn-secondary w-100">
             <fa-icon [icon]="faSnowflake" class="me-1"/>
@@ -86,7 +89,7 @@
                 <p i18n>This will definitively delete all comments on the domain that are marked as deleted.</p>
             </div>
             <div class="col-sm-3 d-flex align-items-center">
-                <button [disable]="!domainId" [appSpinner]="purging()" [appConfirm]="purgeDomainDlg"
+                <button [disable]="!domainId" [appSpinner]="purging" [appConfirm]="purgeDomainDlg"
                         [confirmActionEnabled]="purgeConfirmationForm().valid()"
                         confirmAction="Purge comments" (confirmed)="purgeDomain()" class="btn btn-danger w-100"
                         i18n-confirmAction>
@@ -103,7 +106,7 @@
                 <p i18n>This will permanently delete all comments, domain pages, votes, and view statistics, without affecting your settings. This may be useful if you want to clean up after testing Comentario.</p>
             </div>
             <div class="col-sm-3 d-flex align-items-center">
-                <button [disable]="!domainId" [appSpinner]="clearing()" [appConfirm]="clearDomainDlg"
+                <button [disable]="!domainId" [appSpinner]="clearing" [appConfirm]="clearDomainDlg"
                         confirmAction="Clear domain" (confirmed)="clearDomain()" class="btn btn-danger w-100"
                         i18n-confirmAction>
                     <fa-icon [icon]="faCalendarXmark" class="me-1"/>
@@ -119,7 +122,7 @@
                 <p i18n>This will permanently delete all comments and other data associated with your domain.</p>
             </div>
             <div class="col-sm-3 d-flex align-items-center">
-                <button [disable]="!domainId" [appSpinner]="deleting()" [appConfirm]="deleteDlg"
+                <button [disable]="!domainId" [appSpinner]="deleting" [appConfirm]="deleteDlg"
                         confirmAction="Delete domain" (confirmed)="delete()" class="btn btn-danger w-100" i18n-confirmAction>
                     <fa-icon [icon]="faTrashAlt" class="me-1"/>
                     <ng-container i18n="action">Delete</ng-container>

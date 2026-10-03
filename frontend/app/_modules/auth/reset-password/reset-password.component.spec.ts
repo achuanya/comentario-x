@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ResetPasswordComponent } from './reset-password.component';
 import { Configuration } from '../../../../generated-api';
-import { provideMockApiGeneralService, provideMockToastService } from '../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockNoticeService } from '../../../_testing/_mocks';
 
 describe('ResetPasswordComponent', () => {
 
@@ -14,7 +14,7 @@ describe('ResetPasswordComponent', () => {
             providers: [
                 {provide: Configuration, useValue: new Configuration()},
                 provideMockApiGeneralService(),
-                provideMockToastService(),
+                provideMockNoticeService(),
             ],
         })
             .compileComponents();

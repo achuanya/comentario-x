@@ -252,7 +252,7 @@ context('Signup dialog', () => {
 
         it('with a federated user\'s email', () => {
             signupWith({...USERS.facebookUser, password: 'Passw0rd'});
-            cy.testSiteCheckMessage('There\'s already a registered account with this email. Please login via the correct federated identity provider instead (facebook)');
+            cy.testSiteCheckMessage('There\'s already a registered account with this email. Please log in via the correct federated identity provider instead (facebook)');
         });
 
         it('with invalid website URL', () => {

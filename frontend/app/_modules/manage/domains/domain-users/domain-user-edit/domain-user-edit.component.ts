@@ -6,8 +6,6 @@ import { ApiGeneralService, DomainUserRole } from '../../../../../../generated-a
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { processingStatus } from '../../../../../_utils/processing-status';
 import { Paths } from '../../../../../_utils/consts';
-import { ToastService } from '../../../../../_services/toast.service';
-import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { DomainUserRoleBadgeComponent } from '../../../badges/domain-user-role-badge/domain-user-role-badge.component';
@@ -15,12 +13,14 @@ import { PrincipalService } from '../../../../../_services/principal.service';
 import { resValue } from '../../../../../_utils/resource';
 import { SubmitFormDirective } from '../../../../tools/_directives/submit-form.directive';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
+import { NoticeComponent } from '../../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-domain-user-edit',
     templateUrl: './domain-user-edit.component.html',
     imports: [
-        InfoBlockComponent,
+        NoticeComponent,
         SpinnerDirective,
         InfoIconComponent,
         DomainUserRoleBadgeComponent,
@@ -29,6 +29,7 @@ import { ValidationErrorsDirective } from '../../../../tools/validation-errors/v
         SubmitFormDirective,
         FormField,
         ValidationErrorsDirective,
+        NoticeOutletComponent,
     ],
 })
 export class DomainUserEditComponent {
@@ -36,7 +37,6 @@ export class DomainUserEditComponent {
     private readonly router            = inject(Router);
     private readonly api               = inject(ApiGeneralService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
-    private readonly toastSvc          = inject(ToastService);
 
     /** ID of the domain user to edit. */
     readonly id = input<string>();
@@ -98,12 +98,13 @@ export class DomainUserEditComponent {
         }
 
         // Submit the form
-        await this.saving.asPromise(this.api.domainUserUpdate(du.userId, {domainId: du.domainId, ...form().value()}));
+        await this.saving.run(
+            this.api.domainUserUpdate(du.userId, {domainId: du.domainId, ...form().value()}),
+            {done: 'data-saved'});
 
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
-
-        // Go back to the domain user properties
-        await this.router.navigate([Paths.manage.domains, du.domainId, 'users', du.userId]);
+        // Go back to the domain user properties after the tick, unless the user has already moved on
+        if (await this.saving.afterDone()) {
+            await this.router.navigate([Paths.manage.domains, du.domainId, 'users', du.userId]);
+        }
     }
 }

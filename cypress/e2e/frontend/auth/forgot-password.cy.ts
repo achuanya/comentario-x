@@ -44,9 +44,9 @@ context('Forgot password', () => {
         cy.get('@email').setValue(USERS.commenterOne.email);
         cy.get('@submit').click();
 
-        // We're back home and there's a success toast
+        // We're back home and there's a success notice
         cy.isAt(PATHS.home);
-        cy.toastCheckAndClose('pwd-reset-email-sent');
+        cy.dismissNotice('pwd-reset-email-sent');
 
         // Fetch the sent email: there must be exactly one
         cy.backendHasEmails({
@@ -94,9 +94,9 @@ context('Forgot password', () => {
         cy.get('@email').setValue('pretty@random');
         cy.get('@submit').click();
 
-        // We're still back home and there's a success toast
+        // We're still back home and there's a success notice
         cy.isAt(PATHS.home);
-        cy.toastCheckAndClose('pwd-reset-email-sent');
+        cy.dismissNotice('pwd-reset-email-sent');
 
         // But there's no email
         cy.backendHasNoEmail();

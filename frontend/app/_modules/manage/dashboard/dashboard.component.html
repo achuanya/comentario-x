@@ -1,6 +1,9 @@
 <!-- Heading -->
 <h1 i18n="heading">Dashboard</h1>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <ng-template [appLoader]="loading()" loaderKind="cards">
     @if (totals) {
         <!-- Counters -->

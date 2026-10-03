@@ -114,4 +114,16 @@ describe('Utils', () => {
             .forEach(test => it(`given length=${test.length}, returns [${test.want}]`, () =>
                 expect(Utils.range(test.length)).toEqual(test.want)));
     });
+
+    describe('isUnauthenticated', () => {
+        [
+            {status: 401, id: undefined,              want: true},
+            {status: 401, id: 'unauthenticated',      want: true},
+            {status: 401, id: 'invalid-credentials',  want: false},
+            {status: 401, id: 'email-already-exists', want: false},
+            {status: 403, id: undefined,              want: false},
+        ]
+            .forEach(test => it(`given status=${test.status}, id=${test.id}, returns ${test.want}`, () =>
+                expect(Utils.isUnauthenticated(test.status, test.id)).toBe(test.want)));
+    });
 });

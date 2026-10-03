@@ -204,8 +204,8 @@ declare namespace Cypress {
         succeeds?: boolean;
         /** Path the user is redirected to after login. Only when succeeds is true. Defaults to the Dashboard path. */
         redirectPath?: string | RegExp | IsAtObjectWithUnderscore;
-        /** Error toast shown after login fails. Ignored unless succeeds is false, otherwise mandatory. */
-        errToast?: string;
+        /** ID of the error notice shown after login fails. Mandatory when `succeeds` is `false`, ignored otherwise. */
+        errNotice?: string;
     }
 
     /** Login options for test site (embedded Comentario comments). */
@@ -266,6 +266,9 @@ declare namespace Cypress {
         /** The path of the node itself. */
         _: string | RegExp;
     }
+
+    /** A key realPress() can press. */
+    type RealKey = 'Escape';
 
     interface MediaFeature {
         /** Media feature name, such as 'prefers-contrast'. */
@@ -406,17 +409,36 @@ declare namespace Cypress {
         loginFederatedViaApi(id: string, targetUrl?: string, visitOptions?: Partial<VisitOptions>): Chainable<void>;
 
         /**
-         * Verify there is no toast.
+         * Verify there is no notice in the given placement. Only page notices are looked at by default: they're the
+         * outcome of what the user just did, while global ones are about the user or the instance, and may well be up
+         * whatever the test does.
+         * @param placement Placement to check, defaults to 'page'.
          */
-        noToast(): Chainable<Element>;
+        noNotice(placement?: 'page' | 'global'): Chainable<Element>;
 
         /**
-         * Verify the topmost toast has the given ID, and, optionally, details text, then close it with the Close
-         * button.
-         * @param id ID of the toast to check.
-         * @param details If provided, the toast must contain this text. Empty string explicitly indicates no details.
+         * Verify the latest page or global notice has the given ID, and, optionally, details text, then close it with
+         * the Close button.
+         * @param id ID of the notice's message to check.
+         * @param details If provided, the notice must contain this text. Empty string explicitly indicates no details.
          */
-        toastCheckAndClose(id: string, details?: string): Chainable<Element>;
+        dismissNotice(id: string, details?: string): Chainable<Element>;
+
+        /**
+         * Verify the modal notice is shown with the given ID, and, optionally, details text.
+         * @param id ID of the notice's message.
+         * @param details If provided, the notice must contain this text. Empty string explicitly indicates no details.
+         * @return The notice's dialog.
+         */
+        noticeModal(id: string, details?: string): Chainable<JQueryWithSelector>;
+
+        /**
+         * Verify the subject button shows the tick confirming a successful action, and the message with the given ID
+         * is announced. Must follow the action right away, since the tick only lasts a second.
+         * @param id ID of the announced message.
+         * @return The button.
+         */
+        buttonDone(id: string): Chainable<JQueryWithSelector>;
 
         /**
          * Click the label associated with the given element (based on the label's "for" attribute).
@@ -657,6 +679,15 @@ declare namespace Cypress {
          * @param context Optional selector of the element to check, defaults to the Comentario root.
          */
         testSiteCheckA11y(context?: string): Chainable<void>;
+
+        /**
+         * Press the given key the way a user does, through the browser's own input pipeline rather than with a
+         * synthetic event, so that the browser's default handling of the key (such as Escape cancelling a modal
+         * dialog) takes place. Only works in Chromium-based browsers, since it's sent as a CDP command (see
+         * emulateMedia()). The key goes to the focused element.
+         * @param key Key to press.
+         */
+        realPress(key: RealKey): Chainable<void>;
 
         /**
          * Emulate the given CSS media features (such as prefers-contrast or forced-colors) in the browser. Only works

@@ -63,7 +63,7 @@ context('Domain Page Edit page', () => {
         makeAliases(commentsPagePath, 'Comments', true, true, false);
         cy.get('@btnCancel').click();
         cy.isAt(commentsPropsPagePath);
-        cy.noToast();
+        cy.noNotice();
     });
 
     it('validates input', () => {
@@ -108,11 +108,10 @@ context('Domain Page Edit page', () => {
                     cy.get('@path') .setValue(newPath);
                     cy.get('@title').setValue('Blah blah');
                     cy.get('@readOnly').click().should('be.checked');
-                    cy.get('@btnSubmit').click();
+                    cy.get('@btnSubmit').click().buttonDone('data-saved');
 
                     // We're back to page props
                     cy.isAt(commentsPropsPagePath);
-                    cy.toastCheckAndClose('data-saved');
                     cy.get('app-domain-page-properties').as('pageProps')
                         .find('#domainPageDetailTable').as('pageDetails')
                         .dlTexts().should('matrixMatch', [
@@ -130,8 +129,7 @@ context('Domain Page Edit page', () => {
                     cy.get('@pageProps').contains('a', 'Edit').click();
                     makeAliases(newPath, 'Blah blah', true, true, true);
                     cy.get('@path').setValue(commentsPagePath);
-                    cy.get('@btnSubmit').click();
-                    cy.toastCheckAndClose('data-saved');
+                    cy.get('@btnSubmit').click().buttonDone('data-saved');
 
                     // Login into a comment page and check the page is now readonly
                     checkIsReadonly(TEST_PATHS.comments);
@@ -142,11 +140,10 @@ context('Domain Page Edit page', () => {
                     makeAliases(commentsPagePath, 'Blah blah', true, true, true);
                     cy.get('@title').clear();
                     cy.get('@readOnly').click().should('not.be.checked');
-                    cy.get('@btnSubmit').click();
+                    cy.get('@btnSubmit').click().buttonDone('data-saved');
 
                     // Verify the updated properties
                     cy.isAt(commentsPropsPagePath);
-                    cy.toastCheckAndClose('data-saved');
                     cy.get('app-domain-page-properties').as('pageProps')
                         .find('#domainPageDetailTable').as('pageDetails')
                         .dlTexts().should('matrixMatch', [
@@ -173,8 +170,8 @@ context('Domain Page Edit page', () => {
                     cy.get('@path').setValue('/dark-mode/');
                     cy.get('@btnSubmit').click();
 
-                    // We get an error toast and stay on the same page
-                    cy.toastCheckAndClose('page-path-already-exists');
+                    // We get an error notice and stay on the same page
+                    cy.dismissNotice('page-path-already-exists');
                     cy.isAt(commentsEditPagePath);
                 });
             });
@@ -186,11 +183,10 @@ context('Domain Page Edit page', () => {
 
             // Make the page readonly and submit
             cy.get('@readOnly').click().should('be.checked');
-            cy.get('@btnSubmit').click();
+            cy.get('@btnSubmit').click().buttonDone('data-saved');
 
             // We're back to page props
             cy.isAt(commentsPropsPagePath);
-            cy.toastCheckAndClose('data-saved');
             cy.get('app-domain-page-properties').as('pageProps')
                 .find('#domainPageDetailTable').as('pageDetails')
                 .dlTexts().should('matrixMatch', [
@@ -209,11 +205,10 @@ context('Domain Page Edit page', () => {
             cy.get('@pageProps').contains('a', 'Edit').click();
             makeAliases(commentsPagePath, 'Comments', false, false, true);
             cy.get('@readOnly').click().should('not.be.checked');
-            cy.get('@btnSubmit').click();
+            cy.get('@btnSubmit').click().buttonDone('data-saved');
 
             // Verify the updated properties
             cy.isAt(commentsPropsPagePath);
-            cy.toastCheckAndClose('data-saved');
             cy.get('app-domain-page-properties').as('pageProps')
                 .find('#domainPageDetailTable').as('pageDetails')
                 .dlTexts().should('matrixMatch', [

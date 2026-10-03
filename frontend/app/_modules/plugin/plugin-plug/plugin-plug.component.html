@@ -15,10 +15,7 @@
 
 } @else {
     <!-- Block plug element -->
-    <div class="container p-4 alert alert-danger" role="alert">
-        <!-- Heading -->
-        <div class="alert-heading lead fw-bold" i18n>Plugin error</div>
-
+    <app-notice severity="error" heading="Plugin error" i18n-heading class="container p-0 my-2">
         <!-- Error details -->
         <div i18n>Failed to load plugin <code>{{ pluginConfig()?.id }}</code>.</div>
 
@@ -35,5 +32,5 @@
                 <code><pre>{{ pluginError() | json }}</pre></code>
             </div>
         </div>
-    </div>
+    </app-notice>
 }

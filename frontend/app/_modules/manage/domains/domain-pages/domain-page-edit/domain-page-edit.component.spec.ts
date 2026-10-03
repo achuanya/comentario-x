@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterModule } from '@angular/router';
 import { DomainPageEditComponent } from './domain-page-edit.component';
-import { provideMockApiGeneralService, provideMockDomainSelectorService, provideMockToastService } from '../../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockDomainSelectorService, provideMockNoticeService } from '../../../../../_testing/_mocks';
 
 describe('DomainPageEditComponent', () => {
 
@@ -13,7 +13,7 @@ describe('DomainPageEditComponent', () => {
             imports: [RouterModule.forRoot([]), DomainPageEditComponent],
             providers: [
                 provideMockApiGeneralService(),
-                provideMockToastService(),
+                provideMockNoticeService(),
                 provideMockDomainSelectorService(),
             ],
         })

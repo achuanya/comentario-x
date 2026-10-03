@@ -1,8 +1,11 @@
 <!-- Heading -->
 <h1 i18n="heading">Edit user</h1>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Edit form -->
-<form [formRoot]="userEditForm" appSubmitForm [appSpinner]="rsUser.isLoading()" spinnerSize="lg">
+<form [formRoot]="userEditForm" appSubmitForm [appSpinner]="rsUser.isLoading" spinnerSize="lg">
     <fieldset [disabled]="rsUser.isLoading() || saving()">
         <!-- Name -->
         <div class="mb-3 row">
@@ -88,7 +91,7 @@
         <!-- Buttons -->
         <div class="form-footer">
             <a routerLink=".." class="btn btn-link" i18n="action">Cancel</a>
-            <button [appSpinner]="saving()" type="submit" class="btn btn-primary">
+            <button [appSpinner]="saving" type="submit" class="btn btn-primary">
                 <ng-container i18n="action">Save</ng-container>
             </button>
         </div>

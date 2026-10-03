@@ -55,7 +55,7 @@ context('Domain User Edit page', () => {
         makeAliases(USERS.king, true, true);
         cy.get('@btnCancel').click();
         cy.isAt(propsPagePathKing);
-        cy.noToast();
+        cy.noNotice();
     });
 
     [
@@ -101,11 +101,10 @@ context('Domain User Edit page', () => {
                     cy.get('@notifyCommentStatus').click().should('not.be.checked');
 
                     // Submit the form
-                    cy.get('@btnSubmit').click();
+                    cy.get('@btnSubmit').click().buttonDone('data-saved');
 
                     // We're back to user props
                     cy.isAt(`${usersPath}/${subj.user.id}`);
-                    cy.toastCheckAndClose('data-saved');
                     cy.get('app-domain-user-properties').as('userProps')
                         .find('#domainUserDetailTable').as('userDetails')
                         .dlTexts().should('matrixMatch',
@@ -136,11 +135,10 @@ context('Domain User Edit page', () => {
                     }
                     cy.get('@notifyReplies')      .should('not.be.checked').click();
                     cy.get('@notifyCommentStatus').should('not.be.checked').click();
-                    cy.get('@btnSubmit').click();
+                    cy.get('@btnSubmit').click().buttonDone('data-saved');
 
                     // Verify the updated properties
                     cy.isAt(`${usersPath}/${subj.user.id}`);
-                    cy.toastCheckAndClose('data-saved');
                     cy.get('@userDetails').dlTexts().should('matrixMatch',
                         subj.toMod ?
                             [

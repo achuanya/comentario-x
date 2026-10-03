@@ -10,7 +10,7 @@ context('Signup', () => {
         cy.visit(PATHS.auth.signup);
 
         // There's a banner
-        cy.contains('app-signup .alert', 'Sign-up closed').should('be.visible');
+        cy.contains('app-signup app-notice', 'Sign-up closed').should('be.visible');
 
         // No form
         cy.get('#signupForm').should('not.exist');
@@ -97,13 +97,13 @@ context('Signup', () => {
             signup(user);
 
             // We're still on the signup page
-            cy.noToast();
+            cy.noNotice();
             cy.isAt(PATHS.auth.signup);
             cy.get('#signup-complete').should('be.visible')
                 .should('contain.text', 'Your registration is almost complete!');
 
             // Try to login and fail because the email isn't confirmed
-            cy.login(user, {goTo: true, succeeds: false, errToast: 'email-not-confirmed'});
+            cy.login(user, {goTo: true, succeeds: false, errNotice: 'email-not-confirmed'});
 
             // Fetch the sent email: there must be exactly one
             cy.backendHasEmails({
@@ -125,8 +125,8 @@ context('Signup', () => {
                     cy.visit(matches[0]);
                 });
 
-            // There's a success toast
-            cy.toastCheckAndClose('email-confirmed');
+            // There's a success notice
+            cy.dismissNotice('email-confirmed');
 
             // We're at the login page. Login, now successfully
             cy.isAt(PATHS.auth.login, {ignoreQuery: true});

@@ -3,8 +3,11 @@
     <h1 i18n="heading">Move domain page data</h1>
 </header>
 
-<!-- Info block -->
-<app-info-block>
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
+<!-- Hint -->
+<app-notice key="domain-pages.move-data" dismissal="persist" class="my-2">
     <p i18n>This function allows you to move the following data onto another page:</p>
     <ul>
         <li i18n>Comments</li>
@@ -14,10 +17,10 @@
         <ng-container i18n>You can use it to merge data of a page that was renamed or otherwise changed its URL, into a new one.</ng-container>&ngsp;
         <ng-container i18n>Once the data transfer is complete, the source page will be removed.</ng-container>
     </p>
-</app-info-block>
+</app-notice>
 
 <!-- Move data form -->
-<form [formRoot]="moveDataForm" appSubmitForm [appSpinner]="rsSourcePage.isLoading()" spinnerSize="lg">
+<form [formRoot]="moveDataForm" appSubmitForm [appSpinner]="rsSourcePage.isLoading" spinnerSize="lg">
     <fieldset [disabled]="rsSourcePage.isLoading() || submitting()">
         <!-- Source -->
         <div class="mb-3 row">
@@ -66,7 +69,7 @@
         <!-- Buttons -->
         <div class="form-footer">
             <a routerLink=".." class="btn btn-link" i18n="action">Cancel</a>
-            <button [appSpinner]="submitting()" type="submit" class="btn btn-primary" i18n="action">Move data</button>
+            <button [appSpinner]="submitting" type="submit" class="btn btn-primary" i18n="action">Move data</button>
         </div>
     </fieldset>
 </form>

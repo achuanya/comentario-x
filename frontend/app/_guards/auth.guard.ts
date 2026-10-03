@@ -3,7 +3,7 @@ import { CanActivateFn, CanMatchFn, Router, UrlTree } from '@angular/router';
 import { AuthService } from '../_services/auth.service';
 import { Paths } from '../_utils/consts';
 import { Utils } from '../_utils/utils';
-import { ToastService } from '../_services/toast.service';
+import { NoticeService } from '../_services/notice.service';
 import { PrincipalService } from '../_services/principal.service';
 
 /**
@@ -14,7 +14,7 @@ export class AuthGuard {
 
     private readonly router = inject(Router);
     private readonly authSvc = inject(AuthService);
-    private readonly toastSvc = inject(ToastService);
+    private readonly noticeSvc = inject(NoticeService);
     private readonly principalSvc = inject(PrincipalService);
 
     static readonly hasTokenInNavigation:    CanActivateFn = () => inject(AuthGuard).hasTokenInNavigation();
@@ -27,8 +27,8 @@ export class AuthGuard {
      */
     hasTokenInNavigation(): true | UrlTree {
         if (!Utils.isHexToken(this.router.currentNavigation()?.extras?.state?.token)) {
-            // Add a toast
-            this.toastSvc.error({messageId: 'bad-token', keepOnRouteChange: true});
+            // Add a notice
+            this.noticeSvc.error({messageId: 'bad-token', carryOver: true});
             // Redirect to home
             return this.router.parseUrl(Paths.home);
         }
@@ -36,7 +36,7 @@ export class AuthGuard {
     }
 
     /**
-     * Check whether the user is authenticated and return either true or the login route, wrapped in an observable.
+     * Check whether the user is authenticated and return either true or the login route in a Promise.
      */
     async isAuthenticated(url: string): Promise<boolean | UrlTree> {
         // User authenticated

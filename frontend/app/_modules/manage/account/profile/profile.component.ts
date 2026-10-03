@@ -1,13 +1,14 @@
 import { Component, computed, effect, ElementRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { disabled, FieldTree, form, FormField, FormRoot, hidden, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faAngleDown, faCopy, faPencil, faSkullCrossbones, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import { NgbCollapseModule, NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap';
 import { processingStatus } from '../../../../_utils/processing-status';
 import { AuthService } from '../../../../_services/auth.service';
 import { ApiGeneralService, CurUserUpdateRequest } from '../../../../../generated-api';
-import { ToastService } from '../../../../_services/toast.service';
+import { NoticeService } from '../../../../_services/notice.service';
 import { PluginService } from '../../../plugin/_services/plugin.service';
 import { Paths } from '../../../../_utils/consts';
 import { ConfigService } from '../../../../_services/config.service';
@@ -22,6 +23,7 @@ import { Schemas } from '../../../../_utils/schemas';
 import { ValidationErrorsDirective } from '../../../tools/validation-errors/validation-errors.directive';
 import { PasswordInputDirective } from '../../../tools/password-input/password-input.directive';
 import { SubmitFormDirective } from '../../../tools/_directives/submit-form.directive';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-profile',
@@ -40,17 +42,18 @@ import { SubmitFormDirective } from '../../../tools/_directives/submit-form.dire
         ValidationErrorsDirective,
         PasswordInputDirective,
         SubmitFormDirective,
+        NoticeOutletComponent,
     ],
     templateUrl: './profile.component.html',
 })
 export class ProfileComponent {
 
-    private readonly router = inject(Router);
-    private readonly authSvc = inject(AuthService);
+    private readonly router       = inject(Router);
+    private readonly authSvc      = inject(AuthService);
     private readonly principalSvc = inject(PrincipalService);
-    private readonly toastSvc = inject(ToastService);
-    private readonly api = inject(ApiGeneralService);
-    private readonly cfgSvc = inject(ConfigService);
+    private readonly noticeSvc    = inject(NoticeService);
+    private readonly api          = inject(ApiGeneralService);
+    private readonly cfgSvc       = inject(ConfigService);
 
     private readonly avatarFileInput = viewChild<ElementRef<HTMLInputElement>>('avatarFileInput');
 
@@ -101,8 +104,7 @@ export class ProfileComponent {
     readonly languages = this.cfgSvc.staticConfig.uiLanguages || [];
 
     /** Processing statuses. */
-    readonly savingProfile   = processingStatus();
-    readonly savingAvatar    = processingStatus();
+    readonly saving          = processingStatus();
     readonly deleting        = processingStatus();
     readonly settingGravatar = processingStatus();
 
@@ -177,31 +179,35 @@ export class ProfileComponent {
         });
     }
 
-    deleteAccount() {
+    async deleteAccount() {
         // Run deletion with the API
         const vals = this.deleteProfileModel();
-        this.api.authDeleteProfile(vals)
-            .pipe(this.deleting.processing())
-            .subscribe(r => {
-                // Reset the principal and update the authentication status
-                this.principalSvc.setPrincipal(undefined);
+        const r = await this.deleting.run(this.api.authDeleteProfile(vals));
 
-                // Add a toast
-                this.toastSvc.success({
-                    messageId:         'account-deleted',
-                    details:           vals.deleteComments ? $localize`${r.countDeletedComments} comments have been deleted` : undefined,
-                    keepOnRouteChange: true});
+        // Remove the principal and update the authentication status
+        this.principalSvc.setPrincipal(undefined);
 
-                // Navigate to the home page
-                this.router.navigate(['/']);
-            });
+        // Confirm the deletion in a modal notice, which stays over the home page until closed
+        this.noticeSvc.raise({
+            placement: 'modal',
+            severity:  'success',
+            title:     $localize`Account deleted`,
+            messageId: 'account-deleted',
+            details:   vals.deleteComments ? $localize`${r.countDeletedComments} comments have been deleted` : undefined,
+        });
+
+        // Navigate to the home page
+        await this.router.navigate(['/']);
     }
+
     /**
      * Form submit action routine.
      */
     async submit(form: FieldTree<ReturnType<typeof this.profileModel>>) {
         // Update profile/avatar
-        await Promise.all([this.saveProfile(form), this.saveAvatar()]);
+        await this.saving.run(
+            Promise.all([this.saveProfile(form), this.saveAvatar()]),
+            {done: 'data-saved'});
 
         // Reset form status
         this.profileForm().reset();
@@ -211,25 +217,21 @@ export class ProfileComponent {
 
         // Update the logged-in principal
         this.authSvc.update();
-
-        // Add a success toast
-        this.toastSvc.success('data-saved');
     }
 
     uploadAvatar() {
         this.avatarFileInput()?.nativeElement.click();
     }
 
-    downloadGravatar() {
-        this.api.curUserSetAvatarFromGravatar()
-            .pipe(this.settingGravatar.processing())
-            .subscribe(() => {
-                // Reset avatar status
-                this.clearAvatar(false, false);
+    async downloadGravatar() {
+        // Trigger a Gravatar download on the backend
+        await this.settingGravatar.run(this.api.curUserSetAvatarFromGravatar());
 
-                // Reload the principal with the new avatar
-                this.authSvc.update();
-            });
+        // Reset avatar status
+        this.clearAvatar(false, false);
+
+        // Reload the principal with the new avatar
+        this.authSvc.update();
     }
 
     removeAvatar() {
@@ -243,9 +245,9 @@ export class ProfileComponent {
 
         // Verify its format and size
         if (f && f.type !== 'image/jpeg' && f.type !== 'image/png') {
-            this.toastSvc.error('invalid-avatar-format');
+            this.noticeSvc.error('invalid-avatar-format');
         } else if (f && f.size > 1024 * 1024) {
-            this.toastSvc.error('invalid-avatar-size');
+            this.noticeSvc.error('invalid-avatar-size');
         } else {
             this.avatarFile = f;
             this.avatarChanged.set(true);
@@ -268,7 +270,7 @@ export class ProfileComponent {
     private async saveAvatar(): Promise<void> {
         // Only save the avatar if it's changed
         return this.avatarChanged() ?
-            this.savingAvatar.asPromise(this.api.curUserSetAvatar(this.avatarFile ?? undefined)) :
+            firstValueFrom(this.api.curUserSetAvatar(this.avatarFile ?? undefined)) :
             Promise.resolve();
     }
 
@@ -288,6 +290,6 @@ export class ProfileComponent {
                 dto.curPassword = v.curPassword;
             }
         }
-        return this.savingProfile.asPromise(this.api.curUserUpdate(dto));
+        return firstValueFrom(this.api.curUserUpdate(dto));
     }
 }

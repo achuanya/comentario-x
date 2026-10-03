@@ -3,18 +3,16 @@ import { FieldTree, FormField } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { DomainExtension } from '../../../../../../generated-api';
-import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
-import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { NoDataComponent } from '../../../../tools/no-data/no-data.component';
 import { ConfiguredDomainExtension, DomainEditModel } from '../domain-edit-model';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
+import { NoticeComponent } from '../../../../tools/notice/notice.component';
 
 @Component({
     selector: 'app-domain-edit-extensions',
     templateUrl: './domain-edit-extensions.component.html',
     imports: [
-        InfoBlockComponent,
-        InfoIconComponent,
+        NoticeComponent,
         FaIconComponent,
         NoDataComponent,
         FormField,

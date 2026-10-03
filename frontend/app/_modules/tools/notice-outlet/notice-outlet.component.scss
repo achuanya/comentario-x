@@ -1,0 +1,32 @@
+// The stack lays out in the outlet's parent
+:host {
+    display: contents;
+}
+
+.notice-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-block: 0.75rem;
+}
+
+// Global notices span the whole content area, one right under the other
+.notice-stack-band {
+    gap: 0;
+    margin-block: 0;
+}
+
+// A modal notice's dialog: the notice is the dialog's content
+.notice-dialog {
+    width: calc(100% - 2rem);
+    max-width: 32rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--bs-border-radius-lg);
+    background-color: var(--bs-body-bg);
+    box-shadow: var(--bs-box-shadow-lg);
+
+    &::backdrop {
+        background-color: rgb(0 0 0 / 0.5);
+    }
+}

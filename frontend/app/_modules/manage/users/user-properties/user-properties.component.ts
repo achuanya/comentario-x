@@ -7,20 +7,21 @@ import { faBan, faCalendarXmark, faEdit, faLockOpen, faTrashAlt } from '@fortawe
 import { ApiGeneralService, Domain, UserSession } from '../../../../../generated-api';
 import { processingStatus } from '../../../../_utils/processing-status';
 import { Paths } from '../../../../_utils/consts';
-import { ToastService } from '../../../../_services/toast.service';
 import { Utils } from '../../../../_utils/utils';
 import { ConfigService } from '../../../../_services/config.service';
+import { NoticeService } from '../../../../_services/notice.service';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
 import { ConfirmDirective } from '../../../tools/_directives/confirm.directive';
 import { UserDetailsComponent } from '../user-details/user-details.component';
 import { AttributeTableComponent } from '../../attribute-table/attribute-table.component';
 import { DomainUserRoleBadgeComponent } from '../../badges/domain-user-role-badge/domain-user-role-badge.component';
 import { ListFooterComponent } from '../../../tools/list-footer/list-footer.component';
-import { InfoBlockComponent } from '../../../tools/info-block/info-block.component';
 import { DatetimePipe } from '../../_pipes/datetime.pipe';
 import { NoDataComponent } from '../../../tools/no-data/no-data.component';
 import { PrincipalService } from '../../../../_services/principal.service';
 import { paged, resValue } from '../../../../_utils/resource';
+import { NoticeComponent } from '../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 interface WipeCommentsData {
     /** Whether to mark all comments as deleted. */
@@ -41,19 +42,20 @@ interface WipeCommentsData {
         RouterLink,
         DomainUserRoleBadgeComponent,
         ListFooterComponent,
-        InfoBlockComponent,
+        NoticeComponent,
         DatetimePipe,
         NoDataComponent,
         FormField,
         FormField,
+        NoticeOutletComponent,
     ],
 })
 export class UserPropertiesComponent {
 
     private readonly router    = inject(Router);
     private readonly api       = inject(ApiGeneralService);
-    private readonly toastSvc  = inject(ToastService);
     private readonly configSvc = inject(ConfigService);
+    private readonly noticeSvc = inject(NoticeService);
 
     private readonly principal = inject(PrincipalService).principal;
 
@@ -119,47 +121,53 @@ export class UserPropertiesComponent {
     /** Whether there are more sessions to load. */
     readonly sessionsCanLoadMore = computed(() => this.configSvc.canLoadMore(resValue(this.rsSessionsPage)));
 
-    toggleBan() {
+    async toggleBan() {
         const u = this.user();
         if (u) {
             const ban = !u.banned;
             const vals = this.wipeCommentsModel();
-            this.api.userBan(u.id!, {ban, deleteComments: vals.deleteComments, purgeComments: vals.purgeComments})
-                .pipe(this.banning.processing())
-                .subscribe(r => {
-                    // Reload the user
-                    this.rsUser.reload();
+            const r = await this.banning.run(
+                this.api.userBan(u.id!, {ban, deleteComments: vals.deleteComments, purgeComments: vals.purgeComments}),
+                {done: () => ban && vals.deleteComments ? undefined : ban ? 'user-is-banned' : 'user-is-unbanned'});
 
-                    // Reset the form
-                    this.wipeCommentsModel.set({deleteComments: false, purgeComments: false});
-                    this.wipeCommentsForm().reset();
+            // Reload the user
+            this.rsUser.reload();
 
-                    // Add a success toast
-                    this.toastSvc.success({
-                        messageId: ban ? 'user-is-banned' : 'user-is-unbanned',
-                        details:   ban && vals.deleteComments ? $localize`${r.countDeletedComments} comments have been deleted` : undefined,
-                    });
+            // Reset the form
+            this.wipeCommentsModel.set({deleteComments: false, purgeComments: false});
+            this.wipeCommentsForm().reset();
+
+            // Report the number of deleted comments
+            if (ban && vals.deleteComments) {
+                this.noticeSvc.success({
+                    messageId: 'user-is-banned',
+                    details:   $localize`${r.countDeletedComments} comments have been deleted`,
                 });
+            }
         }
     }
 
-    delete() {
+    async delete() {
         const u = this.user();
         if (u) {
             const vals = this.wipeCommentsModel();
-            this.api.userDelete(u.id!, vals)
-                .pipe(this.deleting.processing())
-                .subscribe(r => {
-                    // Add a success toast
-                    this.toastSvc.success({
-                        messageId:         'user-is-deleted',
-                        details:           vals.deleteComments ? $localize`${r.countDeletedComments} comments have been deleted` : undefined,
-                        keepOnRouteChange: true,
-                    });
+            const r = await this.deleting.run(
+                this.api.userDelete(u.id!, vals),
+                {done: () => vals.deleteComments ? undefined : 'user-is-deleted'});
 
-                    // Navigate to the user list
-                    this.router.navigate([Paths.manage.users]);
+            // Report the number of deleted comments
+            if (vals.deleteComments) {
+                this.noticeSvc.success({
+                    messageId: 'user-is-deleted',
+                    details:   $localize`${r.countDeletedComments} comments have been deleted`,
+                    carryOver: true,
                 });
+            }
+
+            // Navigate to the user list after the tick, unless the user has already moved on
+            if (await this.deleting.afterDone()) {
+                await this.router.navigate([Paths.manage.users]);
+            }
         }
     }
 
@@ -167,15 +175,14 @@ export class UserPropertiesComponent {
         this.sessionsPageNum.update(i => i+1);
     }
 
-    expireSessions() {
+    async expireSessions() {
         const id = this.id();
         if (id) {
-            this.api.userSessionsExpire(id)
-                .pipe(this.expiringSessions.processing())
-                .subscribe(() => {
-                    this.sessionsPageNum.set(1);
-                    this.rsSessionsPage.reload();
-                });
+            // Expire all sessions via the API
+            await this.expiringSessions.run(this.api.userSessionsExpire(id));
+            // Reload the session list
+            this.sessionsPageNum.set(1);
+            this.rsSessionsPage.reload();
         }
     }
 
@@ -189,18 +196,13 @@ export class UserPropertiesComponent {
     /**
      * Unlock the current user.
      */
-    unlock() {
+    async unlock() {
         const id = this.id();
         if (id) {
-            this.api.userUnlock(id)
-                .pipe(this.unlocking.processing())
-                .subscribe(() => {
-                    // Reload the user
-                    this.rsUser.reload();
-
-                    // Add a success toast
-                    this.toastSvc.success('user-is-unlocked');
-                });
+            await this.unlocking.run(this.api.userUnlock(id), {done: 'user-is-unlocked'});
+            // Reload the user once the tick is over: an unlocked user has no Unlock button to show it on
+            await this.unlocking.afterDone();
+            this.rsUser.reload();
         }
     }
 }

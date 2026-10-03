@@ -4,13 +4,16 @@
 <!-- User email -->
 <div class="mb-3" id="domain-user-email">{{ email() }}</div>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Info text if the role is unchangeable -->
 @if (domainUserEditForm.role().disabled()) {
-    <app-info-block class="mb-3" i18n>You cannot change your own role unless you're a superuser.</app-info-block>
+    <app-notice class="mt-2 mb-3" i18n>You cannot change your own role unless you're a superuser.</app-notice>
 }
 
 <!-- Domain user edit form -->
-<form [formRoot]="domainUserEditForm" appSubmitForm [appSpinner]="rsDomainUser.isLoading()" spinnerSize="lg" id="domainUserEditForm">
+<form [formRoot]="domainUserEditForm" appSubmitForm [appSpinner]="rsDomainUser.isLoading" spinnerSize="lg" id="domainUserEditForm">
     <fieldset [disabled]="rsDomainUser.isLoading() || saving()">
         <!-- User role -->
         <div class="mb-3 row">
@@ -82,7 +85,7 @@
         <!-- Buttons -->
         <div class="form-footer">
             <a routerLink=".." class="btn btn-link" i18n="action">Cancel</a>
-            <button [appSpinner]="saving()" type="submit" class="btn btn-primary" i18n="action">Save</button>
+            <button [appSpinner]="saving" type="submit" class="btn btn-primary" i18n="action">Save</button>
         </div>
     </fieldset>
 </form>

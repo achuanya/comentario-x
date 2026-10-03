@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ForgotPasswordComponent } from './forgot-password.component';
-import { provideMockApiGeneralService, provideMockToastService } from '../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockNoticeService } from '../../../_testing/_mocks';
 
 describe('ForgotPasswordComponent', () => {
 
@@ -11,7 +11,7 @@ describe('ForgotPasswordComponent', () => {
         await TestBed.configureTestingModule({
             imports: [ForgotPasswordComponent],
             providers: [
-                provideMockToastService(),
+                provideMockNoticeService(),
                 provideMockApiGeneralService(),
             ],
         })

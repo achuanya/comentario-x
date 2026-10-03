@@ -2,10 +2,8 @@
 @let authTree = tree.auth;
 
 <!-- Info -->
-<app-info-block>
-    <ng-container i18n>Choose how your commenters can register and sign in.</ng-container>
-    <app-info-icon docLink="configuration/frontend/domain/authentication/" class="ms-2"/>
-</app-info-block>
+<app-notice key="domain-edit.auth" dismissal="persist" docLink="configuration/frontend/domain/authentication/" class="my-2"
+            i18n>Choose how your commenters can register and sign in.</app-notice>
 
 <!-- Auth config -->
 <div class="mb-3 row">

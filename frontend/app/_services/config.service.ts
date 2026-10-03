@@ -2,7 +2,7 @@ import { computed, effect, inject, Injector, Service } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { NgbConfig, NgbToastConfig } from '@ng-bootstrap/ng-bootstrap';
+import { NgbConfig } from '@ng-bootstrap/ng-bootstrap';
 import { ApiGeneralService, InstancePluginConfig, InstanceStaticConfig } from '../../generated-api';
 import { DynamicConfig } from '../_models/config';
 import { PrincipalService } from './principal.service';
@@ -21,9 +21,6 @@ export class ConfigService {
     private readonly injector = inject(Injector);
     private readonly api = inject(ApiGeneralService);
     private readonly principalSvc = inject(PrincipalService);
-
-    /** Toast hiding delay in milliseconds. */
-    static readonly TOAST_DELAY = 10_000;
 
     /** Whether the system is running under an end-2-end test. */
     readonly isUnderTest = !!window.Cypress;
@@ -62,7 +59,6 @@ export class ConfigService {
     constructor() {
         // Disable animations with e2e to speed up the tests
         inject(NgbConfig).animation = !this.isUnderTest;
-        inject(NgbToastConfig).delay = ConfigService.TOAST_DELAY;
 
         // Refetch the versions data once in a while
         setInterval(() => this.rsVersion.reload(), 3600 * 1000);

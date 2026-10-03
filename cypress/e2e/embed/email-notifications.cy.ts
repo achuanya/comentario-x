@@ -302,11 +302,11 @@ context('Email notifications', () => {
             return link;
         };
 
-        /** Follow the given unsubscribe link, verifying the redirect to the homepage and the success toast. */
+        /** Follow the given unsubscribe link, verifying the redirect to the homepage and the success notice. */
         const followUnsubscribeLink = (link: string) => {
             cy.visit(link);
             cy.isAt(PATHS.home, {ignoreQuery: true});
-            cy.toastCheckAndClose('unsubscribed-ok');
+            cy.dismissNotice('unsubscribed-ok');
         };
 
         it('unsubscribes from moderator notifications', () => {

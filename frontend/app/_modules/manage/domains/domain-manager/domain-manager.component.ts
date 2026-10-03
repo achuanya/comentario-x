@@ -11,7 +11,6 @@ import { DomainSelectorService } from '../../_services/domain-selector.service';
 import { ConfigService } from '../../../../_services/config.service';
 import { Sort } from '../../_models/sort';
 import { InstanceConfigItemKey } from '../../../../_models/config';
-import { InfoBlockComponent } from '../../../tools/info-block/info-block.component';
 import { SortSelectorComponent } from '../../sort-selector/sort-selector.component';
 import { DomainUserRoleBadgeComponent } from '../../badges/domain-user-role-badge/domain-user-role-badge.component';
 import { ListFooterComponent } from '../../../tools/list-footer/list-footer.component';
@@ -23,6 +22,8 @@ import { PrincipalService } from '../../../../_services/principal.service';
 import { paged, resValue } from '../../../../_utils/resource';
 import { PluginService } from '../../../plugin/_services/plugin.service';
 import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.component';
+import { NoticeComponent } from '../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 /** Criteria used to filter the list. */
 interface DomainManagerFilter {
@@ -34,7 +35,7 @@ interface DomainManagerFilter {
     selector: 'app-domain-manager',
     templateUrl: './domain-manager.component.html',
     imports: [
-        InfoBlockComponent,
+        NoticeComponent,
         RouterLink,
         FaIconComponent,
         SortSelectorComponent,
@@ -45,6 +46,7 @@ interface DomainManagerFilter {
         LoaderDirective,
         FormField,
         PluginPlugComponent,
+        NoticeOutletComponent,
     ],
 })
 export class DomainManagerComponent {

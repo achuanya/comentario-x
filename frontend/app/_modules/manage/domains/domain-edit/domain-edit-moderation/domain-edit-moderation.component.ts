@@ -1,18 +1,16 @@
 import { Component, input } from '@angular/core';
 import { DomainModNotifyPolicy } from '../../../../../../generated-api';
-import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
-import { InfoIconComponent } from '../../../../tools/info-icon/info-icon.component';
 import { ModeratorNotifyPolicyPipe } from '../../../_pipes/moderator-notify-policy.pipe';
 import { FieldTree, FormField } from '@angular/forms/signals';
 import { DomainEditModel } from '../domain-edit-model';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
+import { NoticeComponent } from '../../../../tools/notice/notice.component';
 
 @Component({
     selector: 'app-domain-edit-moderation',
     templateUrl: './domain-edit-moderation.component.html',
     imports: [
-        InfoBlockComponent,
-        InfoIconComponent,
+        NoticeComponent,
         ModeratorNotifyPolicyPipe,
         FormField,
         ValidationErrorsDirective,

@@ -4,6 +4,9 @@
     <app-domain-badge/>
 </header>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Domain stats, when there's a domain -->
 @if (domainId(); as id) {
     <app-stats [domainId]="id"/>

@@ -1,15 +1,15 @@
 import { AfterViewInit, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT } from '@angular/common';
 import { NavigationEnd, RouteConfigLoadEnd, RouteConfigLoadStart, Router, RouterOutlet } from '@angular/router';
 import { Subscription, timer } from 'rxjs';
-import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { SpinnerDirective } from '../_modules/tools/_directives/spinner.directive';
 import { NavbarComponent } from '../navbar/navbar.component';
-import { ToastComponent } from '../toast/toast.component';
+import { NoticeOutletComponent } from '../_modules/tools/notice-outlet/notice-outlet.component';
 import { FooterComponent } from '../footer/footer.component';
+import { AnnouncerComponent } from '../_modules/tools/announcer/announcer.component';
 
-@UntilDestroy()
 @Component({
     selector: 'app-root',
     templateUrl: './app.component.html',
@@ -17,9 +17,10 @@ import { FooterComponent } from '../footer/footer.component';
     imports: [
         SpinnerDirective,
         NavbarComponent,
-        ToastComponent,
+        NoticeOutletComponent,
         RouterOutlet,
         FooterComponent,
+        AnnouncerComponent,
     ],
 })
 export class AppComponent implements AfterViewInit {
@@ -37,7 +38,7 @@ export class AppComponent implements AfterViewInit {
     constructor() {
         // Subscribe to route changes
         inject(Router).events
-            .pipe(untilDestroyed(this))
+            .pipe(takeUntilDestroyed())
             .subscribe(event => {
                 switch (true) {
                     // After a route change

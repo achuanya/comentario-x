@@ -1,14 +1,11 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
 import { applyEach, FieldTree, form, FormRoot, hidden, max, maxLength, min, minLength, readonly, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faExclamationTriangle } from '@fortawesome/free-solid-svg-icons';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import { ApiGeneralService, Domain, DomainExtension, DomainExtensionId } from '../../../../../generated-api';
 import { Paths } from '../../../../_utils/consts';
 import { ConfigService } from '../../../../_services/config.service';
 import { processingStatus } from '../../../../_utils/processing-status';
-import { ToastService } from '../../../../_services/toast.service';
 import { DomainSelectorService } from '../../_services/domain-selector.service';
 import { DynamicConfig } from '../../../../_models/config';
 import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
@@ -21,6 +18,8 @@ import { Schemas } from '../../../../_utils/schemas';
 import { DomainEditModerationComponent } from './domain-edit-moderation/domain-edit-moderation.component';
 import { resValue } from '../../../../_utils/resource';
 import { DomainEditExtensionsComponent } from './domain-edit-extensions/domain-edit-extensions.component';
+import { NoticeComponent } from '../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-domain-edit',
@@ -29,13 +28,14 @@ import { DomainEditExtensionsComponent } from './domain-edit-extensions/domain-e
         NgbNavModule,
         SpinnerDirective,
         DomainEditGeneralComponent,
-        FaIconComponent,
         DomainEditAuthComponent,
         RouterLink,
         FormRoot,
         SubmitFormDirective,
         DomainEditModerationComponent,
         DomainEditExtensionsComponent,
+        NoticeComponent,
+        NoticeOutletComponent,
     ],
 })
 export class DomainEditComponent {
@@ -44,7 +44,6 @@ export class DomainEditComponent {
     private readonly router            = inject(Router);
     private readonly api               = inject(ApiGeneralService);
     private readonly cfgSvc            = inject(ConfigService);
-    private readonly toastSvc          = inject(ToastService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
     private readonly domainEventSvc    = inject(DomainEventService);
 
@@ -202,9 +201,6 @@ export class DomainEditComponent {
     /** Number of enabled extensions. */
     readonly numExtensions = computed<number>(() => Object.values(this.domainEditForm.extensions().value()).filter(e => e.enabled).length);
 
-    // Icons
-    readonly faExclamationTriangle = faExclamationTriangle;
-
     /**
      * Form submit action routine.
      */
@@ -248,13 +244,11 @@ export class DomainEditComponent {
             .map(([id, ex]) => ({id: id as DomainExtensionId, config: ex.config}));
 
         // Run creation/updating with the API
-        const newDomain = await this.saving.asPromise(
+        const newDomain = await this.saving.run(
             this.isNew ?
                 this.api.domainNew({domain, configuration, federatedIdpIds, extensions}) :
-                this.api.domainUpdate(curDomain!.id!, {domain, configuration, federatedIdpIds, extensions}));
-
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
+                this.api.domainUpdate(curDomain!.id!, {domain, configuration, federatedIdpIds, extensions}),
+            {done: 'data-saved'});
 
         // Reload the current domain
         this.domainSelectorSvc.reload();
@@ -262,7 +256,9 @@ export class DomainEditComponent {
         // Emit a domain event
         this.domainEventSvc.events.next({kind: this.isNew ? 'create' : 'update', domain});
 
-        // Navigate to the edited/created domain
-        await this.router.navigate([Paths.manage.domains, newDomain.id]);
+        // Navigate to the edited/created domain after the tick, unless the user has already moved on
+        if (await this.saving.afterDone()) {
+            await this.router.navigate([Paths.manage.domains, newDomain.id]);
+        }
     }
 }

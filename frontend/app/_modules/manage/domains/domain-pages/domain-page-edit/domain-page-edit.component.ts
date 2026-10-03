@@ -5,13 +5,13 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiGeneralService } from '../../../../../../generated-api';
 import { processingStatus } from '../../../../../_utils/processing-status';
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
-import { ToastService } from '../../../../../_services/toast.service';
 import { Paths } from '../../../../../_utils/consts';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { resValue } from '../../../../../_utils/resource';
 import { Schemas } from '../../../../../_utils/schemas';
 import { SubmitFormDirective } from '../../../../tools/_directives/submit-form.directive';
 import { ValidationErrorsDirective } from '../../../../tools/validation-errors/validation-errors.directive';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-domain-page-edit',
@@ -23,6 +23,7 @@ import { ValidationErrorsDirective } from '../../../../tools/validation-errors/v
         SubmitFormDirective,
         FormField,
         ValidationErrorsDirective,
+        NoticeOutletComponent,
     ],
 })
 export class DomainPageEditComponent {
@@ -30,7 +31,6 @@ export class DomainPageEditComponent {
     private readonly router            = inject(Router);
     private readonly api               = inject(ApiGeneralService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
-    private readonly toastSvc          = inject(ToastService);
 
     /** ID of the domain page to edit. */
     readonly id = input<string>();
@@ -71,12 +71,11 @@ export class DomainPageEditComponent {
         }
 
         // Submit the form
-        await this.saving.asPromise(this.api.domainPageUpdate(page.id!, form().value()));
+        await this.saving.run(this.api.domainPageUpdate(page.id!, form().value()), {done: 'data-saved'});
 
-        // Add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
-
-        // Go back to the domain page properties
-        await this.router.navigate([Paths.manage.domains, page.domainId, 'pages', page.id]);
+        // Go back to the domain page properties after the tick, unless the user has already moved on
+        if (await this.saving.afterDone()) {
+            await this.router.navigate([Paths.manage.domains, page.domainId, 'pages', page.id]);
+        }
     }
 }

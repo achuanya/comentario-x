@@ -104,4 +104,14 @@ export class Utils {
     static range(length: number): number[] {
         return Array.from({length}, (_, i) => i);
     }
+
+    /**
+     * Whether an HTTP error means the user isn't (or is no longer) logged in. Other 401 errors, like
+     * 'email-already-exists' or 'invalid-credentials', are about the request, not the session.
+     * @param status HTTP status code.
+     * @param errorId Error ID from the backend, if any.
+     */
+    static isUnauthenticated(status: number, errorId?: string): boolean {
+        return status === 401 && (!errorId || errorId === 'unauthenticated');
+    }
 }

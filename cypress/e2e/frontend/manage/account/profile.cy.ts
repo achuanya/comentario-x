@@ -151,8 +151,7 @@ context('Profile', () => {
             cy.get('@name')      .setValue('Sponge Bob');
             cy.get('@websiteUrl').setValue('https://spongebob.se');
             cy.get('@lang')      .select('Nederlands (Dutch)').should('have.value', 'nl');
-            cy.get('@submit').click();
-            cy.toastCheckAndClose('data-saved');
+            cy.get('@submit').click().buttonDone('data-saved');
 
             // Name and avatar letter in sidebar get immediately updated
             cy.get('app-control-center #sidebarProfile').should('have.text', 'S' + 'Sponge Bob');
@@ -169,7 +168,7 @@ context('Profile', () => {
             cy.get('@newPwd').setValue(newPwd);
             cy.get('@curPwd').setValue(user.password + '!');
             cy.get('@submit').click();
-            cy.toastCheckAndClose('wrong-cur-password');
+            cy.dismissNotice('wrong-cur-password');
 
             // The password is unchanged
             cy.loginViaApi(user, pagePath);
@@ -177,8 +176,7 @@ context('Profile', () => {
             // Change the password
             cy.get('@newPwd').setValue(newPwd);
             cy.get('@curPwd').setValue(user.password);
-            cy.get('@submit').click();
-            cy.toastCheckAndClose('data-saved');
+            cy.get('@submit').click().buttonDone('data-saved');
 
             // Login with the new password
             cy.loginViaApi(user.withPassword(newPwd), pagePath);
@@ -193,8 +191,7 @@ context('Profile', () => {
             cy.get('@avatarPic').should('have.text', '');
 
             // After saving, it's also updated in the sidebar
-            cy.get('@submit').click();
-            cy.toastCheckAndClose('data-saved');
+            cy.get('@submit').click().buttonDone('data-saved');
             cy.get('app-control-center #sidebarProfile').should('have.text', 'Commenter One');
 
             // Remove the customised avatar, the letter is back
@@ -202,8 +199,7 @@ context('Profile', () => {
             cy.get('@avatarPic').should('have.text', 'C');
 
             // After saving, it's also updated in the sidebar
-            cy.get('@submit').click();
-            cy.toastCheckAndClose('data-saved');
+            cy.get('@submit').click().buttonDone('data-saved');
             cy.get('app-control-center #sidebarProfile').should('have.text', 'C' + 'Commenter One');
         });
 
@@ -226,8 +222,8 @@ context('Profile', () => {
                 cy.wait('@apiGravatar');
                 cy.wait('@apiGetAvatar');
 
-                // No toast is shown
-                cy.noToast();
+                // No notice is shown
+                cy.noNotice();
 
                 // Submit isn't available since there's no change
                 cy.get('@submit').should('be.disabled');
@@ -245,8 +241,8 @@ context('Profile', () => {
                 cy.get('@avatarGravatar').click();
                 cy.wait('@apiGravatar');
 
-                // There's an error toast
-                cy.toastCheckAndClose('resource-fetch-failed');
+                // There's an error notice
+                cy.dismissNotice('resource-fetch-failed');
 
                 // Avatar is unchanged
                 cy.get('@avatarPic').should('have.text', 'C');
@@ -301,17 +297,15 @@ context('Profile', () => {
         it('handles non-supported language variant', () => {
             // Change the user's language
             cy.get('@lang').select('简体中文 (Simplified Chinese)').should('have.value', 'zh-Hans');
-            cy.get('@submit').click();
-            cy.toastCheckAndClose('data-saved');
+            cy.get('@submit').click().buttonDone('data-saved');
 
             // The user's language is kept, but the original one is still there
             cy.get('@lang').should('have.value', 'zh-Hans');
             cy.get('@lang').optionValuesTexts().should('matrixMatch', languages);
 
-            // Select the original language again and save
-            cy.get('@lang').select(0).should('have.value', 'fr-CH');
-            cy.get('@submit').click();
-            cy.toastCheckAndClose('data-saved');
+            // Once the form is enabled again after the tick, select the original language again and save
+            cy.get('@lang').should('be.enabled').select(0).should('have.value', 'fr-CH');
+            cy.get('@submit').click().buttonDone('data-saved');
 
             // Reload and the language is still the same
             cy.reload();
@@ -319,8 +313,7 @@ context('Profile', () => {
 
             // Change the language to a supported one and save
             cy.get('@lang').select('русский (Russian)').should('have.value', 'ru');
-            cy.get('@submit').click();
-            cy.toastCheckAndClose('data-saved');
+            cy.get('@submit').click().buttonDone('data-saved');
 
             // Reload again: the original language is gone
             cy.reload();
@@ -357,16 +350,18 @@ context('Profile', () => {
 
             // If the profile deletion is supposed to succeed
             if (succeeds) {
-                // We're back to the home page, and there's a success toast
+                // We're back to the home page, with a modal notice confirming the deletion. We can't rely on the number of
+                // deleted comments (reported in details) as it varies among databases
                 cy.isAt(PATHS.home);
-                // We can't rely on the number of deleted comments (reported in details) as it varies among databases
-                cy.toastCheckAndClose('account-deleted');
+                cy.noticeModal('account-deleted', delComments ? undefined : '').as('modal')
+                    .contains('button', 'Close').click();
+                cy.get('@modal').should('not.exist');
 
                 // We're logged off
                 cy.isLoggedIn(false);
 
                 // It's not possible to log in anymore
-                cy.login(creds, {succeeds: false, errToast: 'invalid-credentials'});
+                cy.login(creds, {succeeds: false, errNotice: 'invalid-credentials'});
 
             } else {
                 // Deletion fails, we're still on the profile page
@@ -526,15 +521,14 @@ context('Profile', () => {
 
             it('for the only superuser', () => {
                 loginAndDelete(USERS.root, true, false, false, false);
-                cy.toastCheckAndClose('deleting-last-superuser');
+                cy.dismissNotice('deleting-last-superuser');
 
                 // Login still works
                 cy.loginViaApi(USERS.root, PATHS.manage.users.id(USERS.ace.id).edit);
 
                 // Appoint another superuser
                 cy.get('app-user-edit #superuser').clickLabel();
-                cy.get('app-user-edit button[type=submit]').click();
-                cy.toastCheckAndClose('data-saved');
+                cy.get('app-user-edit button[type=submit]').click().buttonDone('data-saved');
 
                 // Now the deletion succeeds
                 loginAndDelete(USERS.root, true, false, false, true);
@@ -542,15 +536,14 @@ context('Profile', () => {
 
             it('for the last domain owner', () => {
                 loginAndDelete(USERS.ace, false, false, false, false);
-                cy.toastCheckAndClose('deleting-last-owner', `(${DOMAINS.localhost.host})`);
+                cy.dismissNotice('deleting-last-owner', `(${DOMAINS.localhost.host})`);
 
                 // Login still works
                 cy.loginViaApi(USERS.ace, PATHS.manage.domains.id(DOMAINS.localhost.id).users + `/${USERS.queen.id}/edit`);
 
                 // Appoint another domain owner
                 cy.get('app-domain-user-edit #role-owner').clickLabel();
-                cy.get('app-domain-user-edit button[type=submit]').click();
-                cy.toastCheckAndClose('data-saved');
+                cy.get('app-domain-user-edit button[type=submit]').click().buttonDone('data-saved');
 
                 // Now the deletion succeeds
                 loginAndDelete(USERS.ace, false, true, true, true);

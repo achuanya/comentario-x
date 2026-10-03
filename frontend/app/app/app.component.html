@@ -6,12 +6,22 @@
         <app-navbar/>
     }
 
-    <!-- Toasts -->
-    <app-toast/>
+    <!-- Page notices outside the Control Center -->
+    @if (!hasSidebar) {
+        <div class="container">
+            <app-notice-outlet placement="page" fallback/>
+        </div>
+    }
 
     <!-- Router outlet -->
     <router-outlet/>
 
     <!-- Footer -->
     <app-footer/>
+
+    <!-- Modal notices, anywhere in the app -->
+    <app-notice-outlet placement="modal"/>
+
+    <!-- Live region for messages read out but not shown -->
+    <app-announcer id="announcer"/>
 </main>

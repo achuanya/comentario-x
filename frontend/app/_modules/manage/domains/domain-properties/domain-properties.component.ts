@@ -3,7 +3,6 @@ import { DecimalPipe, KeyValuePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faEdit, faFileContract, faTicket } from '@fortawesome/free-solid-svg-icons';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { DomainExtension, FederatedIdentityProvider } from '../../../../../generated-api';
 import { ConfigService } from '../../../../_services/config.service';
 import { Paths } from '../../../../_utils/consts';
@@ -28,8 +27,8 @@ import { CopyTextDirective } from '../../../tools/_directives/copy-text.directiv
 import { resValue } from '../../../../_utils/resource';
 import { PluginService } from '../../../plugin/_services/plugin.service';
 import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.component';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
-@UntilDestroy()
 @Component({
     selector: 'app-domain-properties',
     templateUrl: './domain-properties.component.html',
@@ -56,6 +55,7 @@ import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.com
         DomainRssLinkComponent,
         CopyTextDirective,
         PluginPlugComponent,
+        NoticeOutletComponent,
     ],
 })
 export class DomainPropertiesComponent {

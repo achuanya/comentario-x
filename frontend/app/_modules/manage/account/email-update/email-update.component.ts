@@ -2,7 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FieldTree, form, FormField, FormRoot } from '@angular/forms/signals';
 import { processingStatus } from '../../../../_utils/processing-status';
-import { ToastService } from '../../../../_services/toast.service';
 import { ApiGeneralService } from '../../../../../generated-api';
 import { Paths } from '../../../../_utils/consts';
 import { AuthService } from '../../../../_services/auth.service';
@@ -11,6 +10,7 @@ import { Schemas } from '../../../../_utils/schemas';
 import { ValidationErrorsDirective } from '../../../tools/validation-errors/validation-errors.directive';
 import { PasswordInputDirective } from '../../../tools/password-input/password-input.directive';
 import { SubmitFormDirective } from '../../../tools/_directives/submit-form.directive';
+import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-email-update',
@@ -23,14 +23,14 @@ import { SubmitFormDirective } from '../../../tools/_directives/submit-form.dire
         ValidationErrorsDirective,
         PasswordInputDirective,
         SubmitFormDirective,
+        NoticeOutletComponent,
     ],
 })
 export class EmailUpdateComponent {
 
-    private readonly router   = inject(Router);
-    private readonly toastSvc = inject(ToastService);
-    private readonly api      = inject(ApiGeneralService);
-    private readonly authSvc  = inject(AuthService);
+    private readonly router  = inject(Router);
+    private readonly api     = inject(ApiGeneralService);
+    private readonly authSvc = inject(AuthService);
 
     /** Whether the form has been submitted and an email confirmation is expected. */
     readonly submitted = signal(false);
@@ -55,7 +55,10 @@ export class EmailUpdateComponent {
      */
     async submit(form: FieldTree<ReturnType<typeof this.emailUpdateModel>>) {
         // Submit the form
-        const r = await this.submitting.asPromise(this.api.curUserEmailUpdateRequest(form().value()));
+        const r = await this.submitting.run(
+            this.api.curUserEmailUpdateRequest(form().value()),
+            // The tick is only for an email changed right away
+            {done: r => r?.confirmationExpected ? undefined : 'data-saved'});
 
         // If the user has to confirm the new email first
         if (r?.confirmationExpected) {
@@ -63,13 +66,12 @@ export class EmailUpdateComponent {
             return;
         }
 
-        // The email has been changed right away: add a success toast
-        this.toastSvc.success({messageId: 'data-saved', keepOnRouteChange: true});
-
-        // Reload the principal
+        // The email has been changed right away: reload the principal
         this.authSvc.update();
 
-        // Go back to the login page
-        await this.router.navigate([Paths.manage.account.profile]);
+        // Go back to the profile page after the tick, unless the user has already moved on
+        if (await this.submitting.afterDone()) {
+            await this.router.navigate([Paths.manage.account.profile]);
+        }
     }
 }

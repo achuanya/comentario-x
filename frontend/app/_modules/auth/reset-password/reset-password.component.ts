@@ -4,12 +4,12 @@ import { FieldTree, form, FormField, FormRoot } from '@angular/forms/signals';
 import { processingStatus } from '../../../_utils/processing-status';
 import { ApiGeneralService, Configuration } from '../../../../generated-api';
 import { Paths } from '../../../_utils/consts';
-import { ToastService } from '../../../_services/toast.service';
 import { SpinnerDirective } from '../../tools/_directives/spinner.directive';
 import { Schemas } from '../../../_utils/schemas';
 import { PasswordInputDirective } from '../../tools/password-input/password-input.directive';
 import { ValidationErrorsDirective } from '../../tools/validation-errors/validation-errors.directive';
 import { SubmitFormDirective } from '../../tools/_directives/submit-form.directive';
+import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-reset-password',
@@ -21,12 +21,12 @@ import { SubmitFormDirective } from '../../tools/_directives/submit-form.directi
         ValidationErrorsDirective,
         FormField,
         SubmitFormDirective,
+        NoticeOutletComponent,
     ],
 })
 export class ResetPasswordComponent implements OnDestroy {
 
     private readonly router = inject(Router);
-    private readonly toastSvc = inject(ToastService);
     private readonly api = inject(ApiGeneralService);
     private readonly apiConfig = inject(Configuration);
 
@@ -54,12 +54,13 @@ export class ResetPasswordComponent implements OnDestroy {
      */
     async submit(form: FieldTree<ReturnType<typeof this.resetPasswordModel>>) {
         // Submit the form
-        await this.submitting.asPromise(this.api.authPwdResetChange(form().value()));
+        await this.submitting.run(
+            this.api.authPwdResetChange(form().value()),
+            {done: 'password-changed'});
 
-        // Add a success toast
-        this.toastSvc.success({messageId: 'password-changed', keepOnRouteChange: true});
-
-        // Go back to the login page
-        await this.router.navigate([Paths.auth.login]);
+        // Go back to the login page after the tick, unless the user has already moved on
+        if (await this.submitting.afterDone()) {
+            await this.router.navigate([Paths.auth.login]);
+        }
     }
 }

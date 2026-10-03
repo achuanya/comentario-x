@@ -10,7 +10,6 @@ import { ApiGeneralService, DomainUserList200Response, DomainUserRole, User } fr
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { ConfigService } from '../../../../../_services/config.service';
 import { DomainBadgeComponent } from '../../../badges/domain-badge/domain-badge.component';
-import { InfoBlockComponent } from '../../../../tools/info-block/info-block.component';
 import { SortSelectorComponent } from '../../../sort-selector/sort-selector.component';
 import { SortPropertyComponent } from '../../../sort-selector/sort-property/sort-property.component';
 import { UserAvatarComponent } from '../../../../tools/user-avatar/user-avatar.component';
@@ -23,6 +22,8 @@ import { LoaderDirective } from '../../../../tools/loaders/loader.directive';
 import { ViewFilterSortService } from '../../../../../_services/view-filter-sort.service';
 import { Utils } from '../../../../../_utils/utils';
 import { paged, resValue } from '../../../../../_utils/resource';
+import { NoticeComponent } from '../../../../tools/notice/notice.component';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 /** Criteria used to filter the list. */
 interface DomainUserManagerFilter {
@@ -37,7 +38,7 @@ interface DomainUserManagerFilter {
     templateUrl: './domain-user-manager.component.html',
     imports: [
         DomainBadgeComponent,
-        InfoBlockComponent,
+        NoticeComponent,
         SortSelectorComponent,
         SortPropertyComponent,
         RouterLink,
@@ -51,6 +52,7 @@ interface DomainUserManagerFilter {
         LoaderDirective,
         DecimalPipe,
         FormField,
+        NoticeOutletComponent,
     ],
 })
 export class DomainUserManagerComponent {

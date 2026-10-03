@@ -1,47 +1,104 @@
-import { Signal, signal, WritableSignal } from '@angular/core';
-import { firstValueFrom, Observable } from 'rxjs';
+import { DestroyRef, inject, isSignal, Signal, signal, WritableSignal } from '@angular/core';
+import { firstValueFrom, isObservable, Observable } from 'rxjs';
+
+/** How long the "done" state (a tick on the button) lasts after a successful completion, in milliseconds. */
+export const DONE_DURATION_MS = 1000;
 
 /**
- * Processing status holder that allows to show a spinner while an Observable is live.
+ * Options of a processing run that ends, on success, with the "done" state: a tick on the button, lasting
+ * DONE_DURATION_MS. The status stays active through it, but the result is returned right away; what should only
+ * happen after the tick, typically navigating elsewhere, waits for afterDone().
  */
-export interface ProcessingStatus extends Signal<boolean> {
-
+export interface ProcessingOptions<T = any> {
     /**
-     * Operator function that sets the value of this instance to true upon subscription and back to false when the
-     * subscription is completed or errored.
+     * ID of the message to announce to assistive technology while done, as understood by ServerMessageComponent, or a
+     * function returning it for the result. A function returning undefined skips the "done" state.
      */
-    processing<T>(): (observable: Observable<T>) => Observable<T>;
-
-    /** Subscribe to the provided observable and return its first emitted result, while keeping the status active. */
-    asPromise<T>(o: Observable<T>): Promise<T>;
+    readonly done: string | ((value: T) => string | undefined);
 }
 
 /**
- * Creates and returns a new instance of ProcessingStatus.
+ * Processing status holder that allows to show a spinner while an operation is running. It's tied to the lifecycle of
+ * its injection context (normally, a component), so it must be created in one.
+ */
+export interface ProcessingStatus extends Signal<boolean> {
+
+    /** ID of the message to announce while in the "done" state, otherwise undefined. */
+    readonly done: Signal<string | undefined>;
+
+    /**
+     * Run the provided operation and return its result (an observable's first emitted value), while keeping the status
+     * active. With options, a success is followed by the "done" state, during which the status stays active.
+     */
+    run<T>(op: Observable<T> | Promise<T>, opts?: ProcessingOptions<T>): Promise<T>;
+
+    /**
+     * Wait for the "done" state in progress, if any, to end. Resolves to true when it has run its course (or there was
+     * none), or false if it was cut short, by another run or by the owner being destroyed: the user has moved on, and
+     * whatever was to follow the tick, such as a navigation, should be skipped.
+     */
+    afterDone(): Promise<boolean>;
+}
+
+/**
+ * Whether the given value is a ProcessingStatus instance.
+ */
+export const isProcessingStatus = (v: unknown): v is ProcessingStatus =>
+    isSignal(v) && 'run' in v && isSignal((v as ProcessingStatus).done);
+
+/**
+ * Creates and returns a new instance of ProcessingStatus. Must be called in an injection context.
  */
 export function processingStatus(): ProcessingStatus {
     const fn = signal(false) as ProcessingStatus & WritableSignal<boolean>;
-    fn.processing = () =>
-        (observable: Observable<any>) =>
-            new Observable<any>((subscriber) => {
-                fn.set(true);
-                const subscription = observable.subscribe({
-                    next: value => subscriber.next(value),
-                    error: err => {
-                        fn.set(false);
-                        subscriber.error(err);
-                    },
-                    complete: () => {
-                        fn.set(false);
-                        subscriber.complete();
-                    },
-                });
+    const done = signal<string | undefined>(undefined);
+    Object.defineProperty(fn, 'done', {value: done.asReadonly()});
 
-                return () => {
-                    subscription.unsubscribe();
-                    fn.set(false);
-                };
-            });
-    fn.asPromise = (o: Observable<any>) => firstValueFrom(o.pipe(fn.processing()));
+    // The "done" state in progress, if any: its timer and the afterDone() calls waiting for it to end
+    let tick: {timer: ReturnType<typeof setTimeout>; waiting: ((ranCourse: boolean) => void)[]} | undefined;
+    let destroyed = false;
+
+    /** End the "done" state in progress, if any, telling those waiting for it whether it has run its course. */
+    const endTick = (ranCourse: boolean) => {
+        if (tick) {
+            const {timer, waiting} = tick;
+            tick = undefined;
+            clearTimeout(timer);
+            done.set(undefined);
+            fn.set(false);
+            waiting.forEach(resolve => resolve(ranCourse));
+        }
+    };
+
+    // Once the owner is gone, so is the tick, and nothing should follow it
+    inject(DestroyRef).onDestroy(() => {
+        destroyed = true;
+        endTick(false);
+    });
+
+    fn.run = async <T>(op: Observable<T> | Promise<T>, opts?: ProcessingOptions<T>): Promise<T> => {
+        // A new run ends the previous one's tick
+        endTick(false);
+        fn.set(true);
+        try {
+            const value = await (isObservable(op) ? firstValueFrom(op) : op);
+            const id = destroyed ? undefined : typeof opts?.done === 'function' ? opts.done(value) : opts?.done;
+            if (id) {
+                // Enter the "done" state, still processing
+                done.set(id);
+                tick = {timer: setTimeout(() => endTick(true), DONE_DURATION_MS), waiting: []};
+            }
+            return value;
+        } finally {
+            // Without a tick (an error, or none asked for), the run is over
+            if (!tick) {
+                fn.set(false);
+            }
+        }
+    };
+    fn.afterDone = () =>
+        destroyed ? Promise.resolve(false) :
+            tick ? new Promise<boolean>(resolve => tick!.waiting.push(resolve)) :
+                Promise.resolve(true);
     return fn;
 }

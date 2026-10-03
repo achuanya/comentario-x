@@ -9,7 +9,6 @@ import { ApiGeneralService } from '../../../../../../generated-api';
 import { Paths } from '../../../../../_utils/consts';
 import { processingStatus } from '../../../../../_utils/processing-status';
 import { resValue } from '../../../../../_utils/resource';
-import { ToastService } from '../../../../../_services/toast.service';
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { WebhookService } from '../../../_services/webhook.service';
 import { ConfirmDirective } from '../../../../tools/_directives/confirm.directive';
@@ -17,6 +16,7 @@ import { NoDataComponent } from '../../../../tools/no-data/no-data.component';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { DatetimePipe } from '../../../_pipes/datetime.pipe';
 import { WebhookDeliveryStatusBadgeComponent } from '../../../badges/webhook-delivery-status-badge/webhook-delivery-status-badge.component';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
 
 @Component({
     selector: 'app-webhook-delivery-properties',
@@ -31,13 +31,13 @@ import { WebhookDeliveryStatusBadgeComponent } from '../../../badges/webhook-del
         WebhookDeliveryStatusBadgeComponent,
         DecimalPipe,
         Highlight,
+        NoticeOutletComponent,
     ],
 })
 export class WebhookDeliveryPropertiesComponent {
 
     private readonly router     = inject(Router);
     private readonly api        = inject(ApiGeneralService);
-    private readonly toastSvc   = inject(ToastService);
     private readonly webhookSvc = inject(WebhookService);
 
     /** ID of the delivery to display properties for. */
@@ -84,19 +84,14 @@ export class WebhookDeliveryPropertiesComponent {
     /**
      * Queue the stored payload for delivery again, as a new delivery, and navigate to it.
      */
-    redeliver() {
+    async redeliver() {
         const dl = this.delivery();
         if (dl) {
-            this.api.domainWebhookRedeliver(dl.id!)
-                .pipe(this.redelivering.processing())
-                .subscribe(r => {
-                    // Add a success toast
-                    this.toastSvc.success({messageId: 'webhook-delivery-queued', keepOnRouteChange: true});
-
-                    // Navigate to the newly queued delivery
-                    this.router.navigate(
-                        [Paths.manage.domains, this.domain()!.id, 'webhooks', dl.webhookId, 'deliveries', r.delivery!.id]);
-                });
+            const r = await this.redelivering.run(this.api.domainWebhookRedeliver(dl.id!), {done: 'webhook-delivery-queued'});
+            // Navigate to the newly queued delivery after the tick, unless the user has already moved on
+            if (await this.redelivering.afterDone()) {
+                await this.router.navigate([Paths.manage.domains, this.domain()!.id, 'webhooks', dl.webhookId, 'deliveries', r.delivery!.id]);
+            }
         }
     }
 }

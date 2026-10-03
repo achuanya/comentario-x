@@ -107,7 +107,7 @@ context('Email update page', () => {
 
                         // The old email doesn't work anymore
                         cy.logout();
-                        cy.login(test.user, {succeeds: false, errToast: 'invalid-credentials'});
+                        cy.login(test.user, {succeeds: false, errNotice: 'invalid-credentials'});
 
                         // Also log in to the test site
                         cy.testSiteLoginViaApi(test.user.withEmail(newEmail), TEST_PATHS.home);
@@ -117,11 +117,10 @@ context('Email update page', () => {
                         // Try to submit the same email
                         cy.get('@email')    .setValue(test.user.email);
                         cy.get('@password') .setValue(test.user.password);
-                        cy.get('@btnSubmit').click();
+                        cy.get('@btnSubmit').click().buttonDone('data-saved');
 
                         // We're immediately back to profile, skipping any confirmation
                         cy.isAt(PATHS.manage.account.profile);
-                        cy.toastCheckAndClose('data-saved');
                     });
 
                     it('refuses to change email with invalid password', () => {
@@ -130,8 +129,8 @@ context('Email update page', () => {
                         cy.get('@password') .setValue('WRONG');
                         cy.get('@btnSubmit').click();
 
-                        // Get a failure toast
-                        cy.toastCheckAndClose('wrong-cur-password');
+                        // Get a failure notice
+                        cy.dismissNotice('wrong-cur-password');
                         verifySubmitted(false);
 
                         // Still on the same page
@@ -144,8 +143,8 @@ context('Email update page', () => {
                         cy.get('@password') .setValue(test.user.password);
                         cy.get('@btnSubmit').click();
 
-                        // Get a failure toast
-                        cy.toastCheckAndClose('email-already-exists');
+                        // Get a failure notice
+                        cy.dismissNotice('email-already-exists');
                         verifySubmitted(false);
 
                         // Still on the same page
@@ -195,8 +194,8 @@ context('Email update page', () => {
                     cy.get('@password') .setValue(test.user.password);
                     cy.get('@btnSubmit').click();
 
-                    // Get a failure toast
-                    cy.toastCheckAndClose('email-update-forbidden');
+                    // Get a failure notice
+                    cy.dismissNotice('email-update-forbidden');
                     verifySubmitted(false);
 
                     // Still on the same page

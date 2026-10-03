@@ -1,23 +1,20 @@
-import { Component, inject, input } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, computed, inject, input } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { BehaviorSubject, combineLatestWith, EMPTY, switchMap, tap } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
-import { UntilDestroy } from '@ngneat/until-destroy';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faBoxesPacking, faEdit, faRotate, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
-import { ApiGeneralService } from '../../../../../../generated-api';
+import { ApiGeneralService, DomainPage } from '../../../../../../generated-api';
 import { DomainSelectorService } from '../../../_services/domain-selector.service';
 import { Paths } from '../../../../../_utils/consts';
 import { processingStatus } from '../../../../../_utils/processing-status';
-import { ToastService } from '../../../../../_services/toast.service';
 import { SpinnerDirective } from '../../../../tools/_directives/spinner.directive';
 import { CommentListComponent } from '../../comments/comment-list/comment-list.component';
 import { NoDataComponent } from '../../../../tools/no-data/no-data.component';
 import { ConfirmDirective } from '../../../../tools/_directives/confirm.directive';
 import { DomainPageDetailsComponent } from '../domain-page-details/domain-page-details.component';
+import { NoticeOutletComponent } from '../../../../tools/notice-outlet/notice-outlet.component';
+import { resValue } from '../../../../../_utils/resource';
 
-@UntilDestroy()
 @Component({
     selector: 'app-domain-page-properties',
     templateUrl: './domain-page-properties.component.html',
@@ -29,13 +26,13 @@ import { DomainPageDetailsComponent } from '../domain-page-details/domain-page-d
         NoDataComponent,
         ConfirmDirective,
         DomainPageDetailsComponent,
+        NoticeOutletComponent,
     ],
 })
 export class DomainPagePropertiesComponent {
 
     private readonly router   = inject(Router);
     private readonly api      = inject(ApiGeneralService);
-    private readonly toastSvc = inject(ToastService);
 
     /** ID of the domain page to display properties for. */
     readonly id = input<string>();
@@ -43,19 +40,18 @@ export class DomainPagePropertiesComponent {
     /** The current domain/user metadata. */
     readonly domainMeta = inject(DomainSelectorService).domainMeta;
 
-    private readonly reload$ = new BehaviorSubject<void>(undefined);
-
     readonly Paths = Paths;
-    readonly loading       = processingStatus();
     readonly deleting      = processingStatus();
     readonly updatingTitle = processingStatus();
 
-    /** The current domain page. */
-    readonly page = toSignal(
-        toObservable(this.id)
-            .pipe(
-                combineLatestWith(this.reload$),
-                switchMap(([id]) => id ? this.api.domainPageGet(id).pipe(this.loading.processing(), map(r => r.page)) : EMPTY)));
+    /** Current domain page resource. */
+    readonly rsPage = rxResource({
+        params: () => this.id() ? {id: this.id()!} : undefined,
+        stream: ({params}) => this.api.domainPageGet(params.id),
+    });
+
+    /** Current domain page. */
+    readonly page = computed<DomainPage | undefined>(() => resValue(this.rsPage)?.page);
 
     // Icons
     readonly faBoxesPacking = faBoxesPacking;
@@ -63,31 +59,30 @@ export class DomainPagePropertiesComponent {
     readonly faRotate       = faRotate;
     readonly faTrashAlt     = faTrashAlt;
 
-    updateTitle() {
+    async updateTitle() {
         const id = this.id();
         if (id) {
-            this.api.domainPageUpdateTitle(id)
-                .pipe(
-                    this.updatingTitle.processing(),
-                    // Add a toast
-                    tap(d => this.toastSvc.success(d.changed ? 'data-updated' : 'no-change')),
-                    // Reload on changes
-                    filter(d => d.changed!))
-                .subscribe(() => this.reload$.next());
+            const r = await this.updatingTitle.run(
+                this.api.domainPageUpdateTitle(id),
+                {done: d => d?.changed ? 'data-updated' : 'no-change'});
+
+            // Reload on changes
+            if (r.changed) {
+                this.rsPage.reload();
+            }
         }
     }
 
-    delete() {
-        const id = this.id();
-        if (id) {
-            this.api.domainPageDelete(id)
-                .pipe(this.deleting.processing())
-                .subscribe(() => {
-                    // Add a success toast
-                    this.toastSvc.success({messageId: 'domain-page-deleted', keepOnRouteChange: true});
-                    // Go back to the page list
-                    this.router.navigate([Paths.manage.domains, this.page()!.domainId, 'pages']);
-                });
+    async delete() {
+        const page = this.page();
+        if (page?.id) {
+            // Delete the page via the API
+            await this.deleting.run(this.api.domainPageDelete(page.id), {done: 'domain-page-deleted'});
+
+            // Go back to the page list after the tick, unless the user has already moved on
+            if (await this.deleting.afterDone()) {
+                await this.router.navigate([Paths.manage.domains, page.domainId, 'pages']);
+            }
         }
     }
 }

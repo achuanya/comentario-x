@@ -1,0 +1,70 @@
+@let s = sev();
+@let n = notice();
+<div class="notice notice-{{ s }}" [attr.role]="s === 'error' || s === 'warning' ? 'alert' : 'status'">
+    <!-- Icon -->
+    <fa-icon [icon]="Icons[s]" class="notice-icon" [fixedWidth]="true"/>
+
+    <div class="notice-body">
+        <!-- Title -->
+        @if (title(); as t) {
+            <div class="notice-title">{{ t }}</div>
+        }
+
+        <!-- Message -->
+        @if (n?.messageHtml) {
+            <span [innerHTML]="n!.messageHtml"></span>
+        } @else if (n) {
+            <app-server-message [messageId]="n.messageId" [message]="n.message" [errorCode]="n.errorCode"/>
+        } @else {
+            <ng-content/>
+        }
+        @if (doc(); as d) {
+            <app-info-icon [docLink]="d" class="ms-2"/>
+        }
+
+        @let closeableModal = modal() && closeable();
+        @if (n) {
+            <!-- Additional details, if any -->
+            @if (n.details) {
+                <div class="notice-details small mt-1">({{ n.details }})</div>
+            }
+
+            <!-- Actions. A modal notice that can be closed gets a Close button among them instead of the cross -->
+            @let hasActions = !!n.actions?.length;
+            @if (hasActions || closeableModal) {
+                <div class="notice-actions">
+                    @for (a of n.actions; track $index) {
+                        <button [class.btn-primary]="a.primary" [class.btn-outline-secondary]="!a.primary"
+                                (click)="runAction(a)"
+                                type="button" class="btn btn-sm">{{ a.label }}</button>
+                    }
+                    @if (closeableModal) {
+                        <button [class.btn-primary]="!hasActions" [class.btn-outline-secondary]="hasActions"
+                                (click)="close()"
+                                type="button" class="btn btn-sm" i18n>Close</button>
+                    }
+                </div>
+            }
+
+            <!-- Technical error details, if there's an error -->
+            @if (n.error) {
+                <div class="notice-tech-details small mt-1">
+                    <button [class.collapsed]="!techDetailsOpen()" [attr.aria-expanded]="techDetailsOpen()"
+                            (click)="techDetailsOpen.update(b => !b)"
+                            type="button" class="btn btn-sm btn-link px-0 collapse-toggler">
+                        <ng-container i18n>Technical details</ng-container>
+                        <fa-icon [icon]="faChevronDown" class="ms-1"/>
+                    </button>
+                    <div [ngbCollapse]="!techDetailsOpen()">
+                        <pre><code [highlight]="n.error | json" language="json"></code></pre>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <!-- Close button for a non-modal notice -->
+    @if (closeable() && !closeableModal) {
+        <button type="button" class="btn-close" (click)="close()" aria-label="Close" i18n-aria-label></button>
+    }
+</div>

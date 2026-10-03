@@ -1,14 +1,16 @@
 @let meta = domainMeta();
-@let dp = page();
 
 <!-- Header -->
 <header class="mb-3">
     <h1 i18n="heading">Domain page properties</h1>
 </header>
 
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
 <!-- Properties -->
-<div [appSpinner]="loading()" spinnerSize="lg">
-    @if (dp) {
+<div [appSpinner]="rsPage.isLoading" spinnerSize="lg">
+    @if (page(); as dp) {
         <div class="row">
             <!-- Buttons: only for moderator+ -->
             @if (meta.canModerateDomain) {
@@ -20,7 +22,7 @@
                     </a>
                     @if (meta.canManageDomain) {
                         <!-- Update title -->
-                        <button [appSpinner]="updatingTitle()" (click)="updateTitle()"
+                        <button [appSpinner]="updatingTitle" (click)="updateTitle()"
                                 type="button" class="btn btn-outline-secondary w-100 mb-2">
                             <fa-icon [icon]="faRotate" class="me-1"/>
                             <ng-container i18n>Update title</ng-container>
@@ -31,7 +33,7 @@
                             <ng-container i18n>Move data</ng-container>
                         </a>
                         <!-- Delete -->
-                        <button [appSpinner]="deleting()"
+                        <button [appSpinner]="deleting"
                                 [appConfirm]="deleteConfirm"
                                 confirmAction="Delete domain page"
                                 (confirmed)="delete()"

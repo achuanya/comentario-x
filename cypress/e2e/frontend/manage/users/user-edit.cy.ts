@@ -64,7 +64,7 @@ context('User Edit page', () => {
         // Test cancelling: we return to user properties
         cy.get('@btnCancel').click();
         cy.isAt(propsPagePathKing);
-        cy.noToast();
+        cy.noNotice();
     });
 
     context('edit properties', () => {
@@ -89,10 +89,9 @@ context('User Edit page', () => {
             cy.get('@lang')      .select('Nederlands (Dutch)');
             cy.get('@remarks')   .setValue('Twinkle twinkle little star');
 
-            // Submit and get a success toast
-            cy.get('@btnSubmit').click();
+            // Submit and see the tick on the button
+            cy.get('@btnSubmit').click().buttonDone('data-saved');
             cy.isAt(PATHS.manage.users.id(user.id).props);
-            cy.toastCheckAndClose('data-saved');
 
             // Verify user details
             cy.get('app-user-properties #user-details').dlTexts().should('matrixMatch', [
@@ -131,10 +130,9 @@ context('User Edit page', () => {
             });
 
             it('keeping all values', () => {
-                // Submit without changing anything and get a success toast
-                cy.get('@btnSubmit').click();
+                // Submit without changing anything and see the tick on the button
+                cy.get('@btnSubmit').click().buttonDone('data-saved');
                 cy.isAt(propsPagePathKing);
-                cy.toastCheckAndClose('data-saved');
 
                 // Verify user details
                 cy.get('app-user-properties #user-details').dlTexts().should('matrixMatch', [
@@ -161,10 +159,9 @@ context('User Edit page', () => {
                 cy.get('@confirmed') .click();
                 cy.get('@superuser') .click();
 
-                // Submit and get a success toast
-                cy.get('@btnSubmit').click();
+                // Submit and see the tick on the button
+                cy.get('@btnSubmit').click().buttonDone('data-saved');
                 cy.isAt(propsPagePathKing);
-                cy.toastCheckAndClose('data-saved');
 
                 // Verify user details
                 cy.get('app-user-properties #user-details').dlTexts().should('matrixMatch', [
@@ -203,10 +200,9 @@ context('User Edit page', () => {
             });
 
             it('keeping values', () => {
-                // Submit without changing anything and get a success toast
-                cy.get('@btnSubmit').click();
+                // Submit without changing anything and see the tick on the button
+                cy.get('@btnSubmit').click().buttonDone('data-saved');
                 cy.isAt(PATHS.manage.users.id(user.id).props);
-                cy.toastCheckAndClose('data-saved');
 
                 // Verify user details
                 cy.get('app-user-properties #user-details').dlTexts().should('matrixMatch', [
@@ -231,10 +227,9 @@ context('User Edit page', () => {
                 cy.get('@confirmed').click();
                 cy.get('@superuser').click();
 
-                // Submit and get a success toast
-                cy.get('@btnSubmit').click();
+                // Submit and see the tick on the button
+                cy.get('@btnSubmit').click().buttonDone('data-saved');
                 cy.isAt(PATHS.manage.users.id(user.id).props);
-                cy.toastCheckAndClose('data-saved');
 
                 // Verify user details
                 cy.get('app-user-properties #user-details').dlTexts().should('matrixMatch', [
@@ -259,10 +254,10 @@ context('User Edit page', () => {
             makeAliases();
             cy.get('@email').setValue(USERS.ace.email);
 
-            // Submit and get an error toast
+            // Submit and get an error notice
             cy.get('@btnSubmit').click();
             cy.isAt(pagePathKing);
-            cy.toastCheckAndClose('email-already-exists');
+            cy.dismissNotice('email-already-exists');
         });
 
         it('disallows editing Anonymous', () => {
@@ -276,7 +271,7 @@ context('User Edit page', () => {
             cy.get('@lang') .select('English (English)'); // Anonymous doesn't have a language set
             cy.get('@btnSubmit').click();
             cy.isAt(path);
-            cy.toastCheckAndClose('immutable-account');
+            cy.dismissNotice('immutable-account');
         });
     });
 });
