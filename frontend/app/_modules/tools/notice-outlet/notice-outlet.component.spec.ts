@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { NoticeOutletComponent } from './notice-outlet.component';
 import { Notice, NoticeLifetime, NoticePlacement, NoticeSeverity } from '../../../_models/notice';
@@ -38,6 +39,7 @@ describe('NoticeOutletComponent', () => {
         await TestBed.configureTestingModule({
             imports: [NoticeOutletComponent, MockHighlightDirective],
             providers: [
+                provideRouter([{path: '**', children: []}]),
                 provideMockDocsService(),
                 provideMockHighlightLoaderStub(),
                 mockProvider(NoticeService, {
@@ -73,6 +75,36 @@ describe('NoticeOutletComponent', () => {
         fixture.detectChanges();
         expect(keys()).toEqual(['a', 'b', 'c']);
         expect(el.querySelector('button.btn-link')).toBeNull();
+    });
+
+    it('always shows the latest notice, in place of the last one shown', () => {
+        global.set([notice('e', 1, 'sticky', 'error'), notice('w', 2, 'sticky', 'warning'), notice('i', 3, 'sticky', 'info')]);
+        render('global');
+        expect(keys()).toEqual(['e', 'i']);
+        expect(el.querySelector('button.btn-link')!.textContent).toContain('Show 1 more');
+    });
+
+    it('collapses again once its notices are gone', () => {
+        global.set([notice('a', 3), notice('b', 2), notice('c', 1)]);
+        render('global');
+        (el.querySelector('button.btn-link') as HTMLButtonElement).click();
+        fixture.detectChanges();
+        global.set([]);
+        fixture.detectChanges();
+        global.set([notice('a', 6), notice('b', 5), notice('c', 4)]);
+        fixture.detectChanges();
+        expect(keys()).toEqual(['a', 'b']);
+    });
+
+    it('collapses again on navigation', async () => {
+        global.set([notice('a', 3), notice('b', 2), notice('c', 1)]);
+        render('global');
+        (el.querySelector('button.btn-link') as HTMLButtonElement).click();
+        fixture.detectChanges();
+        expect(keys()).toEqual(['a', 'b', 'c']);
+        await TestBed.inject(Router).navigateByUrl('/elsewhere');
+        fixture.detectChanges();
+        expect(keys()).toEqual(['a', 'b']);
     });
 
     it('registers a page\'s own outlet', () => {
@@ -114,6 +146,67 @@ describe('NoticeOutletComponent', () => {
         el.querySelector('dialog')!.dispatchEvent(e);
         expect(e.defaultPrevented).toBe(true);
         expect(noticeSvc.dismiss).toHaveBeenCalledWith('a');
+    });
+
+    describe('modal dialog', () => {
+
+        beforeEach(() => {
+            HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+                this.setAttribute('open', '');
+            });
+        });
+
+        afterEach(() => delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).showModal);
+
+        const dialog = () => el.querySelector('dialog')!;
+
+        /** Have the browser close the dialog on its own, which leaves the notice up. */
+        const browserClose = () => {
+            dialog().removeAttribute('open');
+            dialog().dispatchEvent(new Event('close'));
+        };
+
+        it('shows a dialog the browser closed again, if its notice can\'t be closed', () => {
+            modal.set([{...notice('a', 1), placement: 'modal', dismissal: 'none'}]);
+            render('modal');
+            expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
+            browserClose();
+            expect(noticeSvc.dismiss).toHaveBeenCalledWith('a');
+            expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(2);
+            expect(dialog().open).toBe(true);
+        });
+
+        it('dismisses the notice of a dialog the browser closed, if it can be closed', () => {
+            modal.set([notice('a', 1)]);
+            vi.mocked(noticeSvc.dismiss).mockImplementation(() => modal.set([]));
+            render('modal');
+            browserClose();
+            expect(noticeSvc.dismiss).toHaveBeenCalledWith('a');
+            expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledTimes(1);
+            fixture.detectChanges();
+            expect(el.querySelector('dialog')).toBeNull();
+        });
+
+        it('gives the focus back once the notice is gone', async () => {
+            const button = document.createElement('button');
+            document.body.appendChild(button);
+            button.focus();
+            modal.set([notice('a', 1)]);
+            render('modal');
+            dialog().focus();
+            expect(document.activeElement).not.toBe(button);
+            modal.set([]);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            expect(document.activeElement).toBe(button);
+            button.remove();
+        });
+
+        it('has a live region of its own', () => {
+            modal.set([notice('a', 1)]);
+            render('modal');
+            expect(el.querySelector('dialog app-announcer [aria-live="polite"]')).not.toBeNull();
+        });
     });
 
     describe('scrolling into view', () => {

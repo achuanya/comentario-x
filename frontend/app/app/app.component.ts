@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, computed, inject } from '@angular/core';
+import { AfterViewInit, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT } from '@angular/common';
 import { NavigationEnd, RouteConfigLoadEnd, RouteConfigLoadStart, Router, RouterOutlet } from '@angular/router';
@@ -8,8 +8,7 @@ import { SpinnerDirective } from '../_modules/tools/_directives/spinner.directiv
 import { NavbarComponent } from '../navbar/navbar.component';
 import { NoticeOutletComponent } from '../_modules/tools/notice-outlet/notice-outlet.component';
 import { FooterComponent } from '../footer/footer.component';
-import { ServerMessageComponent } from '../_modules/tools/server-message/server-message.component';
-import { AnnounceService } from '../_services/announce.service';
+import { AnnouncerComponent } from '../_modules/tools/announcer/announcer.component';
 
 @Component({
     selector: 'app-root',
@@ -21,20 +20,13 @@ import { AnnounceService } from '../_services/announce.service';
         NoticeOutletComponent,
         RouterOutlet,
         FooterComponent,
-        ServerMessageComponent,
+        AnnouncerComponent,
     ],
 })
 export class AppComponent implements AfterViewInit {
 
-    private readonly doc         = inject<Document>(DOCUMENT);
-    private readonly modalSvc    = inject(NgbModal);
-    private readonly announceSvc = inject(AnnounceService);
-
-    /** Message currently in the live region, as a list of at most one. */
-    readonly announcements = computed(() => {
-        const a = this.announceSvc.current();
-        return a ? [a] : [];
-    });
+    private readonly doc      = inject<Document>(DOCUMENT);
+    private readonly modalSvc = inject(NgbModal);
 
     title = 'Comentario';
     hasSidebar = false;

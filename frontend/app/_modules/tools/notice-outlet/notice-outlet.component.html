@@ -5,8 +5,10 @@
     <!-- One modal notice at a time. Escape is handled here, so that a notice that can't be closed stays -->
     @for (n of shown(); track n.key) {
         <dialog #dialog class="notice-dialog" closedby="none" tabindex="-1" [attr.aria-label]="n.title"
-                (keydown.escape)="escape($event, n)" (cancel)="$event.preventDefault()">
+                (keydown.escape)="escape($event, n)" (cancel)="$event.preventDefault()" (close)="closed(dialog, n)">
             <app-notice [notice]="n" [attr.data-notice-key]="n.key" [attr.data-seq]="n.seq" class="notice-modal"/>
+            <!-- The rest of the app is inert while the dialog is open, its live region included -->
+            <app-announcer/>
         </dialog>
     }
 
