@@ -16,12 +16,20 @@ export const HTTP_ERROR_HANDLING = new HttpContextToken<boolean>(() => true);
 const SIGNED_OUT_KEY = 'signed-out';
 
 /**
- * Navigate to the login page, remembering the current URL as a return route.
+ * Whether the given URL is that of an authentication page (login, signup and the like).
+ */
+const isAuthUrl = (url: string) => (Object.values(Paths.auth) as string[]).includes(url.split(/[?#;]/)[0]);
+
+/**
+ * Navigate to the login page, remembering the current URL as a return route unless it's an authentication page, where
+ * returning to after a login makes no sense (and which keeps the return route already remembered, if any).
  */
 const goLogin = (injector: Injector) => {
     // Resolved on click: AuthService makes HTTP calls, which go through this interceptor
     const router = injector.get(Router);
-    injector.get(AuthService).afterLoginRedirectUrl = router.url;
+    if (!isAuthUrl(router.url)) {
+        injector.get(AuthService).afterLoginRedirectUrl = router.url;
+    }
     router.navigate([Paths.auth.login]);
 };
 
@@ -65,8 +73,10 @@ export const httpErrorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
                             actions:   [{label: $localize`Log in`, primary: true, callback: () => goLogin(injector)}],
                         });
 
-                    // Otherwise just tell them they have to log in
-                    } else {
+                    // Otherwise just tell them they have to log in, unless they're on an authentication page already,
+                    // which is where logging in happens (a request still under way when they answered the modal above,
+                    // say)
+                    } else if (!isAuthUrl(injector.get(Router).url)) {
                         noticeSvc.info({
                             key,
                             messageId: errorId,

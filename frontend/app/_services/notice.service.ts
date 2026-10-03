@@ -175,17 +175,30 @@ export class NoticeService {
     }
 
     /**
-     * Remember the notice with the given key and revision as dismissed for good by the current user.
+     * Remember the notice with the given key and revision as dismissed for good by the current user, forgetting its
+     * dismissals of other revisions: they would never be looked at again.
      */
     rememberDismissal(key: string, revision?: string): void {
-        const set = new Set(this.dismissed()).add(this.dismissalId(key, revision));
+        const set = new Set([...this.dismissed()].filter(id => id !== key && !id.startsWith(`${key}@`)))
+            .add(this.dismissalId(key, revision));
         this.dismissed.set(set);
 
         // Only store dismissals of a known user
         const sk = this.storageKey();
         if (sk) {
-            this.localSettingSvc.storeValue(sk, [...set]);
+            try {
+                this.localSettingSvc.storeValue(sk, [...set]);
+            } catch {
+                // Storage unavailable or full: the dismissal holds until the page is reloaded
+            }
         }
+    }
+
+    /**
+     * Keys of the notices raised and not yet gone (dismissed ones included) that start with the given prefix.
+     */
+    keysWithPrefix(prefix: string): string[] {
+        return this.notices().map(n => n.key).filter(k => k.startsWith(prefix));
     }
 
     /**

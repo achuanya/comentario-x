@@ -48,7 +48,10 @@ export class NoticeComponent {
     /** Key of an inline notice, required for its dismissal to persist. */
     readonly key = input<string>();
 
-    /** Revision of an inline notice's content. */
+    /**
+     * Revision of an inline notice's content. A persisted dismissal only holds for the revision it was made for, so it
+     * has to change along with the text whenever the notice says something the user should read again.
+     */
     readonly revision = input<string>();
 
     /** Whether and how an inline notice can be closed. */

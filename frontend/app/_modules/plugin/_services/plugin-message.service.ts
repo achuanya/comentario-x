@@ -6,9 +6,10 @@ import { fromEvent } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../_services/auth.service';
 import { faCircleInfo, faCircleQuestion, faExclamationTriangle, IconDefinition } from '@fortawesome/free-solid-svg-icons';
-import { ComentarioPortEventPayload, ComentarioPortResponseError, ComentarioPortResponsePayload, PluginEventKind, PluginEventPayload, PluginPortConfirmResponse, PluginPortEventBase, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventNavigationRequest, PluginPortEventPublishNotice, PluginPortEventReloadPrincipalRequest, PluginPortEventRequest, PluginPortEventRetractNotice, PluginSubscriptionKind } from '../_models/messaging';
+import { ComentarioPortEventPayload, ComentarioPortResponseError, ComentarioPortResponsePayload, PluginEventKind, PluginEventPayload, PluginPortConfirmResponse, PluginPortEventBase, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventNavigationRequest, PluginNoticeAction, PluginPortEventPublishNotice, PluginPortEventReloadPrincipalRequest, PluginPortEventRequest, PluginPortEventRetractNotice, PluginSubscriptionKind } from '../_models/messaging';
 import { Principal } from '../../../../generated-api';
 import { NoticeService } from '../../../_services/notice.service';
+import { NoticeSeverityOrder } from '../../../_models/notice';
 import { DomainEventService } from '../../manage/_services/domain-event.service';
 import { DomainEvent } from '../../manage/_models/domain-event';
 import { PrincipalService } from '../../../_services/principal.service';
@@ -29,6 +30,37 @@ interface PortContext {
 
 /** Placements a plugin's notice may have. */
 const PluginNoticePlacements: readonly PluginPortEventPublishNotice['placement'][] = ['global', 'page'];
+
+/** Lifetimes a plugin's notice may have. */
+const PluginNoticeLifetimes: readonly PluginPortEventPublishNotice['lifetime'][] = ['flash', 'route', 'sticky'];
+
+/** Dismiss policies a plugin's notice may have. */
+const PluginNoticeDismissPolicies: readonly PluginPortEventPublishNotice['dismiss'][] = ['none', 'once', 'persist'];
+
+/** Maximum number of notices a plugin may have at a time. */
+const MaxNoticesPerPlugin = 10;
+
+/** Whether the given value is undefined or a string. */
+const isOptString = (v: unknown): v is string | undefined => v === undefined || typeof v === 'string';
+
+/** Whether the given value is a valid action of a plugin's notice. */
+const isValidAction = (a: any): a is PluginNoticeAction =>
+    typeof a === 'object' && !!a && typeof a.label === 'string' && !!a.label &&
+    (typeof a.route === 'string' || Array.isArray(a.route)) &&
+    (a.primary === undefined || typeof a.primary === 'boolean');
+
+/**
+ * Whether the given notice published by a plugin is one the host can show: its enumerations hold known values, its texts
+ * are strings, and its actions are well-formed. Anything else would break the notice's rendering or sorting.
+ */
+const isValidNotice = (d: PluginPortEventPublishNotice): boolean =>
+    PluginNoticePlacements.includes(d.placement) &&
+    NoticeSeverityOrder.includes(d.severity) &&
+    PluginNoticeLifetimes.includes(d.lifetime) &&
+    PluginNoticeDismissPolicies.includes(d.dismiss) &&
+    [d.revision, d.title, d.message, d.messageId, d.details].every(isOptString) &&
+    (d.errorCode === undefined || Number.isFinite(d.errorCode)) &&
+    (d.actions === undefined || Array.isArray(d.actions) && d.actions.every(isValidAction));
 
 /** Icons available to plugins' confirmation dialogs, by name. */
 const ConfirmIcons: Record<NonNullable<PluginPortEventConfirmRequest['icon']>, IconDefinition> = {
@@ -75,13 +107,14 @@ export class PluginMessageService {
         this.authSvc.update();
 
     /**
-     * Handle PublishNotice port message. The notice's key is scoped with the plugin's ID, so a plugin can only touch its
-     * own notices, and its message is sanitised, since the notice renders it as HTML. A plugin may not (yet) raise a
-     * modal notice, which would block the whole app.
+     * Handle PublishNotice port message. The notice's key is scoped with the plugin's ID, which keeps plugins' keys from
+     * colliding; it's no security boundary, since a plugin runs in this very document and could reach any notice by
+     * other means. The message is sanitised, since the notice renders it as HTML. A notice the host can't show is
+     * refused, and so is a modal one, which would block the whole app, and a new one beyond MaxNoticesPerPlugin.
      */
     private readonly handlePE_PublishNotice: PluginPortEventHandler<PluginPortEventPublishNotice> = (data, respond, ctx) => {
         const key = this.scopedKey(ctx, data.key);
-        const ok = !!key && PluginNoticePlacements.includes(data.placement);
+        const ok = !!key && isValidNotice(data) && !this.isNoticeQuotaFull(ctx, key);
         if (ok) {
             this.noticeSvc.raise({
                 key,
@@ -235,6 +268,15 @@ export class PluginMessageService {
     }
 
     /**
+     * Whether the plugin already has as many notices as it may, so that the notice with the given key, unless it's one
+     * of them (and so would be replaced), can't be added. Counted across all of the plugin's ports.
+     */
+    private isNoticeQuotaFull(ctx: PortContext, key: string): boolean {
+        const keys = this.noticeSvc.keysWithPrefix(`${ctx.pluginId}:`);
+        return !keys.includes(key) && keys.length >= MaxNoticesPerPlugin;
+    }
+
+    /**
      * Key of a plugin's notice as the host keeps it, or undefined if the key is empty.
      */
     private scopedKey(ctx: PortContext, key: unknown): string | undefined {
@@ -263,7 +305,9 @@ export class PluginMessageService {
             });
         port.start();
 
-        // Nothing a plugin published outlives its port, which closes when the plugin's end is closed or gone
+        // Retract what the plugin published through the port once the port closes. That only happens when the plugin
+        // closes its end or that end is collected, which a plugin living as long as this document normally never lets
+        // happen: its notices then stay until it retracts them, or until the page is reloaded
         fromEvent(port, 'close').subscribe(() => {
             ctx.noticeKeys.forEach(k => this.noticeSvc.retract(k));
             ctx.noticeKeys.clear();

@@ -1,4 +1,4 @@
-import { computed, Directive, effect, inject, input, isSignal, signal, Signal, untracked } from '@angular/core';
+import { computed, DestroyRef, Directive, effect, ElementRef, inject, input, isSignal, signal, Signal, untracked } from '@angular/core';
 import { isProcessingStatus, ProcessingStatus } from '../../../_utils/processing-status';
 import { AnnounceService } from '../../../_services/announce.service';
 
@@ -65,6 +65,20 @@ export class SpinnerDirective {
             }
             onCleanup(() => clearTimeout(t));
         });
+
+        // Swallow activations while processing, and in the "done" state. The host is only disabled once the spinner
+        // shows, and never while done (disabling it would drop its focus), so a click, or an Enter or Space on a
+        // focused button, would otherwise run the action again. Capturing on the host itself goes ahead of its own
+        // listeners
+        const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+        const swallow = (e: Event) => {
+            if (untracked(this.busy) || untracked(this.isDone)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+            }
+        };
+        host.addEventListener('click', swallow, {capture: true});
+        inject(DestroyRef).onDestroy(() => host.removeEventListener('click', swallow, {capture: true}));
 
         // Announce the outcome when done
         effect(() => {

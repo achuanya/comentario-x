@@ -139,11 +139,12 @@ describe('SpinnerDirective', () => {
     describe('bound to a signal', () => {
 
         @Component({
-            template: '<button [appSpinner]="status" class="btn">text</button>',
+            template: '<button [appSpinner]="status" class="btn" (click)="clicks = clicks + 1">text</button>',
             imports: [SpinnerDirective],
         })
         class StatusComponent {
             readonly status = processingStatus();
+            clicks = 0;
         }
 
         let fx: ComponentFixture<StatusComponent>;
@@ -197,6 +198,34 @@ describe('SpinnerDirective', () => {
             fx.detectChanges();
             expect(btn.classList).not.toContain('is-done');
             expect(btn.getAttribute('aria-disabled')).toBeNull();
+        });
+
+        it('swallows clicks while processing and while done', async () => {
+            btn.click();
+            expect(fx.componentInstance.clicks).toBe(1);
+
+            // Processing, before the spinner shows and disables the button
+            const subj = new Subject<number>();
+            fx.componentInstance.status.run(subj, {done: 'data-saved'});
+            fx.detectChanges();
+            const e = new MouseEvent('click', {bubbles: true, cancelable: true});
+            btn.dispatchEvent(e);
+            expect(e.defaultPrevented).toBe(true);
+            expect(fx.componentInstance.clicks).toBe(1);
+
+            // Done, the button still enabled (it's how a keyboard user's Enter or Space reaches it)
+            subj.next(1);
+            await vi.advanceTimersByTimeAsync(0);
+            fx.detectChanges();
+            expect(btn.disabled).toBe(false);
+            btn.click();
+            expect(fx.componentInstance.clicks).toBe(1);
+
+            // Over
+            await vi.advanceTimersByTimeAsync(DONE_DURATION_MS);
+            fx.detectChanges();
+            btn.click();
+            expect(fx.componentInstance.clicks).toBe(2);
         });
     });
 });

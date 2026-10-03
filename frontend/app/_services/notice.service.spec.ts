@@ -258,6 +258,23 @@ describe('NoticeService', () => {
             expect(service.global().length).toBe(1);
         });
 
+        it('forgets the dismissals of a notice\'s other revisions', () => {
+            setup('u1', {'notice.dismissed.u1': ['a', 'a@r1', 'ab', 'b@r1']});
+            service.rememberDismissal('a', 'r2');
+            expect(stored['notice.dismissed.u1'].sort()).toEqual(['a@r2', 'ab', 'b@r1']);
+            expect(service.isDismissed('a', 'r1')).toBe(false);
+            expect(service.isDismissed('ab')).toBe(true);
+        });
+
+        it('keeps a dismissal for the session when it can\'t be stored', () => {
+            setup('u1');
+            vi.mocked(localSettingSvc.storeValue).mockImplementation(() => {
+                throw new DOMException('Full', 'QuotaExceededError');
+            });
+            expect(() => service.rememberDismissal('a')).not.toThrow();
+            expect(service.isDismissed('a')).toBe(true);
+        });
+
         it('restores persisted dismissals of the user', () => {
             setup('u1', {'notice.dismissed.u1': ['b'], 'notice.dismissed.u2': ['c']});
             expect(service.isDismissed('b')).toBe(true);

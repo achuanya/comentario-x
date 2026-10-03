@@ -115,8 +115,9 @@ export type PluginPortEventReloadPrincipalRequest = PluginPortEventBase;
 
 /**
  * Payload for the PublishNotice event. It needs no response, but gets one if it carries a request ID, so that a plugin
- * can tell whether the host took it: a host that doesn't know the kind, or a notice the host won't show (a modal one),
- * fails with 'unsupported'.
+ * can tell whether the host took it: a host that doesn't know the kind fails it with 'unsupported', and so does one
+ * that won't show the notice: a modal one, one with an unknown severity, lifetime or dismiss policy, a text field that
+ * isn't a string, a malformed action, or a new key once the plugin has 10 notices up.
  */
 export interface PluginPortEventPublishNotice extends PluginPortEventBase {
     /** Optional request ID, see above. */

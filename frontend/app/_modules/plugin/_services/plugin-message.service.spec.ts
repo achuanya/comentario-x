@@ -19,7 +19,7 @@ describe('PluginMessageService', () => {
             providers: [
                 provideMockAuthService(),
                 mockProvider(DialogService, {confirm: vi.fn(() => Promise.resolve(true))}),
-                mockProvider(NoticeService),
+                mockProvider(NoticeService, {keysWithPrefix: vi.fn(() => [])}),
                 mockProvider(ConfigService, {pluginConfig: {plugins: [{id: 'plg', path: 'plg'}]}}),
             ],
         });
@@ -195,6 +195,36 @@ describe('PluginMessageService', () => {
                 await responded(1);
                 expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n1', error: 'unsupported'});
                 expect(noticeSvc.raise).not.toHaveBeenCalled();
+            });
+
+            it.each<[string, Record<string, any>]>([
+                ['an unknown severity',          {severity: 'fatal'}],
+                ['an unknown lifetime',          {lifetime: 'forever'}],
+                ['an unknown dismiss policy',    {dismiss: 'never'}],
+                ['a title that is no string',    {title: 42}],
+                ['a message that is no string',  {message: {html: 'x'}}],
+                ['a revision that is no string', {revision: 7}],
+                ['a non-numeric error code',     {errorCode: '500'}],
+                ['actions that are no array',    {actions: 'fix'}],
+                ['an action without a label',    {actions: [{label: '', route: '/fix'}]}],
+                ['an action without a route',    {actions: [{label: 'Fix'}]}],
+                ['an action with a bad primary', {actions: [{label: 'Fix', route: '/fix', primary: 'yes'}]}],
+            ])('refuses a notice with %s', async (_, overrides) => {
+                publish(overrides as Partial<PluginPortEventPublishNotice>);
+                await responded(1);
+                expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n1', error: 'unsupported'});
+                expect(noticeSvc.raise).not.toHaveBeenCalled();
+            });
+
+            it('refuses a new notice once the plugin has as many as it may, but still replaces one of them', async () => {
+                const keys = Array.from({length: 10}, (_, i) => `plg:k${i}`);
+                vi.mocked(noticeSvc.keysWithPrefix).mockReturnValue(keys);
+                publish({key: 'k10'});
+                publish({key: 'k3', requestId: 'n2'});
+                await responded(2);
+                expect(responses.map(r => r.error)).toEqual(['unsupported', undefined]);
+                expect(noticeSvc.keysWithPrefix).toHaveBeenCalledWith('plg:');
+                expect(noticeSvc.raise).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({key: 'plg:k3'}));
             });
 
             it('refuses a notice without a key', async () => {
