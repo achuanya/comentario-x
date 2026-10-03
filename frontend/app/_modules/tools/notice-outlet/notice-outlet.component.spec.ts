@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { vi } from 'vitest';
 import { NoticeOutletComponent } from './notice-outlet.component';
-import { Notice, NoticeLifetime, NoticePlacement } from '../../../_models/notice';
+import { Notice, NoticeLifetime, NoticePlacement, NoticeSeverity } from '../../../_models/notice';
 import { NoticeService } from '../../../_services/notice.service';
 import { MockHighlightDirective, mockProvider, provideMockDocsService, provideMockHighlightLoaderStub } from '../../../_testing/_mocks';
 
@@ -17,8 +17,8 @@ describe('NoticeOutletComponent', () => {
     const unregister = vi.fn();
     let noticeSvc: NoticeService;
 
-    const notice = (key: string, seq: number, lifetime: NoticeLifetime = 'route'): Notice =>
-        ({key, seq, lifetime, severity: 'info', placement: 'page', dismiss: 'once', message: key});
+    const notice = (key: string, seq: number, lifetime: NoticeLifetime = 'route', severity: NoticeSeverity = 'info'): Notice =>
+        ({key, seq, lifetime, severity, placement: 'page', dismiss: 'once', message: key});
 
     const render = (placement: NoticePlacement, fallback = false) => {
         fixture = TestBed.createComponent(NoticeOutletComponent);
@@ -115,5 +115,48 @@ describe('NoticeOutletComponent', () => {
         el.querySelector('dialog')!.dispatchEvent(e);
         expect(e.defaultPrevented).toBe(true);
         expect(noticeSvc.dismiss).toHaveBeenCalledWith('a');
+    });
+
+    describe('scrolling into view', () => {
+
+        let scrolled: string[];
+
+        beforeEach(() => {
+            scrolled = [];
+            Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+                scrolled.push(this.getAttribute('data-notice-key')!);
+            });
+        });
+
+        afterEach(() => delete (Element.prototype as Partial<Element>).scrollIntoView);
+
+        const update = (nn: Notice[]) => {
+            page.set(nn);
+            fixture.detectChanges();
+        };
+
+        it('scrolls the newest error or warning of a page outlet into view, once', () => {
+            render('page');
+            update([notice('i', 1)]);
+            expect(scrolled).toEqual([]);
+            update([notice('e', 2, 'route', 'error'), notice('w', 3, 'route', 'warning'), notice('i', 1)]);
+            expect(scrolled).toEqual(['w']);
+            expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({block: 'nearest', behavior: 'smooth'});
+            update([notice('e', 2, 'route', 'error'), notice('w', 3, 'route', 'warning'), notice('s', 4, 'flash', 'success')]);
+            expect(scrolled).toEqual(['w']);
+        });
+
+        it('scrolls again to an error raised anew', () => {
+            render('page');
+            update([notice('e', 1, 'route', 'error')]);
+            update([notice('e', 2, 'route', 'error')]);
+            expect(scrolled).toEqual(['e', 'e']);
+        });
+
+        it('doesn\'t scroll in a global outlet', () => {
+            global.set([notice('e', 1, 'route', 'error')]);
+            render('global');
+            expect(scrolled).toEqual([]);
+        });
     });
 });

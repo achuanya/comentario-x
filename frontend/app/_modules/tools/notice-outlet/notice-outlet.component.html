@@ -16,7 +16,7 @@
 } @else if (shown().length || hiddenCount()) {
     <div class="notice-stack" [class.notice-stack-band]="isGlobal">
         @for (n of shown(); track n.key) {
-            <app-notice animate.enter="fade-in" [notice]="n" [class.notice-latest]="n.seq === latest"
+            <app-notice #item animate.enter="fade-in" [notice]="n" [class.notice-latest]="n.seq === latest"
                         [class.notice-band]="isGlobal" [attr.data-notice-key]="n.key"/>
         }
         @if (hiddenCount(); as cnt) {

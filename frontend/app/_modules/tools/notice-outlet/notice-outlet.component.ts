@@ -1,5 +1,5 @@
-import { afterRenderEffect, booleanAttribute, Component, computed, DestroyRef, ElementRef, inject, input, OnInit, signal, viewChild } from '@angular/core';
-import { Notice, NoticePlacement } from '../../../_models/notice';
+import { afterRenderEffect, booleanAttribute, Component, computed, DestroyRef, ElementRef, inject, input, OnInit, signal, viewChild, viewChildren } from '@angular/core';
+import { Notice, NoticePlacement, NoticeSeverity } from '../../../_models/notice';
 import { NoticeService } from '../../../_services/notice.service';
 import { NoticeComponent } from '../notice/notice.component';
 
@@ -7,6 +7,9 @@ import { NoticeComponent } from '../notice/notice.component';
  * Region that shows the notices of one placement. A page places a page outlet under its heading; a fallback outlet
  * (the Control Center's, the app's) stays empty while the current page has placed one of its own. The modal outlet
  * shows its first notice in a modal dialog.
+ *
+ * A page outlet scrolls a new error or warning into view: it's what a failed action far down a long page reports, and
+ * the user would otherwise see nothing happen.
  */
 @Component({
     selector: 'app-notice-outlet',
@@ -24,6 +27,9 @@ export class NoticeOutletComponent implements OnInit {
     /** Number of notices shown before the rest collapse behind a "Show more" button, by placement. */
     static readonly MaxShown: Record<NoticePlacement, number> = {global: 2, page: 3, modal: 1};
 
+    /** Severities of the page notices scrolled into view as they appear. */
+    static readonly Revealed: NoticeSeverity[] = ['error', 'warning'];
+
     private readonly noticeSvc  = inject(NoticeService);
     private readonly destroyRef = inject(DestroyRef);
 
@@ -35,6 +41,12 @@ export class NoticeOutletComponent implements OnInit {
 
     /** Dialog of the modal notice shown, if any. */
     private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+
+    /** Elements of the non-modal notices shown, in the order of shown(). */
+    private readonly items = viewChildren<NoticeComponent, ElementRef<HTMLElement>>('item', {read: ElementRef});
+
+    /** Sequence number of the latest notice scrolled into view. */
+    private revealedSeq = 0;
 
     /** Whether the user asked to see all notices. */
     readonly expanded = signal(false);
@@ -70,6 +82,9 @@ export class NoticeOutletComponent implements OnInit {
                 d.showModal?.();
             }
         });
+
+        // Scroll each new error or warning of a page outlet into view
+        afterRenderEffect(() => this.reveal());
     }
 
     ngOnInit(): void {
@@ -86,5 +101,27 @@ export class NoticeOutletComponent implements OnInit {
         // The dialog is only closed by the notice going away
         e.preventDefault();
         this.noticeSvc.dismiss(n.key);
+    }
+
+    /**
+     * Scroll the newest error or warning shown in a page outlet into view, unless it's been scrolled to already. A
+     * notice already in view stays put.
+     */
+    private reveal(): void {
+        if (this.placement() !== 'page') {
+            return;
+        }
+
+        // Find the newest notice to reveal
+        const nn = this.shown();
+        const target = nn
+            .filter(n => NoticeOutletComponent.Revealed.includes(n.severity) && n.seq > this.revealedSeq)
+            .reduce<Notice | undefined>((a, n) => !a || n.seq > a.seq ? n : a, undefined);
+
+        // Scroll the target, if any, into view and remember it
+        if (target) {
+            this.revealedSeq = target.seq;
+            this.items()[nn.indexOf(target)]?.nativeElement.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+        }
     }
 }
