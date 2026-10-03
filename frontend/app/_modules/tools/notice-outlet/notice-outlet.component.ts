@@ -51,9 +51,6 @@ export class NoticeOutletComponent implements OnInit {
     /** Whether the user asked to see all notices. */
     readonly expanded = signal(false);
 
-    /** Sequence number of the latest notice shown anywhere. */
-    readonly latestSeq = this.noticeSvc.latestSeq;
-
     /** All notices for this outlet. */
     private readonly notices = computed(() => {
         switch (this.placement()) {

@@ -79,7 +79,6 @@ describe('NoticeService', () => {
             service.info('i1');
             service.error('e2');
             expect(service.page().map(n => n.key)).toEqual(['e2', 'e1', 'i1', 's1']);
-            expect(service.latestSeq()).toBe(service.page()[0].seq);
         });
 
         it('places global notices apart', () => {
@@ -92,7 +91,6 @@ describe('NoticeService', () => {
             service.raise({key: 'm', placement: 'modal', lifetime: 'flash'});
             expect(service.modal().map(n => [n.key, n.lifetime])).toEqual([['m', 'sticky']]);
             expect(service.page()).toEqual([]);
-            expect(service.latestSeq()).toBe(service.modal()[0].seq);
         });
 
         it('retracts a notice', () => {

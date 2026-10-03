@@ -122,7 +122,6 @@ export const provideMockPrincipalService = () => mockProvider(PrincipalService, 
 export const provideMockNoticeService = () => mockProvider(NoticeService, {
     global:             signal([]),
     page:               signal([]),
-    latestSeq:          signal(0),
     modal:              signal([]),
     hasPageOutlet:      signal(false),
     isDismissed:        () => false,

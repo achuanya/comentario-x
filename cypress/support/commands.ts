@@ -290,8 +290,13 @@ Cypress.Commands.add('loginFederatedViaApi', (id: string, targetUrl?: string, vi
 Cypress.Commands.add('noNotice', (): void => void cy.get('app-notice-outlet[data-placement="page"] app-notice').should('not.exist'));
 
 Cypress.Commands.add('dismissNotice', (id: string, details?: string) => {
-    // Verify the latest notice's message ID
-    cy.get('app-notice-outlet:not([data-placement="modal"]) app-notice.notice-latest').as('topNotice')
+    // The latest non-modal notice is the one with the highest sequence number. Picked by a filter, so that the query
+    // is retried until a notice raised a moment later shows up
+    const sel = 'app-notice-outlet:not([data-placement="modal"]) app-notice[data-seq]';
+    const seq = (el: Element) => Number(el.getAttribute('data-seq'));
+    cy.get(sel)
+        .filter((_, el) => Array.from(el.ownerDocument.querySelectorAll(sel)).every(o => seq(o) <= seq(el)))
+        .as('topNotice')
         .should('have.length', 1)
         .should('be.visible')
         .find('.message-id').should('have.text', id);
@@ -301,9 +306,11 @@ Cypress.Commands.add('dismissNotice', (id: string, details?: string) => {
         cy.get('@topNotice').find('.notice-details').should(details === '' ? 'not.exist' : 'have.text', details);
     }
 
-    // Close the notice and verify it's gone
-    cy.get('@topNotice').find('button.btn-close').click();
-    cy.get('@topNotice').should('not.exist');
+    // Close the notice and verify it's gone. By its sequence number: the alias, queried again, would find the next one
+    cy.get('@topNotice').invoke('attr', 'data-seq').then(n => {
+        cy.get('@topNotice').find('button.btn-close').click();
+        cy.get(`app-notice[data-seq="${n}"]`).should('not.exist');
+    });
 });
 
 Cypress.Commands.add('noticeModal', (id: string, details?: string) => {

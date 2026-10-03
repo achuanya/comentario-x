@@ -64,10 +64,6 @@ export class NoticeService {
     /** Modal notices to show, most important first. Only the first one is shown at a time. */
     readonly modal = computed(() => this.visible('modal'));
 
-    /** Sequence number of the latest notice shown, or 0 if there's none. */
-    readonly latestSeq = computed(() =>
-        Math.max(0, ...[...this.global(), ...this.page(), ...this.modal()].map(n => n.seq)));
-
     /** Whether the current page has placed its own page notice outlet, which makes fallback outlets stay empty. */
     readonly hasPageOutlet = computed(() => this.pageOutletCount() > 0);
 

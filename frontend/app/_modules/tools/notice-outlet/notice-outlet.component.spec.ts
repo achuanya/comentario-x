@@ -45,7 +45,6 @@ describe('NoticeOutletComponent', () => {
                     global,
                     modal,
                     hasPageOutlet,
-                    latestSeq:          signal(3),
                     isDismissed:        () => false,
                     registerPageOutlet: vi.fn(() => unregister),
                 }),
@@ -55,12 +54,12 @@ describe('NoticeOutletComponent', () => {
         noticeSvc = TestBed.inject(NoticeService);
     });
 
-    it('shows its placement\'s notices, marking the latest', () => {
+    it('shows its placement\'s notices, with their sequence numbers', () => {
         page.set([notice('a', 3), notice('b', 2)]);
         global.set([notice('g', 1)]);
         render('page');
         expect(keys()).toEqual(['a', 'b']);
-        expect(keys('app-notice.notice-latest')).toEqual(['a']);
+        expect([...el.querySelectorAll('app-notice')].map(e => e.getAttribute('data-seq'))).toEqual(['3', '2']);
         expect(el.getAttribute('data-placement')).toBe('page');
     });
 
