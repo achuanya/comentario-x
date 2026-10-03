@@ -1,5 +1,7 @@
 import { computed, inject, linkedSignal, Service, signal } from '@angular/core';
-import { NavigationEnd, NavigationStart, Router, UrlTree } from '@angular/router';
+import {
+    NavigationCancel, NavigationCancellationCode, NavigationEnd, NavigationError, NavigationSkipped, NavigationStart, Router, UrlTree,
+} from '@angular/router';
 import { Notice, NoticeInit, NoticePlacement, NoticeSeverity, NoticeSeverityOrder } from '../_models/notice';
 import { PrincipalService } from './principal.service';
 import { LocalSettingService } from './local-setting.service';
@@ -39,6 +41,12 @@ export class NoticeService {
     private lastSeq = 0;
 
     /**
+     * Sequence number of the latest notice raised before the navigation under way started, or undefined if there's no
+     * navigation under way. It survives a navigation's redirects, each of which is a navigation of its own.
+     */
+    private navStartSeq?: number;
+
+    /**
      * Global notices to show, most important first. A notice whose only action leads to the current page isn't, since
      * that page tells the same and more.
      */
@@ -66,9 +74,18 @@ export class NoticeService {
     constructor() {
         this.router.events.subscribe(e => {
             if (e instanceof NavigationStart) {
-                this.onNavigation();
+                this.navStartSeq ??= this.lastSeq;
             } else if (e instanceof NavigationEnd) {
                 this.path.set(this.pathOf(e.urlAfterRedirects));
+                this.onNavigation();
+            } else if (e instanceof NavigationCancel) {
+                // A redirect or a newer navigation carries on where this one left off, anything else leaves the user
+                // where they are
+                if (e.code !== NavigationCancellationCode.Redirect && e.code !== NavigationCancellationCode.SupersededByNewNavigation) {
+                    this.navStartSeq = undefined;
+                }
+            } else if (e instanceof NavigationError || e instanceof NavigationSkipped) {
+                this.navStartSeq = undefined;
             }
         });
     }
@@ -220,11 +237,14 @@ export class NoticeService {
     }
 
     /**
-     * Drop notices on navigation, whatever their placement, except sticky ones and those to be carried over, which lose
-     * the flag.
+     * Drop notices, whatever their placement, once a navigation has reached its page, except sticky ones, those to be
+     * carried over, and those raised while it was under way (by a guard, for instance), which are about the new page.
+     * Carried over notices lose the flag.
      */
     private onNavigation(): void {
-        const keep = (n: Notice) => n.lifetime === 'sticky' || n.carryOver;
+        const startSeq = this.navStartSeq ?? this.lastSeq;
+        this.navStartSeq = undefined;
+        const keep = (n: Notice) => n.seq > startSeq || n.lifetime === 'sticky' || n.carryOver;
         this.notices().filter(n => !keep(n)).forEach(n => this.stopTimer(n.key));
         this.notices.update(nn => nn.filter(keep).map(n => n.carryOver ? {...n, carryOver: false} : n));
     }

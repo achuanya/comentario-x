@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { signal } from '@angular/core';
+import { inject, signal } from '@angular/core';
 import { afterEach, vi } from 'vitest';
 import { NoticeService } from './notice.service';
 import { PrincipalService } from './principal.service';
@@ -17,7 +17,18 @@ describe('NoticeService', () => {
         stored = {...initiallyStored};
         TestBed.configureTestingModule({
             providers: [
-                provideRouter([{path: '**', children: []}]),
+                provideRouter([
+                    {path: 'denied', children: [], canActivate: [() => false]},
+                    {
+                        path: 'redirect',
+                        children: [],
+                        canActivate: [() => {
+                            inject(NoticeService).error('from-guard');
+                            return inject(Router).parseUrl('/target');
+                        }],
+                    },
+                    {path: '**', children: []},
+                ]),
                 mockProvider(PrincipalService, {principal: signal(userId ? {id: userId} : undefined)}),
                 mockProvider(LocalSettingService, {
                     storeValue:   vi.fn((k: string, v: any) => stored[k] = v),
@@ -169,6 +180,29 @@ describe('NoticeService', () => {
             expect(service.page().map(n => n.key)).toEqual(['sticky']);
             expect(service.global().map(n => n.key)).toEqual(['g-sticky']);
             expect(service.modal().length).toBe(1);
+        });
+
+        it('keeps notices when a navigation is rejected', async () => {
+            service.error('before');
+            expect(await TestBed.inject(Router).navigateByUrl('/denied')).toBe(false);
+            expect(service.page().map(n => n.key)).toEqual(['before']);
+
+            // The rejected navigation leaves nothing behind
+            service.error('after');
+            await navigate();
+            expect(service.page()).toEqual([]);
+        });
+
+        it('keeps notices raised during a navigation, and carries notices over through its redirects', async () => {
+            service.error('before');
+            service.success({messageId: 'carried', carryOver: true});
+
+            await TestBed.inject(Router).navigateByUrl('/redirect');
+            expect(TestBed.inject(Router).url).toBe('/target');
+            expect(service.page().map(n => n.key).sort()).toEqual(['carried', 'from-guard']);
+
+            await navigate();
+            expect(service.page()).toEqual([]);
         });
 
         it('hides a global notice on the page its only action leads to', async () => {
