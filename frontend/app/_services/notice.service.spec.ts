@@ -53,7 +53,7 @@ describe('NoticeService', () => {
         it('applies defaults, keying a notice by its message ID', () => {
             service.raise({messageId: 'data-saved'});
             expect(service.page()).toEqual([expect.objectContaining(
-                {key: 'data-saved', severity: 'info', placement: 'page', lifetime: 'flash', dismiss: 'once'})]);
+                {key: 'data-saved', severity: 'info', placement: 'page', lifetime: 'flash', dismissal: 'once'})]);
             expect(service.global()).toEqual([]);
         });
 
@@ -84,7 +84,7 @@ describe('NoticeService', () => {
         });
 
         it('places global notices apart', () => {
-            service.raise({key: 'g', placement: 'global', lifetime: 'sticky', dismiss: 'none'});
+            service.raise({key: 'g', placement: 'global', lifetime: 'sticky', dismissal: 'none'});
             expect(service.global().map(n => n.key)).toEqual(['g']);
             expect(service.page()).toEqual([]);
         });
@@ -134,13 +134,13 @@ describe('NoticeService', () => {
             expect(service.page().map(n => n.key)).toEqual(['e']);
         });
 
-        it('stay while held, and get the full delay again on release', () => {
+        it('stay while paused, and get the full delay again on resume', () => {
             service.success('s');
             vi.advanceTimersByTime(NoticeService.FLASH_DELAY - 1);
-            service.hold('s');
+            service.pauseTimer('s');
             vi.advanceTimersByTime(NoticeService.FLASH_DELAY * 2);
             expect(service.page().length).toBe(1);
-            service.release('s');
+            service.resumeTimer('s');
             vi.advanceTimersByTime(NoticeService.FLASH_DELAY - 1);
             expect(service.page().length).toBe(1);
             vi.advanceTimersByTime(1);
@@ -237,7 +237,7 @@ describe('NoticeService', () => {
 
         it('ignores a non-dismissible notice', () => {
             setup('u1');
-            service.raise({key: 'a', dismiss: 'none'});
+            service.raise({key: 'a', dismissal: 'none'});
             service.dismiss('a');
             expect(service.page().length).toBe(1);
         });
@@ -245,7 +245,7 @@ describe('NoticeService', () => {
         it('remembers a persistent dismissal per key and revision', () => {
             setup('u1');
             const raise = (revision: string) =>
-                service.raise({key: 'a', revision, placement: 'global', lifetime: 'sticky', dismiss: 'persist'});
+                service.raise({key: 'a', revision, placement: 'global', lifetime: 'sticky', dismissal: 'persist'});
             raise('r1');
             service.dismiss('a');
             expect(stored['notice.dismissed.u1']).toEqual(['a@r1']);
@@ -312,13 +312,13 @@ describe('NoticeService', () => {
         beforeEach(() => setup());
 
         it('tracks whether the page placed one', () => {
-            expect(service.hasPageOutlet()).toBe(false);
-            const unreg1 = service.registerPageOutlet();
-            const unreg2 = service.registerPageOutlet();
+            expect(service.hasOwnPageOutlet()).toBe(false);
+            const unreg1 = service.registerOwnPageOutlet();
+            const unreg2 = service.registerOwnPageOutlet();
             unreg1();
-            expect(service.hasPageOutlet()).toBe(true);
+            expect(service.hasOwnPageOutlet()).toBe(true);
             unreg2();
-            expect(service.hasPageOutlet()).toBe(false);
+            expect(service.hasOwnPageOutlet()).toBe(false);
         });
     });
 });

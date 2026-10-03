@@ -9,7 +9,7 @@
 
 <!-- Hint -->
 @if (domainMeta().userKind; as uk) {
-    <app-notice [key]="'domain-users.role-' + uk" dismiss="persist" class="my-2">
+    <app-notice [key]="'domain-users.role-' + uk" dismissal="persist" class="my-2">
         @switch (uk) {
             @case ('superuser') {
                 <ng-container i18n>As a superuser, you see all users registered on the domain, just like domain owners.</ng-container>

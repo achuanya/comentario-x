@@ -90,7 +90,7 @@ describe('httpErrorHandlerInterceptor', () => {
         principal.set({id: 'u1'});
         await fail401('/manage/users');
         expect(noticeSvc.raise).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(
-            {key: 'signed-out', placement: 'modal', dismiss: 'none', errorCode: 401}));
+            {key: 'signed-out', placement: 'modal', dismissal: 'none', errorCode: 401}));
         expect(principal()).toBeUndefined();
         expect(noticeSvc.info).not.toHaveBeenCalled();
 

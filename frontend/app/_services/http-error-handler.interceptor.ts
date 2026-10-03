@@ -65,7 +65,7 @@ export const httpErrorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
                             key:       SIGNED_OUT_KEY,
                             placement: 'modal',
                             severity:  'warning',
-                            dismiss:   'none',
+                            dismissal: 'none',
                             title:     $localize`Signed out`,
                             messageId: errorId,
                             errorCode: 401,

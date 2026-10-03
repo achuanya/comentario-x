@@ -13,12 +13,12 @@ describe('NoticeOutletComponent', () => {
     const page = signal<Notice[]>([]);
     const global = signal<Notice[]>([]);
     const modal = signal<Notice[]>([]);
-    const hasPageOutlet = signal(false);
+    const hasOwnPageOutlet = signal(false);
     const unregister = vi.fn();
     let noticeSvc: NoticeService;
 
     const notice = (key: string, seq: number, lifetime: NoticeLifetime = 'route', severity: NoticeSeverity = 'info'): Notice =>
-        ({key, seq, lifetime, severity, placement: 'page', dismiss: 'once', message: key});
+        ({key, seq, lifetime, severity, placement: 'page', dismissal: 'once', message: key});
 
     const render = (placement: NoticePlacement, fallback = false) => {
         fixture = TestBed.createComponent(NoticeOutletComponent);
@@ -34,7 +34,7 @@ describe('NoticeOutletComponent', () => {
         page.set([]);
         global.set([]);
         modal.set([]);
-        hasPageOutlet.set(false);
+        hasOwnPageOutlet.set(false);
         await TestBed.configureTestingModule({
             imports: [NoticeOutletComponent, MockHighlightDirective],
             providers: [
@@ -44,9 +44,9 @@ describe('NoticeOutletComponent', () => {
                     page,
                     global,
                     modal,
-                    hasPageOutlet,
-                    isDismissed:        () => false,
-                    registerPageOutlet: vi.fn(() => unregister),
+                    hasOwnPageOutlet,
+                    isDismissed:           () => false,
+                    registerOwnPageOutlet: vi.fn(() => unregister),
                 }),
             ],
         })
@@ -77,19 +77,19 @@ describe('NoticeOutletComponent', () => {
 
     it('registers a page\'s own outlet', () => {
         render('page');
-        expect(noticeSvc.registerPageOutlet).toHaveBeenCalled();
+        expect(noticeSvc.registerOwnPageOutlet).toHaveBeenCalled();
         fixture.destroy();
         expect(unregister).toHaveBeenCalled();
     });
 
     it('as a fallback, doesn\'t register and stays empty while the page has an outlet', () => {
-        vi.mocked(noticeSvc.registerPageOutlet).mockClear();
+        vi.mocked(noticeSvc.registerOwnPageOutlet).mockClear();
         page.set([notice('a', 1)]);
-        hasPageOutlet.set(true);
+        hasOwnPageOutlet.set(true);
         render('page', true);
-        expect(noticeSvc.registerPageOutlet).not.toHaveBeenCalled();
+        expect(noticeSvc.registerOwnPageOutlet).not.toHaveBeenCalled();
         expect(keys()).toEqual([]);
-        hasPageOutlet.set(false);
+        hasOwnPageOutlet.set(false);
         fixture.detectChanges();
         expect(keys()).toEqual(['a']);
     });

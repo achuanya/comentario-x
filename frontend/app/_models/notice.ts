@@ -15,7 +15,7 @@ export type NoticePlacement = 'global' | 'page' | 'modal';
  * How long a notice stays:
  * - flash: until a timeout (paused while hovered or focused) or the next navigation;
  * - route: until the next navigation;
- * - sticky: until retracted by whoever raised it (or closed by the user, when `dismiss !== 'none'`).
+ * - sticky: until retracted by whoever raised it (or closed by the user, when `dismissal !== 'none'`).
  */
 export type NoticeLifetime = 'flash' | 'route' | 'sticky';
 
@@ -25,7 +25,7 @@ export type NoticeLifetime = 'flash' | 'route' | 'sticky';
  * - once: it's gone until raised again;
  * - persist: it's gone for good in this browser, for its key and revision.
  */
-export type NoticeDismiss = 'none' | 'once' | 'persist';
+export type NoticeDismissal = 'none' | 'once' | 'persist';
 
 /** A button on a notice. */
 export interface NoticeAction {
@@ -52,7 +52,7 @@ export interface NoticeInit {
     /** How long the notice stays. Defaults to 'flash'; a modal notice is always 'sticky'. */
     readonly lifetime?: NoticeLifetime;
     /** Whether the user can close it. Defaults to 'once'. */
-    readonly dismiss?: NoticeDismiss;
+    readonly dismissal?: NoticeDismissal;
     /** Optional title, already translated. */
     readonly title?: string;
     /** Optional message ID known to ServerMessageComponent, like 'this-fish-cannot-be-fried'. */
@@ -81,7 +81,7 @@ export interface Notice extends NoticeInit {
     readonly severity:  NoticeSeverity;
     readonly placement: NoticePlacement;
     readonly lifetime:  NoticeLifetime;
-    readonly dismiss:   NoticeDismiss;
+    readonly dismissal: NoticeDismissal;
     /** Sequence number, growing with each notice raised; the highest one is the latest. */
     readonly seq:       number;
 }

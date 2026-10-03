@@ -32,7 +32,7 @@ export class NoticeService {
     private readonly path = signal(this.pathOf(this.router.url));
 
     /** Number of page notice outlets placed by pages themselves (as opposed to fallback ones). */
-    private readonly pageOutletCount = signal(0);
+    private readonly ownPageOutletCount = signal(0);
 
     /** Flash notice timers, by notice key. */
     private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -65,7 +65,7 @@ export class NoticeService {
     readonly modal = computed(() => this.visible('modal'));
 
     /** Whether the current page has placed its own page notice outlet, which makes fallback outlets stay empty. */
-    readonly hasPageOutlet = computed(() => this.pageOutletCount() > 0);
+    readonly hasOwnPageOutlet = computed(() => this.ownPageOutletCount() > 0);
 
     constructor() {
         this.router.events.subscribe(e => {
@@ -99,7 +99,7 @@ export class NoticeService {
             placement,
             // A modal notice stays until the user closes it or picks an action
             lifetime:  placement === 'modal' ? 'sticky' : init.lifetime ?? 'flash',
-            dismiss:   init.dismiss   ?? 'once',
+            dismissal: init.dismissal ?? 'once',
             seq:       ++this.lastSeq,
         };
         this.stopTimer(n.key);
@@ -119,12 +119,12 @@ export class NoticeService {
     }
 
     /**
-     * Close the notice with the given key on the user's behalf, as its dismiss policy allows.
+     * Close the notice with the given key on the user's behalf, as its dismissal policy allows.
      * @param key Key of the notice.
      */
     dismiss(key: string): void {
         const n = this.notices().find(x => x.key === key);
-        switch (n?.dismiss) {
+        switch (n?.dismissal) {
             case 'persist':
                 this.rememberDismissal(n.key, n.revision);
                 this.retract(key);
@@ -148,15 +148,15 @@ export class NoticeService {
      * Stop the timer of a flash notice, for example while the user is hovering over it.
      * @param key Key of the notice.
      */
-    hold(key: string): void {
+    pauseTimer(key: string): void {
         this.stopTimer(key);
     }
 
     /**
-     * Restart the timer of a flash notice previously held.
+     * Restart the timer of a flash notice previously paused.
      * @param key Key of the notice.
      */
-    release(key: string): void {
+    resumeTimer(key: string): void {
         if (this.notices().find(n => n.key === key)?.lifetime === 'flash') {
             this.stopTimer(key);
             this.startTimer(key);
@@ -201,9 +201,9 @@ export class NoticeService {
      * Register a page notice outlet placed by a page.
      * @return Function to call when the outlet is gone.
      */
-    registerPageOutlet(): () => void {
-        this.pageOutletCount.update(c => c + 1);
-        return () => this.pageOutletCount.update(c => c - 1);
+    registerOwnPageOutlet(): () => void {
+        this.ownPageOutletCount.update(c => c + 1);
+        return () => this.ownPageOutletCount.update(c => c - 1);
     }
 
     /** Add an info notice: a page one, going away after a while. */

@@ -6,7 +6,7 @@ import { fromEvent } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../../_services/auth.service';
 import { faCircleInfo, faCircleQuestion, faExclamationTriangle, IconDefinition } from '@fortawesome/free-solid-svg-icons';
-import { ComentarioPortEventPayload, ComentarioPortResponseError, ComentarioPortResponsePayload, PluginEventKind, PluginEventPayload, PluginPortConfirmResponse, PluginPortEventBase, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventNavigationRequest, PluginNoticeAction, PluginPortEventPublishNotice, PluginPortEventReloadPrincipalRequest, PluginPortEventRequest, PluginPortEventRetractNotice, PluginSubscriptionKind } from '../_models/messaging';
+import { ComentarioPortEventPayload, ComentarioPortResponseError, ComentarioPortResponsePayload, PluginEventKind, PluginEventPayload, PluginPortConfirmResponse, PluginPortEventBase, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventNavigationRequest, PluginNoticeAction, PluginPortEventRaiseNoticeRequest, PluginPortEventReloadPrincipalRequest, PluginPortEventRequest, PluginPortEventRetractNoticeRequest, PluginSubscriptionKind } from '../_models/messaging';
 import { Principal } from '../../../../generated-api';
 import { NoticeService } from '../../../_services/notice.service';
 import { NoticeSeverityOrder } from '../../../_models/notice';
@@ -24,18 +24,18 @@ type PluginPortEventHandler<T extends PluginPortEventBase> = (data: T, respond: 
 interface PortContext {
     /** ID of the plugin that opened the port. */
     readonly pluginId: string;
-    /** Keys of the notices published through the port and not yet retracted, as scoped by the host. */
+    /** Keys of the notices raised through the port and not yet retracted, as scoped by the host. */
     readonly noticeKeys: Set<string>;
 }
 
 /** Placements a plugin's notice may have. */
-const PluginNoticePlacements: readonly PluginPortEventPublishNotice['placement'][] = ['global', 'page'];
+const PluginNoticePlacements: readonly PluginPortEventRaiseNoticeRequest['placement'][] = ['global', 'page'];
 
 /** Lifetimes a plugin's notice may have. */
-const PluginNoticeLifetimes: readonly PluginPortEventPublishNotice['lifetime'][] = ['flash', 'route', 'sticky'];
+const PluginNoticeLifetimes: readonly PluginPortEventRaiseNoticeRequest['lifetime'][] = ['flash', 'route', 'sticky'];
 
-/** Dismiss policies a plugin's notice may have. */
-const PluginNoticeDismissPolicies: readonly PluginPortEventPublishNotice['dismiss'][] = ['none', 'once', 'persist'];
+/** Dismissal policies a plugin's notice may have. */
+const PluginNoticeDismissals: readonly PluginPortEventRaiseNoticeRequest['dismissal'][] = ['none', 'once', 'persist'];
 
 /** Maximum number of notices a plugin may have at a time. */
 const MaxNoticesPerPlugin = 10;
@@ -50,14 +50,14 @@ const isValidAction = (a: any): a is PluginNoticeAction =>
     (a.primary === undefined || typeof a.primary === 'boolean');
 
 /**
- * Whether the given notice published by a plugin is one the host can show: its enumerations hold known values, its texts
+ * Whether the given notice raised by a plugin is one the host can show: its enumerations hold known values, its texts
  * are strings, and its actions are well-formed. Anything else would break the notice's rendering or sorting.
  */
-const isValidNotice = (d: PluginPortEventPublishNotice): boolean =>
+const isValidNotice = (d: PluginPortEventRaiseNoticeRequest): boolean =>
     PluginNoticePlacements.includes(d.placement) &&
     NoticeSeverityOrder.includes(d.severity) &&
     PluginNoticeLifetimes.includes(d.lifetime) &&
-    PluginNoticeDismissPolicies.includes(d.dismiss) &&
+    PluginNoticeDismissals.includes(d.dismissal) &&
     [d.revision, d.title, d.message, d.messageId, d.details].every(isOptString) &&
     (d.errorCode === undefined || Number.isFinite(d.errorCode)) &&
     (d.actions === undefined || Array.isArray(d.actions) && d.actions.every(isValidAction));
@@ -107,12 +107,12 @@ export class PluginMessageService {
         this.authSvc.update();
 
     /**
-     * Handle PublishNotice port message. The notice's key is scoped with the plugin's ID, which keeps plugins' keys from
-     * colliding; it's no security boundary, since a plugin runs in this very document and could reach any notice by
-     * other means. The message is sanitised, since the notice renders it as HTML. A notice the host can't show is
+     * Handle RaiseNoticeRequest port message. The notice's key is scoped with the plugin's ID, which keeps plugins' keys
+     * from colliding; it's no security boundary, since a plugin runs in this very document and could reach any notice
+     * by other means. The message is sanitised, since the notice renders it as HTML. A notice the host can't show is
      * refused, and so is a modal one, which would block the whole app, and a new one beyond MaxNoticesPerPlugin.
      */
-    private readonly handlePE_PublishNotice: PluginPortEventHandler<PluginPortEventPublishNotice> = (data, respond, ctx) => {
+    private readonly handlePE_RaiseNoticeRequest: PluginPortEventHandler<PluginPortEventRaiseNoticeRequest> = (data, respond, ctx) => {
         const key = this.scopedKey(ctx, data.key);
         const ok = !!key && isValidNotice(data) && !this.isNoticeQuotaFull(ctx, key);
         if (ok) {
@@ -122,7 +122,7 @@ export class PluginMessageService {
                 severity:    data.severity,
                 placement:   data.placement,
                 lifetime:    data.lifetime,
-                dismiss:     data.dismiss,
+                dismissal:   data.dismissal,
                 title:       data.title,
                 messageHtml: data.message ? this.sanitizer.sanitize(SecurityContext.HTML, data.message) ?? '' : undefined,
                 messageId:   data.messageId,
@@ -139,8 +139,8 @@ export class PluginMessageService {
         }
     };
 
-    /** Handle RetractNotice port message. */
-    private readonly handlePE_RetractNotice: PluginPortEventHandler<PluginPortEventRetractNotice> = (data, respond, ctx) => {
+    /** Handle RetractNoticeRequest port message. */
+    private readonly handlePE_RetractNoticeRequest: PluginPortEventHandler<PluginPortEventRetractNoticeRequest> = (data, respond, ctx) => {
         const key = this.scopedKey(ctx, data.key);
         if (key) {
             this.noticeSvc.retract(key);
@@ -167,8 +167,8 @@ export class PluginMessageService {
         [PluginPortEventKind.NavigationRequest]:      this.handlePE_NavigationRequest,
         [PluginPortEventKind.ReloadPrincipalRequest]: this.handlePE_ReloadPrincipalRequest,
         [PluginPortEventKind.ConfirmRequest]:         this.handlePE_ConfirmRequest,
-        [PluginPortEventKind.PublishNotice]:          this.handlePE_PublishNotice,
-        [PluginPortEventKind.RetractNotice]:          this.handlePE_RetractNotice,
+        [PluginPortEventKind.RaiseNoticeRequest]:     this.handlePE_RaiseNoticeRequest,
+        [PluginPortEventKind.RetractNoticeRequest]:   this.handlePE_RetractNoticeRequest,
     };
 
     constructor() {
@@ -305,7 +305,7 @@ export class PluginMessageService {
             });
         port.start();
 
-        // Retract what the plugin published through the port once the port closes. That only happens when the plugin
+        // Retract what the plugin raised through the port once the port closes. That only happens when the plugin
         // closes its end or that end is collected, which a plugin living as long as this document normally never lets
         // happen: its notices then stay until it retracts them, or until the page is reloaded
         fromEvent(port, 'close').subscribe(() => {

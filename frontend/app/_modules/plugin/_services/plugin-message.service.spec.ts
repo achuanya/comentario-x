@@ -6,7 +6,7 @@ import { mockProvider, provideMockAuthService } from '../../../_testing/_mocks';
 import { ConfigService } from '../../../_services/config.service';
 import { DialogService } from '../../manage/_services/dialog.service';
 import { NoticeService } from '../../../_services/notice.service';
-import { ComentarioPortResponsePayload, PluginEventKind, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventPublishNotice, PluginSubscriptionKind } from '../_models/messaging';
+import { ComentarioPortResponsePayload, PluginEventKind, PluginPortEventConfirmRequest, PluginPortEventKind, PluginPortEventRaiseNoticeRequest, PluginSubscriptionKind } from '../_models/messaging';
 
 describe('PluginMessageService', () => {
 
@@ -142,22 +142,22 @@ describe('PluginMessageService', () => {
 
         describe('notices', () => {
 
-            /** Publish a notice with the given overrides. */
-            const publish = (overrides: Partial<PluginPortEventPublishNotice> = {}) =>
+            /** Raise a notice with the given overrides. */
+            const raise = (overrides: Partial<PluginPortEventRaiseNoticeRequest> = {}) =>
                 channel.port1.postMessage({
-                    kind:      PluginPortEventKind.PublishNotice,
+                    kind:      PluginPortEventKind.RaiseNoticeRequest,
                     requestId: 'n1',
                     key:       'payment-failed',
                     severity:  'warning',
                     placement: 'global',
                     lifetime:  'sticky',
-                    dismiss:   'none',
+                    dismissal: 'none',
                     message:   'Your <strong>payment</strong> failed',
                     ...overrides,
-                } satisfies PluginPortEventPublishNotice);
+                } satisfies PluginPortEventRaiseNoticeRequest);
 
-            it('raises a published notice under a key scoped with the plugin ID', async () => {
-                publish({revision: '7', title: 'Payment', actions: [{label: 'Fix', route: '/fix', primary: true}]});
+            it('raises a notice under a key scoped with the plugin ID', async () => {
+                raise({revision: '7', title: 'Payment', actions: [{label: 'Fix', route: '/fix', primary: true}]});
                 await responded(1);
                 expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n1'});
                 expect(noticeSvc.raise).toHaveBeenCalledExactlyOnceWith({
@@ -166,7 +166,7 @@ describe('PluginMessageService', () => {
                     severity:    'warning',
                     placement:   'global',
                     lifetime:    'sticky',
-                    dismiss:     'none',
+                    dismissal:   'none',
                     title:       'Payment',
                     messageHtml: 'Your <strong>payment</strong> failed',
                     actions:     [{label: 'Fix', route: '/fix', primary: true}],
@@ -175,7 +175,7 @@ describe('PluginMessageService', () => {
 
             it('sanitises the message', async () => {
                 // noinspection HtmlRequiredAltAttribute,HtmlDeprecatedAttribute
-                publish({message: '<b onclick="alert(1)">Hi</b><script>alert(2)</script><img src="x" onerror="alert(3)">'});
+                raise({message: '<b onclick="alert(1)">Hi</b><script>alert(2)</script><img src="x" onerror="alert(3)">'});
                 await responded(1);
                 const html = vi.mocked(noticeSvc.raise).mock.calls[0][0].messageHtml!;
                 expect(html).toContain('Hi');
@@ -183,7 +183,7 @@ describe('PluginMessageService', () => {
             });
 
             it('takes a notice without a request ID silently', async () => {
-                publish({requestId: undefined});
+                raise({requestId: undefined});
                 channel.port1.postMessage({kind: 'fooRequest', requestId: 'r5'});
                 await responded(1);
                 expect(responses[0].requestId).toBe('r5');
@@ -191,7 +191,7 @@ describe('PluginMessageService', () => {
             });
 
             it('refuses a modal notice', async () => {
-                publish({placement: 'modal'});
+                raise({placement: 'modal'});
                 await responded(1);
                 expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n1', error: 'unsupported'});
                 expect(noticeSvc.raise).not.toHaveBeenCalled();
@@ -200,7 +200,7 @@ describe('PluginMessageService', () => {
             it.each<[string, Record<string, any>]>([
                 ['an unknown severity',          {severity: 'fatal'}],
                 ['an unknown lifetime',          {lifetime: 'forever'}],
-                ['an unknown dismiss policy',    {dismiss: 'never'}],
+                ['an unknown dismissal policy',    {dismissal: 'never'}],
                 ['a title that is no string',    {title: 42}],
                 ['a message that is no string',  {message: {html: 'x'}}],
                 ['a revision that is no string', {revision: 7}],
@@ -210,7 +210,7 @@ describe('PluginMessageService', () => {
                 ['an action without a route',    {actions: [{label: 'Fix'}]}],
                 ['an action with a bad primary', {actions: [{label: 'Fix', route: '/fix', primary: 'yes'}]}],
             ])('refuses a notice with %s', async (_, overrides) => {
-                publish(overrides as Partial<PluginPortEventPublishNotice>);
+                raise(overrides as Partial<PluginPortEventRaiseNoticeRequest>);
                 await responded(1);
                 expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n1', error: 'unsupported'});
                 expect(noticeSvc.raise).not.toHaveBeenCalled();
@@ -219,8 +219,8 @@ describe('PluginMessageService', () => {
             it('refuses a new notice once the plugin has as many as it may, but still replaces one of them', async () => {
                 const keys = Array.from({length: 10}, (_, i) => `plg:k${i}`);
                 vi.mocked(noticeSvc.keysWithPrefix).mockReturnValue(keys);
-                publish({key: 'k10'});
-                publish({key: 'k3', requestId: 'n2'});
+                raise({key: 'k10'});
+                raise({key: 'k3', requestId: 'n2'});
                 await responded(2);
                 expect(responses.map(r => r.error)).toEqual(['unsupported', undefined]);
                 expect(noticeSvc.keysWithPrefix).toHaveBeenCalledWith('plg:');
@@ -228,8 +228,8 @@ describe('PluginMessageService', () => {
             });
 
             it('refuses a notice without a key', async () => {
-                publish({key: ''});
-                channel.port1.postMessage({kind: PluginPortEventKind.RetractNotice, requestId: 'n2', key: ''});
+                raise({key: ''});
+                channel.port1.postMessage({kind: PluginPortEventKind.RetractNoticeRequest, requestId: 'n2', key: ''});
                 await responded(2);
                 expect(responses.map(r => r.error)).toEqual(['unsupported', 'unsupported']);
                 expect(noticeSvc.raise).not.toHaveBeenCalled();
@@ -237,16 +237,16 @@ describe('PluginMessageService', () => {
             });
 
             it('retracts a notice by its scoped key', async () => {
-                channel.port1.postMessage({kind: PluginPortEventKind.RetractNotice, requestId: 'n2', key: 'payment-failed'});
+                channel.port1.postMessage({kind: PluginPortEventKind.RetractNoticeRequest, requestId: 'n2', key: 'payment-failed'});
                 await responded(1);
                 expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n2'});
                 expect(noticeSvc.retract).toHaveBeenCalledExactlyOnceWith('plg:payment-failed');
             });
 
-            it('retracts the notices still published when the port closes', async () => {
-                publish({key: 'a'});
-                publish({key: 'b', requestId: 'n2'});
-                channel.port1.postMessage({kind: PluginPortEventKind.RetractNotice, requestId: 'n3', key: 'a'});
+            it('retracts the notices still up when the port closes', async () => {
+                raise({key: 'a'});
+                raise({key: 'b', requestId: 'n2'});
+                channel.port1.postMessage({kind: PluginPortEventKind.RetractNoticeRequest, requestId: 'n3', key: 'a'});
                 await responded(3);
                 vi.mocked(noticeSvc.retract).mockClear();
                 channel.port1.close();
@@ -254,7 +254,7 @@ describe('PluginMessageService', () => {
             });
 
             it('raises a notice by a message ID known to the host, with error details', async () => {
-                publish({message: undefined, messageId: 'unknown-error', errorCode: 500, details: 'boom', error: {x: 1}, placement: 'page', lifetime: 'route', dismiss: 'once'});
+                raise({message: undefined, messageId: 'unknown-error', errorCode: 500, details: 'boom', error: {x: 1}, placement: 'page', lifetime: 'route', dismissal: 'once'});
                 await responded(1);
                 expect(noticeSvc.raise).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
                     key:         'plg:payment-failed',

@@ -81,10 +81,10 @@ export enum PluginPortEventKind {
     ReloadPrincipalRequest = 'reloadPrincipalRequest',
     /** Request to show a confirmation dialog, answered with a response. */
     ConfirmRequest = 'confirmRequest',
-    /** Request to show a notice, or replace the one with the same key. */
-    PublishNotice = 'publishNotice',
-    /** Request to remove a notice. */
-    RetractNotice = 'retractNotice',
+    /** Request to raise a notice, or replace the one with the same key. */
+    RaiseNoticeRequest = 'raiseNoticeRequest',
+    /** Request to retract a notice. */
+    RetractNoticeRequest = 'retractNoticeRequest',
 }
 
 /**
@@ -114,12 +114,12 @@ export interface PluginPortEventNavigationRequest extends PluginPortEventBase {
 export type PluginPortEventReloadPrincipalRequest = PluginPortEventBase;
 
 /**
- * Payload for the PublishNotice event. It needs no response, but gets one if it carries a request ID, so that a plugin
- * can tell whether the host took it: a host that doesn't know the kind fails it with 'unsupported', and so does one
- * that won't show the notice: a modal one, one with an unknown severity, lifetime or dismiss policy, a text field that
- * isn't a string, a malformed action, or a new key once the plugin has 10 notices up.
+ * Payload for the RaiseNoticeRequest event. It needs no response, but gets one if it carries a request ID, so that a
+ * plugin can tell whether the host took it: a host that doesn't know the kind fails it with 'unsupported', and so does
+ * one that won't show the notice: a modal one, one with an unknown severity, lifetime or dismissal policy, a text field
+ * that isn't a string, a malformed action, or a new key once the plugin has 10 notices up.
  */
-export interface PluginPortEventPublishNotice extends PluginPortEventBase {
+export interface PluginPortEventRaiseNoticeRequest extends PluginPortEventBase {
     /** Optional request ID, see above. */
     readonly requestId?: string;
     /** Notice key, unique within the plugin. The host prepends '<pluginId>:' to it. */
@@ -132,8 +132,8 @@ export interface PluginPortEventPublishNotice extends PluginPortEventBase {
     readonly placement: 'global' | 'page' | 'modal';
     /** How long the notice stays: until a timeout or the next navigation, until the next navigation, until retracted. */
     readonly lifetime: 'flash' | 'route' | 'sticky';
-    /** Whether the user can close the notice: not at all, until it's published again, for good (per key and revision). */
-    readonly dismiss: 'none' | 'once' | 'persist';
+    /** Whether the user can close the notice: not at all, until it's raised again, for good (per key and revision). */
+    readonly dismissal: 'none' | 'once' | 'persist';
     /** Optional title, already translated. */
     readonly title?: string;
     /** Notice text, already translated. Limited HTML (like strong, em, br, a), which is sanitised by the host. */
@@ -160,11 +160,11 @@ export interface PluginNoticeAction {
     readonly primary?: boolean;
 }
 
-/** Payload for the RetractNotice event. Like PublishNotice, it's answered if it carries a request ID. */
-export interface PluginPortEventRetractNotice extends PluginPortEventBase {
+/** Payload for the RetractNoticeRequest event. Like RaiseNoticeRequest, it's answered if it carries a request ID. */
+export interface PluginPortEventRetractNoticeRequest extends PluginPortEventBase {
     /** Optional request ID. */
     readonly requestId?: string;
-    /** Key of the notice, as it was published. */
+    /** Key of the notice, as it was raised. */
     readonly key: string;
 }
 

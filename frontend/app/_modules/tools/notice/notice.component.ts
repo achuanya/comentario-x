@@ -5,7 +5,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faCheck, faChevronDown, faCircleExclamation, faExclamationTriangle, faInfoCircle, faLightbulb, IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { NgbCollapse } from '@ng-bootstrap/ng-bootstrap';
 import { Highlight } from 'ngx-highlightjs';
-import { Notice, NoticeAction, NoticeDismiss, NoticeSeverity } from '../../../_models/notice';
+import { Notice, NoticeAction, NoticeDismissal, NoticeSeverity } from '../../../_models/notice';
 import { NoticeService } from '../../../_services/notice.service';
 import { ServerMessageComponent } from '../server-message/server-message.component';
 import { InfoIconComponent } from '../info-icon/info-icon.component';
@@ -19,11 +19,11 @@ import { InfoIconComponent } from '../info-icon/info-icon.component';
     templateUrl: './notice.component.html',
     styleUrls: ['./notice.component.scss'],
     host: {
-        '[attr.hidden]':  'hidden() || null',
-        '(mouseenter)':   'hold()',
-        '(mouseleave)':   'release()',
-        '(focusin)':      'hold()',
-        '(focusout)':     'release()',
+        '[attr.hidden]': 'hidden() || null',
+        '(mouseenter)':  'pauseTimer()',
+        '(mouseleave)':  'resumeTimer()',
+        '(focusin)':     'pauseTimer()',
+        '(focusout)':    'resumeTimer()',
     },
     imports: [
         FaIconComponent,
@@ -55,7 +55,7 @@ export class NoticeComponent {
     readonly revision = input<string>();
 
     /** Whether and how an inline notice can be closed. */
-    readonly dismiss = input<NoticeDismiss>('none');
+    readonly dismissal = input<NoticeDismissal>('none');
 
     /** Title of an inline notice (not `title`, which would also give the element a tooltip). */
     readonly heading = input<string>();
@@ -67,7 +67,7 @@ export class NoticeComponent {
     readonly sev       = computed(() => this.notice()?.severity ?? this.severity());
     readonly title     = computed(() => this.notice() ? this.notice()!.title : this.heading());
     readonly doc       = computed(() => this.notice() ? this.notice()!.docLink : this.docLink());
-    readonly closeable = computed(() => (this.notice()?.dismiss ?? this.dismiss()) !== 'none');
+    readonly closeable = computed(() => (this.notice()?.dismissal ?? this.dismissal()) !== 'none');
     readonly modal     = computed(() => this.notice()?.placement === 'modal');
 
     /** Whether an inline notice was closed by the user. */
@@ -79,7 +79,7 @@ export class NoticeComponent {
             return false;
         }
         const k = this.key();
-        return this.closed() || this.dismiss() === 'persist' && !!k && this.noticeSvc.isDismissed(k, this.revision());
+        return this.closed() || this.dismissal() === 'persist' && !!k && this.noticeSvc.isDismissed(k, this.revision());
     });
 
     /** Whether the technical details are expanded. */
@@ -109,7 +109,7 @@ export class NoticeComponent {
 
         // Inline notice: remember the dismissal if it's to persist
         const k = this.key();
-        if (this.dismiss() === 'persist' && k) {
+        if (this.dismissal() === 'persist' && k) {
             this.noticeSvc.rememberDismissal(k, this.revision());
         }
         this.closed.set(true);
@@ -134,18 +134,18 @@ export class NoticeComponent {
     }
 
     /** Keep a flash notice from going away while the user is on it. */
-    hold(): void {
+    pauseTimer(): void {
         const n = this.notice();
         if (n) {
-            this.noticeSvc.hold(n.key);
+            this.noticeSvc.pauseTimer(n.key);
         }
     }
 
     /** Let a flash notice go away again. */
-    release(): void {
+    resumeTimer(): void {
         const n = this.notice();
         if (n) {
-            this.noticeSvc.release(n.key);
+            this.noticeSvc.resumeTimer(n.key);
         }
     }
 }

@@ -120,12 +120,12 @@ export const provideMockPrincipalService = () => mockProvider(PrincipalService, 
 
 
 export const provideMockNoticeService = () => mockProvider(NoticeService, {
-    global:             signal([]),
-    page:               signal([]),
-    modal:              signal([]),
-    hasPageOutlet:      signal(false),
-    isDismissed:        () => false,
-    registerPageOutlet: () => () => undefined,
+    global:                signal([]),
+    page:                  signal([]),
+    modal:                 signal([]),
+    hasOwnPageOutlet:      signal(false),
+    isDismissed:           () => false,
+    registerOwnPageOutlet: () => () => undefined,
 });
 
 export const provideMockDomainSelectorService = () => mockProvider(DomainSelectorService, {

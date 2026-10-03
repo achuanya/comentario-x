@@ -13,7 +13,7 @@ describe('NoticeComponent', () => {
     let dismissed: Set<string>;
 
     const notice = (props: Partial<Notice>): Notice =>
-        ({key: 'k', severity: 'info', placement: 'page', lifetime: 'flash', dismiss: 'once', seq: 1, ...props});
+        ({key: 'k', severity: 'info', placement: 'page', lifetime: 'flash', dismissal: 'once', seq: 1, ...props});
 
     beforeEach(async () => {
         dismissed = new Set();
@@ -70,7 +70,7 @@ describe('NoticeComponent', () => {
         });
 
         it('has no close button when not dismissible', () => {
-            render(notice({dismiss: 'none'}));
+            render(notice({dismissal: 'none'}));
             expect(el.querySelector('.btn-close')).toBeNull();
         });
 
@@ -103,17 +103,17 @@ describe('NoticeComponent', () => {
             const buttons = el.querySelectorAll<HTMLButtonElement>('.notice-actions button');
             expect(buttons.length).toBe(1);
             expect(buttons[0].classList).toContain('btn-primary');
-            fixture.componentRef.setInput('notice', notice({placement: 'modal', dismiss: 'none'}));
+            fixture.componentRef.setInput('notice', notice({placement: 'modal', dismissal: 'none'}));
             fixture.detectChanges();
             expect(el.querySelector('.notice-actions')).toBeNull();
         });
 
-        it('holds and releases on hover', () => {
+        it('pauses and resumes the timer on hover', () => {
             render(notice({}));
             el.dispatchEvent(new MouseEvent('mouseenter'));
-            expect(noticeSvc.hold).toHaveBeenCalledWith('k');
+            expect(noticeSvc.pauseTimer).toHaveBeenCalledWith('k');
             el.dispatchEvent(new MouseEvent('mouseleave'));
-            expect(noticeSvc.release).toHaveBeenCalledWith('k');
+            expect(noticeSvc.resumeTimer).toHaveBeenCalledWith('k');
         });
 
         it('offers technical details for an error', () => {
@@ -126,11 +126,11 @@ describe('NoticeComponent', () => {
 
         @Component({
             imports: [NoticeComponent],
-            template: '<app-notice severity="warning" [key]="key()" [dismiss]="dismiss()">Hello</app-notice>',
+            template: '<app-notice severity="warning" [key]="key()" [dismissal]="dismissal()">Hello</app-notice>',
         })
         class HostComponent {
             readonly key = signal<string | undefined>('inl');
-            readonly dismiss = signal<'none' | 'once' | 'persist'>('none');
+            readonly dismissal = signal<'none' | 'once' | 'persist'>('none');
         }
 
         let fixture: ComponentFixture<HostComponent>;
@@ -148,7 +148,7 @@ describe('NoticeComponent', () => {
         });
 
         it('hides when closed once, remembering nothing', () => {
-            fixture.componentInstance.dismiss.set('once');
+            fixture.componentInstance.dismissal.set('once');
             fixture.detectChanges();
             (noticeEl().querySelector('.btn-close') as HTMLButtonElement).click();
             fixture.detectChanges();
@@ -157,7 +157,7 @@ describe('NoticeComponent', () => {
         });
 
         it('remembers a persistent dismissal', () => {
-            fixture.componentInstance.dismiss.set('persist');
+            fixture.componentInstance.dismissal.set('persist');
             fixture.detectChanges();
             (noticeEl().querySelector('.btn-close') as HTMLButtonElement).click();
             fixture.detectChanges();
@@ -167,7 +167,7 @@ describe('NoticeComponent', () => {
 
         it('stays hidden when dismissed for good earlier', () => {
             dismissed.add('inl');
-            fixture.componentInstance.dismiss.set('persist');
+            fixture.componentInstance.dismissal.set('persist');
             fixture.detectChanges();
             expect(noticeEl().hidden).toBe(true);
         });

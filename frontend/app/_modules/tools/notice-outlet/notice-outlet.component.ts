@@ -59,7 +59,7 @@ export class NoticeOutletComponent implements OnInit {
             case 'modal':
                 return this.noticeSvc.modal();
         }
-        return this.fallback() && this.noticeSvc.hasPageOutlet() ? [] : this.noticeSvc.page();
+        return this.fallback() && this.noticeSvc.hasOwnPageOutlet() ? [] : this.noticeSvc.page();
     });
 
     /** Notices shown, capped unless expanded. */
@@ -87,7 +87,7 @@ export class NoticeOutletComponent implements OnInit {
     ngOnInit(): void {
         // Let fallback outlets know this page has its own
         if (this.placement() === 'page' && !this.fallback()) {
-            this.destroyRef.onDestroy(this.noticeSvc.registerPageOutlet());
+            this.destroyRef.onDestroy(this.noticeSvc.registerOwnPageOutlet());
         }
     }
 
