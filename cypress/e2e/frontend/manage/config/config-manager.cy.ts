@@ -104,15 +104,22 @@ context('Config Manager', () => {
             });
         });
 
-        it('shows available upgrade', () => {
-            cy.backendUpdateLatestRelease('v2.89 BooBuster', 'v2.89', 'https://yktoo.com/en/software/comentario');
-            cy.loginViaApi(USERS.root, pagePathStatic);
-            cy.get('app-static-config #staticConfigItems').ddItem('Comentario version').find('a')
-                .should(
-                    'be.anchor',
-                    'https://yktoo.com/en/software/comentario',
-                    {newTab: true, noOpener: true, noReferrer: true, noFollow: false})
-                .and('have.text', 'Upgrade available: v2.89 BooBuster');
+        context('with an upgrade available', () => {
+
+            before(() => cy.backendUpdateLatestRelease('v2.89 BooBuster', 'v2.89', 'https://yktoo.com/en/software/comentario'));
+
+            // Don't let the upgrade notice get in the way of the subsequent tests
+            after(() => cy.backendUpdateLatestRelease('v1.2.3', 'v1.2.3', 'https://gitlab.com/comentario/comentario/-/releases'));
+
+            it('shows available upgrade', () => {
+                cy.loginViaApi(USERS.root, pagePathStatic);
+                cy.get('app-static-config #staticConfigItems').ddItem('Comentario version').find('a')
+                    .should(
+                        'be.anchor',
+                        'https://yktoo.com/en/software/comentario',
+                        {newTab: true, noOpener: true, noReferrer: true, noFollow: false})
+                    .and('have.text', 'Upgrade available: v2.89 BooBuster');
+            });
         });
     });
 

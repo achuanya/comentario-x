@@ -1,4 +1,4 @@
-import { NgModule } from '@angular/core';
+import { inject, NgModule } from '@angular/core';
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -77,6 +77,7 @@ import { WebhookDeliveryPropertiesComponent } from './domains/domain-webhooks/we
 import { WebhookDeliveryStatusBadgeComponent } from './badges/webhook-delivery-status-badge/webhook-delivery-status-badge.component';
 import { WebhookEventNamePipe } from './_pipes/webhook-event-name.pipe';
 import { WebhookService } from './_services/webhook.service';
+import { VersionService } from './_services/version.service';
 
 @NgModule({
     imports: [
@@ -166,4 +167,10 @@ import { WebhookService } from './_services/webhook.service';
         WebhookService,
     ],
 })
-export class ManageModule {}
+export class ManageModule {
+
+    constructor() {
+        // Instantiate the version service upon module load
+        inject(VersionService);
+    }
+}

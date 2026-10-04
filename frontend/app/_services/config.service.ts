@@ -1,12 +1,10 @@
 import { computed, effect, inject, Injector, Service } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { NgbConfig } from '@ng-bootstrap/ng-bootstrap';
 import { ApiGeneralService, InstancePluginConfig, InstanceStaticConfig } from '../../generated-api';
 import { DynamicConfig } from '../_models/config';
 import { PrincipalService } from './principal.service';
-import { resValue } from '../_utils/resource';
 
 declare global {
     // noinspection JSUnusedGlobalSymbols
@@ -37,18 +35,6 @@ export class ConfigService {
      */
     readonly dynamicConfig = computed<DynamicConfig>(() => new DynamicConfig(this.rsConfig.value()?.dynamicConfig));
 
-    /** Latest Comentario versions resource (periodically updated). */
-    private readonly rsVersion = rxResource({
-        params: () => this.principalSvc.isAuthenticated() ? {isSuper: this.principalSvc.principal()?.isSuperuser} : undefined,
-        stream: ({params}) => params.isSuper ? this.api.configVersionsGet() : of(undefined),
-    });
-
-    /** Latest release metadata, if available. Only available for a superuser. */
-    readonly latestRelease = computed(() => resValue(this.rsVersion)?.latestRelease);
-
-    /** Whether an upgrade is available for the current Comentario version. Only available for a superuser. */
-    readonly isUpgradable = computed(() => resValue(this.rsVersion)?.isUpgradable);
-
     /** Enabled extensions resource. */
     readonly rsExtensions = rxResource({
         // This endpoint requires the user to be authenticated
@@ -59,9 +45,6 @@ export class ConfigService {
     constructor() {
         // Disable animations with e2e to speed up the tests
         inject(NgbConfig).animation = !this.isUnderTest;
-
-        // Refetch the versions data once in a while
-        setInterval(() => this.rsVersion.reload(), 3600 * 1000);
     }
 
     /**

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlCenterComponent } from './control-center.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockAuthService, provideMockCommentService, provideMockConfigService, provideMockConfiguration, provideMockDomainSelectorService } from '../../../_testing/_mocks';
+import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockAuthService, provideMockCommentService, provideMockConfiguration, provideMockDomainSelectorService } from '../../../_testing/_mocks';
 
 describe('ControlCenterComponent', () => {
 
@@ -14,7 +14,6 @@ describe('ControlCenterComponent', () => {
                 provideMockConfiguration(),
                 provideMockApiGeneralService(),
                 provideMockDomainSelectorService(),
-                provideMockConfigService(),
                 provideMockAuthService(),
                 provideMockCommentService(),
                 provideMockActivatedRoute(),

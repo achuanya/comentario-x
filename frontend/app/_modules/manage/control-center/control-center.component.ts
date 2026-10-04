@@ -8,7 +8,6 @@ import { Paths } from '../../../_utils/consts';
 import { AuthService } from '../../../_services/auth.service';
 import { DomainSelectorService } from '../_services/domain-selector.service';
 import { CommentService } from '../_services/comment.service';
-import { ConfigService } from '../../../_services/config.service';
 import { UpdatesBadgeComponent } from '../badges/updates-badge/updates-badge.component';
 import { UserAvatarComponent } from '../../tools/user-avatar/user-avatar.component';
 import { ConfirmDirective } from '../../tools/_directives/confirm.directive';
@@ -48,7 +47,6 @@ export class ControlCenterComponent {
     readonly Paths = Paths;
 
     readonly pendingCommentCount = inject(CommentService).countPending;
-    readonly configUpdates = inject(ConfigService).isUpgradable;
 
     // Icons
     readonly faArrowDownUpAcrossLine = faArrowDownUpAcrossLine;

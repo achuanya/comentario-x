@@ -20,6 +20,7 @@ import { DomainEventService } from '../_modules/manage/_services/domain-event.se
 import { PluginMessageService } from '../_modules/plugin/_services/plugin-message.service';
 import { DocsService } from '../_services/docs.service';
 import { Sort } from '../_modules/manage/_models/sort';
+import { VersionService } from '../_modules/manage/_services/version.service';
 
 /**
  * Create a mock for the given instance.
@@ -94,11 +95,16 @@ export const provideMockConfigService = () => mockProvider(ConfigService, {
     pluginConfig: {
         plugins: [],
     },
-    latestRelease:  signal({ name: '', version: '', pageUrl: '' }),
-    isUpgradable:   signal(false),
     rsExtensions:   {hasValue: () => false, destroy: () => undefined} as ResourceRef<any>,
     dynamicConfig:  signal(new DynamicConfig()),
     canLoadMore:    () => false,
+});
+
+export const provideMockVersionService = (props?: Record<string, any>) => mockProvider(VersionService, {
+    current:       signal(undefined),
+    latestRelease: signal(undefined),
+    isUpgradable:  signal(undefined),
+    ...props,
 });
 
 export const provideMockAuthService = () => mockProvider(AuthService, {

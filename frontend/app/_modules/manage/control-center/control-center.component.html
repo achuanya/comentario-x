@@ -142,13 +142,7 @@
                     <!-- Configuration -->
                     <li class="nav-item">
                         <a [routerLink]="Paths.manage.config._" routerLinkActive="active" class="cc-link">
-                            <span class="cc-icon">
-                                <span class="position-relative">
-                                    <fa-icon [icon]="faWrench"/>
-                                    <!-- Updates badge -->
-                                    @if (configUpdates()) {<app-updates-badge/>}
-                                </span>
-                            </span>
+                            <fa-icon class="cc-icon" [icon]="faWrench"/>
                             <div class="cc-hide-collapsed" i18n>Configuration</div>
                         </a>
                     </li>

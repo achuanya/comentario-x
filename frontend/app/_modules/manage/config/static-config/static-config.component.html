@@ -26,13 +26,7 @@
     <div>
         @let upg = isUpgradable();
         @let rel = latestRelease();
-        <dt>
-            <span class="position-relative">
-                <ng-container i18n>Comentario version</ng-container>
-                <!-- Updates badge -->
-                @if (upg) {<app-updates-badge/>}
-            </span>
-        </dt>
+        <dt i18n>Comentario version</dt>
         <dd [class.bg-warning-subtle]="upg && rel" class="d-flex flex-wrap">
             <div class="me-3">{{ cfg.version }}</div>
             @if (upg === false) {
