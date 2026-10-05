@@ -205,21 +205,27 @@ describe('NoticeService', () => {
             expect(service.page()).toEqual([]);
         });
 
-        it('hides a global notice on the page its only action leads to', async () => {
+        it('leaves out the actions of a global notice that only lead to the current page', async () => {
             const router = TestBed.inject(Router);
+            const cb = () => undefined;
             service.raise({key: 'url', placement: 'global', lifetime: 'sticky', actions: [{label: 'Go', route: '/plans?x=1'}]});
             service.raise({key: 'cmd', placement: 'global', lifetime: 'sticky', actions: [{label: 'Go', route: ['/plans']}]});
             service.raise({key: 'two', placement: 'global', lifetime: 'sticky', actions: [{label: 'Go', route: '/plans'}, {label: 'Or', route: '/x'}]});
-            service.raise({key: 'cb',  placement: 'global', lifetime: 'sticky', actions: [{label: 'Go', callback: () => undefined}]});
+            service.raise({key: 'cb',  placement: 'global', lifetime: 'sticky', actions: [{label: 'Go', route: '/plans', callback: cb}]});
             service.raise({key: 'page', actions: [{label: 'Go', route: '/plans'}]});
-            expect(service.global().length).toBe(4);
+            const before = service.global();
+            expect(before.length).toBe(4);
 
+            // Every notice stays; only the actions with nowhere to go are gone
             await router.navigateByUrl('/plans#top');
-            expect(service.global().map(n => n.key).sort()).toEqual(['cb', 'two']);
+            const actions = Object.fromEntries(service.global().map(n => [n.key, n.actions?.map(a => a.label)]));
+            expect(actions).toEqual({url: [], cmd: [], two: ['Or'], cb: ['Go']});
+            // A notice that loses nothing is the very same object
+            expect(service.global().find(n => n.key === 'cb')).toBe(before.find(n => n.key === 'cb'));
             expect(service.page().length).toBe(0); // A flash page notice goes with the navigation anyway
 
             await navigate();
-            expect(service.global().length).toBe(4);
+            expect(service.global().every(n => n.actions?.length)).toBe(true);
         });
     });
 

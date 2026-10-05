@@ -47,14 +47,14 @@ export class NoticeService {
     private navStartSeq?: number;
 
     /**
-     * Global notices to show, most important first. A notice whose only action leads to the current page isn't, since
-     * that page tells the same and more.
+     * Global notices to show, most important first. An action that only leads to the current page is left out, since
+     * there's nowhere for it to go: the notice itself stays, as it's still news.
      */
     readonly global = computed(() => {
         const path = this.path();
-        return this.visible('global').filter(n => {
-            const route = n.actions?.length === 1 ? n.actions[0].route : undefined;
-            return !route || this.pathOf(route) !== path;
+        return this.visible('global').map(n => {
+            const actions = n.actions?.filter(a => !a.route || a.callback || this.pathOf(a.route) !== path);
+            return actions?.length === n.actions?.length ? n : {...n, actions};
         });
     });
 

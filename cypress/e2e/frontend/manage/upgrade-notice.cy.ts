@@ -63,8 +63,9 @@ context('Upgrade notice', () => {
             cy.get('app-static-config #staticConfigItems').ddItem('Comentario version')
                 .should('contain.text', 'Upgrade available: v2.89 BooBuster');
 
-            // The notice stays: it has another action to offer
+            // The notice stays, without the action leading where the user already is
             notice().should('be.visible');
+            notice().texts('.notice-actions button').should('arrayMatch', ['Release details']);
         });
 
         it('stays dismissed until a newer release comes out', () => {
