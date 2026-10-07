@@ -76,12 +76,20 @@ type UIResource struct {
 // UIPlugLocation denotes a plug's location in the UI. A location that names a context has the host set that context's
 // fields as properties on every element it creates there (for instance, the domainId property for DomainPlugContext),
 // before the element is attached, and update them in place whenever the context changes. See the frontend's plugs.ts
-// for the context types
+// for the context types.
+//
+// A sidebar.* plug is a Control Center page, as a controlCenter one is, that is also listed in the Control Center's
+// sidebar, in the section the location names. Its Label is the item's text and its Icon the item's icon, the only one
+// visible while the sidebar is collapsed. A section lists the host's own items first, then the plugs in plugin load
+// order (by plugin file name), and each plugin's plugs in the order they're declared in
 type UIPlugLocation string
 
 //goland:noinspection GoUnusedConst
 const (
-	UIPlugLocationControlCenter         UIPlugLocation = "controlCenter"            // A page within the Control Center (authenticated user only), at "manage/plugin/<plugin_path>/<path>". Requires Path
+	UIPlugLocationControlCenter         UIPlugLocation = "controlCenter"            // A page within the Control Center (authenticated user only), at "manage/plugin/<plugin_path>/<path>", with no sidebar item. Requires Path
+	UIPlugLocationSidebarMain           UIPlugLocation = "sidebar.main"             // A Control Center page listed in the sidebar's main section, below "Domains". Requires Path and Label
+	UIPlugLocationSidebarAdmin          UIPlugLocation = "sidebar.admin"            // A Control Center page listed in the sidebar's "Administration" section (only shown to a superuser). Requires Path and Label
+	UIPlugLocationSidebarAccount        UIPlugLocation = "sidebar.account"          // A Control Center page listed in the sidebar's "Account" section, below the profile. Requires Path and Label
 	UIPlugLocationNavbarMenu            UIPlugLocation = "navbar.menu"              // Top menu bar ("navbar") menu
 	UIPlugLocationFooterMenu            UIPlugLocation = "footer.menu"              // Page footer menu
 	UIPlugLocationUserProfile           UIPlugLocation = "profile"                  // User profile page
@@ -92,11 +100,22 @@ const (
 	UIPlugLocationDomainDetailsButtons  UIPlugLocation = "domain.details.buttons"   // On the domain's detail page, below the domain management buttons (only shown to a user who can manage the domain). Context: DomainPlugContext
 )
 
+// UIIcon is a monochrome icon given as SVG path data, which the host draws in the current text colour at the size of
+// its own icons. Any FontAwesome icon fits: its view box size and path data are the first and the last elements of the
+// icon's definition
+// Warning: Unstable API
+type UIIcon struct {
+	Width  int    // Width of the path's view box
+	Height int    // Height of the path's view box
+	Path   string // SVG path data (the "d" attribute)
+}
+
 // UIPlug specifies a UI plug, i.e. a visual element that gets injected in the frontend
 // Warning: Unstable API
 type UIPlug struct {
 	Location     UIPlugLocation // Where to plug the specified component
 	Label        *intf.Msg      // Optional plug label, which the host translates in the user's language. nil for a plug in a location that renders no label
+	Icon         *UIIcon        // Optional plug icon, for a location that renders one (sidebar.*). nil means the host's generic plugin icon
 	ComponentTag string         // HTML tag of the component to plug
 	Path         string         // Optional path the plug's component will be available at. Only required for "standalone" components available on a path
 }

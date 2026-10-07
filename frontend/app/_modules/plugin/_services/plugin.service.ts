@@ -3,10 +3,11 @@ import { DOCUMENT, Location } from '@angular/common';
 import { Route, Router } from '@angular/router';
 import { BehaviorSubject, EMPTY, first, forkJoin, materialize, Observable, switchMap, takeWhile, tap, throwError, timeout, timer } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
+import { IconDefinition, IconName } from '@fortawesome/free-solid-svg-icons';
 import { PluginPlugComponent } from '../plugin-plug/plugin-plug.component';
 import { ConfigService } from '../../../_services/config.service';
 import { PluginRouteData } from '../../../_models/models';
-import { PluginConfig, PluginUIPlugConfig } from '../../../../generated-api';
+import { PluginConfig, PluginUIIcon, PluginUIPlugConfig } from '../../../../generated-api';
 import { UIPlug } from '../_models/plugs';
 import { PluginMessageService } from './plugin-message.service';
 import { Utils } from '../../../_utils/utils';
@@ -86,16 +87,29 @@ export class PluginService {
             ?.flatMap(plugin =>
                 plugin.uiPlugs
                     ?.filter(plug => plug.location === location)
-                    .map((plug, idx) => ({
-                        pluginId:     plugin.id,
-                        pluginPath:   plugin.path,
-                        id:           Utils.makeId(plugin.id, plug.location, String(idx)),
-                        location:     plug.location,
-                        label:        plug.label,
-                        componentTag: plug.componentTag,
-                        path:         plug.path ?? '',
-                    })) ??
+                    .map((plug, idx) => {
+                        const id = Utils.makeId(plugin.id, plug.location, String(idx));
+                        return {
+                            pluginId:     plugin.id,
+                            pluginPath:   plugin.path,
+                            id,
+                            location:     plug.location,
+                            label:        plug.label,
+                            icon:         plug.icon && this.iconDefinition(id, plug.icon),
+                            componentTag: plug.componentTag,
+                            path:         plug.path ?? '',
+                        };
+                    }) ??
                 []);
+    }
+
+    /**
+     * Whether a plug in the given location is a Control Center page: a controlCenter one, or a sidebar.* one, which is
+     * also listed in the sidebar.
+     * @param location Plug location to check.
+     */
+    private static isControlCenterPage(location: string): boolean {
+        return location === 'controlCenter' || location.startsWith('sidebar.');
     }
 
     /**
@@ -248,7 +262,7 @@ export class PluginService {
                 const paths: any = {};
                 return plugin.uiPlugs
                     // Filter out plugs without a path (they're not standalone pages), and those of the other kind
-                    ?.filter(plug => plug.path && (plug.location === 'controlCenter') === controlCenter)
+                    ?.filter(plug => plug.path && PluginService.isControlCenterPage(plug.location) === controlCenter)
                     // Filter out repeated paths
                     .filter(plug => paths[plug.path!] ? false : (paths[plug.path!] = true))
                     // Map to a route
@@ -256,6 +270,16 @@ export class PluginService {
                     [];
             }) ??
             [];
+    }
+
+    /**
+     * Return a FontAwesome icon definition for the given plugin-supplied icon, so that it's drawn exactly as the host's
+     * own icons are.
+     * @param id Unique ID of the plug the icon belongs to, which serves as the icon's name.
+     * @param icon Icon supplied by the plugin.
+     */
+    private iconDefinition(id: string, icon: PluginUIIcon): IconDefinition {
+        return {prefix: 'fas', iconName: id as IconName, icon: [icon.width, icon.height, [], '', icon.path]};
     }
 
     /**

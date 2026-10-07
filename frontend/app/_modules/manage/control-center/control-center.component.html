@@ -45,6 +45,9 @@
                         <div class="cc-hide-collapsed" i18n>Domains</div>
                     </a>
                 </li>
+
+                <!-- Plugin items -->
+                <ng-container *ngTemplateOutlet="plugItems; context: {$implicit: plugs.main}"/>
             </ul>
 
             <!--------------------------------------------------------------------------------------------------------->
@@ -146,6 +149,9 @@
                             <div class="cc-hide-collapsed" i18n>Configuration</div>
                         </a>
                     </li>
+
+                    <!-- Plugin items -->
+                    <ng-container *ngTemplateOutlet="plugItems; context: {$implicit: plugs.admin}"/>
                 </ul>
             }
             <ul class="nav">
@@ -169,6 +175,9 @@
                     </a>
                 </li>
 
+                <!-- Plugin items -->
+                <ng-container *ngTemplateOutlet="plugItems; context: {$implicit: plugs.account}"/>
+
                 <!----------------------------------------------------------------------------------------------------->
                 <!-- Logout -->
                 <!----------------------------------------------------------------------------------------------------->
@@ -191,6 +200,19 @@
     <!-- Sidebar backdrop, only on a small screen and when the sidebar is expanded -->
     <div [class.show]="expanded" (click)="toggleExpanded()" (keydown.enter)="toggleExpanded()"
          class="cc-backdrop" tabindex="-1"></div>
+
+    <!-- Sidebar items of plugin pages, one per plug -->
+    <ng-template #plugItems let-plugs>
+        @for (plug of plugs; track plug.id) {
+            <li class="nav-item">
+                <a [routerLink]="`${Paths.manage.plugin}/${plug.pluginPath}/${plug.path}`" routerLinkActive="active" class="cc-link"
+                   [id]="'sidebar-plug-link-' + plug.id">
+                    <fa-icon class="cc-icon" [icon]="plug.icon ?? faPuzzlePiece"/>
+                    <div class="cc-hide-collapsed">{{ plug.label }}</div>
+                </a>
+            </li>
+        }
+    </ng-template>
 
     <!-- Main page content -->
     <div class="cc-content">

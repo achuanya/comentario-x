@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faArrowDownUpAcrossLine, faAt, faChartLine, faChevronRight, faComments, faFileLines, faList, faQuestionCircle, faSignOutAlt, faTachometerAlt, faUsers, faUsersRectangle, faWrench } from '@fortawesome/free-solid-svg-icons';
+import { faArrowDownUpAcrossLine, faAt, faChartLine, faChevronRight, faComments, faFileLines, faList, faPuzzlePiece, faQuestionCircle, faSignOutAlt, faTachometerAlt, faUsers, faUsersRectangle, faWrench } from '@fortawesome/free-solid-svg-icons';
 import { Paths } from '../../../_utils/consts';
 import { AuthService } from '../../../_services/auth.service';
 import { DomainSelectorService } from '../_services/domain-selector.service';
@@ -13,6 +13,7 @@ import { UserAvatarComponent } from '../../tools/user-avatar/user-avatar.compone
 import { ConfirmDirective } from '../../tools/_directives/confirm.directive';
 import { PrincipalService } from '../../../_services/principal.service';
 import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
+import { PluginService } from '../../plugin/_services/plugin.service';
 
 @Component({
     selector: 'app-control-center',
@@ -28,6 +29,7 @@ import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.c
         RouterOutlet,
         NgOptimizedImage,
         NoticeOutletComponent,
+        NgTemplateOutlet,
     ],
 })
 export class ControlCenterComponent {
@@ -35,6 +37,7 @@ export class ControlCenterComponent {
     private readonly router       = inject(Router);
     private readonly authSvc      = inject(AuthService);
     private readonly principalSvc = inject(PrincipalService);
+    private readonly pluginSvc    = inject(PluginService);
 
     /** Whether the sidebar is open by the user (only applies to small screens). */
     expanded = false;
@@ -48,6 +51,13 @@ export class ControlCenterComponent {
 
     readonly pendingCommentCount = inject(CommentService).countPending;
 
+    /** UI plugs listed in the sidebar, per section. */
+    readonly plugs = {
+        main:    this.pluginSvc.uiPlugsForLocation('sidebar.main'),
+        admin:   this.pluginSvc.uiPlugsForLocation('sidebar.admin'),
+        account: this.pluginSvc.uiPlugsForLocation('sidebar.account'),
+    };
+
     // Icons
     readonly faArrowDownUpAcrossLine = faArrowDownUpAcrossLine;
     readonly faAt                    = faAt;
@@ -56,6 +66,7 @@ export class ControlCenterComponent {
     readonly faComments              = faComments;
     readonly faFileLines             = faFileLines;
     readonly faList                  = faList;
+    readonly faPuzzlePiece           = faPuzzlePiece;
     readonly faQuestionCircle        = faQuestionCircle;
     readonly faSignOutAlt            = faSignOutAlt;
     readonly faTachometerAlt         = faTachometerAlt;

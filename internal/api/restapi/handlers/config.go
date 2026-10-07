@@ -176,8 +176,13 @@ func pluginConfigToDTO(id string, cfg *plugin.Config, lang string) *models.Plugi
 	i18n := svc.Services.I18nService()
 	var plugs []*models.PluginUIPlugConfig
 	for _, p := range cfg.UIPlugs {
+		var icon *models.PluginUIIcon
+		if p.Icon != nil {
+			icon = &models.PluginUIIcon{Width: int64(p.Icon.Width), Height: int64(p.Icon.Height), Path: p.Icon.Path}
+		}
 		plugs = append(plugs, &models.PluginUIPlugConfig{
 			ComponentTag: p.ComponentTag,
+			Icon:         icon,
 			Label:        i18n.TranslatePluginMsg(lang, id, p.Label),
 			Location:     string(p.Location),
 			Path:         p.Path,

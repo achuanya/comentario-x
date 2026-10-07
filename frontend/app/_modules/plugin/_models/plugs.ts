@@ -1,3 +1,5 @@
+import { IconDefinition } from '@fortawesome/free-solid-svg-icons';
+
 /** An easy-to-consume data structure describing a UI plug. */
 export interface UIPlug {
     /** ID of the plugin. */
@@ -10,6 +12,8 @@ export interface UIPlug {
     location: string;
     /** Plug's label, translated by the backend in the current language. Absent for a plug in a location that renders no label. */
     label?: string;
+    /** Plug's icon, made from the path data the plugin supplied. Absent if the plugin supplied none. */
+    icon?: IconDefinition;
     /** Plug's component tag. */
     componentTag: string;
     /** Plug's path. */

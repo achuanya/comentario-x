@@ -1284,6 +1284,30 @@ definitions:
       path:
         type: string
         description: Path the plug's component will be available at
+      icon:
+        $ref: "#/definitions/pluginUIIcon"
+
+  pluginUIIcon:
+    description: Monochrome icon given as SVG path data, drawn in the current text colour
+    type: object
+    readOnly: true
+    required:
+      - width
+      - height
+      - path
+    properties:
+      width:
+        type: integer
+        description: Width of the path's view box
+        x-isnullable: false
+      height:
+        type: integer
+        description: Height of the path's view box
+        x-isnullable: false
+      path:
+        type: string
+        description: SVG path data (the "d" attribute)
+        x-isnullable: false
 
   principal:
     description: Authenticated or anonymous user

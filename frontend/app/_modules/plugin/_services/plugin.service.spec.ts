@@ -59,5 +59,42 @@ describe('PluginService', () => {
             expect(routes[0].children!.map(r => r.path)).toEqual(['foo/cc', 'bar/x/y']);
             expect(routes[0].children![0].data).toEqual({plugin: foo, plug: foo.uiPlugs![1]});
         });
+
+        it('routes sidebar pages as Control Center pages', () => {
+            withPlugins({id: 'foo', path: 'foo', uiPlugs: [
+                {location: 'sidebar.main',    componentTag: 'foo-main',    path: 'main'},
+                {location: 'sidebar.admin',   componentTag: 'foo-admin',   path: 'admin'},
+                {location: 'sidebar.account', componentTag: 'foo-account', path: 'account'},
+            ]});
+            expect(service.controlCenterRoutes()[0].children!.map(r => r.path)).toEqual(['foo/main', 'foo/admin', 'foo/account']);
+        });
+    });
+
+    describe('uiPlugsForLocation()', () => {
+
+        it('keeps the plugs of the location, in plugin and declaration order', () => {
+            withPlugins(
+                {id: 'foo', path: 'foo-path', uiPlugs: [
+                    {location: 'sidebar.account', componentTag: 'foo-a', path: 'a', label: 'A'},
+                    {location: 'sidebar.main',    componentTag: 'foo-m', path: 'm'},
+                    {location: 'sidebar.account', componentTag: 'foo-b', path: 'b'},
+                ]},
+                {id: 'bar', path: 'bar-path', uiPlugs: [
+                    {location: 'sidebar.account', componentTag: 'bar-c'},
+                ]});
+            expect(service.uiPlugsForLocation('sidebar.account')).toEqual([
+                {pluginId: 'foo', pluginPath: 'foo-path', id: 'foo-sidebar-account-0', location: 'sidebar.account', label: 'A',       icon: undefined, componentTag: 'foo-a', path: 'a'},
+                {pluginId: 'foo', pluginPath: 'foo-path', id: 'foo-sidebar-account-1', location: 'sidebar.account', label: undefined, icon: undefined, componentTag: 'foo-b', path: 'b'},
+                {pluginId: 'bar', pluginPath: 'bar-path', id: 'bar-sidebar-account-0', location: 'sidebar.account', label: undefined, icon: undefined, componentTag: 'bar-c', path: ''},
+            ]);
+        });
+
+        it('turns the plug\'s icon into an icon definition', () => {
+            withPlugins({id: 'foo', path: 'foo', uiPlugs: [
+                {location: 'sidebar.main', componentTag: 'foo-m', path: 'm', icon: {width: 448, height: 512, path: 'M0 0Z'}},
+            ]});
+            expect(service.uiPlugsForLocation('sidebar.main')![0].icon)
+                .toEqual({prefix: 'fas', iconName: 'foo-sidebar-main-0', icon: [448, 512, [], '', 'M0 0Z']});
+        });
     });
 });

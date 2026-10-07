@@ -18,6 +18,7 @@ export const Paths = {
         domains:        '/manage/domains',
         domainCreate:   '/manage/domains/create',
         users:          '/manage/users',
+        plugin:         '/manage/plugin',
         config: {
             _:          '/manage/config',
             static:     '/manage/config/static',
