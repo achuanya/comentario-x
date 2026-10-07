@@ -1,18 +1,31 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FooterComponent } from './footer.component';
-import { provideMockActivatedRoute, provideMockConfigService, provideMockDocsService, provideMockPluginService, provideMockPrincipalService } from '../_testing/_mocks';
+import { mockProvider, provideMockActivatedRoute, provideMockConfigService, provideMockDocsService, provideMockPrincipalService } from '../_testing/_mocks';
+import { PluginService } from '../_modules/plugin/_services/plugin.service';
+import { UIPlug } from '../_modules/plugin/_models/plugs';
 
 describe('FooterComponent', () => {
 
     let component: FooterComponent;
     let fixture: ComponentFixture<FooterComponent>;
 
+    /** Plugs in the footer menu: one at a single-segment path, one at a multi-segment one. */
+    const plugs: UIPlug[] = ['page', 'x/y'].map((path, idx) => ({
+        pluginId:     'foo',
+        pluginPath:   'foo',
+        id:           `foo-footer-menu-${idx}`,
+        location:     'footer.menu',
+        label:        `Item ${idx}`,
+        componentTag: 'foo-page',
+        path,
+    }));
+
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [FooterComponent],
             providers: [
                 provideMockDocsService(),
-                provideMockPluginService(),
+                mockProvider(PluginService, {uiPlugsForLocation: (location: string) => location === 'footer.menu' ? plugs : undefined}),
                 provideMockPrincipalService(),
                 provideMockConfigService(),
                 provideMockActivatedRoute(),
@@ -27,5 +40,12 @@ describe('FooterComponent', () => {
 
     it('is created', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('links each plug to its page, whatever the number of segments in its path', () => {
+        const href = (idx: number) =>
+            fixture.nativeElement.querySelector(`#footer-plug-link-foo-footer-menu-${idx}`)?.getAttribute('href');
+        expect(href(0)).toBe('/plugin/foo/page');
+        expect(href(1)).toBe('/plugin/foo/x/y');
     });
 });

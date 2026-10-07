@@ -10,7 +10,7 @@
             <!-- Plugin items -->
             @for (plug of plugs; track plug) {
                 <li class="nav-item">
-                    <a [routerLink]="[Paths.plugin, plug.pluginPath, plug.path]" [id]="'navbar-plug-link-' + plug.id"
+                    <a [routerLink]="`${Paths.plugin}/${plug.pluginPath}/${plug.path}`" [id]="'navbar-plug-link-' + plug.id"
                        routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-link">{{ plug.label }}</a>
                 </li>
             }
