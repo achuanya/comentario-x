@@ -66,9 +66,9 @@ context('Domain User Properties', () => {
                     // Check user details
                     cy.get('@userDetails').dlTexts().should('matrixMatch', [
                         ['Role',                         'Moderator'],
-                        ['Reply notifications',          '✔'],
-                        ['Moderator notifications',      '✔'],
-                        ['Comment status notifications', '✔'],
+                        ['Reply notifications',          'Yes'],
+                        ['Moderator notifications',      'Yes'],
+                        ['Comment status notifications', 'Yes'],
                         ['Created',                      REGEXES.datetime],
                     ]);
 
@@ -114,9 +114,9 @@ context('Domain User Properties', () => {
             // Check user details
             cy.get('@userDetails').dlTexts().should('matrixMatch', [
                 ['Role',                         'Owner'],
-                ['Reply notifications',          '✔'],
-                ['Moderator notifications',      '✔'],
-                ['Comment status notifications', '✔'],
+                ['Reply notifications',          'Yes'],
+                ['Moderator notifications',      'Yes'],
+                ['Comment status notifications', 'Yes'],
                 ['Created',                      REGEXES.datetime],
             ]);
 

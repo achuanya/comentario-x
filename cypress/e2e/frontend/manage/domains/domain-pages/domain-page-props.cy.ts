@@ -75,7 +75,7 @@ context('Domain Page Properties page', () => {
                     ['Domain',           DOMAINS.localhost.host],
                     ['Path',             '/'],
                     ['Title',            'Home'],
-                    ['Read-only',        ''],
+                    ['Read-only',        'No'],
                     ['Comment RSS feed', null], // Checked separately below
                 ]);
 
@@ -135,7 +135,7 @@ context('Domain Page Properties page', () => {
                         ['Domain',             DOMAINS.localhost.host],
                         ['Path',               '/'],
                         ['Title',              'Home'],
-                        ['Read-only',          ''],
+                        ['Read-only',          'No'],
                         ['Created',            REGEXES.datetime],
                         ['Number of comments', '16'],
                         ['Number of views',    '10'],

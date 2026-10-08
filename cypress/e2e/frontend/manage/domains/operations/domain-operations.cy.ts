@@ -60,7 +60,7 @@ context('Domain Operations page', () => {
 
                 // Go to domain properties and verify it's readonly
                 cy.visit(PATHS.manage.domains.id(DOMAINS.localhost.id).props);
-                cy.get('#domainDetailTable').ddItem('Read-only').should('have.text', '✔');
+                cy.get('#domainDetailTable').ddItem('Read-only').should('have.text', 'Yes');
 
                 // Go back to ops and unfreeze
                 cy.visit(pagePath);
@@ -71,7 +71,7 @@ context('Domain Operations page', () => {
 
                 // Go to domain properties and verify it's not readonly
                 cy.visit(PATHS.manage.domains.id(DOMAINS.localhost.id).props);
-                cy.get('#domainDetailTable').ddItem('Read-only').should('have.text', '');
+                cy.get('#domainDetailTable').ddItem('Read-only').should('have.text', 'No');
             });
 
             context('Danger zone', () => {

@@ -118,7 +118,7 @@ context('Domain Page Edit page', () => {
                             ['Domain',             DOMAINS.localhost.host],
                             ['Path',               newPath],
                             ['Title',              'Blah blah'],
-                            ['Read-only',          '✔'],
+                            ['Read-only',          'Yes'],
                             ['Created',            REGEXES.datetime],
                             ['Number of comments', '1'],
                             ['Number of views',    '0'],
@@ -150,7 +150,7 @@ context('Domain Page Edit page', () => {
                             ['Domain',             DOMAINS.localhost.host],
                             ['Path',               commentsPagePath],
                             ['Title',              'Comments | Comentario Test'],
-                            ['Read-only',          ''],
+                            ['Read-only',          'No'],
                             ['Created',            REGEXES.datetime],
                             ['Number of comments', '1'],
                             ['Number of views',    '1'], // A view is registered
@@ -193,7 +193,7 @@ context('Domain Page Edit page', () => {
                     ['Domain',           DOMAINS.localhost.host],
                     ['Path',             commentsPagePath],
                     ['Title',            'Comments'],
-                    ['Read-only',        '✔'],
+                    ['Read-only',        'Yes'],
                     ['Comment RSS feed', null],
                 ]);
 
@@ -215,7 +215,7 @@ context('Domain Page Edit page', () => {
                 ['Domain',           DOMAINS.localhost.host],
                 ['Path',             commentsPagePath],
                 ['Title',            'Comments'],
-                ['Read-only',        ''],
+                ['Read-only',        'No'],
                 ['Comment RSS feed', null],
             ]);
 

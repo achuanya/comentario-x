@@ -1,3 +1,15 @@
 .nope:before {
     content: '·';
 }
+
+// Text for screen readers only. Unlike Bootstrap's .visually-hidden it isn't absolutely positioned, but stays in the
+// flow as a clipped 1px box whose width the negative margin cancels out
+.sr {
+    display: inline-block;
+    width: 1px;
+    height: 1px;
+    margin-left: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

@@ -126,7 +126,7 @@ context('Webhook Edit page', () => {
                     ['Label',          'New Name'],
                     ['Target URL',     'https://example.com/new'],
                     ['Events',         'Comment is created'],
-                    ['Enabled',        '✔'],
+                    ['Enabled',        'Yes'],
                     ['Health',         'No deliveries yet'],
                     ['Signing secret', '(hidden)'],
                     ['Created',        null],

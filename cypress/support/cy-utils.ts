@@ -19,7 +19,7 @@ export const UI_LANGUAGES = {
 /** Canned regular expressions. */
 export const REGEXES = {
     datetime:      /^\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} (?:AM|PM)$/,
-    checkDatetime: /^✔\s*\(\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} (?:AM|PM)\)$/,
+    checkDatetime: /^Yes\s*\(\d{1,2}\/\d{1,2}\/\d{4}, \d{1,2}:\d{2} (?:AM|PM)\)$/,
     uuid:          /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/,
 
 };

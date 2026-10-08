@@ -1,6 +1,7 @@
 @if (value()) {
-    <fa-icon [icon]="faCheck" aria-checked="true" class="text-primary"/>
-    <span class="visually-hidden">✔</span>
+    <fa-icon [icon]="faCheck" class="text-primary"/>
+    <span class="sr" i18n>Yes</span>
 } @else {
-    <span class="nope" aria-checked="false"></span>
+    <span class="nope" aria-hidden="true"></span>
+    <span class="sr" i18n>No</span>
 }

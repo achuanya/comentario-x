@@ -43,7 +43,7 @@ context('Webhook Properties page', () => {
                 ['Label',          'My Integration'],
                 ['Target URL',     'https://example.com/hook'],
                 ['Events',         'Comment is created'],
-                ['Enabled',        '✔'],
+                ['Enabled',        'Yes'],
                 ['Health',         'No deliveries yet'],
                 ['Signing secret', '(hidden)'],
                 ['Created',        REGEXES.datetime],

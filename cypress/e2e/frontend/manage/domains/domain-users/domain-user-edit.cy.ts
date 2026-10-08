@@ -111,17 +111,17 @@ context('Domain User Edit page', () => {
                             subj.toMod ?
                                 [
                                     ['Role',                         subj.expect],
-                                    ['Reply notifications',          ''],
-                                    ['Moderator notifications',      ''],
-                                    ['Comment status notifications', ''],
+                                    ['Reply notifications',          'No'],
+                                    ['Moderator notifications',      'No'],
+                                    ['Comment status notifications', 'No'],
                                     ['Custom name',                  'Me O_O'],
                                     ['Created',                      REGEXES.datetime],
                                 ] :
                                 [
                                     ['Role',                         subj.expect],
-                                    ['Reply notifications',          ''],
-                                    ['Moderator notifications',      '✔'],
-                                    ['Comment status notifications', ''],
+                                    ['Reply notifications',          'No'],
+                                    ['Moderator notifications',      'Yes'],
+                                    ['Comment status notifications', 'No'],
                                     ['Created',                      REGEXES.datetime],
                                 ]);
 
@@ -143,17 +143,17 @@ context('Domain User Edit page', () => {
                         subj.toMod ?
                             [
                                 ['Role',                         subj.expect],
-                                ['Reply notifications',          '✔'],
-                                ['Moderator notifications',      ''],
-                                ['Comment status notifications', '✔'],
+                                ['Reply notifications',          'Yes'],
+                                ['Moderator notifications',      'No'],
+                                ['Comment status notifications', 'Yes'],
                                 ['Custom name',                  'Diego III'],
                                 ['Created',                      REGEXES.datetime],
                             ] :
                             [
                                 ['Role',                         subj.expect],
-                                ['Reply notifications',          '✔'],
-                                ['Moderator notifications',      '✔'],
-                                ['Comment status notifications', '✔'],
+                                ['Reply notifications',          'Yes'],
+                                ['Moderator notifications',      'Yes'],
+                                ['Comment status notifications', 'Yes'],
                                 ['Created',                      REGEXES.datetime],
                             ]);
 

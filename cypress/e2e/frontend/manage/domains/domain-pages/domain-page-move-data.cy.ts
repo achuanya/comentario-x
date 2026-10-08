@@ -125,7 +125,7 @@ context('Domain Page Edit page', () => {
                         ['Domain',             DOMAINS.localhost.host],
                         ['Path',               DOMAIN_PAGES.comments.path],
                         ['Title',              'Comments'],
-                        ['Read-only',          ''],
+                        ['Read-only',          'No'],
                         ['Created',            REGEXES.datetime],
                         ['Number of comments', '17'],
                         ['Number of views',    '10'],

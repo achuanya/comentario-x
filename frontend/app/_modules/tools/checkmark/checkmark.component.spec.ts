@@ -6,6 +6,7 @@ describe('CheckmarkComponent', () => {
     let component: CheckmarkComponent;
     let fixture: ComponentFixture<CheckmarkComponent>;
     let icon: () => HTMLElement;
+    let srText: () => string | undefined;
 
     beforeEach(async () => {
         await TestBed.configureTestingModule({
@@ -18,6 +19,7 @@ describe('CheckmarkComponent', () => {
         fixture = TestBed.createComponent(CheckmarkComponent);
         component = fixture.componentInstance;
         icon = () => fixture.nativeElement.querySelector('fa-icon');
+        srText = () => fixture.nativeElement.querySelector('.sr')?.textContent;
     });
 
     it('is created', () => {
@@ -27,6 +29,7 @@ describe('CheckmarkComponent', () => {
     it('is shown when no value bound', () => {
         fixture.detectChanges();
         expect(icon()).toBeTruthy();
+        expect(srText()).toBe('Yes');
     });
 
     [
@@ -48,5 +51,6 @@ describe('CheckmarkComponent', () => {
                 } else {
                     expect(icon()).toBeNull();
                 }
+                expect(srText()).toBe(test.shown ? 'Yes' : 'No');
             }));
 });

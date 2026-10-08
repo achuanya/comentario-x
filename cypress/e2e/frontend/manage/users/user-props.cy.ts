@@ -74,7 +74,7 @@ context('User Properties page', () => {
             cy.get('@userDetails').dlTexts().should('matrixMatch', [
                 ['ID',             USERS.anonymous.id],
                 ['Name',           USERS.anonymous.name],
-                ['System account', '✔'],
+                ['System account', 'Yes'],
             ]);
 
             // Verify no attributes section
@@ -96,7 +96,7 @@ context('User Properties page', () => {
                 ['Language',             'en'],
                 ['Website URL',          'https://comentario.app/'],
                 ['Confirmed',            REGEXES.checkDatetime],
-                ['Superuser',            '✔'],
+                ['Superuser',            'Yes'],
                 ['Created',              REGEXES.datetime],
                 ['Last password change', REGEXES.datetime],
                 ['Last login',           REGEXES.datetime],
