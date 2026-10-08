@@ -8,11 +8,15 @@ interface SidebarItem {
 
 context('Sidebar', () => {
 
+    /** Items plugins list in the sidebar's Account section, below the profile (vanilla Comentario has none). */
+    const pluginAccountItems: SidebarItem[] = Cypress.expose('sidebarAccountItems') ?? [];
+
     const noDomainSidebarItems = (userName: string): SidebarItem[] => ([
         {label: 'Dashboard', path: PATHS.manage.dashboard},
         {label: 'Domains',   path: PATHS.manage.domains._},
         {label: 'ACCOUNT'},
         {label: userName,    path: PATHS.manage.account.profile, partial: true},
+        ...pluginAccountItems,
         {label: 'LOGOUT'},
         {label: 'Logout'},
     ]);
@@ -26,6 +30,7 @@ context('Sidebar', () => {
         {label: 'Comments',  path: PATHS.manage.domains.id(domain.id).comments},
         {label: 'ACCOUNT'},
         {label: userName,    path: PATHS.manage.account.profile, partial: true},
+        ...pluginAccountItems,
         {label: 'LOGOUT'},
         {label: 'Logout'},
     ]);
@@ -41,6 +46,7 @@ context('Sidebar', () => {
         {label: 'Operations',   path: PATHS.manage.domains.id(domain.id).operations},
         {label: 'ACCOUNT'},
         {label: userName,       path: PATHS.manage.account.profile, partial: true},
+        ...pluginAccountItems,
         {label: 'LOGOUT'},
         {label: 'Logout'},
     ]);
@@ -54,6 +60,7 @@ context('Sidebar', () => {
         {label: 'Configuration', path: PATHS.manage.config.static},
         {label: 'ACCOUNT'},
         {label: userName,        path: PATHS.manage.account.profile, partial: true},
+        ...pluginAccountItems,
         {label: 'LOGOUT'},
         {label: 'Logout'},
     ]);
@@ -73,6 +80,7 @@ context('Sidebar', () => {
         {label: 'Configuration', path: PATHS.manage.config.static},
         {label: 'ACCOUNT'},
         {label: userName,        path: PATHS.manage.account.profile, partial: true},
+        ...pluginAccountItems,
         {label: 'LOGOUT'},
         {label: 'Logout'},
     ]);
