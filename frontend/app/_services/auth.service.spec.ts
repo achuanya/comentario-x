@@ -36,6 +36,8 @@ describe('AuthService', () => {
         principalSvc.setPrincipal.mockImplementation(p => principals.push(p));
     });
 
+    afterEach(() => vi.useRealTimers());
+
     it('is created', () => {
         principalResponse = of(undefined);
         service = TestBed.inject(AuthService);

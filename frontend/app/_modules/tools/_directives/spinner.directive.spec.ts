@@ -43,6 +43,8 @@ describe('SpinnerDirective', () => {
         button = de[0].nativeElement as HTMLButtonElement;
     });
 
+    afterEach(() => vi.useRealTimers());
+
     it('has one element', () => {
         expect(de.length).toBe(1);
         expect(button).toBeTruthy();

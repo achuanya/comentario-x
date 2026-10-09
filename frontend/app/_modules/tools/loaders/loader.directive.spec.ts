@@ -60,6 +60,8 @@ describe('LoaderDirective', () => {
         dn = fixture.debugElement.queryAllNodes(By.directive(LoaderDirective));
     });
 
+    afterEach(() => vi.useRealTimers());
+
     it('binds to element', () => {
         expect(dn.length).toBe(1);
     });
