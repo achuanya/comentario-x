@@ -13,3 +13,11 @@
         margin-bottom: 0.5rem;
     }
 }
+
+// Notice count badge, sitting on the User button's top left corner, as the right one is at the edge of the screen
+.notice-badge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform: translate(-25%, -25%);
+}

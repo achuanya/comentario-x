@@ -1,6 +1,11 @@
+import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NavbarComponent } from './navbar.component';
-import { mockProvider, provideMockActivatedRoute, provideMockDocsService, provideMockPrincipalService } from '../_testing/_mocks';
+import { mockProvider, provideMockActivatedRoute, provideMockConfiguration, provideMockDocsService, provideMockNoticeService, provideMockPrincipalService } from '../_testing/_mocks';
+import { PrincipalService } from '../_services/principal.service';
+import { NoticeService } from '../_services/notice.service';
+import { Notice, NoticeSeverity } from '../_models/notice';
+import { Principal } from '../../generated-api';
 import { PluginService } from '../_modules/plugin/_services/plugin.service';
 import { UIPlug } from '../_modules/plugin/_models/plugs';
 
@@ -26,6 +31,8 @@ describe('NavbarComponent', () => {
                 provideMockDocsService(),
                 mockProvider(PluginService, {uiPlugsForLocation: (location: string) => location === 'navbar.menu' ? plugs : undefined}),
                 provideMockPrincipalService(),
+                provideMockNoticeService(),
+                provideMockConfiguration(),
                 provideMockActivatedRoute(),
             ],
         })
@@ -47,5 +54,63 @@ describe('NavbarComponent', () => {
             fixture.nativeElement.querySelector(`#navbar-plug-link-foo-navbar-menu-${idx}`)?.getAttribute('href');
         expect(href(0)).toBe('/plugin/foo/page');
         expect(href(1)).toBe('/plugin/foo/x/y');
+    });
+
+    describe('notice badge', () => {
+
+        const button = (): HTMLElement => fixture.nativeElement.querySelector('#user-nav-button');
+        const badge = (): HTMLElement | null => fixture.nativeElement.querySelector('#user-nav-button #user-nav-notice-badge');
+
+        const notice = (key: string, severity: NoticeSeverity): Notice =>
+            ({key, severity, placement: 'global', lifetime: 'sticky', dismissal: 'once', seq: 1, message: key});
+
+        const setGlobal = (nn: Notice[]) => {
+            (TestBed.inject(NoticeService).global as WritableSignal<Notice[]>).set(nn);
+            fixture.detectChanges();
+        };
+
+        beforeEach(() => {
+            (TestBed.inject(PrincipalService).principal as WritableSignal<Principal | undefined>).set({id: 'u1', name: 'Jane'} as Principal);
+            fixture.detectChanges();
+        });
+
+        it('is absent without notices', () => {
+            expect(button()).not.toBeNull();
+            expect(badge()).toBeNull();
+            expect(button().hasAttribute('title')).toBe(false);
+        });
+
+        it('shows the number of notices, coloured after the most important one', () => {
+            setGlobal([notice('a', 'error'), notice('b', 'info')]);
+            expect(badge()!.textContent).toBe('2');
+            expect(button().title).toBe('2 notices');
+            expect(badge()!.classList).toContain('text-bg-danger');
+        });
+
+        it('reads a single notice in the singular', () => {
+            setGlobal([notice('a', 'warning')]);
+            expect(badge()!.textContent).toBe('1');
+            expect(button().title).toBe('1 notice');
+            expect(badge()!.classList).toContain('text-bg-warning');
+        });
+
+        it('leaves hints out', () => {
+            setGlobal([notice('a', 'hint')]);
+            expect(badge()).toBeNull();
+            expect(button().hasAttribute('title')).toBe(false);
+
+            setGlobal([notice('a', 'info'), notice('b', 'hint')]);
+            expect(badge()!.textContent).toBe('1');
+            expect(button().title).toBe('1 notice');
+            expect(badge()!.classList).toContain('text-bg-info');
+        });
+
+        it('goes away once the notices are gone', () => {
+            setGlobal([notice('a', 'info')]);
+            expect(badge()).not.toBeNull();
+            setGlobal([]);
+            expect(badge()).toBeNull();
+            expect(button().hasAttribute('title')).toBe(false);
+        });
     });
 });

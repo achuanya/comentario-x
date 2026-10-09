@@ -28,11 +28,20 @@
             <!-- User button -->
             @if (principalSvc.principal(); as p) {
                 <li class="nav-item">
-                    <a [routerLink]="Paths.manage.dashboard" class="btn btn-outline-info d-flex align-items-center" id="user-nav-button">
+                    <!-- Use [attr.title] attribute binding instead of [title], so that the title is removed without value -->
+                    <a [routerLink]="Paths.manage.dashboard" [attr.title]="noticeTitle()" id="user-nav-button"
+                       class="btn btn-outline-info d-flex align-items-center position-relative">
+                        <!-- Notice count badge -->
+                        @if (noticeCount(); as n) {
+                            <span animate.enter="fade-in" animate.leave="fade-out"
+                                  [class]="noticeBadgeClass()"
+                                  class="badge rounded-pill shadow-sm notice-badge"
+                                  id="user-nav-notice-badge">{{ n }}</span>
+                        }
                         <!-- User icon -->
                         <app-user-avatar [user]="p" [updated]="principalSvc.updatedTime()" class="me-1"/>
                         <!-- User's name -->
-                        <div class="text-truncate position-relative ms-1" style="max-width: 100px">
+                        <div class="text-truncate ms-1" style="max-width: 100px">
                             <ng-container>{{ p.name }}</ng-container>
                         </div>
                     </a>

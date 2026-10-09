@@ -393,6 +393,10 @@ dl.detail-table.dt-50 {
     animation: fade-in-animation 0.5s ease forwards 1;
 }
 
+.fade-out {
+    animation: fade-out-animation 0.5s ease-out;
+}
+
 // Generate a fade-in animation classes for various delays
 @for $i from 1 through 5 {
     .fade-in-once-#{$i}s {
@@ -407,6 +411,10 @@ dl.detail-table.dt-50 {
 @keyframes fade-in-animation {
     from { opacity: 0; }
     to   { opacity: 1; }
+}
+@keyframes fade-out-animation {
+    from { opacity: 1; }
+    to   { opacity: 0; }
 }
 @keyframes fade-blink-30 {
     0%  { opacity: 1; }
