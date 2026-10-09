@@ -5,6 +5,7 @@ import { AttributeEditComponent } from './attribute-edit.component';
 import { DialogService } from '../_services/dialog.service';
 import { AttrEditRequest, AttrEditResult } from '../../../../generated-api';
 import { mockProvider, provideMockActivatedRoute } from '../../../_testing/_mocks';
+import { DONE_DURATION_MS } from '../../../_utils/processing-status';
 
 describe('AttributeEditComponent', () => {
 
@@ -42,6 +43,19 @@ describe('AttributeEditComponent', () => {
         fixture.componentRef.setInput('update', update);
         fixture.detectChanges();
     });
+
+    afterEach(() => vi.useRealTimers());
+
+    /**
+     * Save the changes on a fake clock, letting the "done" tick that follows a successful save run its course: it's a
+     * timer, and the real one would make the test wait for it, or never end if the clock is stuck.
+     */
+    const save = async () => {
+        vi.useFakeTimers();
+        const saving = component.save();
+        await vi.advanceTimersByTimeAsync(DONE_DURATION_MS);
+        await saving;
+    };
 
     it('is created with a row per attribute, sorted by key', () => {
         expect(component).toBeTruthy();
@@ -83,9 +97,16 @@ describe('AttributeEditComponent', () => {
     it('saves changes nobody objects to', async () => {
         update.mockReturnValue(of(applied));
         setRow(0, {value: '11'});
-        await component.save();
+        vi.useFakeTimers();
+        const saving = component.save();
+
+        // The edit is applied right away, but the owner only hears of it once the tick is over
+        await vi.advanceTimersByTimeAsync(DONE_DURATION_MS - 1);
         expect(update).toHaveBeenCalledExactlyOnceWith({changes: [{key: 'a', oldValue: '1', newValue: '11'}]});
         expect(confirm).not.toHaveBeenCalled();
+        expect(updated).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        await saving;
         expect(updated).toHaveBeenCalledOnce();
     });
 
@@ -93,7 +114,7 @@ describe('AttributeEditComponent', () => {
         update.mockReturnValueOnce(of(objected)).mockReturnValueOnce(of(applied));
         confirm.mockResolvedValue(true);
         component.toggleRemove(0);
-        await component.save();
+        await save();
         expect(component.objections()).toEqual(objected.notifications);
         expect(confirm).toHaveBeenCalledOnce();
         expect(update).toHaveBeenNthCalledWith(1, {changes: [{key: 'a', oldValue: '1', newValue: ''}]});
@@ -105,7 +126,7 @@ describe('AttributeEditComponent', () => {
         update.mockReturnValue(of(objected));
         confirm.mockResolvedValue(false);
         component.toggleRemove(0);
-        await component.save();
+        await save();
         expect(update).toHaveBeenCalledOnce();
         expect(updated).not.toHaveBeenCalled();
     });
