@@ -99,7 +99,7 @@ type pluginConnector struct {
 func newPluginConnector(pluginID string) PluginConnector {
 	return &pluginConnector{
 		id: pluginID,
-		px: pluginID + "/",
+		px: pluginID + cplugin.AttrKeySeparator,
 	}
 }
 

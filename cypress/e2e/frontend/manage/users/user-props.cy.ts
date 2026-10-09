@@ -22,6 +22,9 @@ context('User Properties page', () => {
         cy.get('@userProps').contains('a', 'Edit user').as('btnEdit')
             .should('be.visible')
             .and(canEdit ? 'not.have.class' : 'have.class', 'disabled');
+        cy.get('@userProps').contains('a', 'Edit attributes').as('btnEditAttrs')
+            .should('be.visible')
+            .and(canEdit ? 'not.have.class' : 'have.class', 'disabled');
         cy.get('@userProps').contains('button', isBanned ? 'Unban user' : 'Ban user').as('btnBan')
             .should('be.visible')
             .and(canBan   ? 'be.enabled' : 'be.disabled')
@@ -243,6 +246,12 @@ context('User Properties page', () => {
 
             // Cancel edit and get back
             cy.contains('app-user-edit .form-footer a', 'Cancel').click();
+            cy.isAt(pagePathKing);
+
+            // Same with Edit attributes
+            cy.get('@btnEditAttrs').click();
+            cy.isAt(PATHS.manage.users.id(USERS.king.id).attrs);
+            cy.contains('app-user-attrs-edit .form-footer a', 'Cancel').click();
             cy.isAt(pagePathKing);
 
             // Check the sessions: they all refer to the test site

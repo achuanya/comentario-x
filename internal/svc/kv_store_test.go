@@ -19,26 +19,26 @@ func Test_newKVStore_nameValidation(t *testing.T) {
 	}{
 		{"simple            ", "events", false},
 		{"digits            ", "42", false},
-		{"underscore        ", "stripe_events", false},
-		{"dot               ", "stripe.events", false},
-		{"dash              ", "stripe-events", false},
-		{"mixed case        ", "StripeEvents_v2.1-beta", false},
+		{"underscore        ", "order_events", false},
+		{"dot               ", "order.events", false},
+		{"dash              ", "order-events", false},
+		{"mixed case        ", "OrderEvents_v2.1-beta", false},
 		{"maximum length    ", strings.Repeat("a", MaxKVStoreNameLength), false},
 		{"empty             ", "", true},
 		{"too long          ", strings.Repeat("a", MaxKVStoreNameLength+1), true},
 		{"leading underscore", "_events", true},
 		{"leading dot       ", ".events", true},
 		{"leading dash      ", "-events", true},
-		{"space             ", "stripe events", true},
-		{"slash             ", "stripe/events", true},
+		{"space             ", "order events", true},
+		{"slash             ", "order/events", true},
 		{"path traversal    ", "../other", true},
-		{"SQL wildcard      ", "stripe%", true},
-		{"quote             ", "stripe'events", true},
-		{"non-ASCII         ", "ereignisse-für-stripe", true},
+		{"SQL wildcard      ", "order%", true},
+		{"quote             ", "order'events", true},
+		{"non-ASCII         ", "ereignisse-für-bestellungen", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := newKVStore(goqu.Dialect("postgres"), "claro", tt.store, 0).err
+			err := newKVStore(goqu.Dialect("postgres"), "acme", tt.store, 0).err
 			if gotErr := err != nil; gotErr != tt.wantErr {
 				t.Errorf("newKVStore(%q).err = %v, want error = %v", tt.store, err, tt.wantErr)
 			} else if gotErr && !errors.Is(err, ErrInvalidKVStoreName) {
@@ -51,7 +51,7 @@ func Test_newKVStore_nameValidation(t *testing.T) {
 func TestKVStore_invalidNameIsReportedByEveryMethod(t *testing.T) {
 	// A bad name is only rejected when the store is used, so every entry point has to surface it rather than reach for
 	// the database with a store that was never resolved
-	s := newKVStore(goqu.Dialect("postgres"), "claro", "no good", time.Hour)
+	s := newKVStore(goqu.Dialect("postgres"), "acme", "no good", time.Hour)
 	ops := map[string]func() error{
 		"Add":    func() error { _, err := s.Add("k", "v"); return err },
 		"AddTTL": func() error { _, err := s.AddTTL("k", "v", time.Minute); return err },
@@ -256,7 +256,7 @@ func TestKVStore_sql(t *testing.T) {
 	for _, tt := range tests {
 		for _, dialect := range []string{"postgres", "sqlite3ex"} {
 			t.Run(tt.name+"/"+dialect, func(t *testing.T) {
-				got, _, err := tt.sql(newKVStore(goqu.Dialect(dialect), "claro", "stripe_events", 72*time.Hour))
+				got, _, err := tt.sql(newKVStore(goqu.Dialect(dialect), "acme", "order_events", 72*time.Hour))
 				if err != nil {
 					t.Fatalf("ToSQL() failed: %v", err)
 				}
@@ -286,7 +286,7 @@ func TestKVStore_sqlEscapesLikePattern(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.prefix, func(t *testing.T) {
-			s := newKVStore(goqu.Dialect("postgres"), "claro", "events", 0)
+			s := newKVStore(goqu.Dialect("postgres"), "acme", "events", 0)
 			_, args, err := s.stmtSelectEntries(&storeID, tt.prefix).Prepared(true).ToSQL()
 			if err != nil {
 				t.Fatalf("ToSQL() failed: %v", err)
@@ -299,7 +299,7 @@ func TestKVStore_sqlEscapesLikePattern(t *testing.T) {
 }
 
 func TestKVStore_validateEntry(t *testing.T) {
-	s := newKVStore(goqu.Dialect("postgres"), "claro", "events", 0)
+	s := newKVStore(goqu.Dialect("postgres"), "acme", "events", 0)
 	tests := []struct {
 		name    string
 		key     string

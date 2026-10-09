@@ -2,6 +2,9 @@ module gitlab.com/comentario/comentario
 
 go 1.27
 
+// Keep Go files shipped in npm packages out of ./... patterns
+ignore ./node_modules
+
 require (
 	github.com/JohannesKaufmann/html-to-markdown v1.6.0
 	github.com/avct/uasurfer v0.0.0-20251203101750-d127e02ee278

@@ -49,6 +49,7 @@ export const PATHS = {
             id:  (id: string) => ({
                 props:      `${PATHS.manage.domains._}/${id}`,
                 edit:       `${PATHS.manage.domains._}/${id}/edit`,
+                attrs:      `${PATHS.manage.domains._}/${id}/attrs`,
                 sso:        `${PATHS.manage.domains._}/${id}/sso`,
                 pages:      `${PATHS.manage.domains._}/${id}/pages`,
                 comments:   `${PATHS.manage.domains._}/${id}/comments`,
@@ -76,7 +77,8 @@ export const PATHS = {
             _: '/en/manage/users',
             id:  (id: string) => ({
                 props: `${PATHS.manage.users._}/${id}`,
-                edit: `${PATHS.manage.users._}/${id}/edit`,
+                edit:  `${PATHS.manage.users._}/${id}/edit`,
+                attrs: `${PATHS.manage.users._}/${id}/attrs`,
             }),
         },
         config: {

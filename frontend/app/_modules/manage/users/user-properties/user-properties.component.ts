@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { disabled, form, FormField } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faBan, faCalendarXmark, faEdit, faLockOpen, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
+import { faBan, faCalendarXmark, faEdit, faLockOpen, faTags, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import { ApiGeneralService, Domain, UserSession } from '../../../../../generated-api';
 import { processingStatus } from '../../../../_utils/processing-status';
 import { Paths } from '../../../../_utils/consts';
@@ -103,6 +103,7 @@ export class UserPropertiesComponent {
     readonly faCalendarXmark = faCalendarXmark;
     readonly faEdit          = faEdit;
     readonly faLockOpen      = faLockOpen;
+    readonly faTags          = faTags;
     readonly faTrashAlt      = faTrashAlt;
 
     /** Last loaded session list page number. */

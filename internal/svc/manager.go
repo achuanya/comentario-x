@@ -416,7 +416,7 @@ func (m *serviceManager) UserAttrStore(tx *persistence.DatabaseTx) xintf.AttrSto
 }
 
 func (m *serviceManager) UserService(tx *persistence.DatabaseTx) UserService {
-	return &userService{dbTxAware{tx: tx, db: m.db}}
+	return &userService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) VersionService() intf.VersionService {

@@ -14,6 +14,7 @@ import (
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/intf"
+	"gitlab.com/comentario/comentario/extend/plugin"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
@@ -23,6 +24,31 @@ import (
 	"gitlab.com/comentario/comentario/internal/svc"
 	"gitlab.com/comentario/comentario/internal/util"
 )
+
+func DomainAttrsUpdate(params api_general.DomainAttrsUpdateParams, user *data.User) middleware.Responder {
+	// Verify the user is a superuser
+	if errm := Verifier.UserIsSuperuser(user); errm != nil {
+		return errm
+	}
+
+	// Find the domain
+	d, errm := domainGet(params.UUID)
+	if errm != nil {
+		return errm
+	}
+
+	// Apply the edit
+	r, errm := attrEditApply(user, params.Body, svc.Services.DomainAttrStore(nil), &d.ID,
+		func(tx *persistence.DatabaseTx, changes []plugin.AttrChange, force bool) error {
+			return svc.Services.DomainService(tx).WithActor(user).UpdateAttrs(d, changes, force)
+		})
+	if errm != nil {
+		return errm
+	}
+
+	// Succeeded
+	return api_general.NewDomainAttrsUpdateOK().WithPayload(r)
+}
 
 func DomainClear(params api_general.DomainClearParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user's privileges

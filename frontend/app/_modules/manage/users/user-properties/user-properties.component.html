@@ -16,6 +16,11 @@
                     <fa-icon [icon]="faEdit" class="me-1"/>
                     <ng-container i18n>Edit user</ng-container>
                 </a>
+                <!-- Edit attributes -->
+                <a [class.disabled]="u.systemAccount" routerLink="attrs" class="btn btn-outline-secondary w-100 mb-2">
+                    <fa-icon [icon]="faTags" class="me-1"/>
+                    <ng-container i18n>Edit attributes</ng-container>
+                </a>
                 <!-- Ban user -->
                 <button [class.active]="u.banned"
                         [appSpinner]="banning" [appConfirm]="u.banned ? unbanConfirm : banConfirm"

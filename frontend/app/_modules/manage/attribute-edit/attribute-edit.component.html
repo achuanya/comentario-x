@@ -1,0 +1,69 @@
+<form [formRoot]="editForm" appSubmitForm id="attrEditForm">
+    <fieldset [disabled]="saving()">
+        <!-- Attribute rows -->
+        @for (row of editForm.rows; track $index; let i = $index) {
+            @let added = row.added().value();
+            @let removed = row.removed().value();
+            <div [class.attr-removed]="removed" [class.attr-added]="added"
+                 class="row g-1 pb-1 mb-1 border-bottom attr-row">
+                <!-- Key -->
+                <div class="col-12 col-sm-6 col-lg-4">
+                    @if (added) {
+                        <input [formField]="row.key" class="form-control attr-key" placeholder="Key"
+                               aria-label="Key" appValidationErrors i18n-placeholder i18n-aria-label>
+                    } @else {
+                        <div [class.text-decoration-line-through]="removed"
+                             class="form-control-plaintext text-break attr-key"><code>{{ row.key().value() }}</code></div>
+                    }
+                </div>
+                <!-- Value -->
+                <div class="col">
+                    <input [formField]="row.value"
+                           [class.border-warning]="!added && !removed && row.value().value() !== row.oldValue().value()"
+                           class="form-control attr-value" placeholder="Value" aria-label="Value"
+                           appValidationErrors i18n-placeholder i18n-aria-label>
+                </div>
+                <!-- Remove/restore -->
+                <div class="col-auto">
+                    <button (click)="toggleRemove(i)" [class.active]="removed" [attr.aria-pressed]="added ? null : removed"
+                            [title]="removed ? restoreTitle : removeTitle"
+                            [attr.aria-label]="removed ? restoreTitle : removeTitle"
+                            type="button" class="btn btn-outline-danger attr-remove">
+                        <fa-icon [icon]="removed ? faUndo : faTrashAlt"/>
+                    </button>
+                </div>
+            </div>
+        } @empty {
+            <app-no-data/>
+        }
+
+        <!-- Add an attribute -->
+        <button (click)="add()" type="button" class="btn btn-outline-secondary attr-add">
+            <fa-icon [icon]="faPlus" class="me-1"/>
+            <ng-container i18n>Add attribute</ng-container>
+        </button>
+
+        <!-- Buttons -->
+        <div class="form-footer">
+            <a routerLink=".." class="btn btn-link" i18n="action">Cancel</a>
+            <button [appSpinner]="saving" [disable]="!changes().length || editForm().invalid()" type="submit"
+                    class="btn btn-primary" i18n="action">Save</button>
+        </div>
+    </fieldset>
+</form>
+
+<!-- Content of the dialog showing objections to the changes -->
+<ng-template #objectionsDlg>
+    <p i18n>The following objections have been raised against the changes:</p>
+    <ul class="attr-objections">
+        @for (n of objections(); track $index) {
+            <li [class.text-danger]="n.severity === 'error'">
+                {{ n.message }}
+                @if (n.details) {
+                    <span class="text-secondary">({{ n.details }})</span>
+                }
+            </li>
+        }
+    </ul>
+    <p i18n>Applying them anyway may leave the data in an inconsistent state.</p>
+</ng-template>

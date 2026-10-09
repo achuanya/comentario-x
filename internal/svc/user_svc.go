@@ -7,6 +7,7 @@ import (
 
 	"github.com/doug-martin/goqu/v9"
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/extend/plugin"
 	"gitlab.com/comentario/comentario/internal/api/models"
 	"gitlab.com/comentario/comentario/internal/data"
@@ -81,16 +82,25 @@ type UserService interface {
 	Persist(u *data.User) error
 	// Update updates the given user's data in the database
 	Update(u *data.User) error
-	// UpdateBanned updates the given user's banned status in the database
-	UpdateBanned(curUserID *uuid.UUID, u *data.User, banned bool) error
+	// UpdateAttrs applies a direct edit of the given user's attributes by the superuser the service acts on behalf of,
+	// see attrEdit.apply() for how
+	UpdateAttrs(u *data.User, changes []plugin.AttrChange, force bool) error
+	// UpdateBanned updates the given user's banned status in the database, recording the user the service acts on
+	// behalf of as the one who banned them
+	UpdateBanned(u *data.User, banned bool) error
 	// UpdateLoginLocked updates the given user's last login and lockout fields in the database
 	UpdateLoginLocked(u *data.User) error
+	// WithActor sets the user on whose behalf the service acts
+	WithActor(u *data.User) UserService
 }
 
 //----------------------------------------------------------------------------------------------------------------------
 
 // userService is a blueprint UserService implementation
-type userService struct{ dbTxAware }
+type userService struct {
+	dbTxAware
+	actor *data.User // Optional user the service acts on behalf of, reported to plugins with the events fired
+}
 
 func (svc *userService) ConfirmUser(u *data.User) error {
 	logger.Debugf("userService.ConfirmUser(%s)", u)
@@ -773,8 +783,47 @@ func (svc *userService) Update(u *data.User) error {
 	return handleUserEvent(&plugin.UserAfterUpdateEvent{}, u, svc.tx)
 }
 
-func (svc *userService) UpdateBanned(curUserID *uuid.UUID, u *data.User, banned bool) error {
-	logger.Debugf("userService.UpdateBanned(%s, %s, %v)", curUserID, u, banned)
+func (svc *userService) UpdateAttrs(u *data.User, changes []plugin.AttrChange, force bool) error {
+	logger.Debugf("userService.UpdateAttrs(%s, %v, %v)", u, changes, force)
+
+	// Anonymous user can't have attributes
+	if u.IsAnonymous() {
+		return ErrNotFound
+	}
+
+	// fire fires an attribute event of the given kind for the user
+	fire := func(e interface {
+		plugin.UserPayload
+		plugin.AttrsUpdatePayload
+		plugin.ActorPayload
+	}, cc []plugin.AttrChange) error {
+		e.SetAttrChanges(cc)
+		e.SetActor(svc.actorPluginUser())
+		return handleUserEvent(e, u, svc.tx)
+	}
+
+	// Apply the edit
+	ae := &attrEdit{
+		store:     Services.UserAttrStore(svc.tx),
+		ownerID:   &u.ID,
+		ownerDesc: u.String(),
+		actor:     svc.actor,
+		before: func(cc []plugin.AttrChange) ([]plugin.Notification, error) {
+			e := &plugin.UserBeforeAttrsUpdateEvent{}
+			if err := fire(e, cc); err != nil {
+				return nil, err
+			}
+			return e.Notifications(), nil
+		},
+		after: func(cc []plugin.AttrChange) error {
+			return fire(&plugin.UserAfterAttrsUpdateEvent{}, cc)
+		},
+	}
+	return ae.apply(changes, force)
+}
+
+func (svc *userService) UpdateBanned(u *data.User, banned bool) error {
+	logger.Debugf("userService.UpdateBanned(%s, %v)", u, banned)
 
 	// User cannot be anonymous
 	if u.IsAnonymous() {
@@ -782,10 +831,16 @@ func (svc *userService) UpdateBanned(curUserID *uuid.UUID, u *data.User, banned 
 	}
 
 	// Update the user
-	u.WithBanned(banned, curUserID)
+	var actorID *uuid.UUID
+	if svc.actor != nil {
+		actorID = &svc.actor.ID
+	}
+	u.WithBanned(banned, actorID)
 
 	// Fire an event
-	if err := handleUserEvent(&plugin.UserBanStatusEvent{}, u, svc.tx); err != nil {
+	e := &plugin.UserBanStatusEvent{}
+	e.SetActor(svc.actorPluginUser())
+	if err := handleUserEvent(e, u, svc.tx); err != nil {
 		return err
 	}
 
@@ -838,6 +893,19 @@ func (svc *userService) UpdateLoginLocked(u *data.User) error {
 
 	// Succeeded
 	return nil
+}
+
+func (svc *userService) WithActor(u *data.User) UserService {
+	svc.actor = u
+	return svc
+}
+
+// actorPluginUser returns the plugin representation of the user the service acts on behalf of, or nil if there's none
+func (svc *userService) actorPluginUser() *intf.User {
+	if svc.actor == nil {
+		return nil
+	}
+	return svc.actor.ToPluginUser()
 }
 
 // domainUsersQuery returns a statement selecting the users having a domain user record on the domain with the given ID.

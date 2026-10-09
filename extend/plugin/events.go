@@ -3,7 +3,11 @@
 
 package plugin
 
-import "gitlab.com/comentario/comentario/extend/intf"
+import (
+	"strings"
+
+	"gitlab.com/comentario/comentario/extend/intf"
+)
 
 // UserPayload is implemented by events carrying a user
 type UserPayload interface {
@@ -52,6 +56,58 @@ func (e *ActorEvent) Actor() *intf.User {
 
 func (e *ActorEvent) SetActor(u *intf.User) {
 	e.actor = u
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// AttrKeySeparator separates a plugin's ID from the key of an attribute belonging to that plugin, the way the host
+// stores it. The plugin's own attribute stores hide the prefix, but the attribute edit events carry keys as stored
+const AttrKeySeparator = "/"
+
+// AttrChange is a change to a single attribute
+type AttrChange struct {
+	Key      string // Attribute key as stored, that is, a plugin's attribute is prefixed with its ID and AttrKeySeparator
+	OldValue string // Value before the change, empty if the attribute didn't exist
+	NewValue string // Value after the change, empty if the attribute is being removed
+}
+
+// AttrsUpdatePayload is implemented by events carrying changes to attributes
+type AttrsUpdatePayload interface {
+	// AttrChanges returns all the changes the event carries
+	AttrChanges() []AttrChange
+	// SetAttrChanges updates the changes the event carries
+	SetAttrChanges([]AttrChange)
+	// PluginAttrChanges returns only the changes to the attributes scoped to the plugin with the given ID, with the
+	// keys stripped of the plugin's prefix, the way its own attribute stores present them
+	PluginAttrChanges(pluginID string) []AttrChange
+}
+
+// AttrsUpdateEvent is a base event type for events fired on a direct edit of attributes, which implements ActorPayload
+// and AttrsUpdatePayload. Such an edit is only ever made by a superuser, the event's actor, as a manual intervention
+// that bypasses whatever normally maintains the attributes; every change the event carries is an actual change
+type AttrsUpdateEvent struct {
+	ActorEvent
+	changes []AttrChange
+}
+
+func (e *AttrsUpdateEvent) AttrChanges() []AttrChange {
+	return e.changes
+}
+
+func (e *AttrsUpdateEvent) SetAttrChanges(cc []AttrChange) {
+	e.changes = cc
+}
+
+func (e *AttrsUpdateEvent) PluginAttrChanges(pluginID string) []AttrChange {
+	var r []AttrChange
+	prefix := pluginID + AttrKeySeparator
+	for _, c := range e.changes {
+		if key, ok := strings.CutPrefix(c.Key, prefix); ok {
+			c.Key = key
+			r = append(r, c)
+		}
+	}
+	return r
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -116,9 +172,10 @@ type UserAfterDeleteEvent struct {
 	UserEvent
 }
 
-// UserBanStatusEvent is fired when a user gets banned or unbanned
+// UserBanStatusEvent is fired when a user gets banned or unbanned. Its actor is the user who did that
 type UserBanStatusEvent struct {
 	UserUpdateEvent
+	ActorEvent
 }
 
 // UserBecomesOwnerEvent is fired when a user is about to become an owner of a domain, that is, receives the Owner role
@@ -269,6 +326,39 @@ func (e *NotificationEvent) SetNotificationNamespace(ns string) {
 
 func (e *NotificationEvent) Notifications() []Notification {
 	return e.nn
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// UserBeforeAttrsUpdateEvent is fired before a superuser's direct edit of a user's attributes is applied. A plugin
+// objects to the edit by adding a notification, after which the host applies nothing but shows the notifications to
+// the superuser, who may still choose to apply the edit regardless: the event is then fired again, and whatever the
+// plugin adds that time doesn't stop the edit. Returning an error refuses the edit outright, which is best reserved for
+// failures: the edit exists for the cases where nothing else works
+type UserBeforeAttrsUpdateEvent struct {
+	UserEvent
+	AttrsUpdateEvent
+	NotificationEvent
+}
+
+// UserAfterAttrsUpdateEvent is fired after a superuser's direct edit of a user's attributes has been applied, within
+// the same transaction, letting a plugin bring the state it derives from the attributes in line with them
+type UserAfterAttrsUpdateEvent struct {
+	UserEvent
+	AttrsUpdateEvent
+}
+
+// DomainBeforeAttrsUpdateEvent is like UserBeforeAttrsUpdateEvent, but about a domain's attributes
+type DomainBeforeAttrsUpdateEvent struct {
+	DomainEvent
+	AttrsUpdateEvent
+	NotificationEvent
+}
+
+// DomainAfterAttrsUpdateEvent is like UserAfterAttrsUpdateEvent, but about a domain's attributes
+type DomainAfterAttrsUpdateEvent struct {
+	DomainEvent
+	AttrsUpdateEvent
 }
 
 //----------------------------------------------------------------------------------------------------------------------

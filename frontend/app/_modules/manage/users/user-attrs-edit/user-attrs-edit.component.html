@@ -1,0 +1,18 @@
+<!-- Heading -->
+<h1 i18n="heading">Edit user attributes</h1>
+
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
+<div [appSpinner]="rsUser.isLoading" spinnerSize="lg">
+    @if (user(); as u) {
+        <p id="attrs-owner">{{ u.name }}@if (u.email) { &lt;{{ u.email }}&gt;}</p>
+
+        <!-- Warning -->
+        <app-notice severity="warning" id="attrs-edit-warning" class="mb-3"
+                    i18n>Edited attributes are written as they are, bypassing whatever normally maintains them. Only edit them if you know what you're doing.</app-notice>
+
+        <!-- Edit form -->
+        <app-attribute-edit [attributes]="attributes()" [update]="update" (updated)="updated()"/>
+    }
+</div>

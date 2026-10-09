@@ -233,10 +233,10 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 	// Add a notification relevant for the visitor, if necessary
 	switch {
 	case pageInfo.IsDomainReadonly || pageInfo.IsPageReadonly:
-		pageInfo.AddNotification(exmodels.EmbedNotificationSeverityInfo, "pageIsReadonly", "")
+		pageInfo.AddNotification(exmodels.NotificationSeverityInfo, "pageIsReadonly", "")
 
 	case !pageInfo.AuthAnonymous && !pageInfo.AuthLocal && !pageInfo.AuthSso && len(pageInfo.Idps) == 0:
-		pageInfo.AddNotification(exmodels.EmbedNotificationSeverityWarning, "domainAuthUnconfigured", "")
+		pageInfo.AddNotification(exmodels.NotificationSeverityWarning, "domainAuthUnconfigured", "")
 	}
 
 	// Fire a "before" event if the plugin manager is active

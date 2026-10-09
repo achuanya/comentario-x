@@ -2,10 +2,9 @@ import { Component, computed, inject } from '@angular/core';
 import { DecimalPipe, KeyValuePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faEdit, faFileContract, faTicket } from '@fortawesome/free-solid-svg-icons';
+import { faEdit, faFileContract, faTags, faTicket } from '@fortawesome/free-solid-svg-icons';
 import { DomainExtension, FederatedIdentityProvider } from '../../../../../generated-api';
 import { ConfigService } from '../../../../_services/config.service';
-import { Paths } from '../../../../_utils/consts';
 import { DomainSelectorService } from '../../_services/domain-selector.service';
 import { DomainBadgeComponent } from '../../badges/domain-badge/domain-badge.component';
 import { DomainInstallComponent } from './domain-install/domain-install.component';
@@ -102,11 +101,12 @@ export class DomainPropertiesComponent {
     /** Plugin plugs to render below the domain management buttons. */
     readonly buttonPlugs = this.pluginSvc.uiPlugsForLocation('domain.details.buttons');
 
+    /** Whether the domain data is being loaded. */
     readonly domainLoading = this.domainSelectorSvc.domainLoading;
-    readonly Paths = Paths;
 
     // Icons
     readonly faEdit         = faEdit;
     readonly faFileContract = faFileContract;
+    readonly faTags         = faTags;
     readonly faTicket       = faTicket;
 }

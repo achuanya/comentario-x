@@ -5,6 +5,7 @@ import { DashboardComponent } from './dashboard/dashboard.component';
 import { ControlCenterComponent } from './control-center/control-center.component';
 import { DomainManagerComponent } from './domains/domain-manager/domain-manager.component';
 import { DomainEditComponent } from './domains/domain-edit/domain-edit.component';
+import { DomainAttrsEditComponent } from './domains/domain-attrs-edit/domain-attrs-edit.component';
 import { ProfileComponent } from './account/profile/profile.component';
 import { DomainImportComponent } from './domains/domain-import/domain-import.component';
 import { DomainPropertiesComponent } from './domains/domain-properties/domain-properties.component';
@@ -17,6 +18,7 @@ import { DomainPageManagerComponent } from './domains/domain-pages/domain-page-m
 import { DomainPagePropertiesComponent } from './domains/domain-pages/domain-page-properties/domain-page-properties.component';
 import { UserPropertiesComponent } from './users/user-properties/user-properties.component';
 import { UserEditComponent } from './users/user-edit/user-edit.component';
+import { UserAttrsEditComponent } from './users/user-attrs-edit/user-attrs-edit.component';
 import { DomainUserManagerComponent } from './domains/domain-users/domain-user-manager/domain-user-manager.component';
 import { DomainUserPropertiesComponent } from './domains/domain-users/domain-user-properties/domain-user-properties.component';
 import { DomainUserEditComponent } from './domains/domain-users/domain-user-edit/domain-user-edit.component';
@@ -53,6 +55,7 @@ const children: Routes = [
         children: [
             {path: '', pathMatch: 'full', component: DomainPropertiesComponent,     canActivate: [ManageGuard.isDomainSelected]},
             {path: 'edit',                component: DomainEditComponent,           canActivate: [ManageGuard.canManageDomain]},
+            {path: 'attrs',               component: DomainAttrsEditComponent,      canActivate: [ManageGuard.isSuper]},
             {path: 'clone',               component: DomainEditComponent,           canActivate: [ManageGuard.canManageDomain], data: {new: true}},
             {path: 'export',              component: DomainExportComponent,         canActivate: [ManageGuard.canManageDomain]},
             {path: 'import',              component: DomainImportComponent,         canActivate: [ManageGuard.canManageDomain]},
@@ -94,6 +97,7 @@ const children: Routes = [
     {path: 'users',                component: UserManagerComponent,          canActivate: [ManageGuard.isSuper]},
     {path: 'users/:id',            component: UserPropertiesComponent,       canActivate: [ManageGuard.isSuper]},
     {path: 'users/:id/edit',       component: UserEditComponent,             canActivate: [ManageGuard.isSuper]},
+    {path: 'users/:id/attrs',      component: UserAttrsEditComponent,        canActivate: [ManageGuard.isSuper]},
 
     // Config
     {path: 'config/edit',          component: ConfigEditComponent,           canActivate: [ManageGuard.isSuper]},

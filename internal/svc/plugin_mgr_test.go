@@ -8,7 +8,7 @@ import "testing"
 func TestPluginConnector_UILangFor(t *testing.T) {
 	// The connector asks the i18n service, which panics unless it's been initialised
 	useTestI18nService(t)
-	c := newPluginConnector("claro")
+	c := newPluginConnector("acme")
 	tests := []struct {
 		name   string
 		langID string

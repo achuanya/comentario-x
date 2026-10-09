@@ -86,6 +86,9 @@ type DomainService interface {
 	SetReadonly(domainID *uuid.UUID, readonly bool) error
 	// Update updates an existing domain record in the database
 	Update(domain *data.Domain) error
+	// UpdateAttrs applies a direct edit of the given domain's attributes by the superuser the service acts on behalf
+	// of, see attrEdit.apply() for how
+	UpdateAttrs(domain *data.Domain, changes []plugin.AttrChange, force bool) error
 	// UserAdd links the specified user to the given domain
 	UserAdd(du *data.DomainUser) error
 	// UserModify updates roles and settings of the specified user in the given domain
@@ -736,6 +739,32 @@ func (svc *domainService) UserRemove(userID, domainID *uuid.UUID) error {
 
 	// Succeeded
 	return nil
+}
+
+func (svc *domainService) UpdateAttrs(domain *data.Domain, changes []plugin.AttrChange, force bool) error {
+	logger.Debugf("domainService.UpdateAttrs(%s, %v, %v)", domain, changes, force)
+
+	// Apply the edit
+	ae := &attrEdit{
+		store:     Services.DomainAttrStore(svc.tx),
+		ownerID:   &domain.ID,
+		ownerDesc: domain.String(),
+		actor:     svc.actor,
+		before: func(cc []plugin.AttrChange) ([]plugin.Notification, error) {
+			e := &plugin.DomainBeforeAttrsUpdateEvent{}
+			e.SetAttrChanges(cc)
+			if err := svc.handleDomainEvent(e, domain); err != nil {
+				return nil, err
+			}
+			return e.Notifications(), nil
+		},
+		after: func(cc []plugin.AttrChange) error {
+			e := &plugin.DomainAfterAttrsUpdateEvent{}
+			e.SetAttrChanges(cc)
+			return svc.handleDomainEvent(e, domain)
+		},
+	}
+	return ae.apply(changes, force)
 }
 
 func (svc *domainService) WithActor(u *data.User) DomainService {

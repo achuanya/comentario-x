@@ -58,6 +58,93 @@ definitions:
         package: "gitlab.com/comentario/comentario/internal/api/exmodels"
       type: "Error"
 
+  attrChange:
+    description: Change to a single attribute, as part of a superuser's direct edit of attributes
+    type: object
+    required:
+      - key
+    properties:
+      key:
+        type: string
+        description: Attribute key
+        minLength: 1
+        maxLength: 255
+        x-isnullable: false
+      oldValue:
+        type: string
+        description: >
+          Value the change is based on, that is, the attribute's value as last seen by the editor; empty if the
+          attribute didn't exist. The edit fails if the attribute's current value differs
+        x-isnullable: false
+        x-omitempty: false
+      newValue:
+        type: string
+        description: New value of the attribute; empty to remove it
+        maxLength: 4096
+        x-isnullable: false
+        x-omitempty: false
+
+  attrEditNotification:
+    description: Notification about a superuser's direct edit of attributes, an objection raised by a plugin
+    type: object
+    readOnly: true
+    required:
+      - severity
+      - message
+    properties:
+      severity:
+        $ref: "#/definitions/notificationSeverity"
+        description: Severity of the notification
+      message:
+        type: string
+        description: Notification text, in the user's language
+        x-isnullable: false
+      details:
+        type: string
+        description: Notification details, if any
+        x-isnullable: false
+
+  attrEditRequest:
+    description: Superuser's direct edit of the attributes of a user or a domain
+    type: object
+    required:
+      - changes
+    properties:
+      changes:
+        type: array
+        items:
+          $ref: "#/definitions/attrChange"
+        description: Changes to apply
+        minItems: 1
+      force:
+        type: boolean
+        description: Whether to apply the changes even if plugins object to them
+        x-isnullable: false
+
+  attrEditResult:
+    description: Outcome of a superuser's direct edit of the attributes of a user or a domain
+    type: object
+    readOnly: true
+    required:
+      - applied
+      - attributes
+    properties:
+      applied:
+        type: boolean
+        description: >
+          Whether the changes have been applied. They are not if plugins object to them, unless the edit is forced
+        x-isnullable: false
+        x-omitempty: false
+      notifications:
+        type: array
+        items:
+          $ref: "#/definitions/attrEditNotification"
+        description: Objections raised by plugins, which are the reason the changes haven't been applied
+        x-omitempty: true
+      attributes:
+        $ref: "#/definitions/keyValueMap"
+        description: All attributes as they are after the edit
+
   comment:
     description: Comment residing on a page
     type: object
@@ -662,7 +749,7 @@ definitions:
           from one
         x-isnullable: false
       severity:
-        $ref: "#/definitions/embedNotificationSeverity"
+        $ref: "#/definitions/notificationSeverity"
         description: Severity of the notification
       details:
         type: string
@@ -672,20 +759,6 @@ definitions:
       import:
         package: "gitlab.com/comentario/comentario/internal/api/exmodels"
       type: "EmbedNotification"
-
-  embedNotificationSeverity:
-    description: Severity of a notification, which decides how prominently it's presented
-    type: string
-    enum:
-      - info
-      - warning
-      - error
-    x-isnullable: false
-    x-omitempty: false
-    x-go-type:
-      import:
-        package: "gitlab.com/comentario/comentario/internal/api/exmodels"
-      type: "EmbedNotificationSeverity"
 
   federatedIdentityProvider:
     description: Federated identity provider info
@@ -940,6 +1013,20 @@ definitions:
       import:
         package: "gitlab.com/comentario/comentario/internal/api/exmodels"
       type: "KeyValueMap"
+
+  notificationSeverity:
+    description: Severity of a notification, which decides how prominently it's presented
+    type: string
+    enum:
+      - info
+      - warning
+      - error
+    x-isnullable: false
+    x-omitempty: false
+    x-go-type:
+      import:
+        package: "gitlab.com/comentario/comentario/internal/api/exmodels"
+      type: "NotificationSeverity"
 
   pageInfo:
     description: Information about a page displaying comments
@@ -3579,6 +3666,25 @@ paths:
         204:
           description: Domain has been deleted
 
+  /domains/{uuid}/attrs:
+    put:
+      operationId: DomainAttrsUpdate
+      summary: Directly edit the attributes of a domain (superuser only)
+      tags:
+        - ApiGeneral
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/definitions/attrEditRequest"
+      responses:
+        200:
+          description: The edit has been processed, see applied for whether the changes have been applied
+          schema:
+            $ref: "#/definitions/attrEditResult"
+
   /domains/{uuid}/clear:
     delete:
       operationId: DomainClear
@@ -4511,6 +4617,25 @@ paths:
                 type: integer
                 description: Number of deleted comments (if opted in for deletion)
                 x-omitempty: false
+
+  /users/{uuid}/attrs:
+    put:
+      operationId: UserAttrsUpdate
+      summary: Directly edit the attributes of a user (superuser only)
+      tags:
+        - ApiGeneral
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+        - in: body
+          name: body
+          required: true
+          schema:
+            $ref: "#/definitions/attrEditRequest"
+      responses:
+        200:
+          description: The edit has been processed, see applied for whether the changes have been applied
+          schema:
+            $ref: "#/definitions/attrEditResult"
 
   /users/{uuid}/sessions:
     parameters:

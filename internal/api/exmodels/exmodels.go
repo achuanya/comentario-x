@@ -78,20 +78,20 @@ type FederatedIdentityProvider struct {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// EmbedNotificationSeverity is a severity of a notification, which decides how prominently it's presented
-type EmbedNotificationSeverity string
+// NotificationSeverity is a severity of a notification, which decides how prominently it's presented
+type NotificationSeverity string
 
 const (
-	EmbedNotificationSeverityInfo    EmbedNotificationSeverity = "info"
-	EmbedNotificationSeverityWarning EmbedNotificationSeverity = "warning"
-	EmbedNotificationSeverityError   EmbedNotificationSeverity = "error"
+	NotificationSeverityInfo    NotificationSeverity = "info"
+	NotificationSeverityWarning NotificationSeverity = "warning"
+	NotificationSeverityError   NotificationSeverity = "error"
 )
 
 // Validate is a part of interfaces.Validatable implementation
-func (s EmbedNotificationSeverity) Validate(strfmt.Registry) error { return nil }
+func (s NotificationSeverity) Validate(strfmt.Registry) error { return nil }
 
 // ContextValidate is a part of interfaces.ContextValidatable implementation
-func (s EmbedNotificationSeverity) ContextValidate(context.Context, strfmt.Registry) error {
+func (s NotificationSeverity) ContextValidate(context.Context, strfmt.Registry) error {
 	return nil
 }
 
@@ -104,7 +104,7 @@ type EmbedNotification struct {
 	// one
 	ID string `json:"id"`
 	// Severity of the notification
-	Severity EmbedNotificationSeverity `json:"severity"`
+	Severity NotificationSeverity `json:"severity"`
 	// Notification details, if any
 	Details string `json:"details,omitempty"`
 }
@@ -156,24 +156,24 @@ type PageInfo struct {
 
 // AddNotification adds a notification to be displayed above the embedded comment list. The message ID is a bare one for
 // a message of Comentario's own, and one namespaced with the plugin ID for a notification contributed by a plugin
-func (pi *PageInfo) AddNotification(severity EmbedNotificationSeverity, id, details string) {
+func (pi *PageInfo) AddNotification(severity NotificationSeverity, id, details string) {
 	pi.Notifications = append(pi.Notifications, &EmbedNotification{Severity: severity, ID: id, Details: details})
 }
 
 // AddPluginNotification is like AddNotification, but accepts a plugin.Notification severity and an ID
 func (pi *PageInfo) AddPluginNotification(severity plugin.NotificationSeverity, id, details string) {
-	pi.AddNotification(embedNotificationSeverity(severity), id, details)
+	pi.AddNotification(NotificationSeverityFromPlugin(severity), id, details)
 }
 
-// embedNotificationSeverity translates a plugin notification severity into its API counterpart, falling back to a
+// NotificationSeverityFromPlugin translates a plugin notification severity into its API counterpart, falling back to a
 // warning for a value the plugin made up
-func embedNotificationSeverity(s plugin.NotificationSeverity) EmbedNotificationSeverity {
+func NotificationSeverityFromPlugin(s plugin.NotificationSeverity) NotificationSeverity {
 	switch s {
 	case plugin.NotificationInfo:
-		return EmbedNotificationSeverityInfo
+		return NotificationSeverityInfo
 	case plugin.NotificationError:
-		return EmbedNotificationSeverityError
+		return NotificationSeverityError
 	default:
-		return EmbedNotificationSeverityWarning
+		return NotificationSeverityWarning
 	}
 }

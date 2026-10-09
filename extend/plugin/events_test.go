@@ -71,3 +71,34 @@ func TestDomainBeforeEmbedCommentListEvent_NotificationCollector(t *testing.T) {
 		t.Errorf("Notifications() = %v, want %v", got, want)
 	}
 }
+
+func TestAttrsUpdateEvent_PluginAttrChanges(t *testing.T) {
+	e := &AttrsUpdateEvent{}
+	e.SetAttrChanges([]AttrChange{
+		{Key: "host", OldValue: "1", NewValue: "2"},
+		{Key: "acme/glue", OldValue: "", NewValue: "pro"},
+		{Key: "acmeco/glue", OldValue: "a", NewValue: "b"},
+		{Key: "acme/duct.tape", OldValue: "x", NewValue: ""},
+	})
+	tests := []struct {
+		name     string
+		pluginID string
+		want     []AttrChange
+	}{
+		{"own attributes, de-prefixed ", "acme", []AttrChange{{"glue", "", "pro"}, {"duct.tape", "x", ""}}},
+		{"not mistaken for a longer ID", "acmeco", []AttrChange{{"glue", "a", "b"}}},
+		{"no attributes of the plugin ", "other", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := e.PluginAttrChanges(tt.pluginID); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("PluginAttrChanges(%q) = %v, want %v", tt.pluginID, got, tt.want)
+			}
+		})
+	}
+
+	// The event's own changes are left intact
+	if k := e.AttrChanges()[1].Key; k != "acme/glue" {
+		t.Errorf("AttrChanges()[1].Key = %q after PluginAttrChanges(), want it intact", k)
+	}
+}

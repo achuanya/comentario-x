@@ -38,6 +38,13 @@ func (e *displayableError) StatusCode() int {
 	return e.statusCode
 }
 
+// WithDetails returns a copy of this instance, with details replaced
+func (e *displayableError) WithDetails(details string) *displayableError {
+	c := *e
+	c.details = details
+	return &c
+}
+
 // WithError returns a copy of this instance, with error replaced
 func (e *displayableError) WithError(err error) *displayableError {
 	c := *e

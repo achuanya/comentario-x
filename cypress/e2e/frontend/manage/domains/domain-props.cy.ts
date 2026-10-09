@@ -29,7 +29,7 @@ context('Domain Properties page', () => {
         }
     };
 
-    const checkEditButtons = (domainId: string, sso: boolean) => {
+    const checkEditButtons = (domainId: string, sso: boolean, attrs: boolean) => {
         // Click on "Edit settings" and land on the edit page
         cy.contains('app-domain-detail a', 'Edit settings').click();
         cy.isAt(PATHS.manage.domains.id(domainId).edit);
@@ -37,6 +37,16 @@ context('Domain Properties page', () => {
         // Click on Cancel and go back
         cy.contains('app-domain-edit form a', 'Cancel').click();
         cy.isAt(PATHS.manage.domains.id(domainId).props);
+
+        // "Edit attributes" is only there for a superuser, and lands on the attribute edit page
+        if (attrs) {
+            cy.contains('app-domain-detail a', 'Edit attributes').click();
+            cy.isAt(PATHS.manage.domains.id(domainId).attrs);
+            cy.contains('app-domain-attrs-edit form a', 'Cancel').click();
+            cy.isAt(PATHS.manage.domains.id(domainId).props);
+        } else {
+            cy.contains('app-domain-detail a', 'Edit attributes').should('not.exist');
+        }
 
         // Click on "Webhooks" and land on the webhook list
         cy.contains('app-domain-detail a', 'Webhooks').click();
@@ -392,14 +402,14 @@ context('Domain Properties page', () => {
             makeAliases(DOMAINS.localhost.host, true, true, true);
             checkAllProperties(USERS.ace);
             checkNoAttributes();
-            checkEditButtons(DOMAINS.localhost.id, true);
+            checkEditButtons(DOMAINS.localhost.id, true, false);
         });
 
         it('shows properties for non-SSO-enabled domain', () => {
             cy.loginViaApi(USERS.king, PATHS.manage.domains.id(DOMAINS.factor.id).props);
             makeAliases(DOMAINS.factor.host, true, true, false);
             checkNoAttributes();
-            checkEditButtons(DOMAINS.factor.id, false);
+            checkEditButtons(DOMAINS.factor.id, false, false);
         });
     });
 
@@ -412,7 +422,7 @@ context('Domain Properties page', () => {
         checkNoAttributes();
 
         // Check edit buttons
-        checkEditButtons(DOMAINS.localhost.id, true);
+        checkEditButtons(DOMAINS.localhost.id, true, true);
 
         // Check attributes
         cy.backendUpdateDomainAttrs(DOMAINS.localhost.id, {hoho: 'xyz'});

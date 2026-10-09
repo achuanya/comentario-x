@@ -8,12 +8,38 @@ import (
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
+	"gitlab.com/comentario/comentario/extend/plugin"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/persistence"
 	"gitlab.com/comentario/comentario/internal/svc"
 )
+
+func UserAttrsUpdate(params api_general.UserAttrsUpdateParams, user *data.User) middleware.Responder {
+	// Verify the user is a superuser
+	if errm := Verifier.UserIsSuperuser(user); errm != nil {
+		return errm
+	}
+
+	// Fetch the user
+	u, errm := userGet(params.UUID)
+	if errm != nil {
+		return errm
+	}
+
+	// Apply the edit
+	r, errm := attrEditApply(user, params.Body, svc.Services.UserAttrStore(nil), &u.ID,
+		func(tx *persistence.DatabaseTx, changes []plugin.AttrChange, force bool) error {
+			return svc.Services.UserService(tx).WithActor(user).UpdateAttrs(u, changes, force)
+		})
+	if errm != nil {
+		return errm
+	}
+
+	// Succeeded
+	return api_general.NewUserAttrsUpdateOK().WithPayload(r)
+}
 
 func UserAvatarGet(params api_general.UserAvatarGetParams) middleware.Responder {
 	// Parse the UUID
@@ -61,7 +87,7 @@ func UserBan(params api_general.UserBanParams, user *data.User) middleware.Respo
 	var cntDel int64
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 		if u.Banned != ban {
-			if err := svc.Services.UserService(tx).UpdateBanned(&user.ID, u, ban); err != nil {
+			if err := svc.Services.UserService(tx).WithActor(user).UpdateBanned(u, ban); err != nil {
 				return err
 			}
 		}
