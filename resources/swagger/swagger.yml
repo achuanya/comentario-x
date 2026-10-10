@@ -145,6 +145,102 @@ definitions:
         $ref: "#/definitions/keyValueMap"
         description: All attributes as they are after the edit
 
+  auditEntry:
+    description: Entry of the audit log, telling who did what to which object
+    type: object
+    readOnly: true
+    properties:
+      id:
+        type: string
+        format: uuid
+        description: Unique entry ID
+      createdTime:
+        type: string
+        format: date-time
+        description: When the entry was recorded
+      pluginId:
+        type: string
+        description: ID of the plugin that recorded the entry; empty for Comentario itself
+        x-omitempty: false
+      action:
+        type: string
+        description: "Dotted action name, unique within the plugin (or Comentario itself), such as 'user.ban'"
+      outcome:
+        $ref: "#/definitions/auditOutcome"
+        description: Outcome of the action
+      actorKind:
+        type: string
+        description: Kind of the party who performed the action
+        enum:
+          - user
+          - system
+          - anonymous
+      actorUserId:
+        type: string
+        format: uuid
+        description: ID of the acting user, if it was a user
+      actorName:
+        type: string
+        description: Name and email of the actor at the time the entry was recorded
+      actorExists:
+        type: boolean
+        description: Whether the acting user still exists
+      objectType:
+        type: string
+        description: "Type of the object acted on: 'user', 'domain', 'comment', 'webhook', 'config', or a plugin's own type"
+      objectId:
+        type: string
+        format: uuid
+        description: ID of the object acted on, if any
+      objectName:
+        type: string
+        description: "Label of the object at the time the entry was recorded: an email, a host, a page path"
+      objectExists:
+        type: boolean
+        description: Whether the object acted on still exists. Only reported for the object types Comentario knows
+      domainId:
+        type: string
+        format: uuid
+        description: ID of the domain the entry belongs to, if any
+      domainExists:
+        type: boolean
+        description: Whether the domain the entry belongs to still exists
+      audience:
+        type: string
+        description: Who may read the entry. Only reported to superusers
+        enum:
+          - superuser
+          - domain
+          - self
+      message:
+        type: string
+        description: >
+          Description of the action in the reader's language. Empty when there's no message for it, for instance
+          because the plugin that recorded it isn't loaded anymore
+        x-omitempty: false
+      msgId:
+        type: string
+        description: ID of the message describing the action, as recorded
+      details:
+        type: object
+        additionalProperties: true
+        description: "Action-specific details: message parameters, field changes ({key, old, new}), etc."
+      ip:
+        type: string
+        description: Requester IP, masked unless the server is configured otherwise. Not reported to domain owners
+      correlationId:
+        type: string
+        format: uuid
+        description: ID shared by all entries recorded within one request or task. Only reported to superusers
+
+  auditOutcome:
+    description: Outcome of an audited action
+    type: string
+    enum:
+      - success
+      - denied
+      - failed
+
   comment:
     description: Comment residing on a page
     type: object
@@ -2172,6 +2268,15 @@ parameters:
     type: string
     format: uuid
 
+  queryAuditBefore:
+    name: before
+    in: query
+    required: false
+    description: >
+      Optional ID of the last audit entry received, to return the entries following it. Omitted for the first page
+    type: string
+    format: uuid
+
   queryFilter:
     name: filter
     in: query
@@ -2659,6 +2764,27 @@ paths:
       responses:
         204:
           description: User profile has been updated
+
+  /user/audit:
+    get:
+      operationId: CurUserAuditList
+      summary: >
+        Get the audit log entries about the current user that they may read, such as their sign-ins and failed attempts
+      tags:
+        - ApiGeneral
+      parameters:
+        - $ref: "#/parameters/queryAuditBefore"
+      responses:
+        200:
+          description: Audit log entries, newest first
+          schema:
+            type: object
+            properties:
+              entries:
+                type: array
+                items:
+                  $ref: "#/definitions/auditEntry"
+                description: Audit log entries, newest first
 
   /user/avatar:
     post:
@@ -3684,6 +3810,29 @@ paths:
           description: The edit has been processed, see applied for whether the changes have been applied
           schema:
             $ref: "#/definitions/attrEditResult"
+
+  /domains/{uuid}/audit:
+    get:
+      operationId: DomainAuditList
+      summary: >
+        Get the audit log entries of the domain. Only available to domain owners, who see the entries meant for them,
+        and superusers, who see all of them
+      tags:
+        - ApiGeneral
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+        - $ref: "#/parameters/queryAuditBefore"
+      responses:
+        200:
+          description: Audit log entries, newest first
+          schema:
+            type: object
+            properties:
+              entries:
+                type: array
+                items:
+                  $ref: "#/definitions/auditEntry"
+                description: Audit log entries, newest first
 
   /domains/{uuid}/clear:
     delete:
@@ -4741,6 +4890,99 @@ paths:
             type: file
         204:
           description: User has no avatar
+
+  #---------------------------------------------------------------------------------------------------------------------
+  # Audit log
+  #---------------------------------------------------------------------------------------------------------------------
+
+  /audit:
+    get:
+      operationId: AuditList
+      summary: Get audit log entries, optionally filtered. Only available to superusers
+      tags:
+        - ApiGeneral
+      parameters:
+        - in: query
+          name: source
+          required: false
+          description: >
+            Optional source of the entries: 'host' for those recorded by Comentario itself, 'plugin:' followed by the
+            plugin ID for those recorded by a plugin
+          type: string
+          maxLength: 262
+          pattern: '^(host|plugin:.+)$'
+        - in: query
+          name: action
+          required: false
+          description: Optional action name, or its beginning followed by a dot ('user.' for all user actions)
+          type: string
+          maxLength: 128
+        - in: query
+          name: actorUserId
+          required: false
+          description: Optional ID of the acting user
+          type: string
+          format: uuid
+        - in: query
+          name: objectType
+          required: false
+          description: Optional type of the object acted on
+          type: string
+          maxLength: 32
+        - in: query
+          name: objectId
+          required: false
+          description: Optional ID of the object acted on
+          type: string
+          format: uuid
+        - in: query
+          name: domainId
+          required: false
+          description: Optional ID of the domain the entries belong to
+          type: string
+          format: uuid
+        - in: query
+          name: outcome
+          required: false
+          description: Optional outcome of the action
+          type: string
+          enum:
+            - success
+            - denied
+            - failed
+        - in: query
+          name: method
+          required: false
+          description: Optional authentication method recorded with sign-ins and sign-ups
+          type: string
+          enum:
+            - local
+            - sso
+            - federated
+        - in: query
+          name: from
+          required: false
+          description: Optional earliest time of the entries, inclusive
+          type: string
+          format: date-time
+        - in: query
+          name: to
+          required: false
+          description: Optional latest time of the entries, exclusive
+          type: string
+          format: date-time
+        - $ref: "#/parameters/queryAuditBefore"
+      responses:
+        200:
+          description: Audit log entries, newest first
+          schema:
+            type: object
+            properties:
+              entries:
+                type: array
+                items:
+                  $ref: "#/definitions/auditEntry"
+                description: Audit log entries, newest first
 
   #---------------------------------------------------------------------------------------------------------------------
   # Configuration

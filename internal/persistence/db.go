@@ -383,6 +383,18 @@ func (db *Database) StartOfDay(col string) exp.LiteralExpression {
 	return goqu.L(col)
 }
 
+// JSONText returns an expression extracting the value of the given top-level key, as text, from the JSON object stored
+// in the given text column. Neither argument is escaped: both must be names set by code, never user input
+func (db *Database) JSONText(col, key string) exp.LiteralExpression {
+	switch db.dialect {
+	case dbPostgres:
+		col = fmt.Sprintf("(%s::jsonb->>'%s')", col, key)
+	case dbSQLite3:
+		col = fmt.Sprintf("json_extract(%s, '$.%s')", col, key)
+	}
+	return goqu.L(col)
+}
+
 // Update returns a new UpdateDataset
 func (db *Database) Update(table any) *goqu.UpdateDataset {
 	return db.goquDB().Update(table)

@@ -2,11 +2,15 @@ package handlers
 
 import (
 	"database/sql"
+	"fmt"
 	"reflect"
 	"testing"
 
+	"github.com/go-openapi/strfmt"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/data"
+	"gitlab.com/comentario/comentario/internal/svc"
+	"gitlab.com/comentario/comentario/internal/util"
 )
 
 func Test_auditLoginDetails(t *testing.T) {
@@ -88,4 +92,97 @@ func Test_auditURLHost(t *testing.T) {
 			t.Errorf("auditURLHost(%q) = %q, want %q", in, got, want)
 		}
 	}
+}
+
+// mockAuditI18nService is a svc.I18nService stub knowing a fixed set of messages, which it "translates" by prefixing
+// them with the language
+type mockAuditI18nService struct {
+	svc.I18nService
+	msgs map[string]string
+}
+
+func (m *mockAuditI18nService) HasMessage(id string) bool {
+	_, ok := m.msgs[id]
+	return ok
+}
+
+func (m *mockAuditI18nService) TranslateMap(lang, id string, params map[string]any) string {
+	return fmt.Sprintf("%s:%s %v", lang, m.msgs[id], params)
+}
+
+func Test_auditEntryToDTO(t *testing.T) {
+	setupServices(t, &mockServiceManager{i18n: &mockAuditI18nService{msgs: map[string]string{
+		"auditUserBan": "Banned",
+		"acme" + util.PluginMessageIDSeparator + "auditWidgetPaint": "Widget painted",
+	}}})
+	actorID, objectID, domainID, corrID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	entry := func(pluginID, msgID string) *data.AuditEntry {
+		return &data.AuditEntry{
+			ID:            uuid.New(),
+			PluginID:      pluginID,
+			Action:        "x.y",
+			Outcome:       data.AuditOutcomeSuccess,
+			ActorKind:     data.AuditActorUser,
+			ActorUserID:   uuid.NullUUID{UUID: actorID, Valid: true},
+			ObjectType:    data.AuditObjectUser,
+			ObjectID:      uuid.NullUUID{UUID: objectID, Valid: true},
+			DomainID:      uuid.NullUUID{UUID: domainID, Valid: true},
+			Audience:      data.AuditAudienceDomain,
+			MsgID:         msgID,
+			Details:       `{"n":1}`,
+			IP:            sql.NullString{String: "10.0.0.0", Valid: true},
+			CorrelationID: corrID,
+		}
+	}
+	existing := map[uuid.UUID]bool{actorID: true, domainID: true}
+
+	t.Run("readers", func(t *testing.T) {
+		tests := []struct {
+			name         string
+			reader       auditReader
+			wantIP       string
+			wantAudience string
+			wantCorrID   strfmt.UUID
+		}{
+			{"superuser  ", auditReaderSuperuser, "10.0.0.0", "domain", strfmt.UUID(corrID.String())},
+			{"domain own.", auditReaderDomainOwner, "", "", ""},
+			{"self       ", auditReaderSelf, "10.0.0.0", "", ""},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				got := auditEntryToDTO(entry("", "auditUserBan"), "de", existing, tt.reader)
+				if got.IP != tt.wantIP || got.Audience != tt.wantAudience || got.CorrelationID != tt.wantCorrID {
+					t.Errorf("got IP=%q, audience=%q, correlationId=%q, want %q, %q, %q", got.IP, got.Audience, got.CorrelationID, tt.wantIP, tt.wantAudience, tt.wantCorrID)
+				}
+				if !got.ActorExists || got.ObjectExists || !got.DomainExists {
+					t.Errorf("got actorExists=%v, objectExists=%v, domainExists=%v, want true, false, true", got.ActorExists, got.ObjectExists, got.DomainExists)
+				}
+				if want := map[string]any{"n": float64(1)}; !reflect.DeepEqual(got.Details, want) {
+					t.Errorf("got details %#v, want %#v", got.Details, want)
+				}
+			})
+		}
+	})
+
+	t.Run("messages", func(t *testing.T) {
+		tests := []struct {
+			name     string
+			pluginID string
+			msgID    string
+			want     string
+		}{
+			{"host message      ", "", "auditUserBan", "de:Banned map[n:1]"},
+			{"plugin message    ", "acme", "auditWidgetPaint", "de:Widget painted map[n:1]"},
+			{"plugin, host's ID ", "acme", "auditUserBan", ""},
+			{"unknown plugin    ", "gone", "auditWidgetPaint", ""},
+			{"unknown message   ", "", "auditNoSuchThing", ""},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				if got := auditEntryToDTO(entry(tt.pluginID, tt.msgID), "de", nil, auditReaderSuperuser).Message; got != tt.want {
+					t.Errorf("got message %q, want %q", got, tt.want)
+				}
+			})
+		}
+	})
 }

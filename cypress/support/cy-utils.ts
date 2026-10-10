@@ -43,6 +43,7 @@ export const PATHS = {
 
     manage: {
         dashboard:      '/en/manage/dashboard',
+        audit:          '/en/manage/audit',
         domains: {
             _:      '/en/manage/domains',
             create: '/en/manage/domains/create',
@@ -60,6 +61,7 @@ export const PATHS = {
                 clone:      `${PATHS.manage.domains._}/${id}/clone`,
                 export:     `${PATHS.manage.domains._}/${id}/export`,
                 import:     `${PATHS.manage.domains._}/${id}/import`,
+                audit:      `${PATHS.manage.domains._}/${id}/audit`,
             }),
             anyId: {
                 props:      /^\/en\/manage\/domains\/[-a-f\d]{36}$/,

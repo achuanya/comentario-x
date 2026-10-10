@@ -2,9 +2,12 @@ package data
 
 import (
 	"database/sql"
+	"encoding/json"
 	"time"
 
+	"github.com/go-openapi/strfmt"
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/internal/api/models"
 )
 
 const (
@@ -75,4 +78,35 @@ type AuditEntry struct {
 	Details       string         `db:"details"`        // JSON object with message parameters, field changes, etc.
 	IP            sql.NullString `db:"ip"`             // Requester IP, if there was a request
 	CorrelationID uuid.UUID      `db:"correlation_id"` // ID shared by all entries recorded within one request or task
+}
+
+// ToDTO converts this entry into an API model, with the given message, the given details, and the IP and correlation
+// ID left out. Telling whether its objects still exist, and what a particular reader may see, is up to the caller
+func (e *AuditEntry) ToDTO(message string, details map[string]any) *models.AuditEntry {
+	return &models.AuditEntry{
+		Action:      e.Action,
+		ActorKind:   string(e.ActorKind),
+		ActorName:   e.ActorName,
+		ActorUserID: NullUUIDStr(&e.ActorUserID),
+		CreatedTime: strfmt.DateTime(e.CreatedTime),
+		Details:     details,
+		DomainID:    NullUUIDStr(&e.DomainID),
+		ID:          strfmt.UUID(e.ID.String()),
+		Message:     message,
+		MsgID:       e.MsgID,
+		ObjectID:    NullUUIDStr(&e.ObjectID),
+		ObjectName:  e.ObjectName,
+		ObjectType:  e.ObjectType,
+		Outcome:     models.AuditOutcome(e.Outcome),
+		PluginID:    e.PluginID,
+	}
+}
+
+// ParsedDetails returns the entry's details as a map, or nil if there are none, or they can't be parsed
+func (e *AuditEntry) ParsedDetails() map[string]any {
+	var m map[string]any
+	if err := json.Unmarshal([]byte(e.Details), &m); err != nil || len(m) == 0 {
+		return nil
+	}
+	return m
 }

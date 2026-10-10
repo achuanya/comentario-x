@@ -1,16 +1,23 @@
 package svc
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/doug-martin/goqu/v9"
+	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/data"
+	"gitlab.com/comentario/comentario/internal/persistence"
+	"gitlab.com/comentario/comentario/internal/util"
 )
 
 // withAuditConfig runs the test with the given audit-related server config, restoring the original afterwards
@@ -291,6 +298,190 @@ func TestAuditWebhookEvent(t *testing.T) {
 			}
 			if e.ObjectType != data.AuditObjectWebhook || *e.ObjectID != w.ID || *e.DomainID != d.ID || e.Audience != data.AuditAudienceDomain {
 				t.Errorf("AuditWebhookEvent() = %+v, want it to name the webhook and its domain, for the domain's owners", e)
+			}
+		})
+	}
+}
+
+// newAuditTestDB returns an in-memory SQLite database with the audit log table in it
+func newAuditTestDB(t *testing.T) *goqu.Database {
+	t.Helper()
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatalf("sql.Open() error = %v", err)
+	}
+	db.SetMaxOpenConns(1) // Every connection would get a database of its own
+	t.Cleanup(func() { _ = db.Close() })
+	ddl, err := os.ReadFile("../../resources/db/sqlite3/0011-audit-log.sql")
+	if err != nil {
+		t.Fatalf("os.ReadFile() error = %v", err)
+	}
+	if _, err := db.Exec(string(ddl)); err != nil {
+		t.Fatalf("db.Exec() error = %v", err)
+	}
+	return goqu.New("sqlite3ex", db)
+}
+
+// sqliteJSONText is what persistence.Database.JSONText() returns for SQLite
+func sqliteJSONText(col, key string) exp.LiteralExpression {
+	return goqu.L(fmt.Sprintf("json_extract(%s, '$.%s')", col, key))
+}
+
+func TestStmtListAuditEntries_filters(t *testing.T) {
+	db := newAuditTestDB(t)
+	alice := &data.User{ID: uuid.New(), Email: "alice@example.com", Name: "Alice"}
+	bob := &data.User{ID: uuid.New(), Email: "bob@example.com", Name: "Bob"}
+	domainID := uuid.New()
+	t0 := time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC)
+
+	// Record some entries, a minute apart
+	type rec struct {
+		name     string
+		pluginID string
+		actor    *data.User
+		e        *AuditEvent
+		outcome  data.AuditOutcome
+	}
+	recs := []rec{
+		{"aliceLogin", "", alice, AuditUserEvent("auth.login", alice, map[string]any{"method": "local"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
+		{"bobLoginFailed", "", nil, AuditUserEvent("auth.loginFailed", bob, nil).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeFailed},
+		{"aliceBansBob", "", alice, AuditUserEvent("user.ban", bob, nil), data.AuditOutcomeSuccess},
+		{"aliceUpdatesDomain", "", alice, &AuditEvent{Action: "domain.update", ObjectType: data.AuditObjectDomain, ObjectID: &domainID, DomainID: &domainID, Audience: data.AuditAudienceDomain}, data.AuditOutcomeSuccess},
+		{"bobSsoLogin", "", bob, AuditUserEvent("auth.login", bob, map[string]any{"method": "sso"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
+		{"acmeWidget", "acme", alice, &AuditEvent{Action: "widget.paint", ObjectType: "widget", DomainID: &domainID}, data.AuditOutcomeSuccess},
+	}
+	ids := map[uuid.UUID]string{}
+	for i, r := range recs {
+		var ac *AuditContext
+		if r.actor == nil {
+			ac = NewAuditContext(nil, nil)
+		} else {
+			ac = &AuditContext{Actor: r.actor, CorrelationID: uuid.New()}
+		}
+		e, err := newAuditEntry(r.pluginID, ac, r.e, r.outcome, t0.Add(time.Duration(i)*time.Minute))
+		if err != nil {
+			t.Fatalf("newAuditEntry(%s) error = %v", r.name, err)
+		}
+		if err := persistence.ExecOne(stmtInsertAuditEntry(db, e)); err != nil {
+			t.Fatalf("insert(%s) error = %v", r.name, err)
+		}
+		ids[e.ID] = r.name
+	}
+
+	tests := []struct {
+		name string
+		f    *AuditFilter
+		want []string // Newest first
+	}{
+		{"no filter     ", &AuditFilter{}, []string{"acmeWidget", "bobSsoLogin", "aliceUpdatesDomain", "aliceBansBob", "bobLoginFailed", "aliceLogin"}},
+		{"host          ", &AuditFilter{PluginID: new("")}, []string{"bobSsoLogin", "aliceUpdatesDomain", "aliceBansBob", "bobLoginFailed", "aliceLogin"}},
+		{"plugin        ", &AuditFilter{PluginID: new("acme")}, []string{"acmeWidget"}},
+		{"action        ", &AuditFilter{Action: "auth.login"}, []string{"bobSsoLogin", "aliceLogin"}},
+		{"action prefix ", &AuditFilter{Action: "auth."}, []string{"bobSsoLogin", "bobLoginFailed", "aliceLogin"}},
+		{"actor         ", &AuditFilter{ActorUserID: &alice.ID}, []string{"acmeWidget", "aliceUpdatesDomain", "aliceBansBob", "aliceLogin"}},
+		{"object        ", &AuditFilter{ObjectType: data.AuditObjectUser, ObjectID: &bob.ID}, []string{"bobSsoLogin", "aliceBansBob", "bobLoginFailed"}},
+		{"domain        ", &AuditFilter{DomainID: &domainID}, []string{"acmeWidget", "aliceUpdatesDomain"}},
+		{"outcome       ", &AuditFilter{Outcome: data.AuditOutcomeFailed}, []string{"bobLoginFailed"}},
+		{"method        ", &AuditFilter{Method: "sso"}, []string{"bobSsoLogin"}},
+		{"from/to       ", &AuditFilter{From: new(t0.Add(time.Minute)), To: new(t0.Add(3 * time.Minute))}, []string{"aliceBansBob", "bobLoginFailed"}},
+		{"audience      ", &AuditFilter{Audiences: []data.AuditAudience{data.AuditAudienceDomain}}, []string{"aliceUpdatesDomain"}},
+		{"subject       ", &AuditFilter{SubjectID: &bob.ID}, []string{"bobSsoLogin", "aliceBansBob", "bobLoginFailed"}},
+		{"subject, self ", &AuditFilter{SubjectID: &bob.ID, Audiences: []data.AuditAudience{data.AuditAudienceSelf}}, []string{"bobSsoLogin", "bobLoginFailed"}},
+		{"unknown cursor", &AuditFilter{Before: new(uuid.New())}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var es []*data.AuditEntry
+			if err := stmtListAuditEntries(db, tt.f, sqliteJSONText).ScanStructs(&es); err != nil {
+				t.Fatalf("ScanStructs() error = %v", err)
+			}
+			var got []string
+			for _, e := range es {
+				got = append(got, ids[e.ID])
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestStmtListAuditEntries_paging(t *testing.T) {
+	db := newAuditTestDB(t)
+
+	// Record more than two pages of entries, three at a time sharing a timestamp, as entries recorded within the same
+	// instant do
+	t0 := time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC)
+	cnt := 2*util.ResultPageSize + 5
+	var all []*data.AuditEntry
+	for i := range cnt {
+		e, err := newAuditEntry("", NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, data.AuditOutcomeSuccess, t0.Add(time.Duration(i/3)*time.Second))
+		if err != nil {
+			t.Fatalf("newAuditEntry() error = %v", err)
+		}
+		if err := persistence.ExecOne(stmtInsertAuditEntry(db, e)); err != nil {
+			t.Fatalf("insert error = %v", err)
+		}
+		all = append(all, e)
+	}
+
+	// Page through them
+	var got []uuid.UUID
+	f := &AuditFilter{}
+	for page := 0; ; page++ {
+		var es []*data.AuditEntry
+		if err := stmtListAuditEntries(db, f, sqliteJSONText).ScanStructs(&es); err != nil {
+			t.Fatalf("page %d: ScanStructs() error = %v", page, err)
+		}
+		if len(es) == 0 {
+			break
+		}
+		if page > 3 {
+			t.Fatal("paging doesn't end")
+		}
+		for _, e := range es {
+			got = append(got, e.ID)
+		}
+		f.Before = &es[len(es)-1].ID
+	}
+
+	// Each entry must come exactly once, newest first, the higher ID first among those recorded together
+	slices.SortFunc(all, func(a, b *data.AuditEntry) int {
+		if c := b.CreatedTime.Compare(a.CreatedTime); c != 0 {
+			return c
+		}
+		return strings.Compare(b.ID.String(), a.ID.String())
+	})
+	var want []uuid.UUID
+	for _, e := range all {
+		want = append(want, e.ID)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("paged through %d entries in order %v, want %d in order %v", len(got), got, len(want), want)
+	}
+}
+
+func TestValidAuditActionFilter(t *testing.T) {
+	tests := []struct {
+		s    string
+		want bool
+	}{
+		{"", true},
+		{"user", true},
+		{"user.", true},
+		{"user.ban", true},
+		{"domain.ssoSecret.", true},
+		{".", false},
+		{"user..", false},
+		{"user%", false},
+		{"user_ban", false},
+		{"User.ban", false},
+		{strings.Repeat("a", data.MaxAuditActionLength+1), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.s, func(t *testing.T) {
+			if got := ValidAuditActionFilter(tt.s); got != tt.want {
+				t.Errorf("ValidAuditActionFilter(%q) = %v, want %v", tt.s, got, tt.want)
 			}
 		})
 	}

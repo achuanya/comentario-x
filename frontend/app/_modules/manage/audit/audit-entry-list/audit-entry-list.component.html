@@ -1,0 +1,165 @@
+@let rws = rows();
+<div *appLoader="!rws.length && rsEntriesPage.isLoading()">
+    <!-- Entry list -->
+    <div class="list-group audit-entry-list">
+        @for (row of rws; track row.entry.id) {
+            @let e = row.entry;
+            @let isOpen = expanded().has(e.id!);
+            <div animate.enter="fade-in" class="list-group-item audit-entry">
+                <div class="row flex-nowrap">
+                    <div class="col overflow-hidden">
+                        <!-- Message, outcome, and source -->
+                        <div>
+                            <span class="fw-bold audit-entry-message">{{ e.message || e.action }}</span>
+                            @switch (e.outcome) {
+                                @case ('denied') {
+                                    <span class="badge bg-danger ms-2 audit-entry-outcome" i18n>Denied</span>
+                                }
+                                @case ('failed') {
+                                    <span class="badge bg-warning text-dark ms-2 audit-entry-outcome" i18n>Failed</span>
+                                }
+                            }
+                            @if (e.pluginId) {
+                                <span class="badge rounded-pill bg-secondary ms-2 audit-entry-source" title="Recorded by plugin" i18n-title>
+                                    <fa-icon [icon]="faPuzzlePiece" class="me-1"/>{{ e.pluginId }}
+                                </span>
+                            }
+                        </div>
+
+                        <!-- Actor and object -->
+                        <div class="small">
+                            <span class="audit-entry-actor">
+                                @switch (e.actorKind) {
+                                    @case ('system') { <span class="fst-italic" i18n>System</span> }
+                                    @case ('anonymous') { <span class="fst-italic" i18n>Anonymous</span> }
+                                    @default {
+                                        @if (row.actorLink) {
+                                            <a [routerLink]="row.actorLink">{{ e.actorName }}</a>
+                                        } @else {
+                                            {{ e.actorName }}
+                                        }
+                                    }
+                                }
+                            </span>
+                            <span class="px-2">·</span>
+                            <span class="audit-entry-object">
+                                <span class="text-info colon me-1">
+                                    @switch (e.objectType) {
+                                        @case ('user')    { <ng-container i18n>User</ng-container> }
+                                        @case ('domain')  { <ng-container i18n>Domain</ng-container> }
+                                        @case ('comment') { <ng-container i18n>Comment</ng-container> }
+                                        @case ('webhook') { <ng-container i18n>Webhook</ng-container> }
+                                        @case ('config')  { <ng-container i18n>Configuration</ng-container> }
+                                        @default          { {{ e.objectType }} }
+                                    }
+                                </span>
+                                @if (row.objectLink) {
+                                    <a [routerLink]="row.objectLink">{{ e.objectName }}</a>
+                                } @else {
+                                    {{ e.objectName }}
+                                }
+                            </span>
+                        </div>
+
+                        <!-- Time -->
+                        <div class="small text-dimmed audit-entry-time">{{ e.createdTime | datetime }}</div>
+                    </div>
+
+                    <!-- Details toggle -->
+                    <div class="col-auto">
+                        <button [class.collapsed]="!isOpen" [attr.aria-expanded]="isOpen"
+                                [attr.aria-controls]="'audit-entry-details-' + e.id" (click)="toggle(e.id)"
+                                type="button" class="btn btn-sm btn-link collapse-toggler audit-entry-toggle"
+                                title="Details" i18n-title>
+                            <fa-icon [icon]="faChevronDown"/>
+                            <span class="visually-hidden" i18n>Details</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Details -->
+                @if (isOpen) {
+                    <div [id]="'audit-entry-details-' + e.id" animate.enter="fade-in" class="mt-2 small audit-entry-details">
+                        <!-- Field changes -->
+                        @if (row.changes.length) {
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-2 audit-entry-changes">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" i18n>Field</th>
+                                            <th scope="col" i18n>Old value</th>
+                                            <th scope="col" i18n>New value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (c of row.changes; track $index) {
+                                            <tr>
+                                                <td><code>{{ c.key }}</code></td>
+                                                @if (c.old === undefined && c.new === undefined) {
+                                                    <td colspan="2" class="fst-italic text-dimmed" i18n>(changed, not recorded)</td>
+                                                } @else {
+                                                    <td class="text-break">{{ formatValue(c.old) }}</td>
+                                                    <td class="text-break">{{ formatValue(c.new) }}</td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        <dl class="detail-table">
+                            <!-- Action -->
+                            <div>
+                                <dt i18n>Action</dt>
+                                <dd><code class="audit-entry-action">{{ e.action }}</code></dd>
+                            </div>
+                            <!-- Other details -->
+                            @for (d of row.details; track d.key) {
+                                <div class="audit-entry-detail">
+                                    <dt><code>{{ d.key }}</code></dt>
+                                    <dd class="text-wrap text-break">{{ d.value }}</dd>
+                                </div>
+                            }
+                            <!-- IP -->
+                            @if (e.ip) {
+                                <div>
+                                    <dt i18n>IP</dt>
+                                    <dd class="audit-entry-ip">{{ e.ip }}</dd>
+                                </div>
+                            }
+                            <!-- Audience -->
+                            @if (e.audience) {
+                                <div>
+                                    <dt i18n>Visible to</dt>
+                                    <dd class="audit-entry-audience">
+                                        @switch (e.audience) {
+                                            @case ('superuser') { <ng-container i18n>Superusers</ng-container> }
+                                            @case ('domain')    { <ng-container i18n>Domain owners</ng-container> }
+                                            @case ('self')      { <ng-container i18n>The user</ng-container> }
+                                        }
+                                    </dd>
+                                </div>
+                            }
+                            <!-- Correlation ID -->
+                            @if (e.correlationId) {
+                                <div>
+                                    <dt i18n>Request ID</dt>
+                                    <dd><code>{{ e.correlationId }}</code></dd>
+                                </div>
+                            }
+                        </dl>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- List footer -->
+    @if (!limit()) {
+        <app-list-footer [canLoadMore]="canLoadMore()" [loading]="rsEntriesPage.isLoading()" [count]="rws.length"
+                         (loadMore)="loadMore()"/>
+    } @else if (!rws.length) {
+        <app-list-footer [count]="0"/>
+    }
+</div>

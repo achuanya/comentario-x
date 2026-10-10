@@ -3,12 +3,130 @@ package handlers
 import (
 	"net/http"
 	"net/url"
+	"strings"
+	"time"
 
+	"github.com/go-openapi/runtime/middleware"
+	"github.com/go-openapi/strfmt"
+	"github.com/go-openapi/swag/conv"
+	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/plugin"
+	"gitlab.com/comentario/comentario/internal/api/exmodels"
+	"gitlab.com/comentario/comentario/internal/api/models"
+	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/persistence"
 	"gitlab.com/comentario/comentario/internal/svc"
+	"gitlab.com/comentario/comentario/internal/util"
 )
+
+// auditReader is who an audit entry list is being prepared for
+type auditReader int
+
+const (
+	auditReaderSuperuser   auditReader = iota // A superuser, who sees all of an entry
+	auditReaderDomainOwner                    // A domain owner, who doesn't see who made the request from where
+	auditReaderSelf                           // The user the entries are about
+)
+
+func AuditList(params api_general.AuditListParams, user *data.User) middleware.Responder {
+	// Verify the user is a superuser
+	if errm := Verifier.UserIsSuperuser(user); errm != nil {
+		return errm
+	}
+
+	// Make up a filter
+	f := &svc.AuditFilter{
+		Action:     conv.Value(params.Action),
+		ObjectType: conv.Value(params.ObjectType),
+		Outcome:    data.AuditOutcome(conv.Value(params.Outcome)),
+		Method:     conv.Value(params.Method),
+		From:       auditTime(params.From),
+		To:         auditTime(params.To),
+	}
+	if !svc.ValidAuditActionFilter(f.Action) {
+		return exmodels.ErrorInvalidPropertyValue.WithDetails("action")
+	}
+	if src := conv.Value(params.Source); src == "host" {
+		f.PluginID = new("")
+	} else if id, ok := strings.CutPrefix(src, "plugin:"); ok {
+		f.PluginID = &id
+	}
+	for _, p := range []struct {
+		dst **uuid.UUID
+		src *strfmt.UUID
+	}{
+		{&f.ActorUserID, params.ActorUserID},
+		{&f.ObjectID, params.ObjectID},
+		{&f.DomainID, params.DomainID},
+		{&f.Before, params.Before},
+	} {
+		var errm *exmodels.Error
+		if *p.dst, errm = parseUUIDPtr(p.src); errm != nil {
+			return errm
+		}
+	}
+
+	// Fetch the entries
+	es, errm := auditListEntries(f, params.HTTPRequest, auditReaderSuperuser)
+	if errm != nil {
+		return errm
+	}
+
+	// Succeeded
+	return api_general.NewAuditListOK().WithPayload(&api_general.AuditListOKBody{Entries: es})
+}
+
+func CurUserAuditList(params api_general.CurUserAuditListParams, user *data.User) middleware.Responder {
+	// Parse the cursor
+	before, errm := parseUUIDPtr(params.Before)
+	if errm != nil {
+		return errm
+	}
+
+	// Fetch the entries the user may read about themselves
+	es, errm := auditListEntries(
+		&svc.AuditFilter{SubjectID: &user.ID, Audiences: []data.AuditAudience{data.AuditAudienceSelf}, Before: before},
+		params.HTTPRequest,
+		auditReaderSelf)
+	if errm != nil {
+		return errm
+	}
+
+	// Succeeded
+	return api_general.NewCurUserAuditListOK().WithPayload(&api_general.CurUserAuditListOKBody{Entries: es})
+}
+
+func DomainAuditList(params api_general.DomainAuditListParams, user *data.User) middleware.Responder {
+	// Find the domain and verify the user can manage it
+	d, _, errm := domainGetWithUser(params.UUID, user, true)
+	if errm != nil {
+		return errm
+	}
+
+	// Parse the cursor
+	before, errm := parseUUIDPtr(params.Before)
+	if errm != nil {
+		return errm
+	}
+
+	// A superuser sees every entry of the domain, an owner only those meant for owners
+	f := &svc.AuditFilter{DomainID: &d.ID, Before: before}
+	reader := auditReaderSuperuser
+	if !user.IsSuperuser {
+		f.Audiences = []data.AuditAudience{data.AuditAudienceDomain}
+		reader = auditReaderDomainOwner
+	}
+
+	// Fetch the entries
+	es, errm := auditListEntries(f, params.HTTPRequest, reader)
+	if errm != nil {
+		return errm
+	}
+
+	// Succeeded
+	return api_general.NewDomainAuditListOK().WithPayload(&api_general.DomainAuditListOKBody{Entries: es})
+}
 
 // audit records the given success event in the audit log, in the given transaction, on behalf of the user making the
 // request. It's to be called once the action has succeeded, so that a failed or refused one leaves no entry
@@ -91,4 +209,74 @@ func auditURLHost(s string) string {
 		return u.Host
 	}
 	return ""
+}
+
+// auditListEntries fetches a page of audit entries matching the given filter, and converts them into API models fit for
+// the given reader, translated into the language of the request
+func auditListEntries(f *svc.AuditFilter, r *http.Request, reader auditReader) ([]*models.AuditEntry, *exmodels.Error) {
+	// Fetch the entries
+	as := svc.Services.AuditService(nil)
+	es, err := as.List(f)
+	if err != nil {
+		return nil, newError(err)
+	}
+
+	// Find out which of the objects they refer to still exist. The user's own entries link to nothing
+	var existing map[uuid.UUID]bool
+	if reader != auditReaderSelf {
+		if existing, err = as.ExistingIDs(es); err != nil {
+			return nil, newError(err)
+		}
+	}
+
+	// Convert the entries
+	lang := svc.Services.I18nService().GuessFrontendUserLanguage(r)
+	res := make([]*models.AuditEntry, len(es))
+	for i, e := range es {
+		res[i] = auditEntryToDTO(e, lang, existing, reader)
+	}
+	return res, nil
+}
+
+// auditEntryToDTO converts the given audit entry into an API model for the given reader, with its message translated
+// into the given language. existing is the set of IDs of objects that still exist
+func auditEntryToDTO(e *data.AuditEntry, lang string, existing map[uuid.UUID]bool, reader auditReader) *models.AuditEntry {
+	details := e.ParsedDetails()
+	dto := e.ToDTO(auditMessage(e, lang, details), details)
+	dto.ActorExists = e.ActorUserID.Valid && existing[e.ActorUserID.UUID]
+	dto.ObjectExists = e.ObjectID.Valid && existing[e.ObjectID.UUID]
+	dto.DomainExists = e.DomainID.Valid && existing[e.DomainID.UUID]
+	switch reader {
+	case auditReaderSuperuser:
+		dto.Audience = string(e.Audience)
+		dto.CorrelationID = strfmt.UUID(e.CorrelationID.String())
+		dto.IP = e.IP.String
+	case auditReaderSelf:
+		dto.IP = e.IP.String
+	}
+	return dto
+}
+
+// auditMessage returns the message of the given audit entry translated into the given language, using the given
+// details as its parameters, or an empty string if there's no such message, for instance because the plugin that
+// recorded the entry isn't loaded anymore
+func auditMessage(e *data.AuditEntry, lang string, details map[string]any) string {
+	// A plugin's message IDs are namespaced with its ID
+	id := e.MsgID
+	if e.PluginID != "" {
+		id = e.PluginID + util.PluginMessageIDSeparator + id
+	}
+	i18n := svc.Services.I18nService()
+	if !i18n.HasMessage(id) {
+		return ""
+	}
+	return i18n.TranslateMap(lang, id, details)
+}
+
+// auditTime converts an optional date-time parameter into an optional time
+func auditTime(dt *strfmt.DateTime) *time.Time {
+	if dt == nil {
+		return nil
+	}
+	return new(time.Time(*dt))
 }

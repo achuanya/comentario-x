@@ -32,6 +32,47 @@
 - {id: actionUnsubscribe,           translation: 'Unsubscribe'}
 - {id: actionUpvote,                translation: 'Upvote'}
 - {id: addCommentPlaceholder,       translation: 'Add a comment'}
+- {id: auditAuthLocked,             translation: 'Account locked after {{.attempts}} failed sign-in attempts'}
+- {id: auditAuthLogin,              translation: 'Signed in'}
+- {id: auditAuthLoginFailed,        translation: 'Failed to sign in'}
+- {id: auditAuthLogout,             translation: 'Signed out'}
+- {id: auditCommentApprove,         translation: 'Approved comment'}
+- {id: auditCommentDelete,          translation: 'Deleted comment'}
+- {id: auditCommentEdit,            translation: 'Edited comment'}
+- {id: auditCommentPending,         translation: 'Returned comment to moderation'}
+- {id: auditCommentReject,          translation: 'Rejected comment'}
+- {id: auditCommentSticky,          translation: 'Made comment sticky'}
+- {id: auditCommentUnsticky,        translation: 'Made comment non-sticky'}
+- {id: auditConfigDynamicReset,     translation: 'Reset configuration to defaults'}
+- {id: auditConfigDynamicUpdate,    translation: 'Updated configuration'}
+- {id: auditDomainAttrs,            translation: 'Edited domain attributes'}
+- {id: auditDomainClear,            translation: 'Cleared domain'}
+- {id: auditDomainCreate,           translation: 'Created domain'}
+- {id: auditDomainDelete,           translation: 'Deleted domain'}
+- {id: auditDomainExport,           translation: 'Exported domain data'}
+- {id: auditDomainImport,           translation: 'Imported data into domain'}
+- {id: auditDomainPurge,            translation: 'Purged {{.countComments}} comments'}
+- {id: auditDomainReadonly,         translation: 'Changed domain read-only status'}
+- {id: auditDomainSsoSecretNew,     translation: 'Generated new SSO secret'}
+- {id: auditDomainUpdate,           translation: 'Updated domain'}
+- {id: auditDomainUserRemove,       translation: 'Removed domain user'}
+- {id: auditDomainUserUpdate,       translation: 'Updated domain user'}
+- {id: auditUserAttrs,              translation: 'Edited user attributes'}
+- {id: auditUserBan,                translation: 'Banned user'}
+- {id: auditUserCreate,             translation: 'Created account'}
+- {id: auditUserDelete,             translation: 'Deleted user'}
+- {id: auditUserEmailChange,        translation: 'Changed email'}
+- {id: auditUserPasswordChange,     translation: 'Changed password'}
+- {id: auditUserPasswordReset,      translation: 'Reset password'}
+- {id: auditUserSessionsExpire,     translation: 'Expired all user sessions'}
+- {id: auditUserSuperuser,          translation: 'Made user a superuser'}
+- {id: auditUserUnban,              translation: 'Unbanned user'}
+- {id: auditUserUnlock,             translation: 'Unlocked user'}
+- {id: auditUserUpdate,             translation: 'Updated user'}
+- {id: auditWebhookCreate,          translation: 'Created webhook'}
+- {id: auditWebhookDelete,          translation: 'Deleted webhook'}
+- {id: auditWebhookSecretNew,       translation: 'Generated new webhook signing secret'}
+- {id: auditWebhookUpdate,          translation: 'Updated webhook'}
 - {id: avatarAlt,                   translation: 'Avatar'}
 - {id: btnBold,                     translation: 'Bold'}
 - {id: btnBulletList,               translation: 'Bullet list'}

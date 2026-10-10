@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faArrowDownUpAcrossLine, faAt, faChartLine, faChevronRight, faComments, faFileLines, faList, faPuzzlePiece, faQuestionCircle, faSignOutAlt, faTachometerAlt, faUsers, faUsersRectangle, faWrench } from '@fortawesome/free-solid-svg-icons';
+import { faArrowDownUpAcrossLine, faAt, faChartLine, faChevronRight, faComments, faFileLines, faList, faPuzzlePiece, faQuestionCircle, faScroll, faSignOutAlt, faTachometerAlt, faUsers, faUsersRectangle, faWrench } from '@fortawesome/free-solid-svg-icons';
 import { Paths } from '../../../_utils/consts';
 import { AuthService } from '../../../_services/auth.service';
 import { DomainSelectorService } from '../_services/domain-selector.service';
@@ -68,6 +68,7 @@ export class ControlCenterComponent {
     readonly faList                  = faList;
     readonly faPuzzlePiece           = faPuzzlePiece;
     readonly faQuestionCircle        = faQuestionCircle;
+    readonly faScroll                = faScroll;
     readonly faSignOutAlt            = faSignOutAlt;
     readonly faTachometerAlt         = faTachometerAlt;
     readonly faUsers                 = faUsers;

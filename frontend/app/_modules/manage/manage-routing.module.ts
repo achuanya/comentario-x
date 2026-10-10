@@ -38,6 +38,8 @@ import { DomainWebhookPropertiesComponent } from './domains/domain-webhooks/doma
 import { DomainWebhookEditComponent } from './domains/domain-webhooks/domain-webhook-edit/domain-webhook-edit.component';
 import { WebhookDeliveryPropertiesComponent } from './domains/domain-webhooks/webhook-delivery-properties/webhook-delivery-properties.component';
 import { PluginService } from '../plugin/_services/plugin.service';
+import { AuditLogComponent } from './audit/audit-log/audit-log.component';
+import { DomainAuditComponent } from './domains/domain-audit/domain-audit.component';
 
 const children: Routes = [
     // Default route
@@ -89,6 +91,9 @@ const children: Routes = [
             // Operations
             {path: 'operations',          component: DomainOperationsComponent,     canActivate: [ManageGuard.canManageDomain]},
 
+            // Activity
+            {path: 'audit',               component: DomainAuditComponent,          canActivate: [ManageGuard.canManageDomain]},
+
         ],
         canActivate: [ManageGuard.selectDomain],
     },
@@ -98,6 +103,9 @@ const children: Routes = [
     {path: 'users/:id',            component: UserPropertiesComponent,       canActivate: [ManageGuard.isSuper]},
     {path: 'users/:id/edit',       component: UserEditComponent,             canActivate: [ManageGuard.isSuper]},
     {path: 'users/:id/attrs',      component: UserAttrsEditComponent,        canActivate: [ManageGuard.isSuper]},
+
+    // Audit log
+    {path: 'audit',                component: AuditLogComponent,             canActivate: [ManageGuard.isSuper]},
 
     // Config
     {path: 'config/edit',          component: ConfigEditComponent,           canActivate: [ManageGuard.isSuper]},

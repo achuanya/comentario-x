@@ -122,6 +122,7 @@ type mockServiceManager struct {
 	domainConfig *mockDomainConfigService
 	dynConfig    *mockDynConfigService
 	domain       *mockDomainService
+	i18n         svc.I18nService
 	page         *mockPageService
 	user         *mockUserService
 }
@@ -136,6 +137,10 @@ func (m *mockServiceManager) DomainService(*persistence.DatabaseTx) svc.DomainSe
 
 func (m *mockServiceManager) DynConfigService() svc.DynConfigService {
 	return m.dynConfig
+}
+
+func (m *mockServiceManager) I18nService() svc.I18nService {
+	return m.i18n
 }
 
 func (m *mockServiceManager) PageService(*persistence.DatabaseTx) svc.PageService {

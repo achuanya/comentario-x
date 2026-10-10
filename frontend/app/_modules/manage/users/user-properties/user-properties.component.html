@@ -92,6 +92,22 @@
             <app-list-footer [count]="dus?.length"/>
         </section>
 
+        <!-- Activity -->
+        @if (auditSource(); as src) {
+            <section id="user-activity">
+                <div class="d-flex flex-wrap align-items-baseline">
+                    <!-- Heading -->
+                    <h2 class="me-auto" i18n>Activity</h2>
+                    <!-- Links to the log -->
+                    <a [routerLink]="Paths.manage.audit" [queryParams]="{actorUserId: u.id}"
+                       class="btn btn-sm btn-outline-secondary mb-2 me-2" id="user-activity-actor" i18n>Actions by user</a>
+                    <a [routerLink]="Paths.manage.audit" [queryParams]="{objectType: 'user', objectId: u.id}"
+                       class="btn btn-sm btn-outline-secondary mb-2" id="user-activity-all" i18n>Show all</a>
+                </div>
+                <app-audit-entry-list [source]="src" [limit]="5"/>
+            </section>
+        }
+
         <!-- User sessions -->
         <section [appSpinner]="rsSessionsPage.isLoading" spinnerSize="lg" id="user-sessions">
             @let uss = sessions();

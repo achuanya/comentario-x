@@ -1,0 +1,13 @@
+<!-- Header with the badge -->
+<header class="d-flex flex-wrap align-items-center mb-3">
+    <h1 class="mb-0 me-2" i18n="heading">Activity</h1>
+    <app-domain-badge/>
+</header>
+
+<!-- Page notices -->
+<app-notice-outlet placement="page"/>
+
+<!-- Entries, when there's a domain -->
+@if (source(); as src) {
+    <app-audit-entry-list [source]="src" id="domain-audit"/>
+}

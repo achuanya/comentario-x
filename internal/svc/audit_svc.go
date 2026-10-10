@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/doug-martin/goqu/v9"
+	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/data"
@@ -35,6 +37,30 @@ type AuditService interface {
 	// Meant for an outcome the caller's transaction won't keep, such as a refused or failed attempt. Does nothing if
 	// the audit log is disabled
 	RecordDetached(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error
+	// List returns a page of entries matching the given filter, newest first
+	List(f *AuditFilter) ([]*data.AuditEntry, error)
+	// ExistingIDs returns which of the users, domains, comments, and webhooks the given entries refer to (as their
+	// actor, object, or domain) still exist, as a set of IDs
+	ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool, error)
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// AuditFilter selects audit entries to list. A zero value selects all of them
+type AuditFilter struct {
+	PluginID    *string              // ID of the plugin that recorded the entries, empty for the host; nil for any
+	Action      string               // Action name, or its beginning ending with a dot ("user." for user.*); empty for any
+	ActorUserID *uuid.UUID           // ID of the acting user
+	ObjectType  string               // Type of the object acted on
+	ObjectID    *uuid.UUID           // ID of the object acted on
+	DomainID    *uuid.UUID           // ID of the domain the entries belong to
+	Outcome     data.AuditOutcome    // Outcome of the action
+	Method      string               // Authentication method recorded in the entries' details
+	From        *time.Time           // Earliest time of the entries, inclusive
+	To          *time.Time           // Latest time of the entries, exclusive
+	Audiences   []data.AuditAudience // Audiences the entries must be meant for; empty for any
+	SubjectID   *uuid.UUID           // ID of a user who must be either the actor or the object (of type user)
+	Before      *uuid.UUID           // ID of the last entry of the previous page; nil for the first page
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -166,6 +192,118 @@ func (svc *auditService) record(x persistence.DBX, ac *AuditContext, e *AuditEve
 	return nil
 }
 
+func (svc *auditService) List(f *AuditFilter) ([]*data.AuditEntry, error) {
+	logger.Debugf("auditService.List(%#v)", f)
+
+	// Query a page of entries
+	var es []*data.AuditEntry
+	if err := stmtListAuditEntries(svc.dbx(), f, svc.db.JSONText).ScanStructs(&es); err != nil {
+		return nil, translateDBErrors("auditService.List/ScanStructs", err)
+	}
+	return es, nil
+}
+
+func (svc *auditService) ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool, error) {
+	// Collect the IDs to check, by the table holding them
+	ids := map[string][]uuid.UUID{}
+	add := func(table string, id uuid.NullUUID) {
+		if id.Valid && !slices.Contains(ids[table], id.UUID) {
+			ids[table] = append(ids[table], id.UUID)
+		}
+	}
+	for _, e := range es {
+		add("cm_users", e.ActorUserID)
+		add("cm_domains", e.DomainID)
+		if table, ok := auditObjectTables[e.ObjectType]; ok && e.PluginID == "" {
+			add(table, e.ObjectID)
+		}
+	}
+
+	// Find which of them exist
+	res := make(map[uuid.UUID]bool)
+	for table, tids := range ids {
+		var found []uuid.UUID
+		if err := svc.dbx().From(table).Select("id").Where(goqu.C("id").In(tids)).ScanVals(&found); err != nil {
+			return nil, translateDBErrors("auditService.ExistingIDs/ScanVals", err)
+		}
+		for _, id := range found {
+			res[id] = true
+		}
+	}
+	return res, nil
+}
+
+// auditObjectTables maps the types of the objects the host records entries about to the tables holding them
+var auditObjectTables = map[string]string{
+	data.AuditObjectComment: "cm_comments",
+	data.AuditObjectDomain:  "cm_domains",
+	data.AuditObjectUser:    "cm_users",
+	data.AuditObjectWebhook: "cm_domain_webhooks",
+}
+
+// stmtListAuditEntries returns a statement selecting a page of audit entries matching the given filter, newest first.
+// jsonText makes an expression extracting a key from a JSON column, which is database-specific
+func stmtListAuditEntries(x persistence.DBX, f *AuditFilter, jsonText func(col, key string) exp.LiteralExpression) *goqu.SelectDataset {
+	// The entries are ordered by time, then by ID, which only breaks ties: being a UUIDv7, it follows the time anyway
+	q := x.From("cm_audit_log").
+		Order(goqu.C("ts_created").Desc(), goqu.C("id").Desc()).
+		Limit(util.ResultPageSize)
+
+	// Apply the filter
+	if f.PluginID != nil {
+		q = q.Where(goqu.C("plugin_id").Eq(*f.PluginID))
+	}
+	if a := f.Action; strings.HasSuffix(a, ".") {
+		// The action is supposed to be validated with ValidAuditActionFilter(), which leaves no LIKE wildcards in it
+		q = q.Where(goqu.C("action").Like(a + "%"))
+	} else if a != "" {
+		q = q.Where(goqu.C("action").Eq(a))
+	}
+	if f.ActorUserID != nil {
+		q = q.Where(goqu.C("actor_user_id").Eq(f.ActorUserID))
+	}
+	if f.ObjectType != "" {
+		q = q.Where(goqu.C("object_type").Eq(f.ObjectType))
+	}
+	if f.ObjectID != nil {
+		q = q.Where(goqu.C("object_id").Eq(f.ObjectID))
+	}
+	if f.DomainID != nil {
+		q = q.Where(goqu.C("domain_id").Eq(f.DomainID))
+	}
+	if f.Outcome != "" {
+		q = q.Where(goqu.C("outcome").Eq(string(f.Outcome)))
+	}
+	if f.Method != "" {
+		// No index serves this one: the other filters, and the time, narrow the rows down first
+		q = q.Where(jsonText("details", "method").Eq(f.Method))
+	}
+	if f.From != nil {
+		q = q.Where(goqu.C("ts_created").Gte(f.From.UTC()))
+	}
+	if f.To != nil {
+		q = q.Where(goqu.C("ts_created").Lt(f.To.UTC()))
+	}
+	if len(f.Audiences) > 0 {
+		q = q.Where(goqu.C("audience").In(f.Audiences))
+	}
+	if f.SubjectID != nil {
+		q = q.Where(goqu.Or(
+			goqu.C("actor_user_id").Eq(f.SubjectID),
+			goqu.And(goqu.C("object_type").Eq(data.AuditObjectUser), goqu.C("object_id").Eq(f.SubjectID))))
+	}
+
+	// Continue after the cursor entry: older than it, or as old with a lower ID. An entry that's gone (cleaned up)
+	// yields no time, hence no rows: the list has ended anyway
+	if f.Before != nil {
+		ts := x.From("cm_audit_log").Select("ts_created").Where(goqu.C("id").Eq(f.Before))
+		q = q.Where(goqu.Or(
+			goqu.C("ts_created").Lt(ts),
+			goqu.And(goqu.C("ts_created").Eq(ts), goqu.C("id").Lt(f.Before))))
+	}
+	return q
+}
+
 // stmtInsertAuditEntry returns a statement inserting the given audit entry
 func stmtInsertAuditEntry(x persistence.DBX, e *data.AuditEntry) *goqu.InsertDataset {
 	return x.Insert("cm_audit_log").Rows(e)
@@ -268,6 +406,12 @@ func newAuditEntry(pluginID string, ac *AuditContext, e *AuditEvent, outcome dat
 		entry.IP = sql.NullString{String: util.TruncateStr(ip, data.MaxAuditIPLength), Valid: true}
 	}
 	return entry, nil
+}
+
+// ValidAuditActionFilter returns whether the given string is valid as AuditFilter.Action: empty, an action name, or
+// its beginning ending with a dot
+func ValidAuditActionFilter(s string) bool {
+	return s == "" || len(s) <= data.MaxAuditActionLength && auditNameRegex.MatchString(strings.TrimSuffix(s, "."))
 }
 
 // auditMsgID derives a message ID from the given action name: "user.ban" becomes "auditUserBan"

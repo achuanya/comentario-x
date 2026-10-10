@@ -241,3 +241,16 @@
         <app-no-data/>
     }
 </section>
+
+<!-- Activity: only for superuser/owner -->
+@if (auditSource(); as src) {
+    <section id="domain-activity">
+        <div class="d-flex flex-wrap align-items-baseline">
+            <!-- Heading -->
+            <h2 class="me-auto" i18n>Activity</h2>
+            <!-- Link to the whole log -->
+            <a routerLink="audit" class="btn btn-sm btn-outline-secondary mb-2" id="domain-activity-all" i18n>Show all</a>
+        </div>
+        <app-audit-entry-list [source]="src" [limit]="5"/>
+    </section>
+}

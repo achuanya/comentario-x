@@ -44,3 +44,25 @@ func TestDatabase_parseMetadata(t *testing.T) {
 		})
 	}
 }
+
+func TestDatabase_JSONText(t *testing.T) {
+	tests := []struct {
+		dialect dbDialect
+		want    string
+	}{
+		{dbPostgres, `SELECT * FROM "t" WHERE ((details::jsonb->>'method') = 'sso')`},
+		{dbSQLite3, "SELECT * FROM `t` WHERE (json_extract(details, '$.method') = 'sso')"},
+	}
+	for _, tt := range tests {
+		t.Run(string(tt.dialect), func(t *testing.T) {
+			db := &Database{dialect: tt.dialect}
+			got, _, err := tt.dialect.dialectWrapper().From("t").Where(db.JSONText("details", "method").Eq("sso")).ToSQL()
+			if err != nil {
+				t.Fatalf("ToSQL() error = %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("got %s, want %s", got, tt.want)
+			}
+		})
+	}
+}

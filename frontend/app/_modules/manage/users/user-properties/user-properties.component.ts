@@ -22,6 +22,7 @@ import { PrincipalService } from '../../../../_services/principal.service';
 import { paged, resValue } from '../../../../_utils/resource';
 import { NoticeComponent } from '../../../tools/notice/notice.component';
 import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
+import { AuditEntryListComponent, AuditEntrySource } from '../../audit/audit-entry-list/audit-entry-list.component';
 
 interface WipeCommentsData {
     /** Whether to mark all comments as deleted. */
@@ -48,6 +49,7 @@ interface WipeCommentsData {
         FormField,
         FormField,
         NoticeOutletComponent,
+        AuditEntryListComponent,
     ],
 })
 export class UserPropertiesComponent {
@@ -79,6 +81,14 @@ export class UserPropertiesComponent {
 
     /** Domains of domainUsers. */
     readonly domains = computed<Map<string, Domain>>(() => new Map<string, Domain>(resValue(this.rsUser)?.domains?.map(d => [d.id!, d])));
+
+    /** Source of the latest audit entries about the user. Starts anew whenever the user is reloaded. */
+    readonly auditSource = computed<AuditEntrySource | undefined>(() => {
+        const id = this.user()?.id;
+        return id ?
+            (before => this.api.auditList(undefined, undefined, undefined, 'user', id, undefined, undefined, undefined, undefined, undefined, before)) :
+            undefined;
+    });
 
     /** Whether the user is the currently authenticated principal. */
     readonly isSelf = computed(() => this.id() && this.id() === this.principal()?.id);
