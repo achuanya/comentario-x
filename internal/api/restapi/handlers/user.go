@@ -34,6 +34,8 @@ func UserAttrsUpdate(params api_general.UserAttrsUpdateParams, user *data.User) 
 			if err := svc.Services.UserService(tx).WithActor(user).UpdateAttrs(u, changes, force); err != nil {
 				return err
 			}
+
+			// Post an audit record
 			return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.attrs", u, auditAttrDetails(changes, force)))
 		})
 	if errm != nil {
@@ -116,11 +118,18 @@ func UserBan(params api_general.UserBanParams, user *data.User) middleware.Respo
 		if ban {
 			action = "user.ban"
 		}
-		return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent(action, u, map[string]any{
-			"deleteComments":       params.Body.DeleteComments,
-			"purgeComments":        params.Body.PurgeComments,
-			"countDeletedComments": cntDel,
-		}))
+		return audit(
+			tx,
+			user,
+			params.HTTPRequest,
+			svc.AuditUserEvent(
+				action,
+				u,
+				map[string]any{
+					"deleteComments":       params.Body.DeleteComments,
+					"purgeComments":        params.Body.PurgeComments,
+					"countDeletedComments": cntDel,
+				}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -158,11 +167,20 @@ func UserDelete(params api_general.UserDeleteParams, user *data.User) middleware
 		if cntDel, err = svc.Services.UserService(tx).DeleteUserByID(u, params.Body.DeleteComments, params.Body.PurgeComments); err != nil {
 			return err
 		}
-		return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.delete", u, map[string]any{
-			"deleteComments":       params.Body.DeleteComments,
-			"purgeComments":        params.Body.PurgeComments,
-			"countDeletedComments": cntDel,
-		}))
+
+		// Post an audit record
+		return audit(
+			tx,
+			user,
+			params.HTTPRequest,
+			svc.AuditUserEvent(
+				"user.delete",
+				u,
+				map[string]any{
+					"deleteComments":       params.Body.DeleteComments,
+					"purgeComments":        params.Body.PurgeComments,
+					"countDeletedComments": cntDel,
+				}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -266,11 +284,13 @@ func UserSessionsExpire(params api_general.UserSessionsExpireParams, user *data.
 		if err := svc.Services.UserService(tx).ExpireUserSessions(userID); err != nil {
 			return err
 		}
-		return audit(tx, user, params.HTTPRequest, &svc.AuditEvent{
-			Action:     "user.sessions.expire",
-			ObjectType: data.AuditObjectUser,
-			ObjectID:   userID,
-		})
+
+		// Post an audit record
+		return audit(
+			tx,
+			user,
+			params.HTTPRequest,
+			&svc.AuditEvent{Action: "user.sessions.expire", ObjectType: data.AuditObjectUser, ObjectID: userID})
 	}); err != nil {
 		return newError(err)
 	}
@@ -298,6 +318,8 @@ func UserUnlock(params api_general.UserUnlockParams, user *data.User) middleware
 			if err := svc.Services.UserService(tx).UpdateLoginLocked(u.WithLocked(false)); err != nil {
 				return err
 			}
+
+			// Post an audit record
 			return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.unlock", u, nil))
 		}); err != nil {
 			return newError(err)
@@ -326,7 +348,7 @@ func UserUpdate(params api_general.UserUpdateParams, user *data.User) middleware
 	}
 
 	// Keep the properties as they are now, to record what has changed
-	old := *u
+	oldUser := *u
 
 	// Email, name, password, website can only be updated for a local user (email and name are mandatory)
 	dto := params.Body.User
@@ -388,14 +410,14 @@ func UserUpdate(params api_general.UserUpdateParams, user *data.User) middleware
 
 		// Record what has changed, if anything
 		cc := svc.AuditChanges{}.
-			Add("email", old.Email, u.Email).
-			Add("name", old.Name, u.Name).
-			Add("websiteUrl", old.WebsiteURL, u.WebsiteURL).
-			AddSecret("password", old.PasswordHash != u.PasswordHash).
-			Add("confirmed", old.Confirmed, u.Confirmed).
-			Add("isSuperuser", old.IsSuperuser, u.IsSuperuser).
-			Add("remarks", old.Remarks, u.Remarks).
-			Add("langId", old.LangID, u.LangID)
+			Add("email", oldUser.Email, u.Email).
+			Add("name", oldUser.Name, u.Name).
+			Add("websiteUrl", oldUser.WebsiteURL, u.WebsiteURL).
+			AddSecret("password", oldUser.PasswordHash != u.PasswordHash).
+			Add("confirmed", oldUser.Confirmed, u.Confirmed).
+			Add("isSuperuser", oldUser.IsSuperuser, u.IsSuperuser).
+			Add("remarks", oldUser.Remarks, u.Remarks).
+			Add("langId", oldUser.LangID, u.LangID)
 		if len(cc) == 0 {
 			return nil
 		}

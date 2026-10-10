@@ -329,3 +329,18 @@ func TestDomainWebhook_DisableReason(t *testing.T) {
 		})
 	}
 }
+
+func TestDomainWebhook_EventsString(t *testing.T) {
+	a := &DomainWebhook{Events: []WebhookEventType{WebhookEventCommentUpdated, WebhookEventCommentCreated}}
+	b := &DomainWebhook{Events: []WebhookEventType{WebhookEventCommentCreated, WebhookEventCommentUpdated}}
+	if got, want := a.EventsString(), "comment.created,comment.updated"; got != want {
+		t.Errorf("EventsString() = %q, want %q", got, want)
+	}
+	// The order a subscription is listed in isn't a change
+	if a.EventsString() != b.EventsString() {
+		t.Error("EventsString() differs for the same subscription listed in another order")
+	}
+	if got := (&DomainWebhook{}).EventsString(); got != "" {
+		t.Errorf("EventsString() = %q for no events, want \"\"", got)
+	}
+}

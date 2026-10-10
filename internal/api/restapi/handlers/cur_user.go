@@ -11,6 +11,7 @@ import (
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
 	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/data"
+	"gitlab.com/comentario/comentario/internal/persistence"
 	"gitlab.com/comentario/comentario/internal/svc"
 	"gitlab.com/comentario/comentario/internal/util"
 )
@@ -34,8 +35,15 @@ func CurUserEmailUpdateConfirm(params api_general.CurUserEmailUpdateConfirmParam
 	}
 
 	// Update the user, if the email is changing
-	if newEmail != user.Email {
-		if err := svc.Services.UserService(nil).Update(user.WithEmail(newEmail)); err != nil {
+	if oldEmail := user.Email; newEmail != oldEmail {
+		if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+			if err := svc.Services.UserService(tx).Update(user.WithEmail(newEmail)); err != nil {
+				return err
+			}
+
+			// Post an audit record
+			return audit(tx, user, params.HTTPRequest, auditSelfEvent("user.email.change", user, svc.AuditChanges{}.Add("email", oldEmail, newEmail).Details()))
+		}); err != nil {
 			return newError(err)
 		}
 	}
@@ -130,9 +138,11 @@ func CurUserSetAvatarFromGravatar(_ api_general.CurUserSetAvatarFromGravatarPara
 
 func CurUserUpdate(params api_general.CurUserUpdateParams, user *data.User) middleware.Responder {
 	// If it's a local user
+	pwdChanged := false
 	if user.IsLocal() {
 		// If the password is getting changed, verify the current password
 		if params.Body.NewPassword != "" {
+			pwdChanged = true
 			if errm := Verifier.UserCurrentPassword(user, params.Body.CurPassword); errm != nil {
 				return errm
 			}
@@ -155,7 +165,17 @@ func CurUserUpdate(params api_general.CurUserUpdateParams, user *data.User) midd
 
 	// Update the user
 	user.WithLangID(conv.Value(params.Body.LangID))
-	if err := svc.Services.UserService(nil).Update(user); err != nil {
+	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+		if err := svc.Services.UserService(tx).Update(user); err != nil {
+			return err
+		}
+
+		// A password change is the one thing here worth recording: it's what an account takeover would do first
+		if !pwdChanged {
+			return nil
+		}
+		return audit(tx, user, params.HTTPRequest, auditSelfEvent("user.password.change", user, nil))
+	}); err != nil {
 		return newError(err)
 	}
 

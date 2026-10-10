@@ -185,19 +185,19 @@ func (m *serviceManager) AuditService(tx *persistence.DatabaseTx) AuditService {
 }
 
 func (m *serviceManager) AuthService(tx *persistence.DatabaseTx) AuthService {
-	return &authService{dbTxAware{tx: tx, db: m.db}}
+	return &authService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) AuthSessionService(tx *persistence.DatabaseTx) AuthSessionService {
-	return &authSessionService{dbTxAware{tx: tx, db: m.db}}
+	return &authSessionService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) AvatarService(tx *persistence.DatabaseTx) AvatarService {
-	return &avatarService{dbTxAware{tx: tx, db: m.db}}
+	return &avatarService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) CommentService(tx *persistence.DatabaseTx) CommentService {
-	return &commentService{dbTxAware{tx: tx, db: m.db}}
+	return &commentService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) CreateTx() (*persistence.DatabaseTx, error) {
@@ -284,7 +284,7 @@ func (m *serviceManager) I18nService() I18nService {
 }
 
 func (m *serviceManager) ImportExportService(tx *persistence.DatabaseTx) ImportExportService {
-	return &importExportService{dbTxAware{tx: tx, db: m.db}}
+	return &importExportService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) Initialise() {
@@ -333,7 +333,7 @@ func (m *serviceManager) MailService() MailService {
 }
 
 func (m *serviceManager) PageService(tx *persistence.DatabaseTx) PageService {
-	return &pageService{dbTxAware{tx: tx, db: m.db}}
+	return &pageService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) PageTitleFetcher() PageTitleFetcher {
@@ -410,11 +410,11 @@ func (m *serviceManager) StartOfDay(col string) exp.LiteralExpression {
 }
 
 func (m *serviceManager) StatsService(tx *persistence.DatabaseTx) StatsService {
-	return &statsService{dbTxAware{tx: tx, db: m.db}}
+	return &statsService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) TokenService(tx *persistence.DatabaseTx) TokenService {
-	return &tokenService{dbTxAware{tx: tx, db: m.db}}
+	return &tokenService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) UserAttrStore(tx *persistence.DatabaseTx) xintf.AttrStore {
@@ -446,7 +446,7 @@ func (m *serviceManager) WebhookDispatcher() WebhookDispatcher {
 }
 
 func (m *serviceManager) WebhookService(tx *persistence.DatabaseTx) WebhookService {
-	return &webhookService{dbTxAware{tx: tx, db: m.db}}
+	return &webhookService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) WithTx(f func(tx *persistence.DatabaseTx) error) error {

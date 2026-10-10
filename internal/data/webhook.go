@@ -218,6 +218,17 @@ func (w *DomainWebhook) DisplayName() string {
 	return w.URL
 }
 
+// EventsString returns the event types the webhook is subscribed to, sorted and comma-separated, so that two
+// subscriptions compare equal when they are, whatever the order they're listed in
+func (w *DomainWebhook) EventsString() string {
+	ss := make([]string, len(w.Events))
+	for i, e := range w.Events {
+		ss[i] = string(e)
+	}
+	slices.Sort(ss)
+	return strings.Join(ss, ",")
+}
+
 // IsSubscribedTo returns whether the webhook is subscribed to the given event type
 func (w *DomainWebhook) IsSubscribedTo(et WebhookEventType) bool {
 	return slices.Contains(w.Events, et)

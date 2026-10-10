@@ -3,6 +3,7 @@ package handlers
 import (
 	"fmt"
 	"maps"
+	"net/http"
 	"slices"
 
 	"github.com/go-openapi/runtime/middleware"
@@ -13,6 +14,7 @@ import (
 	"gitlab.com/comentario/comentario/internal/api/models"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
 	"gitlab.com/comentario/comentario/internal/data"
+	"gitlab.com/comentario/comentario/internal/persistence"
 	"gitlab.com/comentario/comentario/internal/svc"
 	"gitlab.com/comentario/comentario/internal/util"
 )
@@ -63,7 +65,7 @@ func CommentCount(params api_general.CommentCountParams, user *data.User) middle
 
 func CommentDelete(params api_general.CommentDeleteParams, user *data.User) middleware.Responder {
 	// Delete the comment
-	if errm := commentDelete(params.UUID, user); errm != nil {
+	if errm := commentDelete(params.UUID, user, params.HTTPRequest); errm != nil {
 		return errm
 	}
 
@@ -186,7 +188,7 @@ func CommentList(params api_general.CommentListParams, user *data.User) middlewa
 
 func CommentModerate(params api_general.CommentModerateParams, user *data.User) middleware.Responder {
 	// Update the comment
-	if errm := commentModerate(params.UUID, user, conv.Value(params.Body.Pending), conv.Value(params.Body.Approve)); errm != nil {
+	if errm := commentModerate(params.UUID, user, params.HTTPRequest, conv.Value(params.Body.Pending), conv.Value(params.Body.Approve)); errm != nil {
 		return errm
 	}
 
@@ -211,7 +213,7 @@ func commentCountsUpdate(domain *data.Domain, page *data.DomainPage, countedBefo
 }
 
 // commentDelete verifies the user is allowed to delete a comment (specified by its ID) and deletes it
-func commentDelete(commentUUID strfmt.UUID, user *data.User) *exmodels.Error {
+func commentDelete(commentUUID strfmt.UUID, user *data.User, r *http.Request) *exmodels.Error {
 	// Find the comment and related objects
 	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(commentUUID, &user.ID)
 	if errm != nil {
@@ -223,9 +225,19 @@ func commentDelete(commentUUID strfmt.UUID, user *data.User) *exmodels.Error {
 		return errm
 	}
 
-	// Mark the comment deleted. No transaction required as it's an atomic operation
+	// Mark the comment deleted
 	wasCounted := comment.IsCounted()
-	if err := svc.Services.CommentService(nil).MarkDeleted(comment, &user.ID); err != nil {
+	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+		if err := svc.Services.CommentService(tx).MarkDeleted(comment, &user.ID); err != nil {
+			return err
+		}
+
+		// Record the action, unless the authors are deleting their own comment, which is no moderation
+		if comment.IsAuthoredBy(user) {
+			return nil
+		}
+		return audit(tx, user, r, svc.AuditCommentEvent("comment.delete", domain, page, comment, commentAuditDetails(comment)))
+	}); err != nil {
 		return newError(err)
 	}
 
@@ -268,7 +280,7 @@ func commentGetCommentPageDomainUser(commentUUID strfmt.UUID, curUserID *uuid.UU
 }
 
 // commentModerate verifies the user is allowed to moderate a comment (specified by its ID) and updates it
-func commentModerate(commentUUID strfmt.UUID, curUser *data.User, pending, approve bool) *exmodels.Error {
+func commentModerate(commentUUID strfmt.UUID, curUser *data.User, r *http.Request, pending, approve bool) *exmodels.Error {
 	// Find the comment and related objects
 	comment, page, domain, curDomainUser, errm := commentGetCommentPageDomainUser(commentUUID, &curUser.ID)
 	if errm != nil {
@@ -286,10 +298,24 @@ func commentModerate(commentUUID strfmt.UUID, curUser *data.User, pending, appro
 		reason = fmt.Sprintf("Set to pending by %s <%s>", curUser.Name, curUser.Email)
 	}
 
-	// Update the comment's state in the database. No transaction required as it's an atomic operation
+	// Update the comment's state in the database
 	wasCounted := comment.IsCounted()
 	comment.WithModerated(&curUser.ID, pending, approve, reason)
-	if err := svc.Services.CommentService(nil).Moderated(comment); err != nil {
+	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+		if err := svc.Services.CommentService(tx).Moderated(comment); err != nil {
+			return err
+		}
+
+		// Record the action
+		action := "comment.reject"
+		switch {
+		case pending:
+			action = "comment.pending"
+		case approve:
+			action = "comment.approve"
+		}
+		return audit(tx, curUser, r, svc.AuditCommentEvent(action, domain, page, comment, commentAuditDetails(comment)))
+	}); err != nil {
 		return newError(err)
 	}
 
@@ -315,4 +341,13 @@ func commentWebSocketNotify(page *data.DomainPage, comment *data.Comment, action
 	if ws.Active() {
 		go ws.Send(&page.DomainID, &comment.ID, data.NullUUIDPtr(&comment.ParentID), page.Path, action)
 	}
+}
+
+// commentAuditDetails returns the details of an audit entry about the given comment: whose it is, and where it sits
+func commentAuditDetails(c *data.Comment) map[string]any {
+	m := map[string]any{"pageId": c.PageID, "authorName": c.AuthorName}
+	if !c.IsAnonymous() {
+		m["authorId"] = c.UserCreated.UUID
+	}
+	return m
 }

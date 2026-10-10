@@ -43,9 +43,15 @@ func DomainAttrsUpdate(params api_general.DomainAttrsUpdateParams, user *data.Us
 			if err := svc.Services.DomainService(tx).WithActor(user).UpdateAttrs(d, changes, force); err != nil {
 				return err
 			}
-			e := svc.AuditDomainEvent("domain.attrs", d, auditAttrDetails(changes, force))
-			e.Audience = data.AuditAudienceSuperuser // Attributes are only edited, and seen, by superusers
-			return audit(tx, user, params.HTTPRequest, e)
+
+			// Post an audit record
+			return audit(
+				tx,
+				user,
+				params.HTTPRequest,
+				svc.AuditDomainEvent("domain.attrs", d, auditAttrDetails(changes, force)).
+					// Attributes are only edited, and seen, by superusers
+					WithAudience(data.AuditAudienceSuperuser))
 		})
 	if errm != nil {
 		return errm
@@ -67,6 +73,8 @@ func DomainClear(params api_general.DomainClearParams, user *data.User) middlewa
 		if err := svc.Services.DomainService(tx).ClearByID(&d.ID); err != nil {
 			return err
 		}
+
+		// Post an audit record
 		return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.clear", d, nil))
 	}); err != nil {
 		return newError(err)
@@ -99,6 +107,8 @@ func DomainDelete(params api_general.DomainDeleteParams, user *data.User) middle
 		if err := svc.Services.DomainService(tx).WithActor(user).DeleteByID(d); err != nil {
 			return err
 		}
+
+		// Post an audit record
 		return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.delete", d, nil))
 	}); err != nil {
 		return newError(err)
@@ -119,8 +129,16 @@ func DomainExport(params api_general.DomainExportParams, user *data.User) middle
 	var b []byte
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 		var err error
-		b, err = svc.Services.ImportExportService(tx).Export(&d.ID, conv.Value(params.Avatars))
-		return err
+		if b, err = svc.Services.ImportExportService(tx).Export(&d.ID, conv.Value(params.Avatars)); err != nil {
+			return err
+		}
+
+		// Record the action: an export carries every comment and commenter of the domain off the instance
+		return audit(
+			tx,
+			user,
+			params.HTTPRequest,
+			svc.AuditDomainEvent("domain.export", d, map[string]any{"avatars": conv.Value(params.Avatars)}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -243,6 +261,23 @@ func DomainImport(params api_general.DomainImportParams, user *data.User) middle
 		return errm
 	}
 
+	// Record the action. An import is committed even if it stopped halfway, so its entry says how far it got. The
+	// import runs outside the transaction it's given (for want of one), so its entry is written outside one as well
+	details := map[string]any{
+		"source":           params.Source,
+		"usersAdded":       res.UsersAdded,
+		"domainUsersAdded": res.DomainUsersAdded,
+		"pagesAdded":       res.PagesAdded,
+		"commentsImported": res.CommentsImported,
+		"commentsSkipped":  res.CommentsSkipped,
+	}
+	if res.Error != nil {
+		details["error"] = res.Error.Error()
+	}
+	if err := audit(nil, user, params.HTTPRequest, svc.AuditDomainEvent("domain.import", domain, details)); err != nil {
+		return errm
+	}
+
 	// Succeeded
 	return api_general.NewDomainImportOK().WithPayload(res.ToDTO())
 }
@@ -344,11 +379,20 @@ func DomainPurge(params api_general.DomainPurgeParams, user *data.User) middlewa
 		if cnt, e = svc.Services.DomainService(tx).PurgeByID(&d.ID, params.Body.MarkedDeleted, params.Body.UserCreatedDeleted); e != nil {
 			return e
 		}
-		return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.purge", d, map[string]any{
-			"markedDeleted":      params.Body.MarkedDeleted,
-			"userCreatedDeleted": params.Body.UserCreatedDeleted,
-			"countComments":      cnt,
-		}))
+
+		// Post an audit record
+		return audit(
+			tx,
+			user,
+			params.HTTPRequest,
+			svc.AuditDomainEvent(
+				"domain.purge",
+				d,
+				map[string]any{
+					"markedDeleted":      params.Body.MarkedDeleted,
+					"userCreatedDeleted": params.Body.UserCreatedDeleted,
+					"countComments":      cnt,
+				}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -371,6 +415,8 @@ func DomainSsoSecretNew(params api_general.DomainSsoSecretNewParams, user *data.
 		if ss, e = svc.Services.DomainService(tx).GenerateSSOSecret(&d.ID); e != nil {
 			return e
 		}
+
+		// Post an audit record
 		return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.ssoSecret.new", d, nil))
 	}); err != nil {
 		return newError(err)
@@ -391,11 +437,17 @@ func DomainReadonly(params api_general.DomainReadonlyParams, user *data.User) mi
 
 	// Update the domain status
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		readonly := conv.Value(params.Body.Readonly)
-		if err := svc.Services.DomainService(tx).SetReadonly(&d.ID, readonly); err != nil {
+		newValue := conv.Value(params.Body.Readonly)
+		if err := svc.Services.DomainService(tx).SetReadonly(&d.ID, newValue); err != nil {
 			return err
 		}
-		return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.readonly", d, svc.AuditChanges{}.Add("readonly", d.IsReadonly, readonly).Details()))
+
+		// Post an audit record
+		return audit(
+			tx,
+			user,
+			params.HTTPRequest,
+			svc.AuditDomainEvent("domain.readonly", d, svc.AuditChanges{}.Add("readonly", d.IsReadonly, newValue).Details()))
 	}); err != nil {
 		return newError(err)
 	}

@@ -22,8 +22,8 @@ import (
 // the event is put together by code, not from user input
 var ErrInvalidAuditEvent = errors.New("invalid audit event")
 
-// auditNameRegex matches valid action names and object types: dot-separated segments, each one starting with a lowercase
-// letter followed by letters and digits
+// auditNameRegex matches valid action names and object types: dot-separated segments, each one starting with a
+// lowercase letter followed by letters and digits
 var auditNameRegex = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*$`)
 
 // AuditService records actions into the audit log
@@ -31,9 +31,9 @@ type AuditService interface {
 	// Record adds an entry about a successful action, in the service's transaction. Does nothing if the audit log is
 	// disabled
 	Record(ac *AuditContext, e *AuditEvent) error
-	// RecordDetached adds an entry with the given outcome in a transaction of its own, which is committed at once. Meant
-	// for an outcome the caller's transaction won't keep, such as a refused or failed attempt. Does nothing if the audit
-	// log is disabled
+	// RecordDetached adds an entry with the given outcome in a transaction of its own, which is committed at once.
+	// Meant for an outcome the caller's transaction won't keep, such as a refused or failed attempt. Does nothing if
+	// the audit log is disabled
 	RecordDetached(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error
 }
 
@@ -78,6 +78,12 @@ type AuditEvent struct {
 	Audience   data.AuditAudience // Who may read the entry; empty means superusers only
 	MsgID      string             // ID of the message describing the entry; empty means one derived from Action
 	Details    map[string]any     // Optional message parameters, field changes, etc., stored as a JSON object
+}
+
+// WithAudience sets who may read the entry
+func (e *AuditEvent) WithAudience(a data.AuditAudience) *AuditEvent {
+	e.Audience = a
+	return e
 }
 
 // AuditChange is a change to a single field, as an audit entry's details record it
@@ -167,7 +173,7 @@ func stmtInsertAuditEntry(x persistence.DBX, e *data.AuditEntry) *goqu.InsertDat
 
 // newAuditEntry validates the given event and turns it into an audit entry recorded at the given time
 func newAuditEntry(pluginID string, ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome, now time.Time) (*data.AuditEntry, error) {
-	// Validate the input
+	// Validate the context and the event
 	switch {
 	case ac == nil:
 		return nil, fmt.Errorf("%w: no audit context", ErrInvalidAuditEvent)
@@ -180,11 +186,15 @@ func newAuditEntry(pluginID string, ac *AuditContext, e *AuditEvent, outcome dat
 	case len(pluginID) > data.MaxAuditPluginIDLength:
 		return nil, fmt.Errorf("%w: plugin ID %q", ErrInvalidAuditEvent, pluginID)
 	}
+
+	// Validate outcome
 	switch outcome {
 	case data.AuditOutcomeSuccess, data.AuditOutcomeDenied, data.AuditOutcomeFailed:
 	default:
 		return nil, fmt.Errorf("%w: outcome %q", ErrInvalidAuditEvent, outcome)
 	}
+
+	// Validate audience
 	audience := e.Audience
 	switch audience {
 	case "":
@@ -323,6 +333,34 @@ func AuditDomainEvent(action string, d *data.Domain, details map[string]any) *Au
 		ObjectType: data.AuditObjectDomain,
 		ObjectID:   &d.ID,
 		ObjectName: d.Host,
+		DomainID:   &d.ID,
+		Audience:   data.AuditAudienceDomain,
+		Details:    details,
+	}
+}
+
+// AuditCommentEvent returns an event about the given comment on the given page of the given domain, which the domain's
+// owners may read as well
+func AuditCommentEvent(action string, d *data.Domain, p *data.DomainPage, c *data.Comment, details map[string]any) *AuditEvent {
+	return &AuditEvent{
+		Action:     action,
+		ObjectType: data.AuditObjectComment,
+		ObjectID:   &c.ID,
+		ObjectName: d.Host + p.Path,
+		DomainID:   &d.ID,
+		Audience:   data.AuditAudienceDomain,
+		Details:    details,
+	}
+}
+
+// AuditWebhookEvent returns an event about the given webhook of the given domain, which the domain's owners may read as
+// well
+func AuditWebhookEvent(action string, d *data.Domain, w *data.DomainWebhook, details map[string]any) *AuditEvent {
+	return &AuditEvent{
+		Action:     action,
+		ObjectType: data.AuditObjectWebhook,
+		ObjectID:   &w.ID,
+		ObjectName: w.DisplayName(),
 		DomainID:   &d.ID,
 		Audience:   data.AuditAudienceDomain,
 		Details:    details,

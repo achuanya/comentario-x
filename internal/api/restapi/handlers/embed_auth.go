@@ -132,7 +132,7 @@ func EmbedAuthLoginTokenRedeem(params api_embed.EmbedAuthLoginTokenRedeemParams,
 	})
 }
 
-func EmbedAuthLogout(params api_embed.EmbedAuthLogoutParams, _ *data.User) middleware.Responder {
+func EmbedAuthLogout(params api_embed.EmbedAuthLogoutParams, user *data.User) middleware.Responder {
 	err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 		// Extract session from the session header
 		_, sessionID, err := svc.Services.AuthService(tx).ExtractUserSessionIDs(params.HTTPRequest.Header.Get(util.HeaderUserSession))
@@ -141,7 +141,12 @@ func EmbedAuthLogout(params api_embed.EmbedAuthLogoutParams, _ *data.User) middl
 		}
 
 		// Delete the session token
-		return svc.Services.UserService(tx).DeleteUserSession(sessionID)
+		if err := svc.Services.UserService(tx).DeleteUserSession(sessionID); err != nil {
+			return err
+		}
+
+		// Post an audit record
+		return audit(tx, user, params.HTTPRequest, auditSelfEvent("auth.logout", user, nil))
 	})
 	if err != nil {
 		return newError(err)
@@ -184,7 +189,9 @@ func EmbedAuthSignup(params api_embed.EmbedAuthSignupParams) middleware.Responde
 	}
 
 	// Sign-up the new user
-	if errm := svc.Services.WithTxEx(func(tx *persistence.DatabaseTx) *exmodels.Error { return signupUser(tx, user) }); errm != nil {
+	if errm := svc.Services.WithTxEx(func(tx *persistence.DatabaseTx) *exmodels.Error {
+		return signupUser(tx, user, params.HTTPRequest)
+	}); errm != nil {
 		return errm
 	}
 

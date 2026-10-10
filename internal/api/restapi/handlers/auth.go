@@ -97,8 +97,17 @@ func AuthDeleteProfile(params api_general.AuthDeleteProfileParams, user *data.Us
 	// Delete the user, optionally deleting their comments
 	var cntDel int64
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) (err error) {
-		cntDel, err = svc.Services.UserService(tx).DeleteUserByID(user, params.Body.DeleteComments, params.Body.PurgeComments)
-		return
+		if cntDel, err = svc.Services.UserService(tx).DeleteUserByID(user, params.Body.DeleteComments, params.Body.PurgeComments); err != nil {
+			return
+		}
+
+		// Post an audit record
+		return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.delete", user, map[string]any{
+			"self":                 true,
+			"deleteComments":       params.Body.DeleteComments,
+			"purgeComments":        params.Body.PurgeComments,
+			"countDeletedComments": cntDel,
+		}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -162,7 +171,7 @@ func AuthLoginTokenRedeem(params api_general.AuthLoginTokenRedeemParams, user *d
 	return authAddUserSessionToResponse(api_general.NewAuthLoginTokenRedeemOK(), user, us)
 }
 
-func AuthLogout(params api_general.AuthLogoutParams, _ *data.User) middleware.Responder {
+func AuthLogout(params api_general.AuthLogoutParams, user *data.User) middleware.Responder {
 	// Extract session from the cookie
 	_, sessionID, err := svc.Services.AuthService(nil).FetchUserSessionIDFromCookie(params.HTTPRequest)
 	if err != nil {
@@ -170,7 +179,12 @@ func AuthLogout(params api_general.AuthLogoutParams, _ *data.User) middleware.Re
 	}
 
 	// Delete the session token, ignoring any error
-	_ = svc.Services.UserService(nil).DeleteUserSession(sessionID)
+	if svc.Services.UserService(nil).DeleteUserSession(sessionID) == nil {
+		// Record the action, which is no reason to fail the logout either
+		if err := audit(nil, user, params.HTTPRequest, auditSelfEvent("auth.logout", user, nil)); err != nil {
+			logger.Errorf("AuthLogout: %v", err)
+		}
+	}
 
 	// Regardless of whether the above was successful, return a success response, removing the session cookie
 	return NewCookieResponder(api_general.NewAuthLogoutNoContent()).WithoutCookie(util.CookieNameUserSession, "/")
@@ -184,7 +198,11 @@ func AuthPwdResetChange(params api_general.AuthPwdResetChangeParams, user *data.
 
 	// Update the user's password
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		return svc.Services.UserService(tx).Update(user.WithPassword(data.PasswordPtrToString(params.Body.Password)))
+		if err := svc.Services.UserService(tx).Update(user.WithPassword(data.PasswordPtrToString(params.Body.Password))); err != nil {
+			return err
+		}
+		// Post an audit record
+		return audit(tx, user, params.HTTPRequest, auditSelfEvent("user.password.reset", user, nil))
 	}); err != nil {
 		return newError(err)
 	}
@@ -260,7 +278,7 @@ func AuthSignup(params api_general.AuthSignupParams) middleware.Responder {
 	// Sign-up the new user
 	var attr intf.AttrValues
 	if errm := svc.Services.WithTxEx(func(tx *persistence.DatabaseTx) *exmodels.Error {
-		if e := signupUser(tx, user); e != nil {
+		if e := signupUser(tx, user, params.HTTPRequest); e != nil {
 			return e
 		}
 
@@ -327,7 +345,26 @@ func authAddUserSessionToResponse(resp PrincipalResponder, user *data.User, us *
 func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, req *http.Request) (*data.User, *data.UserSession, *exmodels.Error) {
 	// Find the user
 	user, err := svc.Services.UserService(tx).FindUserByEmail(email)
-	if errors.Is(err, svc.ErrNotFound) || err == nil && !user.IsLocal() {
+	if errors.Is(err, svc.ErrNotFound) {
+		// No such user: record the attempt under the email it was made with, readable by superusers only
+		auditDetached(
+			nil,
+			req,
+			&svc.AuditEvent{
+				Action:     "auth.loginFailed",
+				ObjectType: data.AuditObjectUser,
+				ObjectName: email,
+				Details:    auditLoginFailedDetails("unknownUser", host),
+			},
+			data.AuditOutcomeFailed)
+		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
+		return nil, nil, exmodels.ErrorInvalidCredentials
+	} else if err == nil && !user.IsLocal() {
+		auditDetached(
+			nil,
+			req,
+			auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails("notLocal", host)),
+			data.AuditOutcomeFailed)
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
 		return nil, nil, exmodels.ErrorInvalidCredentials
 	} else if err != nil {
@@ -344,8 +381,20 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 			user.WithLocked(true)
 		}
 
-		// Persist ignoring possible errors and *outside* of the main transaction
+		// Persist ignoring possible errors and outside the main transaction
 		_ = svc.Services.UserService(nil).UpdateLoginLocked(user)
+
+		// Record the attempt, and the lockout if it caused one, outside the main transaction just the same
+		d := auditLoginFailedDetails("wrongPassword", host)
+		d["attempts"] = user.FailedLoginAttempts
+		auditDetached(nil, req, auditSelfEvent("auth.loginFailed", user, d), data.AuditOutcomeFailed)
+		if user.IsLocked {
+			auditDetached(
+				nil,
+				req,
+				auditSelfEvent("auth.locked", user, map[string]any{"attempts": user.FailedLoginAttempts}),
+				data.AuditOutcomeSuccess)
+		}
 
 		// Pause for a random while
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
@@ -366,6 +415,8 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 func loginUser(tx *persistence.DatabaseTx, user *data.User, host string, req *http.Request) (*data.UserSession, *exmodels.Error) {
 	// Verify the user is allowed to log in
 	if errm := svc.Services.AuthService(tx).UserCanAuthenticate(user, true); errm != nil {
+		// Audit-log the denial, in an own transaction
+		auditDetached(nil, req, auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails(errm.ID, host)), data.AuditOutcomeDenied)
 		return nil, errm
 	}
 
@@ -380,14 +431,24 @@ func loginUser(tx *persistence.DatabaseTx, user *data.User, host string, req *ht
 		return nil, newError(err)
 	}
 
+	// Record the action
+	if err := audit(tx, user, req, auditSelfEvent("auth.login", user, auditLoginDetails(user, host))); err != nil {
+		return nil, newError(err)
+	}
+
 	// Succeeded
 	return us, nil
 }
 
-// signupUser saves the given user and runs post-signup tasks
-func signupUser(tx *persistence.DatabaseTx, user *data.User) *exmodels.Error {
+// signupUser saves the given user registering with the given HTTP request, and runs post-signup tasks
+func signupUser(tx *persistence.DatabaseTx, user *data.User, r *http.Request) *exmodels.Error {
 	// Save the new user
 	if err := svc.Services.UserService(tx).Create(user); err != nil {
+		return newError(err)
+	}
+
+	// Record the action. Nobody is signed in yet, so it's an anonymous requester's
+	if err := audit(tx, nil, r, auditSelfEvent("user.create", user, auditSignupDetails(user, auditURLHost(user.SignupURL)))); err != nil {
 		return newError(err)
 	}
 

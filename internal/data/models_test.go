@@ -378,6 +378,32 @@ func TestComment_IsAnonymous(t *testing.T) {
 	}
 }
 
+func TestComment_IsAuthoredBy(t *testing.T) {
+	author := &User{ID: uuid.MustParse("477649e8-d122-480c-b183-c3e80e998276")}
+	other := &User{ID: uuid.MustParse("a2d2a0a9-8d21-4f5c-9f0e-7bb1b4a3c9e1")}
+	tests := []struct {
+		name string
+		uid  uuid.NullUUID
+		u    *User
+		want bool
+	}{
+		{"author                ", uuid.NullUUID{UUID: author.ID, Valid: true}, author, true},
+		{"someone else          ", uuid.NullUUID{UUID: author.ID, Valid: true}, other, false},
+		{"no author             ", uuid.NullUUID{}, author, false},
+		{"null ID vs zero ID    ", uuid.NullUUID{}, &User{}, false},
+		// Anonymous comments belong to nobody, or a moderator acting anonymously would count as everyone's author
+		{"anonymous on anonymous", uuid.NullUUID{UUID: AnonymousUser.ID, Valid: true}, AnonymousUser, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := &Comment{UserCreated: tt.uid}
+			if got := c.IsAuthoredBy(tt.u); got != tt.want {
+				t.Errorf("IsAuthoredBy() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestComment_IsCounted(t *testing.T) {
 	tests := []struct {
 		name       string

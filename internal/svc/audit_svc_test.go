@@ -42,7 +42,7 @@ func Test_newAuditEntry_validation(t *testing.T) {
 		{"valid, failed               ", "", ac, ok(), data.AuditOutcomeFailed, false},
 		{"valid, plugin               ", "acme", ac, ok(), data.AuditOutcomeSuccess, false},
 		{"valid, camel-case segments  ", "", ac, with(func(e *AuditEvent) { e.Action = "domain.ssoSecret.new2" }), data.AuditOutcomeSuccess, false},
-		{"valid, domain audience      ", "", ac, with(func(e *AuditEvent) { e.Audience, e.DomainID = data.AuditAudienceDomain, &domainID }), data.AuditOutcomeSuccess, false},
+		{"valid, domain audience      ", "", ac, with(func(e *AuditEvent) { e.WithAudience(data.AuditAudienceDomain).DomainID = &domainID }), data.AuditOutcomeSuccess, false},
 		{"no context                  ", "", nil, ok(), data.AuditOutcomeSuccess, true},
 		{"no event                    ", "", ac, nil, data.AuditOutcomeSuccess, true},
 		{"empty action                ", "", ac, with(func(e *AuditEvent) { e.Action = "" }), data.AuditOutcomeSuccess, true},
@@ -55,8 +55,8 @@ func Test_newAuditEntry_validation(t *testing.T) {
 		{"object type too long        ", "", ac, with(func(e *AuditEvent) { e.ObjectType = strings.Repeat("a", data.MaxAuditObjectTypeLength+1) }), data.AuditOutcomeSuccess, true},
 		{"plugin ID too long          ", strings.Repeat("a", data.MaxAuditPluginIDLength+1), ac, ok(), data.AuditOutcomeSuccess, true},
 		{"unknown outcome             ", "", ac, ok(), "maybe", true},
-		{"unknown audience            ", "", ac, with(func(e *AuditEvent) { e.Audience = "everyone" }), data.AuditOutcomeSuccess, true},
-		{"domain audience, no domain  ", "", ac, with(func(e *AuditEvent) { e.Audience = data.AuditAudienceDomain }), data.AuditOutcomeSuccess, true},
+		{"unknown audience            ", "", ac, with(func(e *AuditEvent) { e.WithAudience("everyone") }), data.AuditOutcomeSuccess, true},
+		{"domain audience, no domain  ", "", ac, with(func(e *AuditEvent) { e.WithAudience(data.AuditAudienceDomain) }), data.AuditOutcomeSuccess, true},
 		{"details too long            ", "", ac, with(func(e *AuditEvent) { e.Details = map[string]any{"x": strings.Repeat("a", data.MaxAuditDetailsLength)} }), data.AuditOutcomeSuccess, true},
 		{"details not serialisable    ", "", ac, with(func(e *AuditEvent) { e.Details = map[string]any{"x": func() {}} }), data.AuditOutcomeSuccess, true},
 	}
@@ -256,5 +256,42 @@ func TestAuditService_disabled(t *testing.T) {
 	}
 	if err := s.RecordDetached(NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, data.AuditOutcomeDenied); err != nil {
 		t.Errorf("RecordDetached() error = %v", err)
+	}
+}
+
+func TestAuditCommentEvent(t *testing.T) {
+	d := &data.Domain{ID: uuid.New(), Host: "example.com"}
+	p := &data.DomainPage{Path: "/blog/post"}
+	c := &data.Comment{ID: uuid.New()}
+	e := AuditCommentEvent("comment.approve", d, p, c, nil)
+	if e.ObjectType != data.AuditObjectComment || *e.ObjectID != c.ID || *e.DomainID != d.ID {
+		t.Errorf("AuditCommentEvent() = %+v, want it to name the comment and its domain", e)
+	}
+	if e.ObjectName != "example.com/blog/post" {
+		t.Errorf("ObjectName = %q, want %q", e.ObjectName, "example.com/blog/post")
+	}
+	if e.Audience != data.AuditAudienceDomain {
+		t.Errorf("Audience = %q, want %q", e.Audience, data.AuditAudienceDomain)
+	}
+}
+
+func TestAuditWebhookEvent(t *testing.T) {
+	d := &data.Domain{ID: uuid.New()}
+	for _, tt := range []struct {
+		name, whName, url, want string
+	}{
+		{"named  ", "Slack", "https://hooks.example.com/1", "Slack"},
+		{"unnamed", "", "https://hooks.example.com/1", "https://hooks.example.com/1"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			w := &data.DomainWebhook{ID: uuid.New(), Name: tt.whName, URL: tt.url}
+			e := AuditWebhookEvent("webhook.create", d, w, nil)
+			if e.ObjectName != tt.want {
+				t.Errorf("ObjectName = %q, want %q", e.ObjectName, tt.want)
+			}
+			if e.ObjectType != data.AuditObjectWebhook || *e.ObjectID != w.ID || *e.DomainID != d.ID || e.Audience != data.AuditAudienceDomain {
+				t.Errorf("AuditWebhookEvent() = %+v, want it to name the webhook and its domain, for the domain's owners", e)
+			}
+		})
 	}
 }

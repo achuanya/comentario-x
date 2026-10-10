@@ -1321,6 +1321,12 @@ func (c *Comment) IsAnonymous() bool {
 	return !c.UserCreated.Valid || c.UserCreated.UUID == AnonymousUser.ID
 }
 
+// IsAuthoredBy returns whether the comment is authored by the given user. An anonymous comment is authored by nobody,
+// not even an anonymous user
+func (c *Comment) IsAuthoredBy(u *User) bool {
+	return !c.IsAnonymous() && c.UserCreated.UUID == u.ID
+}
+
 // IsCounted returns whether the comment is to be included in the comment counters of its page and domain, which is
 // only the case for approved, non-deleted comments
 func (c *Comment) IsCounted() bool {

@@ -302,6 +302,11 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 				return err
 			}
 
+			// Record the action. Nobody is signed in yet, so it's an anonymous requester's
+			if err := audit(tx, nil, req, auditSelfEvent("user.create", user, auditSignupDetails(user, authSession.Host))); err != nil {
+				return err
+			}
+
 			// User is found. If a local account exists
 		} else if user.IsLocal() {
 			errMessage = exmodels.ErrorLoginLocally.Message

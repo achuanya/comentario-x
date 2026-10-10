@@ -46,8 +46,11 @@ const (
 
 // Object types of the entries recorded by the host
 const (
-	AuditObjectDomain = "domain" // A domain
-	AuditObjectUser   = "user"   // A user
+	AuditObjectComment = "comment" // A comment
+	AuditObjectConfig  = "config"  // The instance's dynamic configuration
+	AuditObjectDomain  = "domain"  // A domain
+	AuditObjectUser    = "user"    // A user
+	AuditObjectWebhook = "webhook" // A domain webhook
 )
 
 //----------------------------------------------------------------------------------------------------------------------
