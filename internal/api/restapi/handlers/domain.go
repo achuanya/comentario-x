@@ -40,7 +40,12 @@ func DomainAttrsUpdate(params api_general.DomainAttrsUpdateParams, user *data.Us
 	// Apply the edit
 	r, errm := attrEditApply(user, params.Body, svc.Services.DomainAttrStore(nil), &d.ID,
 		func(tx *persistence.DatabaseTx, changes []plugin.AttrChange, force bool) error {
-			return svc.Services.DomainService(tx).WithActor(user).UpdateAttrs(d, changes, force)
+			if err := svc.Services.DomainService(tx).WithActor(user).UpdateAttrs(d, changes, force); err != nil {
+				return err
+			}
+			e := svc.AuditDomainEvent("domain.attrs", d, auditAttrDetails(changes, force))
+			e.Audience = data.AuditAudienceSuperuser // Attributes are only edited, and seen, by superusers
+			return audit(tx, user, params.HTTPRequest, e)
 		})
 	if errm != nil {
 		return errm
@@ -59,7 +64,10 @@ func DomainClear(params api_general.DomainClearParams, user *data.User) middlewa
 
 	// Clear all domain's users/pages/comments
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		return svc.Services.DomainService(tx).ClearByID(&d.ID)
+		if err := svc.Services.DomainService(tx).ClearByID(&d.ID); err != nil {
+			return err
+		}
+		return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.clear", d, nil))
 	}); err != nil {
 		return newError(err)
 	}
@@ -88,7 +96,10 @@ func DomainDelete(params api_general.DomainDeleteParams, user *data.User) middle
 
 	// Delete the domain and all dependent objects
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		return svc.Services.DomainService(tx).WithActor(user).DeleteByID(d)
+		if err := svc.Services.DomainService(tx).WithActor(user).DeleteByID(d); err != nil {
+			return err
+		}
+		return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.delete", d, nil))
 	}); err != nil {
 		return newError(err)
 	}
@@ -305,6 +316,10 @@ func DomainNew(params api_general.DomainNewParams, user *data.User) middleware.R
 			func() error { return ds.SaveIdPs(&d.ID, params.Body.FederatedIdpIds) },
 			// Store the domain's extensions
 			func() error { return ds.SaveExtensions(&d.ID, exts) },
+			// Record the action
+			func() error {
+				return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.create", d, nil))
+			},
 		})
 	})
 	if err != nil {
@@ -326,8 +341,14 @@ func DomainPurge(params api_general.DomainPurgeParams, user *data.User) middlewa
 	var cnt int64
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 		var e error
-		cnt, e = svc.Services.DomainService(tx).PurgeByID(&d.ID, params.Body.MarkedDeleted, params.Body.UserCreatedDeleted)
-		return e
+		if cnt, e = svc.Services.DomainService(tx).PurgeByID(&d.ID, params.Body.MarkedDeleted, params.Body.UserCreatedDeleted); e != nil {
+			return e
+		}
+		return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.purge", d, map[string]any{
+			"markedDeleted":      params.Body.MarkedDeleted,
+			"userCreatedDeleted": params.Body.UserCreatedDeleted,
+			"countComments":      cnt,
+		}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -347,8 +368,10 @@ func DomainSsoSecretNew(params api_general.DomainSsoSecretNewParams, user *data.
 	var ss string
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 		var e error
-		ss, e = svc.Services.DomainService(tx).GenerateSSOSecret(&d.ID)
-		return e
+		if ss, e = svc.Services.DomainService(tx).GenerateSSOSecret(&d.ID); e != nil {
+			return e
+		}
+		return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.ssoSecret.new", d, nil))
 	}); err != nil {
 		return newError(err)
 
@@ -368,7 +391,11 @@ func DomainReadonly(params api_general.DomainReadonlyParams, user *data.User) mi
 
 	// Update the domain status
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		return svc.Services.DomainService(tx).SetReadonly(&d.ID, conv.Value(params.Body.Readonly))
+		readonly := conv.Value(params.Body.Readonly)
+		if err := svc.Services.DomainService(tx).SetReadonly(&d.ID, readonly); err != nil {
+			return err
+		}
+		return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.readonly", d, svc.AuditChanges{}.Add("readonly", d.IsReadonly, readonly).Details()))
 	}); err != nil {
 		return newError(err)
 	}
@@ -419,6 +446,10 @@ func DomainUpdate(params api_general.DomainUpdateParams, user *data.User) middle
 			func() error { return ds.SaveIdPs(&domain.ID, params.Body.FederatedIdpIds) },
 			// Store the domain's extensions
 			func() error { return ds.SaveExtensions(&domain.ID, exts) },
+			// Record the action
+			func() error {
+				return audit(tx, user, params.HTTPRequest, svc.AuditDomainEvent("domain.update", domain, nil))
+			},
 		})
 	}); err != nil {
 		return newError(err)

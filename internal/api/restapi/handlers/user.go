@@ -31,7 +31,10 @@ func UserAttrsUpdate(params api_general.UserAttrsUpdateParams, user *data.User) 
 	// Apply the edit
 	r, errm := attrEditApply(user, params.Body, svc.Services.UserAttrStore(nil), &u.ID,
 		func(tx *persistence.DatabaseTx, changes []plugin.AttrChange, force bool) error {
-			return svc.Services.UserService(tx).WithActor(user).UpdateAttrs(u, changes, force)
+			if err := svc.Services.UserService(tx).WithActor(user).UpdateAttrs(u, changes, force); err != nil {
+				return err
+			}
+			return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.attrs", u, auditAttrDetails(changes, force)))
 		})
 	if errm != nil {
 		return errm
@@ -84,9 +87,10 @@ func UserBan(params api_general.UserBanParams, user *data.User) middleware.Respo
 
 	// Update the user if necessary
 	ban := conv.Value(params.Body.Ban)
+	changed := u.Banned != ban
 	var cntDel int64
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		if u.Banned != ban {
+		if changed {
 			if err := svc.Services.UserService(tx).WithActor(user).UpdateBanned(u, ban); err != nil {
 				return err
 			}
@@ -103,7 +107,20 @@ func UserBan(params api_general.UserBanParams, user *data.User) middleware.Respo
 				return err
 			}
 		}
-		return nil
+
+		// Record the action, unless nothing was done
+		if !changed && cntDel == 0 {
+			return nil
+		}
+		action := "user.unban"
+		if ban {
+			action = "user.ban"
+		}
+		return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent(action, u, map[string]any{
+			"deleteComments":       params.Body.DeleteComments,
+			"purgeComments":        params.Body.PurgeComments,
+			"countDeletedComments": cntDel,
+		}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -138,8 +155,14 @@ func UserDelete(params api_general.UserDeleteParams, user *data.User) middleware
 	var cntDel int64
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 		var err error
-		cntDel, err = svc.Services.UserService(tx).DeleteUserByID(u, params.Body.DeleteComments, params.Body.PurgeComments)
-		return err
+		if cntDel, err = svc.Services.UserService(tx).DeleteUserByID(u, params.Body.DeleteComments, params.Body.PurgeComments); err != nil {
+			return err
+		}
+		return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.delete", u, map[string]any{
+			"deleteComments":       params.Body.DeleteComments,
+			"purgeComments":        params.Body.PurgeComments,
+			"countDeletedComments": cntDel,
+		}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -240,7 +263,14 @@ func UserSessionsExpire(params api_general.UserSessionsExpireParams, user *data.
 
 	// Expire user sessions
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		return svc.Services.UserService(tx).ExpireUserSessions(userID)
+		if err := svc.Services.UserService(tx).ExpireUserSessions(userID); err != nil {
+			return err
+		}
+		return audit(tx, user, params.HTTPRequest, &svc.AuditEvent{
+			Action:     "user.sessions.expire",
+			ObjectType: data.AuditObjectUser,
+			ObjectID:   userID,
+		})
 	}); err != nil {
 		return newError(err)
 	}
@@ -264,7 +294,12 @@ func UserUnlock(params api_general.UserUnlockParams, user *data.User) middleware
 	// Don't bother if the user isn't locked
 	if u.IsLocked {
 		// Update the user
-		if err := svc.Services.UserService(nil).UpdateLoginLocked(u.WithLocked(false)); err != nil {
+		if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+			if err := svc.Services.UserService(tx).UpdateLoginLocked(u.WithLocked(false)); err != nil {
+				return err
+			}
+			return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.unlock", u, nil))
+		}); err != nil {
 			return newError(err)
 		}
 	}
@@ -289,6 +324,9 @@ func UserUpdate(params api_general.UserUpdateParams, user *data.User) middleware
 	if errm := Verifier.UserIsNotSystem(u); errm != nil {
 		return errm
 	}
+
+	// Keep the properties as they are now, to record what has changed
+	old := *u
 
 	// Email, name, password, website can only be updated for a local user (email and name are mandatory)
 	dto := params.Body.User
@@ -343,7 +381,26 @@ func UserUpdate(params api_general.UserUpdateParams, user *data.User) middleware
 		WithLangID(conv.Value(dto.LangID))
 
 	// Persist the user
-	if err := svc.Services.UserService(nil).Update(u); err != nil {
+	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+		if err := svc.Services.UserService(tx).Update(u); err != nil {
+			return err
+		}
+
+		// Record what has changed, if anything
+		cc := svc.AuditChanges{}.
+			Add("email", old.Email, u.Email).
+			Add("name", old.Name, u.Name).
+			Add("websiteUrl", old.WebsiteURL, u.WebsiteURL).
+			AddSecret("password", old.PasswordHash != u.PasswordHash).
+			Add("confirmed", old.Confirmed, u.Confirmed).
+			Add("isSuperuser", old.IsSuperuser, u.IsSuperuser).
+			Add("remarks", old.Remarks, u.Remarks).
+			Add("langId", old.LangID, u.LangID)
+		if len(cc) == 0 {
+			return nil
+		}
+		return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.update", u, cc.Details()))
+	}); err != nil {
 		return newError(err)
 	}
 

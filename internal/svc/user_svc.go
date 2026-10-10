@@ -281,7 +281,12 @@ func (svc *userService) EnsureSuperuser(idOrEmail string) error {
 	}
 
 	// Update the user in the database
-	return svc.Persist(u)
+	if err := svc.Persist(u); err != nil {
+		return err
+	}
+
+	// Record the action: the server takes it on its own, as instructed by the command line
+	return Services.AuditService(svc.tx).Record(NewSystemAuditContext(), AuditUserEvent("user.superuser", u, nil))
 }
 
 func (svc *userService) ExpireUserSessions(userID *uuid.UUID) error {

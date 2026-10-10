@@ -47,6 +47,8 @@ type ServiceManager interface {
 	// Shutdown performs necessary teardown of the services
 	Shutdown()
 
+	// AuditService returns an instance of AuditService recording the host's own entries
+	AuditService(tx *persistence.DatabaseTx) AuditService
 	// AuthService returns an instance of AuthService
 	AuthService(tx *persistence.DatabaseTx) AuthService
 	// AuthSessionService returns an instance of AuthSessionService
@@ -176,6 +178,10 @@ func newServiceManager() *serviceManager {
 
 func (m *serviceManager) GravatarProcessor() AvatarProcessor[*GravatarRequest] {
 	return m.gravatarProc
+}
+
+func (m *serviceManager) AuditService(tx *persistence.DatabaseTx) AuditService {
+	return &auditService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) AuthService(tx *persistence.DatabaseTx) AuthService {

@@ -50,7 +50,15 @@ func DomainUserDelete(params api_general.DomainUserDeleteParams, user *data.User
 		}
 
 		// Remove the domain user record
-		return svc.Services.DomainService(tx).WithActor(user).UserRemove(&du.UserID, domainID)
+		if err := svc.Services.DomainService(tx).WithActor(user).UserRemove(&du.UserID, domainID); err != nil {
+			return err
+		}
+		return audit(tx, user, params.HTTPRequest, svc.AuditDomainUserEvent("domain.user.remove", domainID, u, map[string]any{
+			"role":                 du.Role(),
+			"deleteComments":       params.Body.DeleteComments,
+			"purgeComments":        params.Body.PurgeComments,
+			"countDeletedComments": cntDel,
+		}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -107,10 +115,13 @@ func DomainUserList(params api_general.DomainUserListParams, user *data.User) mi
 
 func DomainUserUpdate(params api_general.DomainUserUpdateParams, user *data.User) middleware.Responder {
 	// Find the domain user
-	_, du, errm := domainUserGet(*params.Body.DomainID, params.UUID, user)
+	u, du, errm := domainUserGet(*params.Body.DomainID, params.UUID, user)
 	if errm != nil {
 		return errm
 	}
+
+	// Keep the properties as they are now, to record what has changed
+	old := *du
 
 	// Only a superuser is allowed to change their own role
 	role := params.Body.Role
@@ -125,7 +136,21 @@ func DomainUserUpdate(params api_general.DomainUserUpdateParams, user *data.User
 		WithNotifyCommentStatus(params.Body.NotifyCommentStatus).
 		WithCustomName(params.Body.CustomName)
 	err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		return svc.Services.DomainService(tx).WithActor(user).UserModify(du)
+		if err := svc.Services.DomainService(tx).WithActor(user).UserModify(du); err != nil {
+			return err
+		}
+
+		// Record what has changed, if anything
+		cc := svc.AuditChanges{}.
+			Add("role", old.Role(), du.Role()).
+			Add("notifyReplies", old.NotifyReplies, du.NotifyReplies).
+			Add("notifyModerator", old.NotifyModerator, du.NotifyModerator).
+			Add("notifyCommentStatus", old.NotifyCommentStatus, du.NotifyCommentStatus).
+			Add("customName", old.CustomName, du.CustomName)
+		if len(cc) == 0 {
+			return nil
+		}
+		return audit(tx, user, params.HTTPRequest, svc.AuditDomainUserEvent("domain.user.update", &du.DomainID, u, cc.Details()))
 	})
 	if err != nil {
 		return newError(err)
