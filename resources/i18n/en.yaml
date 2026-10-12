@@ -32,7 +32,7 @@
 - {id: actionUnsubscribe,           translation: 'Unsubscribe'}
 - {id: actionUpvote,                translation: 'Upvote'}
 - {id: addCommentPlaceholder,       translation: 'Add a comment'}
-- {id: auditAuthLocked,             translation: 'Account locked after {{.attempts}} failed sign-in attempts'}
+- {id: auditAuthLocked,             translation: 'Account locked after {{ .attempts }} failed sign-in attempts'}
 - {id: auditAuthLogin,              translation: 'Signed in'}
 - {id: auditAuthLoginFailed,        translation: 'Failed to sign in'}
 - {id: auditAuthLogout,             translation: 'Signed out'}

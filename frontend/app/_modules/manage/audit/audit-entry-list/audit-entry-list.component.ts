@@ -10,8 +10,13 @@ import { PrincipalService } from '../../../../_services/principal.service';
 import { Paths } from '../../../../_utils/consts';
 import { paged, resValue } from '../../../../_utils/resource';
 import { DatetimePipe } from '../../_pipes/datetime.pipe';
+import { AuditActorKindPipe } from '../_pipes/audit-actor-kind.pipe';
+import { AuditAudiencePipe } from '../_pipes/audit-audience.pipe';
+import { AuditObjectTypePipe } from '../_pipes/audit-object-type.pipe';
+import { AuditOutcomePipe } from '../_pipes/audit-outcome.pipe';
 import { ListFooterComponent } from '../../../tools/list-footer/list-footer.component';
 import { LoaderDirective } from '../../../tools/loaders/loader.directive';
+import { CopyTextDirective } from '../../../tools/_directives/copy-text.directive';
 
 /**
  * Function fetching the page of audit entries that follows the entry with the given ID, or the first page if the ID is
@@ -52,11 +57,16 @@ interface AuditEntryRow {
     selector: 'app-audit-entry-list',
     templateUrl: './audit-entry-list.component.html',
     imports: [
+        AuditActorKindPipe,
+        AuditAudiencePipe,
+        AuditObjectTypePipe,
+        AuditOutcomePipe,
         DatetimePipe,
         FaIconComponent,
         ListFooterComponent,
         LoaderDirective,
         RouterLink,
+        CopyTextDirective,
     ],
 })
 export class AuditEntryListComponent {
@@ -64,7 +74,7 @@ export class AuditEntryListComponent {
     private readonly configSvc = inject(ConfigService);
     private readonly principal = inject(PrincipalService).principal;
 
-    /** Source of the entries. A new source starts the list anew. */
+    /** Source of the entries: function returning an Observable with `entries`. A new source starts the list anew. */
     readonly source = input.required<AuditEntrySource>();
 
     /** Optional maximum number of entries to display. When set, no more entries can be loaded. */

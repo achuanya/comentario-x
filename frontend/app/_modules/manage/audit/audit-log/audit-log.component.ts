@@ -9,37 +9,41 @@ import { ViewFilterSortService } from '../../../../_services/view-filter-sort.se
 import { Paths } from '../../../../_utils/consts';
 import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 import { AuditEntryListComponent, AuditEntrySource } from '../audit-entry-list/audit-entry-list.component';
+import { AuditObjectTypePipe } from '../_pipes/audit-object-type.pipe';
+import { AuditOutcomePipe } from '../_pipes/audit-outcome.pipe';
 
 /** Criteria used to filter the log. */
 interface AuditLogFilter {
     /** Source of the entries: 'host', 'plugin:<ID>', or empty for any. */
-    source:     string;
+    source: string;
     /** Action name, or its beginning ending with a dot. */
-    action:     string;
+    action: string;
     /** Type of the object acted on. */
     objectType: string;
     /** Outcome of the action. */
-    outcome:    AuditOutcome | '';
+    outcome: AuditOutcome | '';
     /** Authentication method recorded with sign-ins and sign-ups. */
-    method:     'local' | 'sso' | 'federated' | '';
+    method: 'local' | 'sso' | 'federated' | '';
     /** Earliest day of the entries, as YYYY-MM-DD. */
-    from:       string;
+    from: string;
     /** Latest day of the entries, as YYYY-MM-DD. */
-    to:         string;
+    to: string;
 }
 
 /** Valid action filter: an action name, or its beginning ending with a dot. */
 const ActionFilterPattern = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*\.?$/;
 
 /**
- * The audit log of the whole instance, for superusers. Besides the filter form, the log can be narrowed down to an actor,
- * an object, or a domain with query parameters, which is how other pages link to it.
+ * The audit log of the whole instance, for superusers. Besides the filter form, the log can be narrowed down to an
+ * actor, an object, or a domain with query parameters, which is how other pages link to it.
  */
 @Component({
     selector: 'app-audit-log',
     templateUrl: './audit-log.component.html',
     imports: [
         AuditEntryListComponent,
+        AuditObjectTypePipe,
+        AuditOutcomePipe,
         FaIconComponent,
         FormField,
         NoticeOutletComponent,
@@ -64,6 +68,12 @@ export class AuditLogComponent {
 
     /** IDs of the loaded plugins, which can be picked as a source. */
     readonly pluginIds = (inject(ConfigService).pluginConfig.plugins ?? []).map(p => p.id);
+
+    /** Object types the log can be filtered by. */
+    readonly objectTypes = Object.keys(AuditObjectTypePipe.NAMES);
+
+    /** Outcomes the log can be filtered by. */
+    readonly outcomes = Object.values(AuditOutcome);
 
     readonly filterModel = signal<AuditLogFilter>({source: '', action: '', objectType: '', outcome: '', method: '', from: '', to: ''});
 
@@ -109,7 +119,7 @@ export class AuditLogComponent {
      */
     static dayStart(day: string, shiftDays: number): string | undefined {
         const d = day ? new Date(`${day}T00:00:00`) : undefined;
-        if (!d || isNaN(d.getTime())) {
+        if (!d || Number.isNaN(d.getTime())) {
             return undefined;
         }
         d.setDate(d.getDate() + shiftDays);

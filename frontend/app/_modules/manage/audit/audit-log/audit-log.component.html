@@ -5,9 +5,9 @@
 <app-notice-outlet placement="page"/>
 
 <!-- Filter form -->
-<form class="row g-2 mb-3" id="audit-filter">
+<form class="row g-2 mb-3 row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4" id="audit-filter">
     <!-- Source -->
-    <div class="col-6 col-md-4 col-lg-3">
+    <div class="col">
         <select [formField]="filterForm.source" id="filterSource" class="form-select skip-valid"
                 aria-label="Filter by source" i18n-aria-label>
             <option value=""     i18n>Any source</option>
@@ -19,31 +19,29 @@
     </div>
 
     <!-- Object type: unless an object is given in the query -->
-    <div class="col-6 col-md-4 col-lg-3">
+    <div class="col">
         <select [formField]="filterForm.objectType" id="filterObjectType" class="form-select skip-valid"
                 aria-label="Filter by object type" i18n-aria-label>
-            <option value=""        i18n>Any object</option>
-            <option value="user"    i18n>Users</option>
-            <option value="domain"  i18n>Domains</option>
-            <option value="comment" i18n>Comments</option>
-            <option value="webhook" i18n>Webhooks</option>
-            <option value="config"  i18n>Configuration</option>
+            <option value="" i18n>Any object</option>
+            @for (t of objectTypes; track t) {
+                <option [value]="t">{{ t | auditObjectType }}</option>
+            }
         </select>
     </div>
 
     <!-- Outcome -->
-    <div class="col-6 col-md-4 col-lg-3">
+    <div class="col">
         <select [formField]="filterForm.outcome" id="filterOutcome" class="form-select skip-valid"
                 aria-label="Filter by outcome" i18n-aria-label>
-            <option value=""        i18n>Any outcome</option>
-            <option value="success" i18n>Succeeded</option>
-            <option value="denied"  i18n>Denied</option>
-            <option value="failed"  i18n>Failed</option>
+            <option value="" i18n>Any outcome</option>
+            @for (o of outcomes; track o) {
+                <option [value]="o">{{ o | auditOutcome }}</option>
+            }
         </select>
     </div>
 
     <!-- Authentication method -->
-    <div class="col-6 col-md-4 col-lg-3">
+    <div class="col">
         <select [formField]="filterForm.method" id="filterMethod" class="form-select skip-valid"
                 aria-label="Filter by authentication method" i18n-aria-label>
             <option value=""          i18n>Any authentication</option>
@@ -54,20 +52,20 @@
     </div>
 
     <!-- Action -->
-    <div class="col-12 col-md-4 col-lg-6">
+    <div class="col">
         <input [formField]="filterForm.action" [class.is-invalid]="filterForm.action().invalid()" id="filterAction"
-               class="form-control skip-valid" type="search" placeholder="Action, such as user.ban or user."
+               class="form-control skip-valid" type="search" placeholder="Action"
                aria-label="Filter by action" i18n-placeholder i18n-aria-label>
     </div>
 
     <!-- Time range -->
-    <div class="col-6 col-lg-3">
+    <div class="col">
         <div class="input-group">
             <label class="input-group-text" for="filterFrom" i18n>From</label>
             <input [formField]="filterForm.from" id="filterFrom" class="form-control skip-valid" type="date">
         </div>
     </div>
-    <div class="col-6 col-lg-3">
+    <div class="col">
         <div class="input-group">
             <label class="input-group-text" for="filterTo" i18n>To</label>
             <input [formField]="filterForm.to" id="filterTo" class="form-control skip-valid" type="date">
@@ -87,7 +85,7 @@
         }
         @if (objectId(); as id) {
             <span class="badge bg-secondary me-2 audit-query-filter">
-                <ng-container i18n>Object</ng-container>&ngsp;{{ objectType() }}&ngsp;<code class="text-light">{{ id }}</code>
+                <ng-container i18n>Object</ng-container>&ngsp;{{ objectType() | auditObjectType }}&ngsp;<code class="text-light">{{ id }}</code>
                 <a [routerLink]="[]" [queryParams]="{objectType: null, objectId: null}" queryParamsHandling="merge"
                    class="text-light ms-1" title="Remove" i18n-title><fa-icon [icon]="faXmark"/></a>
             </span>
