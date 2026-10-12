@@ -39,16 +39,23 @@ context('Audit log', () => {
             messages('#audit-log').should('deep.eq', ['Signed in', 'Failed to sign in', 'Changed domain read-only status', 'Signed in']);
 
             // Filter by outcome
-            cy.get('#filterOutcome').select('Failed');
+            cy.get('#filterCriterion').select('Outcome');
+            cy.get('#filterValue').select('Failed');
+            cy.get('#filterAdd').click();
+            cy.get('#audit-filters .audit-filter').should('have.length', 1).and('contain.text', 'Outcome').and('contain.text', 'Failed');
             messages('#audit-log').should('deep.eq', ['Failed to sign in']);
             cy.get('#audit-log .audit-entry-outcome').should('have.text', 'Failed');
-            cy.get('#filterOutcome').select('Any outcome');
+            cy.get('#audit-filters .audit-filter button').click();
+            cy.get('#audit-filters').should('not.exist');
 
-            // Filter by action, an invalid one being marked as such
-            cy.get('#filterAction').type('domain_');
-            cy.get('#filterAction').should('have.class', 'is-invalid');
-            cy.get('#filterAction').clear().type('domain.');
-            cy.get('#filterAction').should('not.have.class', 'is-invalid');
+            // Filter by action, an invalid one being marked as such and not added
+            cy.get('#filterCriterion').select('Action');
+            cy.get('#filterValue').type('domain_');
+            cy.get('#filterValue').should('have.class', 'is-invalid');
+            cy.get('#filterAdd').should('be.disabled');
+            cy.get('#filterValue').clear().type('domain.{enter}');
+            cy.get('#filterValue').should('have.value', '').and('not.have.class', 'is-invalid');
+            cy.get('#audit-filters .audit-filter').should('have.length', 1).and('contain.text', 'domain.');
             messages('#audit-log').should('deep.eq', ['Changed domain read-only status']);
 
             // Expand the entry
@@ -74,13 +81,13 @@ context('Audit log', () => {
             // The whole log about King
             cy.get('#user-activity-all').click();
             cy.isAt(PATHS.manage.audit, {ignoreQuery: true});
-            cy.get('#audit-query-filters .audit-query-filter').should('have.length', 1).and('contain.text', USERS.king.id);
-            cy.get('#filterObjectType').should('be.disabled');
+            cy.get('#audit-filters .audit-filter').should('have.length', 1).and('contain.text', USERS.king.id);
+            cy.get('#filterCriterion option[value="objectType"]').should('not.exist');
             messages('#audit-log').should('deep.eq', ['Failed to sign in']);
 
             // Removing the narrowing down shows everything
-            cy.get('#audit-query-filters a').click();
-            cy.get('#audit-query-filters').should('not.exist');
+            cy.get('#audit-filters a').click();
+            cy.get('#audit-filters').should('not.exist');
             messages('#audit-log').should('have.length', 2);
         });
     });

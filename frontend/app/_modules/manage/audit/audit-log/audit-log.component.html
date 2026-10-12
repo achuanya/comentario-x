@@ -4,97 +4,109 @@
 <!-- Page notices -->
 <app-notice-outlet placement="page"/>
 
-<!-- Filter form -->
-<form class="row g-2 mb-3 row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4" id="audit-filter">
-    <!-- Source -->
-    <div class="col">
-        <select [formField]="filterForm.source" id="filterSource" class="form-select skip-valid"
-                aria-label="Filter by source" i18n-aria-label>
-            <option value=""     i18n>Any source</option>
-            <option value="host" i18n>Comentario</option>
-            @for (id of pluginIds; track id) {
-                <option [value]="'plugin:' + id">{{ id }}</option>
+<!-- Filter form: adds one criterion at a time -->
+<form [formRoot]="newCriterionForm" class="mb-3" id="audit-filter">
+    <div class="input-group">
+        <!-- Criterion -->
+        <label class="input-group-text" for="filterCriterion" i18n>Filter by</label>
+        <select [formField]="newCriterionForm.criterion" (change)="resetNewValue()" id="filterCriterion"
+                class="form-select skip-valid flex-grow-0 w-auto">
+            @for (c of criteria(); track c) {
+                <option [value]="c">{{ criterionNames[c] }}</option>
             }
         </select>
-    </div>
 
-    <!-- Object type: unless an object is given in the query -->
-    <div class="col">
-        <select [formField]="filterForm.objectType" id="filterObjectType" class="form-select skip-valid"
-                aria-label="Filter by object type" i18n-aria-label>
-            <option value="" i18n>Any object</option>
-            @for (t of objectTypes; track t) {
-                <option [value]="t">{{ t | auditObjectType }}</option>
+        <!-- Value, depending on the criterion -->
+        @switch (newCriterionModel().criterion) {
+            @case ('source') {
+                <select [formField]="newCriterionForm.value" id="filterValue" class="form-select skip-valid"
+                        aria-label="Source" i18n-aria-label>
+                    <option value="" disabled i18n>Select…</option>
+                    <option value="host" i18n>Comentario</option>
+                    @for (id of pluginIds; track id) {
+                        <option [value]="'plugin:' + id">{{ id }}</option>
+                    }
+                </select>
             }
-        </select>
-    </div>
-
-    <!-- Outcome -->
-    <div class="col">
-        <select [formField]="filterForm.outcome" id="filterOutcome" class="form-select skip-valid"
-                aria-label="Filter by outcome" i18n-aria-label>
-            <option value="" i18n>Any outcome</option>
-            @for (o of outcomes; track o) {
-                <option [value]="o">{{ o | auditOutcome }}</option>
+            @case ('objectType') {
+                <select [formField]="newCriterionForm.value" id="filterValue" class="form-select skip-valid"
+                        aria-label="Object type" i18n-aria-label>
+                    <option value="" disabled i18n>Select…</option>
+                    @for (t of objectTypes; track t) {
+                        <option [value]="t">{{ t | auditObjectType }}</option>
+                    }
+                </select>
             }
-        </select>
-    </div>
+            @case ('outcome') {
+                <select [formField]="newCriterionForm.value" id="filterValue" class="form-select skip-valid"
+                        aria-label="Outcome" i18n-aria-label>
+                    <option value="" disabled i18n>Select…</option>
+                    @for (o of outcomes; track o) {
+                        <option [value]="o">{{ o | auditOutcome }}</option>
+                    }
+                </select>
+            }
+            @case ('method') {
+                <select [formField]="newCriterionForm.value" id="filterValue" class="form-select skip-valid"
+                        aria-label="Authentication method" i18n-aria-label>
+                    <option value="" disabled i18n>Select…</option>
+                    @for (m of methods; track m) {
+                        <option [value]="m">{{ methodNames[m] }}</option>
+                    }
+                </select>
+            }
+            @case ('action') {
+                <input [formField]="newCriterionForm.value" id="filterValue" type="search"
+                       [class.is-invalid]="newCriterionForm.value().dirty() && newCriterionForm.value().invalid()"
+                       class="form-control skip-valid" placeholder="Action name, or its beginning ending with a dot"
+                       aria-label="Action" i18n-placeholder i18n-aria-label>
+            }
+            @default {
+                <input [formField]="newCriterionForm.value" id="filterValue" type="date" class="form-control skip-valid"
+                       [attr.aria-label]="criterionNames[newCriterionModel().criterion]">
+            }
+        }
 
-    <!-- Authentication method -->
-    <div class="col">
-        <select [formField]="filterForm.method" id="filterMethod" class="form-select skip-valid"
-                aria-label="Filter by authentication method" i18n-aria-label>
-            <option value=""          i18n>Any authentication</option>
-            <option value="local"     i18n>Local</option>
-            <option value="sso"       i18n>Single Sign-On</option>
-            <option value="federated" i18n>Federated</option>
-        </select>
-    </div>
-
-    <!-- Action -->
-    <div class="col">
-        <input [formField]="filterForm.action" [class.is-invalid]="filterForm.action().invalid()" id="filterAction"
-               class="form-control skip-valid" type="search" placeholder="Action"
-               aria-label="Filter by action" i18n-placeholder i18n-aria-label>
-    </div>
-
-    <!-- Time range -->
-    <div class="col">
-        <div class="input-group">
-            <label class="input-group-text" for="filterFrom" i18n>From</label>
-            <input [formField]="filterForm.from" id="filterFrom" class="form-control skip-valid" type="date">
-        </div>
-    </div>
-    <div class="col">
-        <div class="input-group">
-            <label class="input-group-text" for="filterTo" i18n>To</label>
-            <input [formField]="filterForm.to" id="filterTo" class="form-control skip-valid" type="date">
-        </div>
+        <!-- Add -->
+        <button type="submit" class="btn btn-outline-secondary" id="filterAdd" [disabled]="newCriterionForm().invalid()"
+                title="Add to filter" i18n-title>
+            <fa-icon [icon]="faPlus"/>
+        </button>
     </div>
 </form>
 
-<!-- Narrowing down given in the query, each removable -->
-@if (actorUserId() || objectId() || domainId()) {
-    <div class="mb-3" id="audit-query-filters">
+<!-- Active criteria, each removable -->
+@if (filterCriteria().length || actorUserId() || objectId() || domainId()) {
+    <div class="mb-3" id="audit-filters">
+        <!-- Narrowing down given in the query -->
         @if (actorUserId(); as id) {
-            <span class="badge bg-secondary me-2 audit-query-filter">
+            <span class="badge bg-secondary me-2 audit-filter" data-criterion="actorUserId">
                 <ng-container i18n>Actor</ng-container>&ngsp;<code class="text-light">{{ id }}</code>
                 <a [routerLink]="[]" [queryParams]="{actorUserId: null}" queryParamsHandling="merge"
                    class="text-light ms-1" title="Remove" i18n-title><fa-icon [icon]="faXmark"/></a>
             </span>
         }
         @if (objectId(); as id) {
-            <span class="badge bg-secondary me-2 audit-query-filter">
+            <span class="badge bg-secondary me-2 audit-filter" data-criterion="objectId">
                 <ng-container i18n>Object</ng-container>&ngsp;{{ objectType() | auditObjectType }}&ngsp;<code class="text-light">{{ id }}</code>
                 <a [routerLink]="[]" [queryParams]="{objectType: null, objectId: null}" queryParamsHandling="merge"
                    class="text-light ms-1" title="Remove" i18n-title><fa-icon [icon]="faXmark"/></a>
             </span>
         }
         @if (domainId(); as id) {
-            <span class="badge bg-secondary me-2 audit-query-filter">
+            <span class="badge bg-secondary me-2 audit-filter" data-criterion="domainId">
                 <ng-container i18n>Domain</ng-container>&ngsp;<code class="text-light">{{ id }}</code>
                 <a [routerLink]="[]" [queryParams]="{domainId: null}" queryParamsHandling="merge"
                    class="text-light ms-1" title="Remove" i18n-title><fa-icon [icon]="faXmark"/></a>
+            </span>
+        }
+
+        <!-- Criteria added via the form -->
+        @for (c of filterCriteria(); track c) {
+            <span class="badge bg-secondary me-2 audit-filter" [attr.data-criterion]="c">
+                {{ criterionNames[c] }}&ngsp;<span class="text-light fw-normal">{{ valueName(c) }}</span>
+                <button type="button" class="btn btn-link p-0 text-light ms-1 align-baseline" (click)="removeCriterion(c)"
+                        title="Remove" i18n-title><fa-icon [icon]="faXmark"/></button>
             </span>
         }
     </div>
