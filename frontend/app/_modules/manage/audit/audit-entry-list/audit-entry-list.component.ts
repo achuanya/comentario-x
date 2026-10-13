@@ -152,8 +152,9 @@ export class AuditEntryListComponent {
      * Return a route to the object the given entry is about, provided it still exists and the current user can view it.
      */
     private objectLink(e: AuditEntry, isSuper: boolean): any[] | undefined {
-        // Only the objects Comentario knows can be linked to
-        if (!e.objectExists || !e.objectId || e.pluginId) {
+        // Only the objects Comentario knows can be linked to, which are the only ones reported to exist, whoever
+        // recorded the entry
+        if (!e.objectExists || !e.objectId) {
             return undefined;
         }
         switch (e.objectType) {

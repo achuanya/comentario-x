@@ -151,9 +151,15 @@ describe('AuditEntryListComponent', () => {
             expect(links(e('comment', false)).objectLink).toBeUndefined();
         });
 
-        it('links no object of a plugin\'s', () => {
+        it('links a plugin\'s entry about an object Comentario knows', () => {
             principal.set({isSuperuser: true});
-            expect(links(entry('1', {pluginId: 'acme', objectType: 'domain', objectExists: true})).objectLink).toBeUndefined();
+            expect(links(entry('1', {pluginId: 'acme', objectType: 'domain', objectExists: true})).objectLink)
+                .toEqual(['/manage/domains', 'object-id']);
+        });
+
+        it('links no object of a plugin\'s own type', () => {
+            principal.set({isSuperuser: true});
+            expect(links(entry('1', {pluginId: 'acme', objectType: 'widget', objectExists: true})).objectLink).toBeUndefined();
         });
     });
 

@@ -48,7 +48,7 @@ type AuditService interface {
 
 // AuditFilter selects audit entries to list. A zero value selects all of them
 type AuditFilter struct {
-	PluginID    *string              // ID of the plugin that recorded the entries, empty for the host; nil for any
+	PluginIDs   []string             // IDs of the plugins that recorded the entries, an empty one standing for the host; empty for any
 	Action      string               // Action name, or its beginning ending with a dot ("user." for user.*); empty for any
 	ActorUserID *uuid.UUID           // ID of the acting user
 	ObjectType  string               // Type of the object acted on
@@ -61,6 +61,11 @@ type AuditFilter struct {
 	Audiences   []data.AuditAudience // Audiences the entries must be meant for; empty for any
 	SubjectID   *uuid.UUID           // ID of a user who must be either the actor or the object (of type user)
 	Before      *uuid.UUID           // ID of the last entry of the previous page; nil for the first page
+}
+
+// AddPluginID adds the given ID to the PluginIDs list
+func (af *AuditFilter) AddPluginID(id string) {
+	af.PluginIDs = append(af.PluginIDs, id)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -169,6 +174,7 @@ func (svc *auditService) RecordDetached(ac *AuditContext, e *AuditEvent, outcome
 	}
 	return svc.db.WithTx(func(tx *persistence.DatabaseTx) error {
 		x := persistence.DBX(svc.db)
+		// tx will be nil if the database doesn't support transactions (e.g. SQLite3)
 		if tx != nil {
 			x = tx
 		}
@@ -214,7 +220,7 @@ func (svc *auditService) ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool,
 	for _, e := range es {
 		add("cm_users", e.ActorUserID)
 		add("cm_domains", e.DomainID)
-		if table, ok := auditObjectTables[e.ObjectType]; ok && e.PluginID == "" {
+		if table, ok := auditObjectTables[e.ObjectType]; ok {
 			add(table, e.ObjectID)
 		}
 	}
@@ -233,7 +239,8 @@ func (svc *auditService) ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool,
 	return res, nil
 }
 
-// auditObjectTables maps the types of the objects the host records entries about to the tables holding them
+// auditObjectTables maps the types of the objects the host knows to the tables holding them. A plugin's entry of one of
+// these types is about the host's object as well
 var auditObjectTables = map[string]string{
 	data.AuditObjectComment: "cm_comments",
 	data.AuditObjectDomain:  "cm_domains",
@@ -250,8 +257,8 @@ func stmtListAuditEntries(x persistence.DBX, f *AuditFilter, jsonText func(col, 
 		Limit(util.ResultPageSize)
 
 	// Apply the filter
-	if f.PluginID != nil {
-		q = q.Where(goqu.C("plugin_id").Eq(*f.PluginID))
+	if len(f.PluginIDs) > 0 {
+		q = q.Where(goqu.C("plugin_id").In(f.PluginIDs))
 	}
 	if a := f.Action; strings.HasSuffix(a, ".") {
 		// The action is supposed to be validated with ValidAuditActionFilter(), which leaves no LIKE wildcards in it

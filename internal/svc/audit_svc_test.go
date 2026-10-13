@@ -343,12 +343,13 @@ func TestStmtListAuditEntries_filters(t *testing.T) {
 		outcome  data.AuditOutcome
 	}
 	recs := []rec{
-		{"aliceLogin", "", alice, AuditUserEvent("auth.login", alice, map[string]any{"method": "local"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
-		{"bobLoginFailed", "", nil, AuditUserEvent("auth.loginFailed", bob, nil).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeFailed},
-		{"aliceBansBob", "", alice, AuditUserEvent("user.ban", bob, nil), data.AuditOutcomeSuccess},
+		{"aliceLogin        ", "", alice, AuditUserEvent("auth.login", alice, map[string]any{"method": "local"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
+		{"bobLoginFailed    ", "", nil, AuditUserEvent("auth.loginFailed", bob, nil).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeFailed},
+		{"aliceBansBob      ", "", alice, AuditUserEvent("user.ban", bob, nil), data.AuditOutcomeSuccess},
 		{"aliceUpdatesDomain", "", alice, &AuditEvent{Action: "domain.update", ObjectType: data.AuditObjectDomain, ObjectID: &domainID, DomainID: &domainID, Audience: data.AuditAudienceDomain}, data.AuditOutcomeSuccess},
-		{"bobSsoLogin", "", bob, AuditUserEvent("auth.login", bob, map[string]any{"method": "sso"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
-		{"acmeWidget", "acme", alice, &AuditEvent{Action: "widget.paint", ObjectType: "widget", DomainID: &domainID}, data.AuditOutcomeSuccess},
+		{"bobSsoLogin       ", "", bob, AuditUserEvent("auth.login", bob, map[string]any{"method": "sso"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
+		{"acmeWidget        ", "acme", alice, &AuditEvent{Action: "widget.paint", ObjectType: "widget", DomainID: &domainID}, data.AuditOutcomeSuccess},
+		{"otherWidget       ", "other", nil, &AuditEvent{Action: "widget.paint", ObjectType: "widget"}, data.AuditOutcomeSuccess},
 	}
 	ids := map[uuid.UUID]string{}
 	for i, r := range recs {
@@ -365,7 +366,7 @@ func TestStmtListAuditEntries_filters(t *testing.T) {
 		if err := persistence.ExecOne(stmtInsertAuditEntry(db, e)); err != nil {
 			t.Fatalf("insert(%s) error = %v", r.name, err)
 		}
-		ids[e.ID] = r.name
+		ids[e.ID] = strings.TrimSpace(r.name) // The names are padded for alignment
 	}
 
 	tests := []struct {
@@ -373,9 +374,10 @@ func TestStmtListAuditEntries_filters(t *testing.T) {
 		f    *AuditFilter
 		want []string // Newest first
 	}{
-		{"no filter     ", &AuditFilter{}, []string{"acmeWidget", "bobSsoLogin", "aliceUpdatesDomain", "aliceBansBob", "bobLoginFailed", "aliceLogin"}},
-		{"host          ", &AuditFilter{PluginID: new("")}, []string{"bobSsoLogin", "aliceUpdatesDomain", "aliceBansBob", "bobLoginFailed", "aliceLogin"}},
-		{"plugin        ", &AuditFilter{PluginID: new("acme")}, []string{"acmeWidget"}},
+		{"no filter     ", &AuditFilter{}, []string{"otherWidget", "acmeWidget", "bobSsoLogin", "aliceUpdatesDomain", "aliceBansBob", "bobLoginFailed", "aliceLogin"}},
+		{"host          ", &AuditFilter{PluginIDs: []string{""}}, []string{"bobSsoLogin", "aliceUpdatesDomain", "aliceBansBob", "bobLoginFailed", "aliceLogin"}},
+		{"plugin        ", &AuditFilter{PluginIDs: []string{"acme"}}, []string{"acmeWidget"}},
+		{"plugin, host  ", &AuditFilter{PluginIDs: []string{"acme", ""}}, []string{"acmeWidget", "bobSsoLogin", "aliceUpdatesDomain", "aliceBansBob", "bobLoginFailed", "aliceLogin"}},
 		{"action        ", &AuditFilter{Action: "auth.login"}, []string{"bobSsoLogin", "aliceLogin"}},
 		{"action prefix ", &AuditFilter{Action: "auth."}, []string{"bobSsoLogin", "bobLoginFailed", "aliceLogin"}},
 		{"actor         ", &AuditFilter{ActorUserID: &alice.ID}, []string{"acmeWidget", "aliceUpdatesDomain", "aliceBansBob", "aliceLogin"}},

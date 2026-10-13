@@ -48,9 +48,9 @@ func AuditList(params api_general.AuditListParams, user *data.User) middleware.R
 		return exmodels.ErrorInvalidPropertyValue.WithDetails("action")
 	}
 	if src := conv.Value(params.Source); src == "host" {
-		f.PluginID = new("")
+		f.AddPluginID("")
 	} else if id, ok := strings.CutPrefix(src, "plugin:"); ok {
-		f.PluginID = &id
+		f.AddPluginID(id)
 	}
 	for _, p := range []struct {
 		dst **uuid.UUID

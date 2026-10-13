@@ -114,6 +114,10 @@ func (c *pluginConnector) CreateTx() (intf.Tx, error) {
 	return tx, nil
 }
 
+func (c *pluginConnector) AuditLog(tx intf.Tx) intf.AuditLog {
+	return Services.PluginAuditLog(castNillableTx(tx), c.id)
+}
+
 func (c *pluginConnector) AuthenticateBySessionCookie(value string) (*intf.User, error) {
 	// Hand over to the cookie auth handler
 	u, err := Services.AuthService(nil).AuthenticateUserByCookieHeader(value)
@@ -175,6 +179,14 @@ func (c *pluginConnector) UserStore(tx intf.Tx) intf.UserStore {
 func castTx(tx intf.Tx) *persistence.DatabaseTx {
 	if tx == nil {
 		panic("tx must not be nil")
+	}
+	return tx.(*persistence.DatabaseTx)
+}
+
+// castNillableTx casts the passed optional Tx to DatabaseTx, returning nil if it's nil
+func castNillableTx(tx intf.Tx) *persistence.DatabaseTx {
+	if tx == nil {
+		return nil
 	}
 	return tx.(*persistence.DatabaseTx)
 }

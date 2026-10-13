@@ -79,6 +79,9 @@ type ServiceManager interface {
 	PageTitleFetcher() PageTitleFetcher
 	// PerlustrationService returns an instance of PerlustrationService
 	PerlustrationService() PerlustrationService
+	// PluginAuditLog returns the audit log recording entries on behalf of the plugin with the given ID, in the given
+	// optional transaction (nil when there's none)
+	PluginAuditLog(tx *persistence.DatabaseTx, pluginID string) xintf.AuditLog
 	// PluginKVStore returns the named key-value store belonging to the plugin with the given ID; if no store by that
 	// name exists yet, it will be created on first write. tx is the transaction the store's operations run in, and is
 	// required. defaultTTL is the store's default lifetime
@@ -347,6 +350,10 @@ func (m *serviceManager) PageTitleFetcher() PageTitleFetcher {
 
 func (m *serviceManager) PerlustrationService() PerlustrationService {
 	return m.perlSvc
+}
+
+func (m *serviceManager) PluginAuditLog(tx *persistence.DatabaseTx, pluginID string) xintf.AuditLog {
+	return newPluginAuditLog(&auditService{tx: tx, db: m.db, pluginID: pluginID})
 }
 
 func (m *serviceManager) PluginKVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore {

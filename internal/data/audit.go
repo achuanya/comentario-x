@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-openapi/strfmt"
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/api/models"
 )
 
@@ -21,39 +22,39 @@ const (
 )
 
 // AuditOutcome is the outcome of an audited action
-type AuditOutcome string
+type AuditOutcome = intf.AuditOutcome
 
 const (
-	AuditOutcomeSuccess AuditOutcome = "success" // The action took place
-	AuditOutcomeDenied  AuditOutcome = "denied"  // The action was refused
-	AuditOutcomeFailed  AuditOutcome = "failed"  // The action was attempted, but failed
+	AuditOutcomeSuccess = intf.AuditOutcomeSuccess
+	AuditOutcomeDenied  = intf.AuditOutcomeDenied
+	AuditOutcomeFailed  = intf.AuditOutcomeFailed
 )
 
 // AuditActorKind is the kind of the party who performed an audited action
-type AuditActorKind string
+type AuditActorKind = intf.AuditActorKind
 
 const (
-	AuditActorUser      AuditActorKind = "user"      // A signed-in user
-	AuditActorSystem    AuditActorKind = "system"    // The server itself: a background task, a command-line option
-	AuditActorAnonymous AuditActorKind = "anonymous" // An unauthenticated requester, such as someone failing to sign in
+	AuditActorUser      = intf.AuditActorUser
+	AuditActorSystem    = intf.AuditActorSystem
+	AuditActorAnonymous = intf.AuditActorAnonymous
 )
 
 // AuditAudience denotes who may read an audit entry
-type AuditAudience string
+type AuditAudience = intf.AuditAudience
 
 const (
-	AuditAudienceSuperuser AuditAudience = "superuser" // Superusers only
-	AuditAudienceDomain    AuditAudience = "domain"    // Superusers and the owners of the entry's domain
-	AuditAudienceSelf      AuditAudience = "self"      // Superusers and the user the entry is about
+	AuditAudienceSuperuser = intf.AuditAudienceSuperuser
+	AuditAudienceDomain    = intf.AuditAudienceDomain
+	AuditAudienceSelf      = intf.AuditAudienceSelf
 )
 
-// Object types of the entries recorded by the host
+// Object types the host knows
 const (
-	AuditObjectComment = "comment" // A comment
-	AuditObjectConfig  = "config"  // The instance's dynamic configuration
-	AuditObjectDomain  = "domain"  // A domain
-	AuditObjectUser    = "user"    // A user
-	AuditObjectWebhook = "webhook" // A domain webhook
+	AuditObjectComment = intf.AuditObjectComment
+	AuditObjectConfig  = intf.AuditObjectConfig
+	AuditObjectDomain  = intf.AuditObjectDomain
+	AuditObjectUser    = intf.AuditObjectUser
+	AuditObjectWebhook = intf.AuditObjectWebhook
 )
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -99,6 +100,27 @@ func (e *AuditEntry) ToDTO(message string, details map[string]any) *models.Audit
 		ObjectType:  e.ObjectType,
 		Outcome:     models.AuditOutcome(e.Outcome),
 		PluginID:    e.PluginID,
+	}
+}
+
+// ToPluginEntry converts this entry into an entry of the plugin API
+func (e *AuditEntry) ToPluginEntry() *intf.AuditEntry {
+	return &intf.AuditEntry{
+		ID:          e.ID,
+		CreatedTime: e.CreatedTime,
+		PluginID:    e.PluginID,
+		Action:      e.Action,
+		Outcome:     e.Outcome,
+		ActorKind:   e.ActorKind,
+		ActorUserID: NullUUIDPtr(&e.ActorUserID),
+		ActorName:   e.ActorName,
+		ObjectType:  e.ObjectType,
+		ObjectID:    NullUUIDPtr(&e.ObjectID),
+		ObjectName:  e.ObjectName,
+		DomainID:    NullUUIDPtr(&e.DomainID),
+		Audience:    e.Audience,
+		MsgID:       e.MsgID,
+		Details:     e.ParsedDetails(),
 	}
 }
 
