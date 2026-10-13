@@ -1,0 +1,20 @@
+<div ngbDropdown class="d-inline-block">
+    <!-- Dropdown toggle -->
+    <button type="button" class="btn btn-outline-secondary" id="filterDropdown" ngbDropdownToggle>
+        <fa-icon [icon]="faFilter" class="me-1"/>
+        <ng-container i18n>Filter</ng-container>
+    </button>
+
+    <div ngbDropdownMenu class="fade-in-once" aria-labelledby="filterDropdown">
+        <!-- Clear all -->
+        <button ngbDropdownItem id="filterClear" [disabled]="!clearable()" (click)="clear()" type="button"
+                i18n>Clear filter</button>
+        <div class="dropdown-divider"></div>
+
+        <!-- Criteria -->
+        @for (c of criteria(); track c.name()) {
+            <button ngbDropdownItem [attr.data-criterion]="c.name()" [disabled]="!!value(c)" (click)="add(c)"
+                    class="filter-criterion" type="button">{{ c.label() }}</button>
+        }
+    </div>
+</div>

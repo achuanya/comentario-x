@@ -1,0 +1,4 @@
+// Let the tags flow as items of the page's filter bar, next to the "Filter" dropdown
+:host {
+    display: contents;
+}

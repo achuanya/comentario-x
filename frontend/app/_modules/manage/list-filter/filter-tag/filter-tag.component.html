@@ -1,0 +1,5 @@
+<!-- The space only serves screen readers and textContent, the layout is down to the host's gap -->
+<span class="filter-tag-label colon">{{ label() }}</span>&ngsp;<span class="filter-tag-value text-light fw-normal">{{ value() }}</span>
+<!-- Remove button -->
+<button (click)="removed.emit()" [attr.aria-label]="removeLabel()" type="button" class="btn btn-link p-0 text-light"
+        title="Remove" i18n-title><fa-icon [icon]="faXmark"/></button>

@@ -1,0 +1,8 @@
+<!-- Only show when there is an active filter -->
+@let sel = selector();
+@if (sel.active().length || sel.ownCriteria()) {
+    <ng-content/>
+    @for (c of sel.active(); track c.name()) {
+        <app-filter-tag [name]="c.name()" [label]="c.label()" [value]="c.valueLabel(sel.value(c))" (removed)="sel.remove(c)"/>
+    }
+}

@@ -7,11 +7,14 @@ context('Audit log API', () => {
     /** Get the given URL, without failing on an error status. */
     const get = (url: string, qs?: Record<string, string>) => cy.request({url, qs, failOnStatusCode: false});
 
-    /** Get the entries at the given URL, expecting success, and return the given property of each. */
+    /**
+     * Get the entries at the given URL, expecting success. They mustn't be typed as any[], which Cypress takes for a list
+     * of elements, wrapping it in JQuery.
+     */
     const entries = (url: string, qs?: Record<string, string>) =>
         cy.request({url, qs}).then(r => {
             expect(r.status).eq(200);
-            return r.body.entries as any[];
+            return r.body.entries as Record<string, any>[];
         });
 
     /** Return the actions of the given entries. */

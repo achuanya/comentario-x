@@ -1,4 +1,6 @@
 import { DOMAINS, PATHS, USERS } from '../../../support/cy-utils';
+import { AuditEntry, AuditEntryList, AuditLogPage, DomainAuditPage } from '../../../support/page-objects/audit.pages';
+import { ListFilter } from '../../../support/page-objects/list-filter.page';
 
 context('Audit log', () => {
 
@@ -16,9 +18,6 @@ context('Audit log', () => {
         cy.request({method: 'POST', url: '/api/auth/login', body: {email: USERS.king.email, password: 'wrong'}, failOnStatusCode: false})
             .its('status').should('eq', 401);
 
-    /** Return the messages of the entries in the given list, retrying until the assertion that follows holds. */
-    const messages = (list: string) => cy.get(list).texts('.audit-entry-message');
-
     beforeEach(cy.backendReset);
 
     context('page', () => {
@@ -33,42 +32,59 @@ context('Audit log', () => {
             makeReadonly();
             failLogin();
             cy.loginViaApi(USERS.root, PATHS.manage.audit);
-            cy.get('app-audit-log h1').should('have.text', 'Audit log');
+            AuditLogPage.verify();
 
             // Newest first
-            messages('#audit-log').should('deep.eq', ['Signed in', 'Failed to sign in', 'Changed domain read-only status', 'Signed in']);
+            AuditEntryList.messages(AuditLogPage.list)
+                .should('deep.eq', ['Signed in', 'Failed to sign in', 'Changed domain read-only status', 'Signed in']);
 
-            // Filter by outcome
-            cy.get('#filterCriterion').select('Outcome');
-            cy.get('#filterValue').select('Failed');
-            cy.get('#filterAdd').click();
-            cy.get('#audit-filters .audit-filter').should('have.length', 1).and('contain.text', 'Outcome').and('contain.text', 'Failed');
-            messages('#audit-log').should('deep.eq', ['Failed to sign in']);
-            cy.get('#audit-log .audit-entry-outcome').should('have.text', 'Failed');
-            cy.get('#audit-filters .audit-filter button').click();
-            cy.get('#audit-filters').should('not.exist');
+            // There's nothing to clear yet
+            ListFilter.btnClear().should('be.disabled');
 
-            // Filter by action, an invalid one being marked as such and not added
-            cy.get('#filterCriterion').select('Action');
-            cy.get('#filterValue').type('domain_');
-            cy.get('#filterValue').should('have.class', 'is-invalid');
-            cy.get('#filterAdd').should('be.disabled');
-            cy.get('#filterValue').clear().type('domain.{enter}');
-            cy.get('#filterValue').should('have.value', '').and('not.have.class', 'is-invalid');
-            cy.get('#audit-filters .audit-filter').should('have.length', 1).and('contain.text', 'domain.');
-            messages('#audit-log').should('deep.eq', ['Changed domain read-only status']);
+            // Filter by outcome: picking an option applies it right away
+            ListFilter.open('outcome');
+            ListFilter.dialogTitle().should('have.text', 'Outcome');
+            ListFilter.btnApply().should('not.exist');
+            ListFilter.options().texts().should('deep.eq', ['Succeeded', 'Denied', 'Failed']);
+            ListFilter.option('failed').click();
+            ListFilter.dialog().should('not.exist');
+            ListFilter.tags().should('have.length', 1).and('contain.text', 'Outcome').and('contain.text', 'Failed');
+            ListFilter.criterion('outcome').should('be.disabled');
+            AuditEntryList.messages(AuditLogPage.list).should('deep.eq', ['Failed to sign in']);
+            AuditEntryList.outcomes(AuditLogPage.list).should('have.text', 'Failed');
+            ListFilter.tag('outcome').find('button').click();
+            ListFilter.tags().should('not.exist');
+
+            // Filter by action, an invalid one being marked as such and not applied
+            ListFilter.open('action');
+            ListFilter.inputValue().should('be.focused').type('domain_');
+            ListFilter.inputValue().should('have.class', 'is-invalid');
+            ListFilter.btnApply().should('be.disabled');
+            ListFilter.inputValue().clear().type('domain.{enter}');
+            ListFilter.dialog().should('not.exist');
+            ListFilter.tags().should('have.length', 1).and('contain.text', 'domain.');
+            AuditEntryList.messages(AuditLogPage.list).should('deep.eq', ['Changed domain read-only status']);
+
+            // Clear the filter
+            ListFilter.clear();
+            ListFilter.tags().should('not.exist');
+            AuditEntryList.messages(AuditLogPage.list).should('have.length', 4);
+
+            // Filter by action again, to expand the entry
+            ListFilter.enter('action', 'domain.');
+            AuditEntryList.messages(AuditLogPage.list).should('deep.eq', ['Changed domain read-only status']);
 
             // Expand the entry
-            cy.get('#audit-log .audit-entry').as('entry')
-                .find('.audit-entry-actor a').should('have.text', `${USERS.ace.name} <${USERS.ace.email}>`)
+            AuditEntryList.entries(AuditLogPage.list).as('entry');
+            AuditEntry.actorLink(cy.get('@entry')).should('have.text', `${USERS.ace.name} <${USERS.ace.email}>`)
                 .and('have.attr', 'href', `/en/manage/users/${USERS.ace.id}`);
-            cy.get('@entry').find('.audit-entry-object a').should('have.text', DOMAINS.localhost.host)
+            AuditEntry.objectLink(cy.get('@entry')).should('have.text', DOMAINS.localhost.host)
                 .and('have.attr', 'href', domainPath.props);
-            cy.get('@entry').find('.audit-entry-details').should('not.exist');
-            cy.get('@entry').find('.audit-entry-toggle').click();
-            cy.get('@entry').find('.audit-entry-changes tbody td').texts().should('deep.eq', ['readonly', 'false', 'true']);
-            cy.get('@entry').find('.audit-entry-action').should('have.text', 'domain.readonly');
-            cy.get('@entry').find('.audit-entry-audience').should('have.text', 'Domain owners');
+            AuditEntry.details(cy.get('@entry')).should('not.exist');
+            AuditEntry.toggle(cy.get('@entry')).click();
+            AuditEntry.changeCells(cy.get('@entry')).texts().should('deep.eq', ['readonly', 'false', 'true']);
+            AuditEntry.action(cy.get('@entry')).should('have.text', 'domain.readonly');
+            AuditEntry.audience(cy.get('@entry')).should('have.text', 'Domain owners');
         });
 
         it('is narrowed down by the user properties\' links', () => {
@@ -76,19 +92,30 @@ context('Audit log', () => {
             cy.loginViaApi(USERS.root, PATHS.manage.users.id(USERS.king.id).props);
 
             // The latest entries about King
-            messages('#user-activity').should('deep.eq', ['Failed to sign in']);
+            AuditEntryList.messages('#user-activity').should('deep.eq', ['Failed to sign in']);
 
             // The whole log about King
             cy.get('#user-activity-all').click();
             cy.isAt(PATHS.manage.audit, {ignoreQuery: true});
-            cy.get('#audit-filters .audit-filter').should('have.length', 1).and('contain.text', USERS.king.id);
-            cy.get('#filterCriterion option[value="objectType"]').should('not.exist');
-            messages('#audit-log').should('deep.eq', ['Failed to sign in']);
+            AuditLogPage.verify();
+            ListFilter.tags().should('have.length', 1).and('contain.text', USERS.king.id);
+            ListFilter.criterion('objectType').should('not.exist');
+            AuditEntryList.messages(AuditLogPage.list).should('deep.eq', ['Failed to sign in']);
 
             // Removing the narrowing down shows everything
-            cy.get('#audit-filters a').click();
-            cy.get('#audit-filters').should('not.exist');
-            messages('#audit-log').should('have.length', 2);
+            AuditLogPage.queryTagRemove().click();
+            ListFilter.tags().should('not.exist');
+            AuditEntryList.messages(AuditLogPage.list).should('have.length', 2);
+
+            // Clearing the filter removes the narrowing down, too
+            cy.go('back');
+            AuditLogPage.queryTags().should('have.length', 1);
+            ListFilter.pick('outcome', 'failed');
+            ListFilter.tags().should('have.length', 2);
+            ListFilter.clear();
+            ListFilter.tags().should('not.exist');
+            cy.isAt(PATHS.manage.audit);
+            AuditEntryList.messages(AuditLogPage.list).should('have.length', 2);
         });
     });
 
@@ -103,16 +130,16 @@ context('Audit log', () => {
         it('is shown to an owner on the domain properties, and in full', () => {
             makeReadonly();
             cy.loginViaApi(USERS.ace, domainPath.props);
-            messages('#domain-activity').should('deep.eq', ['Changed domain read-only status']);
+            AuditEntryList.messages('#domain-activity').should('deep.eq', ['Changed domain read-only status']);
 
             // The domain's own entries never name an IP
-            cy.get('#domain-activity .audit-entry-toggle').click();
-            cy.get('#domain-activity .audit-entry-ip').should('not.exist');
+            AuditEntryList.toggles('#domain-activity').click();
+            AuditEntryList.ips('#domain-activity').should('not.exist');
 
             cy.get('#domain-activity-all').click();
             cy.isAt(domainPath.audit);
-            cy.get('app-domain-audit h1').should('have.text', 'Activity');
-            messages('#domain-audit').should('deep.eq', ['Changed domain read-only status']);
+            DomainAuditPage.verify();
+            AuditEntryList.messages(DomainAuditPage.list).should('deep.eq', ['Changed domain read-only status']);
         });
 
         it('is not shown to a moderator', () => {
@@ -127,8 +154,8 @@ context('Audit log', () => {
         it('shows the user\'s own sign-ins and failed attempts', () => {
             failLogin();
             cy.loginViaApi(USERS.king, PATHS.manage.account.profile);
-            messages('#profile-security').should('deep.eq', ['Signed in', 'Failed to sign in']);
-            cy.get('#profile-security .audit-entry-outcome').should('have.text', 'Failed');
+            AuditEntryList.messages('#profile-security').should('deep.eq', ['Signed in', 'Failed to sign in']);
+            AuditEntryList.outcomes('#profile-security').should('have.text', 'Failed');
         });
     });
 });

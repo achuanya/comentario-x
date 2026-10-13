@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { submit } from '@angular/forms/signals';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { ApiGeneralService } from '../../../../../generated-api';
 import { ConfigService } from '../../../../_services/config.service';
@@ -44,55 +43,38 @@ describe('AuditLogComponent', () => {
         return auditList.mock.lastCall!;
     };
 
-    /** Values of the options of the given select. */
-    const options = (selector: string) =>
-        Array.from(fixture.nativeElement.querySelectorAll(`${selector} option`)).map(o => (o as HTMLOptionElement).value);
+    /** Criteria offered in the "Filter" dropdown. */
+    const criteria = () =>
+        Array.from(fixture.nativeElement.querySelectorAll('.filter-criterion')).map(c => (c as HTMLElement).dataset['criterion']);
 
     /** Criteria shown as tags. */
     const tags = () =>
-        Array.from(fixture.nativeElement.querySelectorAll('.audit-filter')).map(t => (t as HTMLElement).dataset['criterion']);
+        Array.from(fixture.nativeElement.querySelectorAll('.filter-tag')).map(t => (t as HTMLElement).dataset['criterion']);
 
-    it('offers the loaded plugins as sources', () => {
-        expect(component.newCriterionModel().criterion).toBe('source');
-        expect(options('#filterValue')).toEqual(['', 'host', 'plugin:acme']);
+    it('offers the criteria', () => {
+        expect(criteria()).toEqual(['source', 'action', 'objectType', 'outcome', 'method', 'from', 'to']);
+        expect(tags()).toEqual([]);
     });
 
-    it('adds criteria one at a time, and removes them', async () => {
-        component.newCriterionModel.set({criterion: 'outcome', value: 'denied'});
-        await submit(component.newCriterionForm);
-        component.newCriterionModel.set({criterion: 'source', value: 'plugin:acme'});
-        await submit(component.newCriterionForm);
-        fixture.detectChanges();
+    it('offers the loaded plugins as sources', () => {
+        expect(component.sourceOptions.map(o => o.value)).toEqual(['host', 'plugin:acme']);
+    });
 
-        // The value is started over, the criterion stays
-        expect(component.newCriterionModel()).toEqual({criterion: 'source', value: ''});
+    it('shows the filter as tags, and removes them', () => {
+        component.filterModel.update(f => ({...f, source: 'plugin:acme', outcome: 'denied'}));
+        fixture.detectChanges();
         expect(tags()).toEqual(['source', 'outcome']);
-        expect(component.valueName('source')).toBe('acme');
-        expect(component.valueName('outcome')).toBe('Denied');
+        const text = (fixture.nativeElement.querySelector('#audit-filters') as HTMLElement).textContent;
+        expect(text).toContain('acme');
+        expect(text).toContain('Denied');
         expect(lastCall()[0]).toBe('plugin:acme');
         expect(lastCall()[6]).toBe('denied');
 
-        // Adding a criterion again replaces its value
-        component.newCriterionModel.set({criterion: 'source', value: 'host'});
-        await submit(component.newCriterionForm);
-        expect(component.filterModel().source).toBe('host');
-
         // Remove one
-        fixture.nativeElement.querySelector('.audit-filter[data-criterion="outcome"] button').click();
+        fixture.nativeElement.querySelector('.filter-tag[data-criterion="outcome"] button').click();
         fixture.detectChanges();
         expect(tags()).toEqual(['source']);
         expect(lastCall()[6]).toBeUndefined();
-    });
-
-    it('adds no empty value nor an invalid action', async () => {
-        await submit(component.newCriterionForm);
-        component.newCriterionModel.set({criterion: 'action', value: 'user_ban'});
-        expect(component.newCriterionForm.value().invalid()).toBe(true);
-        await submit(component.newCriterionForm);
-        expect(component.filterModel().action).toBe('');
-
-        component.newCriterionModel.set({criterion: 'action', value: 'user.'});
-        expect(component.newCriterionForm.value().invalid()).toBe(false);
     });
 
     it('fetches the first page unfiltered', () => {
@@ -125,8 +107,40 @@ describe('AuditLogComponent', () => {
         // The object from the query takes the place of the filter's object type
         const args = lastCall();
         expect(args.slice(2, 6)).toEqual(['actor-id', 'user', 'object-id', 'domain-id']);
-        expect(options('#filterCriterion')).not.toContain('objectType');
+        expect(criteria()).not.toContain('objectType');
         expect(tags()).toEqual(['actorUserId', 'objectId', 'domainId']);
+    });
+
+    it('removes the narrowing down from the query', () => {
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        fixture.componentRef.setInput('actorUserId', 'actor-id');
+        fixture.componentRef.setInput('objectType',  'user');
+        fixture.componentRef.setInput('objectId',    'object-id');
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.filter-tag[data-criterion="objectId"] .filter-tag-value').textContent)
+            .toBe('User object-id');
+
+        const remove = (name: string) => fixture.nativeElement.querySelector(`.filter-tag[data-criterion="${name}"] button`).click();
+        remove('actorUserId');
+        expect(navigate).toHaveBeenLastCalledWith([], {queryParams: {actorUserId: null}, queryParamsHandling: 'merge'});
+        remove('objectId');
+        expect(navigate).toHaveBeenLastCalledWith([], {queryParams: {objectType: null, objectId: null}, queryParamsHandling: 'merge'});
+    });
+
+    it('clears the filter along with the narrowing down from the query', () => {
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        component.filterModel.update(f => ({...f, outcome: 'denied'}));
+        fixture.componentRef.setInput('domainId', 'domain-id');
+        fixture.detectChanges();
+        expect(tags()).toEqual(['domainId', 'outcome']);
+
+        fixture.nativeElement.querySelector('#filterClear').click();
+        fixture.detectChanges();
+        expect(component.filterModel().outcome).toBe('');
+        expect(navigate).toHaveBeenCalledWith([], {
+            queryParams:         {actorUserId: null, objectType: null, objectId: null, domainId: null},
+            queryParamsHandling: 'merge',
+        });
     });
 
     it('ignores an object type from the query without an object ID', () => {
