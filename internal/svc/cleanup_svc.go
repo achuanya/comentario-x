@@ -38,14 +38,18 @@ func NewCleanupService(db *persistence.Database) CleanupService {
 		newCleaner("stale webhook deliveries", "Removed %d stale webhook deliveries", util.OneDay, cs.cleanupStaleWebhookDeliveries),
 		newCleaner("domain comment count", "Updated comment count in %d domains", 12*time.Hour, cs.updateDomainCommentCounts),
 		newCleaner("domain page comment count", "Updated comment count in %d domain pages", 12*time.Hour, cs.updateDomainPageCommentCounts),
+		newCleaner("stale audit entries", "Removed %d stale audit entries", 12*time.Hour, cs.cleanupStaleAuditEntries).withBatch(auditCleanupBatchSize),
 	}
 	return cs
 }
 
+// auditCleanupBatchSize is the maximum number of audit entries deleted by a single statement
+const auditCleanupBatchSize = 10_000
+
 //----------------------------------------------------------------------------------------------------------------------
 
 // newCleaner instantiates and returns a new cleaner
-func newCleaner(title, logFmt string, interval time.Duration, proc func() persistence.Executable) *cleaner {
+func newCleaner(title, logFmt string, interval time.Duration, proc func(*cleaner) persistence.Executable) *cleaner {
 	return &cleaner{
 		title:    title,
 		logFmt:   logFmt,
@@ -57,11 +61,12 @@ func newCleaner(title, logFmt string, interval time.Duration, proc func() persis
 
 // cleaner describes a cleanup routine
 type cleaner struct {
-	title    string                        // Routine title
-	logFmt   string                        // Log line format, using %d as a placeholder for the number of rows affected by the Executable
-	interval time.Duration                 // Sleep interval between consecutive runs
-	proc     func() persistence.Executable // Cleanup procedure, which returns an Executable to execute
-	stop     chan bool                     // Cleaner stop signal
+	title    string                                // Routine title
+	logFmt   string                                // Log line format, using %d as a placeholder for the number of rows affected by the Executable
+	interval time.Duration                         // Sleep interval between consecutive runs
+	proc     func(*cleaner) persistence.Executable // Cleanup procedure, which returns an Executable to execute
+	batch    int64                                 // Maximum number of rows the Executable affects, which makes a run repeat it while it affects that many; 0 for no limit
+	stop     chan bool                             // Cleaner stop signal
 }
 
 // String returns a string representation of this instance
@@ -72,17 +77,35 @@ func (c *cleaner) String() string {
 	return fmt.Sprintf("*cleaner[title=%q]", c.title)
 }
 
-// run the cleaner routine
-func (c *cleaner) run() (i int64, err error) {
-	var res sql.Result
-	if res, err = c.proc().Executor().Exec(); err != nil {
-		logger.Errorf("cleanupService.runCleaner/Exec[%s]: %v", c, err)
+// withBatch tells the cleaner its procedure affects at most the given number of rows at a time, so that a run repeats
+// it for as long as it affects that many, and returns the cleaner
+func (c *cleaner) withBatch(batch uint) *cleaner {
+	c.batch = int64(batch)
+	return c
+}
 
-	} else if i, err = res.RowsAffected(); err != nil {
-		logger.Errorf("cleanupService.runCleaner/RowsAffected[%s]: %v", c, err)
+// run the cleaner routine, returning the total number of rows affected
+func (c *cleaner) run() (total int64, err error) {
+	for {
+		var res sql.Result
+		var i int64
+		if res, err = c.proc(c).Executor().Exec(); err != nil {
+			logger.Errorf("cleanupService.runCleaner/Exec[%s]: %v", c, err)
+			break
+		} else if i, err = res.RowsAffected(); err != nil {
+			logger.Errorf("cleanupService.runCleaner/RowsAffected[%s]: %v", c, err)
+			break
+		}
+		total += i
 
-	} else if i > 0 {
-		logger.Infof(c.logFmt, i)
+		// A full batch may have more rows after it, unless the cleaner is being stopped. The stop signal is only looked
+		// at, and left for runCleaner() to act on
+		if c.batch <= 0 || i < c.batch || len(c.stop) > 0 {
+			break
+		}
+	}
+	if total > 0 {
+		logger.Infof(c.logFmt, total)
 	}
 	return
 }
@@ -131,29 +154,29 @@ func (svc *cleanupService) Shutdown() {
 }
 
 // cleanupExpiredAuthSessions removes all expired auth sessions from the database
-func (svc *cleanupService) cleanupExpiredAuthSessions() persistence.Executable {
+func (svc *cleanupService) cleanupExpiredAuthSessions(_ *cleaner) persistence.Executable {
 	return svc.dbx().Delete("cm_auth_sessions").Where(goqu.I("ts_expires").Lt(time.Now().UTC()))
 }
 
 // cleanupExpiredTokens removes all expired tokens from the database
-func (svc *cleanupService) cleanupExpiredTokens() persistence.Executable {
+func (svc *cleanupService) cleanupExpiredTokens(_ *cleaner) persistence.Executable {
 	return svc.dbx().Delete("cm_tokens").Where(goqu.I("ts_expires").Lt(time.Now().UTC()))
 }
 
 // cleanupExpiredUserSessions removes all expired user sessions from the database
-func (svc *cleanupService) cleanupExpiredUserSessions() persistence.Executable {
+func (svc *cleanupService) cleanupExpiredUserSessions(_ *cleaner) persistence.Executable {
 	return svc.dbx().Delete("cm_user_sessions").Where(goqu.I("ts_expires").Lt(time.Now().UTC()))
 }
 
 // cleanupExpiredPluginStoreEntries removes expired entries of the plugin key-value stores from the database. The
 // stores themselves are left alone: an empty store is still a store its plugin asked for
-func (svc *cleanupService) cleanupExpiredPluginStoreEntries() persistence.Executable {
+func (svc *cleanupService) cleanupExpiredPluginStoreEntries(_ *cleaner) persistence.Executable {
 	return svc.dbx().Delete("cm_plugin_store_data").
 		Where(goqu.C("ts_expires").IsNotNull(), goqu.C("ts_expires").Lt(time.Now().UTC()))
 }
 
 // cleanupStalePageViews removes stale page view stats from the database
-func (svc *cleanupService) cleanupStalePageViews() persistence.Executable {
+func (svc *cleanupService) cleanupStalePageViews(_ *cleaner) persistence.Executable {
 	// Retain pageviews for a day longer than max. number of days to account for date changes
 	retainFor := util.OneDay * time.Duration(config.ServerConfig.Stats.MaxDays+1)
 	return svc.dbx().Delete("cm_domain_page_views").
@@ -161,12 +184,18 @@ func (svc *cleanupService) cleanupStalePageViews() persistence.Executable {
 }
 
 // cleanupStaleWebhookDeliveries removes finished webhook deliveries that have outlived the configured retention
-func (svc *cleanupService) cleanupStaleWebhookDeliveries() persistence.Executable {
+func (svc *cleanupService) cleanupStaleWebhookDeliveries(_ *cleaner) persistence.Executable {
 	retainFor := util.OneDay * time.Duration(config.ServerConfig.Webhooks.LogRetentionDays)
 	return svc.dbx().Delete("cm_webhook_deliveries").
 		Where(
 			goqu.C("status").In(data.WebhookTerminalDeliveryStatuses),
 			goqu.I("ts_created").Lt(time.Now().UTC().Add(-retainFor)))
+}
+
+// cleanupStaleAuditEntries removes a batch of audit entries that have outlived the retention period. It runs even when
+// the audit log is disabled, so that the entries recorded before still go in time
+func (svc *cleanupService) cleanupStaleAuditEntries(c *cleaner) persistence.Executable {
+	return stmtDeleteStaleAuditEntries(svc.dbx(), time.Now().UTC().Add(-util.AuditRetention), uint(c.batch))
 }
 
 // countedCommentsFilter returns a filter matching the comments that count towards the domain/page comment counts,
@@ -179,7 +208,7 @@ func countedCommentsFilter(alias string) goqu.Expression {
 }
 
 // updateDomainCommentCounts ensures the number of comments for each domain is correct
-func (svc *cleanupService) updateDomainCommentCounts() persistence.Executable {
+func (svc *cleanupService) updateDomainCommentCounts(_ *cleaner) persistence.Executable {
 	qCnt := svc.dbx().
 		From(goqu.T("cm_comments").As("c")).
 		Select(goqu.COUNT("*")).
@@ -191,7 +220,7 @@ func (svc *cleanupService) updateDomainCommentCounts() persistence.Executable {
 }
 
 // updateDomainPageCommentCounts ensures the number of comments for each domain page is correct
-func (svc *cleanupService) updateDomainPageCommentCounts() persistence.Executable {
+func (svc *cleanupService) updateDomainPageCommentCounts(_ *cleaner) persistence.Executable {
 	qCnt := svc.dbx().
 		From(goqu.T("cm_comments").As("c")).
 		Select(goqu.COUNT("*")).

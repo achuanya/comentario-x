@@ -19,6 +19,8 @@ const (
 
 	OneDay = 24 * time.Hour // Time unit representing one day
 
+	AuditRetention = 365 * OneDay // How long audit log entries are kept
+
 	DBMaxAttempts  = 10   // Max number of attempts to connect to the database
 	ResultPageSize = 25   // Max number of database rows to return
 	MaxURLLength   = 2083 // Maximum length allowed for a URL

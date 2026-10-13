@@ -311,6 +311,14 @@ func stmtListAuditEntries(x persistence.DBX, f *AuditFilter, jsonText func(col, 
 	return q
 }
 
+// stmtDeleteStaleAuditEntries returns a statement deleting at most limit audit entries recorded before the given time.
+// The limit keeps a single run from holding a long lock on a large table
+func stmtDeleteStaleAuditEntries(x persistence.DBX, before time.Time, limit uint) *goqu.DeleteDataset {
+	return x.Delete("cm_audit_log").
+		Where(goqu.C("id").In(
+			x.From("cm_audit_log").Select("id").Where(goqu.C("ts_created").Lt(before.UTC())).Limit(limit)))
+}
+
 // stmtInsertAuditEntry returns a statement inserting the given audit entry
 func stmtInsertAuditEntry(x persistence.DBX, e *data.AuditEntry) *goqu.InsertDataset {
 	return x.Insert("cm_audit_log").Rows(e)

@@ -463,6 +463,61 @@ func TestStmtListAuditEntries_paging(t *testing.T) {
 	}
 }
 
+// insertAuditTestEntries records an entry for each of the given times, returning their IDs
+func insertAuditTestEntries(t *testing.T, db *goqu.Database, times ...time.Time) []uuid.UUID {
+	t.Helper()
+	var ids []uuid.UUID
+	for _, ts := range times {
+		e, err := newAuditEntry("", NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, data.AuditOutcomeSuccess, ts)
+		if err != nil {
+			t.Fatalf("newAuditEntry() error = %v", err)
+		}
+		if err := persistence.ExecOne(stmtInsertAuditEntry(db, e)); err != nil {
+			t.Fatalf("insert error = %v", err)
+		}
+		ids = append(ids, e.ID)
+	}
+	return ids
+}
+
+// auditTestEntryIDs returns the IDs of all audit entries in the database
+func auditTestEntryIDs(t *testing.T, db *goqu.Database) []uuid.UUID {
+	t.Helper()
+	var ids []uuid.UUID
+	if err := db.From("cm_audit_log").Select("id").ScanVals(&ids); err != nil {
+		t.Fatalf("ScanVals() error = %v", err)
+	}
+	return ids
+}
+
+func TestStmtDeleteStaleAuditEntries(t *testing.T) {
+	db := newAuditTestDB(t)
+	cutoff := time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC)
+
+	// Five entries before the cutoff, one right at it and one after it
+	insertAuditTestEntries(t, db,
+		cutoff.Add(-400*util.OneDay), cutoff.Add(-time.Hour), cutoff.Add(-time.Minute), cutoff.Add(-time.Second), cutoff.Add(-time.Millisecond))
+	kept := insertAuditTestEntries(t, db, cutoff, cutoff.Add(time.Second))
+
+	// Batches of two take three statements to get through the stale ones, and then there's nothing more to delete
+	for i, want := range []int64{2, 2, 1, 0} {
+		res, err := stmtDeleteStaleAuditEntries(db, cutoff, 2).Executor().Exec()
+		if err != nil {
+			t.Fatalf("statement #%d: Exec() error = %v", i, err)
+		}
+		if got, _ := res.RowsAffected(); got != want {
+			t.Errorf("statement #%d deleted %d entries, want %d", i, got, want)
+		}
+	}
+	byString := func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) }
+	got := auditTestEntryIDs(t, db)
+	slices.SortFunc(got, byString)
+	slices.SortFunc(kept, byString)
+	if !slices.Equal(got, kept) {
+		t.Errorf("kept entries %v, want %v", got, kept)
+	}
+}
+
 func TestValidAuditActionFilter(t *testing.T) {
 	tests := []struct {
 		s    string
