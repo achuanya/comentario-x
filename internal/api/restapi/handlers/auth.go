@@ -371,13 +371,8 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 
 	// Verify the provided password
 	if !user.VerifyPassword(password) {
-		// Wrong password. Register the failed login attempt
-		user.WithLastLogin(false)
-
-		// Lock the user out if they exhausted the allowed attempts (and maxAttempts > 0)
-		if i := svc.Services.DynConfigService().GetInt(data.ConfigKeyAuthLoginLocalMaxAttempts); i > 0 && user.FailedLoginAttempts > i {
-			user.WithLocked(true)
-		}
+		// Wrong password. Register the failed login attempt, locking the user out if they exhausted the allowed ones
+		lockedNow := user.LoginFailed(svc.Services.DynConfigService().GetInt(data.ConfigKeyAuthLoginLocalMaxAttempts))
 
 		// Persist ignoring possible errors and outside the main transaction
 		_ = svc.Services.UserService(nil).UpdateLoginLocked(user)
@@ -386,7 +381,7 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 		d := auditLoginFailedDetails("wrongPassword", host)
 		d["attempts"] = user.FailedLoginAttempts
 		auditDetached(nil, req, auditSelfEvent("auth.loginFailed", user, d), data.AuditOutcomeFailed)
-		if user.IsLocked {
+		if lockedNow {
 			auditDetached(
 				nil,
 				req,

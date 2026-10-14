@@ -298,6 +298,18 @@ func (u *User) IsLocal() bool {
 	return (!u.FederatedIdP.Valid || u.FederatedIdP.String == "") && !u.FederatedSSO
 }
 
+// LoginFailed registers a failed login attempt of the user, locking them out once they exceed the given number of
+// allowed attempts (no limit if it isn't positive). Returns whether this very attempt locked the user out: a user
+// already locked stays so, keeping the time they got locked
+func (u *User) LoginFailed(maxAttempts int) bool {
+	u.WithLastLogin(false)
+	if u.IsLocked || maxAttempts <= 0 || u.FailedLoginAttempts <= maxAttempts {
+		return false
+	}
+	u.WithLocked(true)
+	return true
+}
+
 // String returns a string representation of this instance
 func (u *User) String() string {
 	if u == nil {
