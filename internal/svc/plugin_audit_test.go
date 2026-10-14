@@ -53,8 +53,8 @@ func Test_auditPluginDetails(t *testing.T) {
 }
 
 func TestPluginAuditLog_entryIsThePlugins(t *testing.T) {
-	// Entries recorded through one log carry the log's plugin ID, whatever they say, and share its correlation ID. No
-	// actor and no object to look up means the host isn't consulted
+	// Entries recorded through one log carry the log's plugin ID, whatever they say, and those naming no correlation ID
+	// share its own. No actor and no object to look up means the host isn't consulted
 	withAuditConfig(t, false, false)
 	l := newPluginAuditLog(&auditService{pluginID: "acme"})
 	domainID := uuid.New()
@@ -89,6 +89,33 @@ func TestPluginAuditLog_entryIsThePlugins(t *testing.T) {
 			}
 			if e.MsgID != tt.wantMsgID {
 				t.Errorf("MsgID = %q, want %q", e.MsgID, tt.wantMsgID)
+			}
+		})
+	}
+}
+
+func TestPluginAuditLog_entryCorrelationID(t *testing.T) {
+	// An entry naming a correlation ID, such as that of the request it's recorded for, shares it with the host's entries;
+	// any other takes the log's
+	withAuditConfig(t, false, false)
+	l := newPluginAuditLog(&auditService{pluginID: "acme"})
+	crid := uuid.New()
+	tests := []struct {
+		name string
+		id   *uuid.UUID
+		want uuid.UUID
+	}{
+		{"own ", &crid, crid},
+		{"none", nil, l.crid},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ac, _, err := l.event(&intf.AuditEvent{Action: "plan.comp", ObjectType: "plan", CorrelationID: tt.id})
+			if err != nil {
+				t.Fatalf("event() error = %v", err)
+			}
+			if ac.CorrelationID != tt.want {
+				t.Errorf("CorrelationID = %s, want %s", ac.CorrelationID, tt.want)
 			}
 		})
 	}

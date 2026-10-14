@@ -90,8 +90,9 @@ type UserService interface {
 	UpdateBanned(u *data.User, banned bool) error
 	// UpdateLoginLocked updates the given user's last login and lockout fields in the database
 	UpdateLoginLocked(u *data.User) error
-	// WithActor sets the user on whose behalf the service acts
-	WithActor(u *data.User) UserService
+	// WithActor sets the user on whose behalf the service acts, and the correlation ID of the request it acts in (nil if
+	// there's none), both of which are reported to plugins with the events fired
+	WithActor(u *data.User, correlationID *uuid.UUID) UserService
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -100,6 +101,7 @@ type UserService interface {
 type userService struct {
 	dbTxAware
 	actor *data.User // Optional user the service acts on behalf of, reported to plugins with the events fired
+	crid  *uuid.UUID // Optional correlation ID of the request the service acts in, reported along with the actor
 }
 
 func (svc *userService) ConfirmUser(u *data.User) error {
@@ -803,7 +805,7 @@ func (svc *userService) UpdateAttrs(u *data.User, changes []plugin.AttrChange, f
 		plugin.ActorPayload
 	}, cc []plugin.AttrChange) error {
 		e.SetAttrChanges(cc)
-		e.SetActor(svc.actorPluginUser())
+		svc.setActor(e)
 		return handleUserEvent(e, u, svc.tx)
 	}
 
@@ -844,7 +846,7 @@ func (svc *userService) UpdateBanned(u *data.User, banned bool) error {
 
 	// Fire an event
 	e := &plugin.UserBanStatusEvent{}
-	e.SetActor(svc.actorPluginUser())
+	svc.setActor(e)
 	if err := handleUserEvent(e, u, svc.tx); err != nil {
 		return err
 	}
@@ -900,8 +902,8 @@ func (svc *userService) UpdateLoginLocked(u *data.User) error {
 	return nil
 }
 
-func (svc *userService) WithActor(u *data.User) UserService {
-	svc.actor = u
+func (svc *userService) WithActor(u *data.User, correlationID *uuid.UUID) UserService {
+	svc.actor, svc.crid = u, correlationID
 	return svc
 }
 
@@ -911,6 +913,12 @@ func (svc *userService) actorPluginUser() *intf.User {
 		return nil
 	}
 	return svc.actor.ToPluginUser()
+}
+
+// setActor tells the given event who initiated it, and with which request
+func (svc *userService) setActor(e plugin.ActorPayload) {
+	e.SetActor(svc.actorPluginUser())
+	e.SetCorrelationID(svc.crid)
 }
 
 // domainUsersQuery returns a statement selecting the users having a domain user record on the domain with the given ID.

@@ -70,18 +70,18 @@ func (af *AuditFilter) AddPluginID(id string) {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// AuditContext tells who is acting and from where. It's shared by every entry recorded on behalf of one request or
-// task, which the correlation ID ties together
+// AuditContext tells who is acting and from where, and which request or task the entries recorded with it belong to
 type AuditContext struct {
 	Actor         *data.User // Acting user; nil for the system itself
 	IP            string     // Requester IP, as received; empty when there's no request
-	CorrelationID uuid.UUID  // ID shared by all entries recorded with this context
+	CorrelationID uuid.UUID  // ID shared by all entries recorded on behalf of one request or task
 }
 
 // NewAuditContext returns a new AuditContext for a request made by the given user, which can be nil for an
-// unauthenticated request
+// unauthenticated request. The correlation ID is the request's, so that all entries recorded on its behalf share it;
+// a request without one gets a new ID
 func NewAuditContext(actor *data.User, r *http.Request) *AuditContext {
-	ac := &AuditContext{Actor: actor, CorrelationID: uuid.New()}
+	ac := &AuditContext{Actor: actor, CorrelationID: auditCorrelationID(r)}
 	if r != nil {
 		ac.IP = util.UserIP(r)
 	}
@@ -89,6 +89,14 @@ func NewAuditContext(actor *data.User, r *http.Request) *AuditContext {
 		ac.Actor = data.AnonymousUser
 	}
 	return ac
+}
+
+// auditCorrelationID returns the correlation ID the given request carries, or a new one if it carries none or is nil
+func auditCorrelationID(r *http.Request) uuid.UUID {
+	if id, ok := util.RequestCorrelationID(r); ok {
+		return id
+	}
+	return uuid.New()
 }
 
 // NewSystemAuditContext returns a new AuditContext for an action the server takes on its own: a background task, a

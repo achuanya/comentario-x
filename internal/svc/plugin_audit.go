@@ -25,7 +25,7 @@ func newPluginAuditLog(as *auditService) *pluginAuditLog {
 // from the service, never from an event, so a plugin can't pass its entries for the host's or another plugin's
 type pluginAuditLog struct {
 	as   *auditService // Service bound to the plugin and the transaction
-	crid uuid.UUID     // Correlation ID shared by all entries recorded through this log
+	crid uuid.UUID     // Correlation ID shared by the entries recorded through this log that name none of their own
 }
 
 func (l *pluginAuditLog) Record(e *intf.AuditEvent) error {
@@ -119,9 +119,14 @@ func (l *pluginAuditLog) event(e *intf.AuditEvent) (*AuditContext, *AuditEvent, 
 		return nil, nil, fmt.Errorf("%w: no event", ErrInvalidAuditEvent)
 	}
 
+	// An entry naming its correlation ID shares it, any other takes the log's
+	ac := &AuditContext{IP: e.IP, CorrelationID: l.crid}
+	if e.CorrelationID != nil {
+		ac.CorrelationID = *e.CorrelationID
+	}
+
 	// The actor is the plugin's to name, but has to exist. A request with no user behind it is anonymous, and no
 	// request at all means the plugin acts on its own
-	ac := &AuditContext{IP: e.IP, CorrelationID: l.crid}
 	if e.ActorUserID != nil {
 		u, err := Services.UserService(l.as.tx).FindUserByID(e.ActorUserID)
 		if errors.Is(err, ErrNotFound) {

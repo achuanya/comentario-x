@@ -50,7 +50,7 @@ func DomainUserDelete(params api_general.DomainUserDeleteParams, user *data.User
 		}
 
 		// Remove the domain user record
-		if err := svc.Services.DomainService(tx).WithActor(user).UserRemove(&du.UserID, domainID); err != nil {
+		if err := svc.Services.DomainService(tx).WithActor(user, correlationID(params.HTTPRequest)).UserRemove(&du.UserID, domainID); err != nil {
 			return err
 		}
 
@@ -146,7 +146,7 @@ func DomainUserUpdate(params api_general.DomainUserUpdateParams, user *data.User
 		WithNotifyCommentStatus(params.Body.NotifyCommentStatus).
 		WithCustomName(params.Body.CustomName)
 	err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		if err := svc.Services.DomainService(tx).WithActor(user).UserModify(du); err != nil {
+		if err := svc.Services.DomainService(tx).WithActor(user, correlationID(params.HTTPRequest)).UserModify(du); err != nil {
 			return err
 		}
 

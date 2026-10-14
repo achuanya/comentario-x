@@ -95,8 +95,9 @@ type DomainService interface {
 	UserModify(du *data.DomainUser) error
 	// UserRemove unlinks the specified user from the given domain
 	UserRemove(userID, domainID *uuid.UUID) error
-	// WithActor sets the user on whose behalf the service acts
-	WithActor(u *data.User) DomainService
+	// WithActor sets the user on whose behalf the service acts, and the correlation ID of the request it acts in (nil if
+	// there's none), both of which are reported to plugins with the events fired
+	WithActor(u *data.User, correlationID *uuid.UUID) DomainService
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -105,6 +106,7 @@ type DomainService interface {
 type domainService struct {
 	dbTxAware
 	actor *data.User // Optional user the service acts on behalf of, reported to plugins with the events fired
+	crid  *uuid.UUID // Optional correlation ID of the request the service acts in, reported along with the actor
 }
 
 func (svc *domainService) ClearByID(id *uuid.UUID) error {
@@ -767,8 +769,8 @@ func (svc *domainService) UpdateAttrs(domain *data.Domain, changes []plugin.Attr
 	return ae.apply(changes, force)
 }
 
-func (svc *domainService) WithActor(u *data.User) DomainService {
-	svc.actor = u
+func (svc *domainService) WithActor(u *data.User, correlationID *uuid.UUID) DomainService {
+	svc.actor, svc.crid = u, correlationID
 	return svc
 }
 
@@ -778,6 +780,12 @@ func (svc *domainService) actorPluginUser() *intf.User {
 		return nil
 	}
 	return svc.actor.ToPluginUser()
+}
+
+// setActor tells the given event who initiated it, and with which request
+func (svc *domainService) setActor(e plugin.ActorPayload) {
+	e.SetActor(svc.actorPluginUser())
+	e.SetCorrelationID(svc.crid)
 }
 
 // checkFireLostOwnerEvent fires a "user loses owner" event if the user currently owns the domain and is about to stop
@@ -813,7 +821,7 @@ func (svc *domainService) checkFireLostOwnerEvent(userID, domainID *uuid.UUID, r
 	evt := &plugin.UserLosesOwnerEvent{}
 	evt.SetDomain(domain.ToPluginDomain())
 	evt.SetUser(user.ToPluginUser())
-	evt.SetActor(svc.actorPluginUser())
+	svc.setActor(evt)
 
 	// Handle the event
 	return pm.HandleEvent(evt, svc.tx)
@@ -850,7 +858,7 @@ func (svc *domainService) checkFireNewOwnerEvent(du *data.DomainUser, isNewDomai
 	evt := &plugin.UserBecomesOwnerEvent{CountOwnedDomains: domainCnt, IsNewDomain: isNewDomain}
 	evt.SetDomain(domain.ToPluginDomain())
 	evt.SetUser(user.ToPluginUser())
-	evt.SetActor(svc.actorPluginUser())
+	svc.setActor(evt)
 
 	// Handle the event
 	return pm.HandleEvent(evt, svc.tx)
@@ -895,7 +903,7 @@ func (svc *domainService) handleDomainEvent(e plugin.DomainPayload, d *data.Doma
 
 	// Pass on the acting user, if the event carries one
 	if ap, ok := e.(plugin.ActorPayload); ok {
-		ap.SetActor(svc.actorPluginUser())
+		svc.setActor(ap)
 	}
 
 	// Handle the event

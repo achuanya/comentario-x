@@ -134,6 +134,15 @@ func audit(tx *persistence.DatabaseTx, user *data.User, r *http.Request, e *svc.
 	return svc.Services.AuditService(tx).Record(svc.NewAuditContext(user, r), e)
 }
 
+// correlationID returns the correlation ID of the given request, to be passed on to plugins along with the actor, or
+// nil if the request carries none
+func correlationID(r *http.Request) *uuid.UUID {
+	if id, ok := util.RequestCorrelationID(r); ok {
+		return &id
+	}
+	return nil
+}
+
 // auditAttrDetails returns the details of an audit entry about a direct edit of attributes
 func auditAttrDetails(changes []plugin.AttrChange, force bool) map[string]any {
 	cc := make(svc.AuditChanges, 0, len(changes))

@@ -40,7 +40,7 @@ func DomainAttrsUpdate(params api_general.DomainAttrsUpdateParams, user *data.Us
 	// Apply the edit
 	r, errm := attrEditApply(user, params.Body, svc.Services.DomainAttrStore(nil), &d.ID,
 		func(tx *persistence.DatabaseTx, changes []plugin.AttrChange, force bool) error {
-			if err := svc.Services.DomainService(tx).WithActor(user).UpdateAttrs(d, changes, force); err != nil {
+			if err := svc.Services.DomainService(tx).WithActor(user, correlationID(params.HTTPRequest)).UpdateAttrs(d, changes, force); err != nil {
 				return err
 			}
 
@@ -104,7 +104,7 @@ func DomainDelete(params api_general.DomainDeleteParams, user *data.User) middle
 
 	// Delete the domain and all dependent objects
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		if err := svc.Services.DomainService(tx).WithActor(user).DeleteByID(d); err != nil {
+		if err := svc.Services.DomainService(tx).WithActor(user, correlationID(params.HTTPRequest)).DeleteByID(d); err != nil {
 			return err
 		}
 
@@ -340,7 +340,7 @@ func DomainNew(params api_general.DomainNewParams, user *data.User) middleware.R
 
 	// Run in a transaction
 	err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		ds := svc.Services.DomainService(tx).WithActor(user)
+		ds := svc.Services.DomainService(tx).WithActor(user, correlationID(params.HTTPRequest))
 		return util.RunCheckErr([]util.ErrFunc{
 			// Persist a new domain record in the database
 			func() error { return ds.Create(&user.ID, d) },

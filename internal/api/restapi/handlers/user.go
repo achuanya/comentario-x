@@ -31,7 +31,7 @@ func UserAttrsUpdate(params api_general.UserAttrsUpdateParams, user *data.User) 
 	// Apply the edit
 	r, errm := attrEditApply(user, params.Body, svc.Services.UserAttrStore(nil), &u.ID,
 		func(tx *persistence.DatabaseTx, changes []plugin.AttrChange, force bool) error {
-			if err := svc.Services.UserService(tx).WithActor(user).UpdateAttrs(u, changes, force); err != nil {
+			if err := svc.Services.UserService(tx).WithActor(user, correlationID(params.HTTPRequest)).UpdateAttrs(u, changes, force); err != nil {
 				return err
 			}
 
@@ -93,7 +93,7 @@ func UserBan(params api_general.UserBanParams, user *data.User) middleware.Respo
 	var cntDel int64
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 		if changed {
-			if err := svc.Services.UserService(tx).WithActor(user).UpdateBanned(u, ban); err != nil {
+			if err := svc.Services.UserService(tx).WithActor(user, correlationID(params.HTTPRequest)).UpdateBanned(u, ban); err != nil {
 				return err
 			}
 		}

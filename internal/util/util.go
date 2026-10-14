@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/hmac"
 	cryptorand "crypto/rand"
 	"crypto/sha256"
@@ -23,6 +24,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/avct/uasurfer"
+	"github.com/google/uuid"
 	"github.com/microcosm-cc/bluemonday"
 	"github.com/op/go-logging"
 	"github.com/phuslu/iploc"
@@ -539,6 +541,25 @@ func RandomSleep(min, max time.Duration) {
 	if max > min {
 		time.Sleep(time.Duration(int64(min) + rand.Int63n(int64(max-min))))
 	}
+}
+
+// correlationIDKey is the request context key of the correlation ID
+type correlationIDKey struct{}
+
+// RequestWithCorrelationID returns a shallow copy of the given HTTP request, carrying a new correlation ID, along with
+// that ID
+func RequestWithCorrelationID(r *http.Request) (*http.Request, uuid.UUID) {
+	id := uuid.New()
+	return r.WithContext(context.WithValue(r.Context(), correlationIDKey{}, id)), id
+}
+
+// RequestCorrelationID returns the correlation ID the given HTTP request carries, if any
+func RequestCorrelationID(r *http.Request) (uuid.UUID, bool) {
+	if r == nil {
+		return uuid.UUID{}, false
+	}
+	id, ok := r.Context().Value(correlationIDKey{}).(uuid.UUID)
+	return id, ok
 }
 
 // RequestReplacePath returns a clone of the provided HTTP request with its URL's path replaced with the given new one

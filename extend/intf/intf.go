@@ -247,16 +247,17 @@ const (
 // AuditEvent describes an action a plugin records in the audit log. The plugin it's recorded for is always the one the
 // AuditLog belongs to, which the event has no way to change
 type AuditEvent struct {
-	Action      string        // Dotted action name, unique within the plugin, such as "paint.change": dot-separated segments, each one a lowercase letter followed by letters and digits
-	ObjectType  string        // Type of the object acted on: one of the AuditObject* constants, or a type of the plugin's own
-	ObjectID    *uuid.UUID    // Optional ID of the object acted on
-	ObjectName  string        // Optional snapshot label of the object; the host fills it in for a user or a domain it finds by ObjectID
-	DomainID    *uuid.UUID    // Optional domain the entry belongs to, which makes it visible to its owners with AuditAudienceDomain
-	Audience    AuditAudience // Who may read the entry; empty means AuditAudienceSuperuser
-	Msg         *Msg          // What happened, as a message ID in the plugin's own messages, with its params; nil for one derived from Action ("paint.change" becomes "auditPaintChange")
-	Details     any           // Optional anything else, which must marshal into a JSON object. Its keys can't repeat those of Msg's params, which are stored alongside them
-	ActorUserID *uuid.UUID    // Optional ID of the user the plugin acts for (an event's Actor(), its API's principal), which must exist
-	IP          string        // Requester IP when serving a request; the host masks it as configured
+	Action        string        // Dotted action name, unique within the plugin, such as "paint.change": dot-separated segments, each one a lowercase letter followed by letters and digits
+	ObjectType    string        // Type of the object acted on: one of the AuditObject* constants, or a type of the plugin's own
+	ObjectID      *uuid.UUID    // Optional ID of the object acted on
+	ObjectName    string        // Optional snapshot label of the object; the host fills it in for a user or a domain it finds by ObjectID
+	DomainID      *uuid.UUID    // Optional domain the entry belongs to, which makes it visible to its owners with AuditAudienceDomain
+	Audience      AuditAudience // Who may read the entry; empty means AuditAudienceSuperuser
+	Msg           *Msg          // What happened, as a message ID in the plugin's own messages, with its params; nil for one derived from Action ("paint.change" becomes "auditPaintChange")
+	Details       any           // Optional anything else, which must marshal into a JSON object. Its keys can't repeat those of Msg's params, which are stored alongside them
+	ActorUserID   *uuid.UUID    // Optional ID of the user the plugin acts for (an event's Actor(), its API's principal), which must exist
+	IP            string        // Requester IP when serving a request; the host masks it as configured
+	CorrelationID *uuid.UUID    // Optional ID tying the entry to the host's entries of the same request, such as an event's CorrelationID(); nil for the AuditLog's own
 }
 
 // AuditEntry is an entry of the audit log, as listed by AuditLog.List()
@@ -293,7 +294,7 @@ type AuditFilter struct {
 }
 
 // AuditLog records a plugin's entries in the host's audit log, and lists them along with the host's own. Entries
-// recorded through one AuditLog share a correlation ID, so a plugin is to obtain one per request or task it handles
+// recorded through one AuditLog share a correlation ID, unless an event names its own CorrelationID
 type AuditLog interface {
 	// Record adds an entry about a successful action in the transaction the log was obtained with, so that the entry
 	// is committed or rolled back along with the change it describes. Does nothing if the audit log is disabled

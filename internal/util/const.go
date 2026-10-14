@@ -39,7 +39,8 @@ const (
 // Header names
 
 const (
-	HeaderUserSession = "X-User-Session" // Name of the header that contains the session of the authenticated user
+	HeaderCorrelationID = "X-Comentario-Correlation-Id" // Name of the response header that contains the request's correlation ID
+	HeaderUserSession   = "X-User-Session"              // Name of the header that contains the session of the authenticated user
 )
 
 // Durations

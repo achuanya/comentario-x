@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"slices"
 	"strings"
@@ -166,6 +168,26 @@ func Test_newAuditEntry_actorAndIP(t *testing.T) {
 				t.Errorf("IP = %v, want %q", e.IP, tt.wantIP)
 			}
 		})
+	}
+}
+
+func TestNewAuditContext_correlationID(t *testing.T) {
+	// Contexts made for the same request share its correlation ID, whoever the actor
+	r, want := util.RequestWithCorrelationID(httptest.NewRequest(http.MethodPost, "http://foo/bar", nil))
+	if got := NewAuditContext(nil, r).CorrelationID; got != want {
+		t.Errorf("CorrelationID = %s, want the request's %s", got, want)
+	}
+	if got := NewAuditContext(&data.User{ID: uuid.New()}, r).CorrelationID; got != want {
+		t.Errorf("CorrelationID = %s, want the request's %s", got, want)
+	}
+
+	// A request without an ID, and no request at all, get a new one each time
+	bare := httptest.NewRequest(http.MethodPost, "http://foo/bar", nil)
+	for _, r := range []*http.Request{bare, nil} {
+		a, b := NewAuditContext(nil, r).CorrelationID, NewAuditContext(nil, r).CorrelationID
+		if a == uuid.Nil || a == b {
+			t.Errorf("CorrelationIDs = %s, %s, want two different new ones", a, b)
+		}
 	}
 }
 

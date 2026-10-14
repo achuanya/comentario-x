@@ -210,6 +210,7 @@ func configureAPI(api *operations.ComentarioAPI) http.Handler {
 
 	// Set up the middleware
 	chain := alice.New(
+		correlationIDHandler,
 		webSocketsHandler,
 		redirectToLangRootHandler,
 		corsHandler,
