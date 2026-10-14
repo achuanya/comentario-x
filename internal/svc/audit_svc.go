@@ -30,8 +30,9 @@ var auditNameRegex = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)
 
 // AuditService records actions into the audit log
 type AuditService interface {
-	// Record adds an entry about a successful action, in the service's transaction. Does nothing if the audit log is
-	// disabled
+	// Record adds an entry about a successful action, in the service's transaction, so that an error rolls the action
+	// back. Without a transaction (none given, or the database doesn't support them), the action can't be undone, so
+	// a failure to record is logged and nil returned. Does nothing if the audit log is disabled
 	Record(ac *AuditContext, e *AuditEvent) error
 	// RecordDetached adds an entry with the given outcome in a transaction of its own, which is committed at once.
 	// Meant for an outcome the caller's transaction won't keep, such as a refused or failed attempt. Does nothing if
@@ -172,7 +173,14 @@ func (svc *auditService) Record(ac *AuditContext, e *AuditEvent) error {
 	if config.ServerConfig.NoAudit {
 		return nil
 	}
-	return svc.record(svc.dbx(), ac, e, data.AuditOutcomeSuccess)
+	err := svc.record(svc.dbx(), ac, e, data.AuditOutcomeSuccess)
+
+	// Without a transaction, the action is already saved and can't be undone, so its entry mustn't fail it
+	if err != nil && svc.tx == nil {
+		logger.Errorf("auditService.Record(%q): entry lost: %v", e.Action, err)
+		return nil
+	}
+	return err
 }
 
 func (svc *auditService) RecordDetached(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error {

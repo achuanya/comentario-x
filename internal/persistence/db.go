@@ -169,16 +169,20 @@ func InitDB() (*Database, error) {
 
 // Begin initiates and returns a new transaction, if the database supports it, returning ErrTxUnsupported otherwise
 func (db *Database) Begin() (*DatabaseTx, error) {
-	// SQLite doesn't support concurrent writes (see e.g. https://github.com/mattn/go-sqlite3/issues/50,
-	// https://github.com/mattn/go-sqlite3/issues/1179), so we'll avoid using them altogether to prevent intermittent
-	// failures
-	if db.dialect == dbSQLite3 {
+	if !db.SupportsTx() {
 		return nil, ErrTxUnsupported
 	} else if gtx, err := db.goquDB().Begin(); err != nil {
 		return nil, err
 	} else {
 		return &DatabaseTx{db: db, tx: gtx}, nil
 	}
+}
+
+// SupportsTx returns whether the database is used with transactions. SQLite doesn't support concurrent writes (see e.g.
+// https://github.com/mattn/go-sqlite3/issues/50, https://github.com/mattn/go-sqlite3/issues/1179), so we avoid using
+// them with it altogether to prevent intermittent failures
+func (db *Database) SupportsTx() bool {
+	return db.dialect != dbSQLite3
 }
 
 // SetTxCommitObserver sets the function called with the events collected by a transaction after that transaction has

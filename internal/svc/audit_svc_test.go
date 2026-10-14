@@ -288,6 +288,29 @@ func TestAuditService_disabled(t *testing.T) {
 	}
 }
 
+func TestAuditService_Record_failure(t *testing.T) {
+	// A failure to record fails the action only if it rolls the action back, that is, in a transaction. An invalid
+	// event fails before the database is reached, which makes for a failure no database is needed for
+	withAuditConfig(t, false, false)
+	bad := &AuditEvent{Action: "Not Valid", ObjectType: "y"}
+	tests := []struct {
+		name    string
+		tx      *persistence.DatabaseTx
+		wantErr bool
+	}{
+		{"in a transaction  ", &persistence.DatabaseTx{}, true},
+		{"no transaction    ", nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &auditService{dbTxAware: dbTxAware{tx: tt.tx, db: &persistence.Database{}}}
+			if err := s.Record(NewSystemAuditContext(), bad); (err != nil) != tt.wantErr {
+				t.Errorf("Record() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}
+
 func TestAuditCommentEvent(t *testing.T) {
 	d := &data.Domain{ID: uuid.New(), Host: "example.com"}
 	p := &data.DomainPage{Path: "/blog/post"}

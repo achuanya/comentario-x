@@ -33,6 +33,7 @@ This option has, however, a number of shortcomings:
 
 * It's **not scalable**: it will probably be okay for up to a few thousand comments, but beyond that the performance will degrade.
 * It's **not transactional**: transaction support is disabled for SQLite3 because it's [incapable](https://github.com/mattn/go-sqlite3#faq) of handling concurrent write transactions. Enabling transactions would therefore result in intermittent, unpredictable DB operation failures, which would get worse as the system load increases.
+    * As a consequence, the **audit log is best-effort**: an action and its audit log entry can't be stored together, so an action may succeed without its entry if recording that fails (Comentario logs an error then).
 * It's **not secure**: there's no duty separation and no role-based access control, for example, if you want to appoint a DB administrator.
 * It's **less reliable**: in case of OS or system crash, the database may end up in a corrupt state.
 * It's **not concurrent**: you can't look into the DB contents while Comentario is running.

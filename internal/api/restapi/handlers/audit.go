@@ -129,7 +129,10 @@ func DomainAuditList(params api_general.DomainAuditListParams, user *data.User) 
 }
 
 // audit records the given success event in the audit log, in the given transaction, on behalf of the user making the
-// request. It's to be called once the action has succeeded, so that a failed or refused one leaves no entry
+// request. It's to be called once the action has succeeded, so that a failed or refused one leaves no entry. An error
+// is to fail the request, which rolls the action back; tx is only nil if the database doesn't support transactions, in
+// which case no error is returned for a failure to record. An action not run in a transaction is recorded with
+// auditDetached() instead
 func audit(tx *persistence.DatabaseTx, user *data.User, r *http.Request, e *svc.AuditEvent) error {
 	return svc.Services.AuditService(tx).Record(svc.NewAuditContext(user, r), e)
 }
@@ -157,9 +160,10 @@ func auditAttrDetails(changes []plugin.AttrChange, force bool) map[string]any {
 }
 
 // auditDetached records the given event in the audit log with the given outcome, in a transaction of its own, on
-// behalf of the user making the request (nil for an unauthenticated one). Meant for an outcome the request's own
-// transaction won't keep, such as a refused sign-in. A failure to record is logged and otherwise ignored: the request
-// fails for its own reason, which the audit log must not change
+// behalf of the user making the request (nil for an unauthenticated one). Meant for an action the request's own
+// transaction doesn't hold: one not run in a transaction at all, which is already saved, or an outcome the transaction
+// won't keep, such as a refused sign-in. A failure to record is logged and otherwise ignored: the audit log must not
+// change the request's result
 func auditDetached(user *data.User, r *http.Request, e *svc.AuditEvent, outcome data.AuditOutcome) {
 	if err := svc.Services.AuditService(nil).RecordDetached(svc.NewAuditContext(user, r), e, outcome); err != nil {
 		logger.Errorf("auditDetached(%q): %v", e.Action, err)

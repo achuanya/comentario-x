@@ -180,10 +180,8 @@ func AuthLogout(params api_general.AuthLogoutParams, user *data.User) middleware
 
 	// Delete the session token, ignoring any error
 	if svc.Services.UserService(nil).DeleteUserSession(sessionID) == nil {
-		// Record the action, which is no reason to fail the logout either
-		if err := audit(nil, user, params.HTTPRequest, auditSelfEvent("auth.logout", user, nil)); err != nil {
-			logger.Errorf("AuthLogout: %v", err)
-		}
+		// Record the action
+		auditDetached(user, params.HTTPRequest, auditSelfEvent("auth.logout", user, nil), data.AuditOutcomeSuccess)
 	}
 
 	// Regardless of whether the above was successful, return a success response, removing the session cookie

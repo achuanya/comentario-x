@@ -297,7 +297,9 @@ type AuditFilter struct {
 // recorded through one AuditLog share a correlation ID, unless an event names its own CorrelationID
 type AuditLog interface {
 	// Record adds an entry about a successful action in the transaction the log was obtained with, so that the entry
-	// is committed or rolled back along with the change it describes. Does nothing if the audit log is disabled
+	// is committed or rolled back along with the change it describes. Without a transaction (none given, or the
+	// database doesn't support them), the change can't be undone, so a failure to store the entry is logged by the host
+	// and nil returned. Does nothing if the audit log is disabled
 	Record(e *AuditEvent) error
 	// RecordDetached adds an entry with the given outcome in a transaction of its own, which is committed at once.
 	// Meant for an outcome the caller's transaction won't keep, such as a refused or failed attempt. Does nothing if

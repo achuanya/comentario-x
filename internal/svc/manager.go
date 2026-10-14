@@ -318,6 +318,11 @@ func (m *serviceManager) Initialise() {
 		logger.Fatalf("Failed to connect to database: %v", err)
 	}
 
+	// Without transactions, an audit log entry can't be kept or discarded along with the action it records
+	if !config.ServerConfig.NoAudit && !m.db.SupportsTx() {
+		logger.Warning("Database is used without transactions, so the audit log is best-effort")
+	}
+
 	// Run post-init tasks
 	if err := m.postDBInit(); err != nil {
 		logger.Fatalf("Post-DB-init tasks failed: %v", err)

@@ -31,9 +31,11 @@ func ConfigDynamicReset(params api_general.ConfigDynamicResetParams, user *data.
 	}
 
 	// Record the action. The config isn't stored transactionally, so this comes after it's been saved
-	if err := audit(nil, user, params.HTTPRequest, &svc.AuditEvent{Action: "config.dynamic.reset", ObjectType: data.AuditObjectConfig}); err != nil {
-		return newError(err)
-	}
+	auditDetached(
+		user,
+		params.HTTPRequest,
+		&svc.AuditEvent{Action: "config.dynamic.reset", ObjectType: data.AuditObjectConfig},
+		data.AuditOutcomeSuccess)
 
 	// Succeeded
 	return api_general.NewConfigDynamicResetNoContent()
@@ -67,14 +69,11 @@ func ConfigDynamicUpdate(params api_general.ConfigDynamicUpdateParams, user *dat
 		changes = changes.Add(string(k), old, vals[k])
 	}
 	if len(changes) > 0 {
-		if err := audit(
-			nil,
+		auditDetached(
 			user,
 			params.HTTPRequest,
 			&svc.AuditEvent{Action: "config.dynamic.update", ObjectType: data.AuditObjectConfig, Details: changes.Details()},
-		); err != nil {
-			return newError(err)
-		}
+			data.AuditOutcomeSuccess)
 	}
 
 	// Succeeded
