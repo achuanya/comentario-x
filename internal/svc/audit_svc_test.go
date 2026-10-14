@@ -66,7 +66,8 @@ func Test_newAuditEntry_validation(t *testing.T) {
 		{"unknown outcome             ", "", ac, ok(), "maybe", true},
 		{"unknown audience            ", "", ac, with(func(e *AuditEvent) { e.WithAudience("everyone") }), data.AuditOutcomeSuccess, true},
 		{"domain audience, no domain  ", "", ac, with(func(e *AuditEvent) { e.WithAudience(data.AuditAudienceDomain) }), data.AuditOutcomeSuccess, true},
-		{"details too long            ", "", ac, with(func(e *AuditEvent) { e.Details = map[string]any{"x": strings.Repeat("a", data.MaxAuditDetailsLength)} }), data.AuditOutcomeSuccess, true},
+		{"details too long, host      ", "", ac, with(func(e *AuditEvent) { e.Details = map[string]any{"x": strings.Repeat("a", data.MaxAuditDetailsLength)} }), data.AuditOutcomeSuccess, false},
+		{"details too long, plugin    ", "acme", ac, with(func(e *AuditEvent) { e.Details = map[string]any{"x": strings.Repeat("a", data.MaxAuditDetailsLength)} }), data.AuditOutcomeSuccess, true},
 		{"details not serialisable    ", "", ac, with(func(e *AuditEvent) { e.Details = map[string]any{"x": func() {}} }), data.AuditOutcomeSuccess, true},
 	}
 	for _, tt := range tests {
@@ -188,6 +189,50 @@ func TestNewAuditContext_correlationID(t *testing.T) {
 		if a == uuid.Nil || a == b {
 			t.Errorf("CorrelationIDs = %s, %s, want two different new ones", a, b)
 		}
+	}
+}
+
+func Test_newAuditEntry_detailsAreShrunk(t *testing.T) {
+	// The host's details too long have their strings cut down until they fit, keeping numbers as they are; with too
+	// many values to cut down, only the mark is left
+	ac := NewSystemAuditContext()
+	long := strings.Repeat("<é>", data.MaxAuditDetailsLength/4)
+	many := map[string]any{}
+	for i := range data.MaxAuditDetailsLength / 8 {
+		many[fmt.Sprintf("key%06d", i)] = "value"
+	}
+	tests := []struct {
+		name    string
+		details map[string]any
+		want    func(m map[string]any) bool
+	}{
+		{"fits as it is ", map[string]any{"a": "<b>"}, func(m map[string]any) bool { return m["a"] == "<b>" && m["truncated"] == nil }},
+		{"long values   ", map[string]any{"changes": AuditChanges{}.Add("x", long, long+"!"), "n": 2000000}, func(m map[string]any) bool {
+			c := m["changes"].([]any)[0].(map[string]any)
+			return m["truncated"] == true && m["n"] == json.Number("2000000") && len(c["old"].(string)) <= 1024 &&
+				strings.HasPrefix(c["new"].(string), "<é><é>") && strings.HasSuffix(c["new"].(string), "…")
+		}},
+		{"too many keys ", many, func(m map[string]any) bool { return len(m) == 1 && m["truncated"] == true }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e, err := newAuditEntry("", ac, &AuditEvent{Action: "x", ObjectType: "y", Details: tt.details}, data.AuditOutcomeSuccess, time.Now())
+			if err != nil {
+				t.Fatalf("newAuditEntry() error = %v", err)
+			}
+			if len(e.Details) > data.MaxAuditDetailsLength {
+				t.Errorf("Details are %d bytes long, want at most %d", len(e.Details), data.MaxAuditDetailsLength)
+			}
+			dec := json.NewDecoder(strings.NewReader(e.Details))
+			dec.UseNumber()
+			var m map[string]any
+			if err := dec.Decode(&m); err != nil {
+				t.Fatalf("Details aren't a JSON object: %v", err)
+			}
+			if !tt.want(m) {
+				t.Errorf("Details = %.300s", e.Details)
+			}
+		})
 	}
 }
 

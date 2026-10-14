@@ -1,6 +1,7 @@
 package svc
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -340,6 +341,69 @@ func stmtInsertAuditEntry(x persistence.DBX, e *data.AuditEntry) *goqu.InsertDat
 	return x.Insert("cm_audit_log").Rows(e)
 }
 
+// auditDetailsShrinkLimits are the byte lengths shrinkAuditDetails() cuts string values down to, in turn, until the
+// details fit
+var auditDetailsShrinkLimits = []int{1024, 128, 16}
+
+// marshalAuditDetails serialises the given details into JSON. Unlike json.Marshal(), it leaves HTML characters alone:
+// the details are never rendered as HTML, and escaping them would make each take six bytes instead of one
+func marshalAuditDetails(v any) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(buf.Bytes(), []byte("\n")), nil
+}
+
+// shrinkAuditDetails cuts down the string values of the given JSON details object until it fits in
+// data.MaxAuditDetailsLength, marking the details with "truncated". If that isn't enough, the details are reduced to
+// the mark alone
+func shrinkAuditDetails(b []byte) ([]byte, error) {
+	// Parse the details, keeping numbers as they are
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.UseNumber()
+	var m map[string]any
+	if err := dec.Decode(&m); err != nil {
+		return nil, err
+	}
+
+	// Cut the strings ever shorter, until the details fit
+	for _, limit := range auditDetailsShrinkLimits {
+		sm := truncateAuditStrings(m, limit).(map[string]any)
+		sm["truncated"] = true
+		if r, err := marshalAuditDetails(sm); err != nil {
+			return nil, err
+		} else if len(r) <= data.MaxAuditDetailsLength {
+			return r, nil
+		}
+	}
+	return marshalAuditDetails(map[string]any{"truncated": true})
+}
+
+// truncateAuditStrings returns a copy of the given parsed JSON value with every string in it truncated to the given
+// byte length
+func truncateAuditStrings(v any, maxLen int) any {
+	switch x := v.(type) {
+	case string:
+		return util.TruncateStr(x, maxLen)
+	case map[string]any:
+		r := make(map[string]any, len(x))
+		for k, xv := range x {
+			r[k] = truncateAuditStrings(xv, maxLen)
+		}
+		return r
+	case []any:
+		r := make([]any, len(x))
+		for i, xv := range x {
+			r[i] = truncateAuditStrings(xv, maxLen)
+		}
+		return r
+	}
+	return v
+}
+
 // newAuditEntry validates the given event and turns it into an audit entry recorded at the given time
 func newAuditEntry(pluginID string, ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome, now time.Time) (*data.AuditEntry, error) {
 	// Validate the context and the event
@@ -379,11 +443,20 @@ func newAuditEntry(pluginID string, ac *AuditContext, e *AuditEvent, outcome dat
 	// Serialise the details, which always make a JSON object
 	details := "{}"
 	if len(e.Details) > 0 {
-		b, err := json.Marshal(e.Details)
+		b, err := marshalAuditDetails(e.Details)
 		if err != nil {
 			return nil, fmt.Errorf("%w: details: %v", ErrInvalidAuditEvent, err)
-		} else if len(b) > data.MaxAuditDetailsLength {
-			return nil, fmt.Errorf("%w: details are %d bytes long", ErrInvalidAuditEvent, len(b))
+		}
+
+		// Details too long are a plugin's error to deal with. The host's own entry is never refused for its size,
+		// which would fail the action it records: its values are cut down instead
+		if len(b) > data.MaxAuditDetailsLength {
+			if pluginID != "" {
+				return nil, fmt.Errorf("%w: details are %d bytes long", ErrInvalidAuditEvent, len(b))
+			}
+			if b, err = shrinkAuditDetails(b); err != nil {
+				return nil, fmt.Errorf("%w: details: %v", ErrInvalidAuditEvent, err)
+			}
 		}
 		details = string(b)
 	}
