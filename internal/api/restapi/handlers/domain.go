@@ -262,7 +262,8 @@ func DomainImport(params api_general.DomainImportParams, user *data.User) middle
 	}
 
 	// Record the action. An import is committed even if it stopped halfway, so its entry says how far it got. The
-	// import runs outside the transaction it's given (for want of one), so its entry is written outside one as well
+	// import runs outside the transaction it's given (for want of one), so its entry is written outside one as well,
+	// and failing to write it is no reason to fail the request
 	details := map[string]any{
 		"source":           params.Source,
 		"usersAdded":       res.UsersAdded,
@@ -275,7 +276,7 @@ func DomainImport(params api_general.DomainImportParams, user *data.User) middle
 		details["error"] = res.Error.Error()
 	}
 	if err := audit(nil, user, params.HTTPRequest, svc.AuditDomainEvent("domain.import", domain, details)); err != nil {
-		return errm
+		logger.Errorf("DomainImport: %v", err)
 	}
 
 	// Succeeded
