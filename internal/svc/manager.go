@@ -12,6 +12,7 @@ import (
 	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/intf"
 	"gitlab.com/comentario/comentario/internal/persistence"
+	"gitlab.com/comentario/comentario/internal/util"
 )
 
 // Services is a global service serviceManager interface
@@ -139,6 +140,7 @@ func (d *dbTxAware) dbx() persistence.DBX {
 type serviceManager struct {
 	inited        bool
 	db            *persistence.Database              // Connected database instance
+	auditThr      *auditThrottle                     // Audit throttle singleton
 	webAvatarProc AvatarProcessor[*WebAvatarRequest] // Instance of a web avatar processor
 	gravatarProc  AvatarProcessor[*GravatarRequest]  // Instance of a Gravatar processor
 	ptf           PageTitleFetcher                   // Instance of a PageTitleFetcher (lazy-inited)
@@ -159,6 +161,7 @@ type serviceManager struct {
 
 func newServiceManager() *serviceManager {
 	sm := &serviceManager{
+		auditThr:    newAuditThrottle(util.AuditThrottleMaxPerIP, util.AuditThrottleMaxTotal),
 		domCfgCache: newDomainConfigCache(),
 		i18nSvc:     newI18nService(),
 		mailSvc:     newMailService(),
@@ -184,7 +187,7 @@ func (m *serviceManager) GravatarProcessor() AvatarProcessor[*GravatarRequest] {
 }
 
 func (m *serviceManager) AuditService(tx *persistence.DatabaseTx) AuditService {
-	return &auditService{tx: tx, db: m.db}
+	return &auditService{tx: tx, db: m.db, throttle: m.auditThr}
 }
 
 func (m *serviceManager) AuthService(tx *persistence.DatabaseTx) AuthService {
@@ -370,6 +373,11 @@ func (m *serviceManager) PluginManager() PluginManager {
 }
 
 func (m *serviceManager) Run() {
+	// Start summarising throttled audit entries, if the audit log is enabled
+	if !config.ServerConfig.NoAudit {
+		m.auditThr.run(util.AuditThrottleWindow, auditThrottleRecord)
+	}
+
 	// Start the cleanup service
 	m.cleanSvc = NewCleanupService(m.db)
 	if err := m.cleanSvc.Run(); err != nil {
@@ -409,6 +417,7 @@ func (m *serviceManager) Shutdown() {
 	m.whDisp.Shutdown()
 	m.wsSvc.Shutdown()
 	m.cleanSvc.Shutdown()
+	m.auditThr.shutdown()
 	_ = m.WithTx(func(tx *persistence.DatabaseTx) error { return m.plugMgr.Shutdown(m.db, tx) })
 
 	// Teardown the database

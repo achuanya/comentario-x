@@ -19,7 +19,10 @@ const (
 
 	OneDay = 24 * time.Hour // Time unit representing one day
 
-	AuditRetention = 365 * OneDay // How long audit log entries are kept
+	AuditRetention        = 365 * OneDay     // How long audit log entries are kept
+	AuditThrottleWindow   = 15 * time.Minute // Window over which throttled audit entries are counted and summarised
+	AuditThrottleMaxPerIP = 10               // Maximum number of throttled audit entries per requester IP in a window
+	AuditThrottleMaxTotal = 100              // Maximum number of throttled audit entries in a window
 
 	DBMaxAttempts  = 10   // Max number of attempts to connect to the database
 	ResultPageSize = 25   // Max number of database rows to return

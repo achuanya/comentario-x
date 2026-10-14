@@ -170,6 +170,15 @@ func auditDetached(user *data.User, r *http.Request, e *svc.AuditEvent, outcome 
 	}
 }
 
+// auditFailedLogin records the given event about a failed sign-in attempt with the given outcome, like auditDetached()
+// does, but subject to throttling: anyone can make such attempts, so past a cap per requester IP and in total they are
+// only counted, and summarised later
+func auditFailedLogin(user *data.User, r *http.Request, e *svc.AuditEvent, outcome data.AuditOutcome) {
+	if err := svc.Services.AuditService(nil).RecordThrottled(svc.NewAuditContext(user, r), e, outcome); err != nil {
+		logger.Errorf("auditFailedLogin(%q): %v", e.Action, err)
+	}
+}
+
 // auditSelfEvent returns an event about the given user, which the user may read as well
 func auditSelfEvent(action string, u *data.User, details map[string]any) *svc.AuditEvent {
 	return svc.AuditUserEvent(action, u, details).WithAudience(data.AuditAudienceSelf)

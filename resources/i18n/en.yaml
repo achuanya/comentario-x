@@ -35,6 +35,7 @@
 - {id: auditAuthLocked,             translation: 'Account locked after {{ .attempts }} failed sign-in attempts'}
 - {id: auditAuthLogin,              translation: 'Signed in'}
 - {id: auditAuthLoginFailed,        translation: 'Failed to sign in'}
+- {id: auditAuthLoginFailedSummary, translation: '{{ .count }} more failed sign-in attempts not recorded individually'}
 - {id: auditAuthLogout,             translation: 'Signed out'}
 - {id: auditCommentApprove,         translation: 'Approved comment'}
 - {id: auditCommentDelete,          translation: 'Deleted comment'}

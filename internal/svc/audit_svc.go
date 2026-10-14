@@ -39,6 +39,12 @@ type AuditService interface {
 	// Meant for an outcome the caller's transaction won't keep, such as a refused or failed attempt. Does nothing if
 	// the audit log is disabled
 	RecordDetached(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error
+	// RecordThrottled is like RecordDetached, but meant for an event anyone can cause over and over, such as a failed
+	// sign-in. Past a cap per requester IP and in total over a window, the entry is only counted; the counts are
+	// recorded as one summary entry per action once the window closes
+	RecordThrottled(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error
+	// ResetThrottle discards the counters accumulated by RecordThrottled, without recording a summary
+	ResetThrottle()
 	// List returns a page of entries matching the given filter, newest first
 	List(f *AuditFilter) ([]*data.AuditEntry, error)
 	// ExistingIDs returns which of the users, domains, comments, and webhooks the given entries refer to (as their
@@ -166,7 +172,8 @@ func (cc AuditChanges) AddSecret(key string, changed bool) AuditChanges {
 // auditService is a blueprint AuditService implementation
 type auditService struct {
 	dbTxAware
-	pluginID string // ID of the plugin recording the entries; empty for the host
+	pluginID string         // ID of the plugin recording the entries; empty for the host
+	throttle *auditThrottle // Throttle of the entries recorded with RecordThrottled; nil for no throttling
 }
 
 func (svc *auditService) Record(ac *AuditContext, e *AuditEvent) error {
@@ -197,6 +204,20 @@ func (svc *auditService) RecordDetached(ac *AuditContext, e *AuditEvent, outcome
 		}
 		return svc.record(x, ac, e, outcome)
 	})
+}
+
+func (svc *auditService) RecordThrottled(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error {
+	// Skip if the audit log is disabled, or the throttle holds the entry back
+	if config.ServerConfig.NoAudit || svc.throttle != nil && ac != nil && e != nil && !svc.throttle.allow(ac.IP, e) {
+		return nil
+	}
+	return svc.RecordDetached(ac, e, outcome)
+}
+
+func (svc *auditService) ResetThrottle() {
+	if svc.throttle != nil {
+		svc.throttle.reset()
+	}
 }
 
 // record inserts an entry using the given executor

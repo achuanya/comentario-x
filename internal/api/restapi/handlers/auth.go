@@ -345,7 +345,7 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 	user, err := svc.Services.UserService(tx).FindUserByEmail(email)
 	if errors.Is(err, svc.ErrNotFound) {
 		// No such user: record the attempt under the email it was made with, readable by superusers only
-		auditDetached(
+		auditFailedLogin(
 			nil,
 			req,
 			&svc.AuditEvent{
@@ -358,7 +358,7 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
 		return nil, nil, exmodels.ErrorInvalidCredentials
 	} else if err == nil && !user.IsLocal() {
-		auditDetached(
+		auditFailedLogin(
 			nil,
 			req,
 			auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails("notLocal", host)),
@@ -380,7 +380,7 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 		// Record the attempt, and the lockout if it caused one, outside the main transaction just the same
 		d := auditLoginFailedDetails("wrongPassword", host)
 		d["attempts"] = user.FailedLoginAttempts
-		auditDetached(nil, req, auditSelfEvent("auth.loginFailed", user, d), data.AuditOutcomeFailed)
+		auditFailedLogin(nil, req, auditSelfEvent("auth.loginFailed", user, d), data.AuditOutcomeFailed)
 		if lockedNow {
 			auditDetached(
 				nil,
@@ -409,7 +409,7 @@ func loginUser(tx *persistence.DatabaseTx, user *data.User, host string, req *ht
 	// Verify the user is allowed to log in
 	if errm := svc.Services.AuthService(tx).UserCanAuthenticate(user, true); errm != nil {
 		// Audit-log the denial, in an own transaction
-		auditDetached(nil, req, auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails(errm.ID, host)), data.AuditOutcomeDenied)
+		auditFailedLogin(nil, req, auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails(errm.ID, host)), data.AuditOutcomeDenied)
 		return nil, errm
 	}
 
