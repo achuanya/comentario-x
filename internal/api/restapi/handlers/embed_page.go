@@ -22,7 +22,8 @@ func EmbedPageUpdate(params api_embed.EmbedPageUpdateParams, user *data.User) mi
 	// Update the page properties, if necessary
 	ro := conv.Value(params.Body.IsReadonly)
 	if page.IsReadonly != ro {
-		if errm := domainPageUpdateFetchTitle(domain, page.WithIsReadonly(ro)); errm != nil {
+		oldPage := *page
+		if errm := domainPageUpdateFetchTitle(domain, &oldPage, page.WithIsReadonly(ro), user, params.HTTPRequest); errm != nil {
 			return errm
 		}
 	}

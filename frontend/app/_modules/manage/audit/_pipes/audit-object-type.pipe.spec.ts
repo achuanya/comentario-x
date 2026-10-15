@@ -16,6 +16,7 @@ describe('AuditObjectTypePipe', () => {
         {in: '',            want: ''},
         {in: 'user',        want: 'User'},
         {in: 'domain',      want: 'Domain'},
+        {in: 'page',        want: 'Page'},
         {in: 'comment',     want: 'Comment'},
         {in: 'webhook',     want: 'Webhook'},
         {in: 'config',      want: 'Configuration'},

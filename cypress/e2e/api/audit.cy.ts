@@ -1,4 +1,4 @@
-import { DOMAINS, USERS } from '../../support/cy-utils';
+import { DOMAIN_PAGES, DOMAINS, USERS } from '../../support/cy-utils';
 
 context('Audit log API', () => {
 
@@ -165,6 +165,114 @@ context('Audit log API', () => {
                 expect(es.every(e => e.objectId === USERS.ace.id)).to.be.true;
                 expect(actions(es)).not.to.include('domain.readonly');
             });
+        });
+    });
+
+    context('page entries', () => {
+
+        /** Page properties as they were before any changes. */
+        const pages: Record<string, Record<string, any>> = {};
+
+        /** Fetch the page with the given ID, storing it under the given key. */
+        const fetchPage = (key: string, id: string) =>
+            cy.request(`/api/domain-pages/${id}`).then(r => pages[key] = r.body.page);
+
+        /** Update the page with the given ID on behalf of the currently signed-in user. */
+        const updatePage = (id: string, path: string, title: string, isReadonly: boolean) =>
+            cy.request('PUT', `/api/domain-pages/${id}`, {path, title, isReadonly}).its('status').should('eq', 204);
+
+        /** The page entries visible at the given URL, newest first. */
+        const pageEntries = (url: string) => entries(url, {action: 'page.'});
+
+        before(() => {
+            cy.backendReset();
+
+            // Remember the pages as they are
+            cy.loginViaApi(USERS.ace);
+            fetchPage('readonly', DOMAIN_PAGES.readonly.id);
+            fetchPage('double',   DOMAIN_PAGES.double.id);
+            fetchPage('comments', DOMAIN_PAGES.comments.id);
+
+            // Ace, the owner, edits the read-only page, then saves it again unchanged, which records nothing
+            updatePage(DOMAIN_PAGES.readonly.id, '/readonly-renamed/', 'Renamed', false);
+            updatePage(DOMAIN_PAGES.readonly.id, '/readonly-renamed/', 'Renamed', false);
+
+            // King, a moderator, locks the home page from the embed
+            cy.request('POST', '/api/embed/auth/login', {email: USERS.king.email, password: USERS.king.password, domainId: DOMAINS.localhost.id})
+                .then(r => cy.request({
+                    method:  'PUT',
+                    url:     `/api/embed/page/${DOMAIN_PAGES.home.id}`,
+                    body:    {isReadonly: true},
+                    headers: {'X-User-Session': r.body.sessionToken},
+                }))
+                .its('status').should('eq', 204);
+
+            // Ace moves the double page's data to the home page, then deletes the comments page
+            cy.request('POST', `/api/domain-pages/${DOMAIN_PAGES.double.id}/move`, {targetPageId: DOMAIN_PAGES.home.id})
+                .its('status').should('eq', 204);
+            cy.request('DELETE', `/api/domain-pages/${DOMAIN_PAGES.comments.id}`).its('status').should('eq', 204);
+        });
+
+        it('are recorded for every change made, newest first', () => {
+            cy.loginViaApi(USERS.root);
+            pageEntries('/api/audit').then(es => {
+                expect(actions(es)).to.deep.eq(['page.delete', 'page.move', 'page.update', 'page.update']);
+                expect(es.every(e => e.objectType === 'page' && e.domainId === DOMAINS.localhost.id && e.audience === 'domain')).to.be.true;
+                expect(es.every(e => e.outcome === 'success')).to.be.true;
+                const [del, move, lock, edit] = es;
+
+                // The deletion, of a page that's gone along with its comments
+                expect(del.actorUserId) .eq(USERS.ace.id);
+                expect(del.objectId)    .eq(DOMAIN_PAGES.comments.id);
+                expect(del.objectName)  .eq(DOMAINS.localhost.host + DOMAIN_PAGES.comments.path);
+                expect(del.objectExists).not.to.be.true;
+                expect(del.details)     .deep.eq({countComments: pages.comments.countComments, countViews: pages.comments.countViews});
+                expect(del.message)     .eq(`Deleted page with ${pages.comments.countComments} comments`);
+
+                // The move, of a page that's gone as well
+                expect(move.actorUserId) .eq(USERS.ace.id);
+                expect(move.objectId)    .eq(DOMAIN_PAGES.double.id);
+                expect(move.objectName)  .eq(DOMAINS.localhost.host + DOMAIN_PAGES.double.path);
+                expect(move.objectExists).not.to.be.true;
+                expect(move.details).deep.eq({
+                    countComments: pages.double.countComments,
+                    countViews:    pages.double.countViews,
+                    targetPageId:  DOMAIN_PAGES.home.id,
+                    targetPath:    DOMAIN_PAGES.home.path,
+                });
+                expect(move.message).eq(`Moved ${pages.double.countComments} comments to ${DOMAIN_PAGES.home.path}`);
+
+                // The moderator's lock from the embed, only naming what changed
+                expect(lock.actorUserId) .eq(USERS.king.id);
+                expect(lock.objectId)    .eq(DOMAIN_PAGES.home.id);
+                expect(lock.objectExists).eq(true);
+                expect(lock.details)     .deep.eq({changes: [{key: 'isReadonly', old: false, new: true}]});
+                expect(lock.message)     .eq('Updated page');
+
+                // The owner's edit, named after the new path, the repeated save recording nothing
+                expect(edit.actorUserId) .eq(USERS.ace.id);
+                expect(edit.objectId)    .eq(DOMAIN_PAGES.readonly.id);
+                expect(edit.objectName)  .eq(`${DOMAINS.localhost.host}/readonly-renamed/`);
+                expect(edit.objectExists).eq(true);
+                expect(edit.details).deep.eq({changes: [
+                    {key: 'path',       old: DOMAIN_PAGES.readonly.path, new: '/readonly-renamed/'},
+                    {key: 'title',      old: pages.readonly.title,       new: 'Renamed'},
+                    {key: 'isReadonly', old: true,                       new: false},
+                ]});
+            });
+        });
+
+        it('are filtered by object type', () => {
+            cy.loginViaApi(USERS.root);
+            entries('/api/audit', {objectType: 'page'})
+                .then(es => expect(actions(es)).to.deep.eq(['page.delete', 'page.move', 'page.update', 'page.update']));
+            entries('/api/audit', {objectType: 'page', objectId: DOMAIN_PAGES.home.id})
+                .then(es => expect(actions(es)).to.deep.eq(['page.update']));
+        });
+
+        it('are listed to the domain\'s owner', () => {
+            cy.loginViaApi(USERS.ace);
+            pageEntries(domainUrl).then(es => expect(actions(es)).to.deep.eq(['page.delete', 'page.move', 'page.update', 'page.update']));
         });
     });
 });

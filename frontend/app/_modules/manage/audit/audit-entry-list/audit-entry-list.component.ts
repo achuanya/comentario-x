@@ -162,6 +162,8 @@ export class AuditEntryListComponent {
                 return isSuper ? [Paths.manage.users, e.objectId] : undefined;
             case 'domain':
                 return [Paths.manage.domains, e.objectId];
+            case 'page':
+                return e.domainExists ? [Paths.manage.domains, e.domainId, 'pages', e.objectId] : undefined;
             case 'comment':
                 return e.domainExists ? [Paths.manage.domains, e.domainId, 'comments', e.objectId] : undefined;
             case 'webhook':

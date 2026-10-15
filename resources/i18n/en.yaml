@@ -58,6 +58,9 @@
 - {id: auditDomainUpdate,           translation: 'Updated domain'}
 - {id: auditDomainUserRemove,       translation: 'Removed domain user'}
 - {id: auditDomainUserUpdate,       translation: 'Updated domain user'}
+- {id: auditPageDelete,             translation: 'Deleted page with {{ .countComments }} comments'}
+- {id: auditPageMove,               translation: 'Moved {{ .countComments }} comments to {{ .targetPath }}'}
+- {id: auditPageUpdate,             translation: 'Updated page'}
 - {id: auditUserAttrs,              translation: 'Edited user attributes'}
 - {id: auditUserBan,                translation: 'Banned user'}
 - {id: auditUserCreate,             translation: 'Created account'}

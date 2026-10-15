@@ -240,6 +240,7 @@ const (
 	AuditObjectComment = "comment" // A comment
 	AuditObjectConfig  = "config"  // The instance's dynamic configuration
 	AuditObjectDomain  = "domain"  // A domain
+	AuditObjectPage    = "page"    // A domain page
 	AuditObjectUser    = "user"    // A user
 	AuditObjectWebhook = "webhook" // A domain webhook
 )

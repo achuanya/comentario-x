@@ -56,6 +56,7 @@ const (
 	AuditObjectComment = intf.AuditObjectComment
 	AuditObjectConfig  = intf.AuditObjectConfig
 	AuditObjectDomain  = intf.AuditObjectDomain
+	AuditObjectPage    = intf.AuditObjectPage
 	AuditObjectUser    = intf.AuditObjectUser
 	AuditObjectWebhook = intf.AuditObjectWebhook
 )

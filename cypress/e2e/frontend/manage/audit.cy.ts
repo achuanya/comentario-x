@@ -1,4 +1,4 @@
-import { DOMAINS, PATHS, USERS } from '../../../support/cy-utils';
+import { DOMAIN_PAGES, DOMAINS, PATHS, USERS } from '../../../support/cy-utils';
 import { AuditEntry, AuditEntryList, AuditLogPage, DomainAuditPage } from '../../../support/page-objects/audit.pages';
 import { ListFilter } from '../../../support/page-objects/list-filter.page';
 
@@ -140,6 +140,31 @@ context('Audit log', () => {
             cy.isAt(domainPath.audit);
             DomainAuditPage.verify();
             AuditEntryList.messages(DomainAuditPage.list).should('deep.eq', ['Changed domain read-only status']);
+        });
+
+        it('links to the page an entry is about while it exists', () => {
+            // Ace locks the home page, then deletes the comments page
+            cy.loginViaApi(USERS.ace);
+            cy.request('PUT', `/api/domain-pages/${DOMAIN_PAGES.home.id}`, {path: DOMAIN_PAGES.home.path, title: 'Home', isReadonly: true})
+                .its('status').should('eq', 204);
+            cy.request('DELETE', `/api/domain-pages/${DOMAIN_PAGES.comments.id}`).its('status').should('eq', 204);
+
+            cy.visit(domainPath.audit);
+            DomainAuditPage.verify();
+            AuditEntryList.messages(DomainAuditPage.list).should('deep.eq', ['Deleted page with 1 comments', 'Updated page']);
+            AuditEntryList.entries(DomainAuditPage.list).as('entries');
+
+            // The deleted page has nothing to link to
+            cy.get('@entries').eq(0).as('deleted');
+            AuditEntry.objectLink(cy.get('@deleted')).should('not.exist');
+
+            // The locked one does
+            cy.get('@entries').eq(1).as('locked');
+            AuditEntry.objectLink(cy.get('@locked')).should('have.text', DOMAINS.localhost.host + DOMAIN_PAGES.home.path)
+                .and('have.attr', 'href', `${domainPath.pages}/${DOMAIN_PAGES.home.id}`);
+            AuditEntry.toggle(cy.get('@locked')).click();
+            AuditEntry.changeCells(cy.get('@locked')).texts().should('deep.eq', ['isReadonly', 'false', 'true']);
+            AuditEntry.action(cy.get('@locked')).should('have.text', 'page.update');
         });
 
         it('is not shown to a moderator', () => {

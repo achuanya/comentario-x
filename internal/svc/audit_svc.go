@@ -45,8 +45,8 @@ type AuditService interface {
 	ResetThrottle()
 	// List returns a page of entries matching the given filter, newest first
 	List(f *AuditFilter) ([]*data.AuditEntry, error)
-	// ExistingIDs returns which of the users, domains, comments, and webhooks the given entries refer to (as their
-	// actor, object, or domain) still exist, as a set of IDs
+	// ExistingIDs returns which of the users, domains, pages, comments, and webhooks the given entries refer to (as
+	// their actor, object, or domain) still exist, as a set of IDs
 	ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool, error)
 }
 
@@ -246,6 +246,7 @@ func (svc *auditService) ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool,
 var auditObjectTables = map[string]string{
 	data.AuditObjectComment: "cm_comments",
 	data.AuditObjectDomain:  "cm_domains",
+	data.AuditObjectPage:    "cm_domain_pages",
 	data.AuditObjectUser:    "cm_users",
 	data.AuditObjectWebhook: "cm_domain_webhooks",
 }
@@ -498,6 +499,19 @@ func AuditDomainEvent(action string, d *data.Domain, details data.AuditDetails) 
 		ObjectType: data.AuditObjectDomain,
 		ObjectID:   &d.ID,
 		ObjectName: d.Host,
+		DomainID:   &d.ID,
+		Audience:   data.AuditAudienceDomain,
+		Details:    details,
+	}
+}
+
+// AuditPageEvent returns an event about the given page of the given domain, which the domain's owners may read as well
+func AuditPageEvent(action string, d *data.Domain, p *data.DomainPage, details data.AuditDetails) *AuditEvent {
+	return &AuditEvent{
+		Action:     action,
+		ObjectType: data.AuditObjectPage,
+		ObjectID:   &p.ID,
+		ObjectName: d.Host + p.Path,
 		DomainID:   &d.ID,
 		Audience:   data.AuditAudienceDomain,
 		Details:    details,

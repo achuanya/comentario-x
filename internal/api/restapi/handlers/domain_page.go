@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"net/http"
+
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
@@ -15,7 +17,7 @@ import (
 
 func DomainPageDelete(params api_general.DomainPageDeleteParams, user *data.User) middleware.Responder {
 	// Fetch the page and the domain user
-	page, _, domainUser, errm := domainPageGetDomainUser(params.UUID, user)
+	page, domain, domainUser, errm := domainPageGetDomainUser(params.UUID, user)
 	if errm != nil {
 		return errm
 	}
@@ -25,8 +27,15 @@ func DomainPageDelete(params api_general.DomainPageDeleteParams, user *data.User
 		return errm
 	}
 
-	// Delete the page
-	if err := svc.Services.PageService(nil).Delete(&page.ID); err != nil {
+	// Delete the page, along with its comments
+	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+		if err := svc.Services.PageService(tx).Delete(&page.ID); err != nil {
+			return err
+		}
+
+		// Record the action
+		return audit(tx, user, params.HTTPRequest, svc.AuditPageEvent("page.delete", domain, page, domainPageAuditCounts(page)))
+	}); err != nil {
 		return newError(err)
 	}
 
@@ -116,6 +125,13 @@ func DomainPageMoveData(params api_general.DomainPageMoveDataParams, user *data.
 			func() error { return ps.IncrementCounts(&pgTgt.ID, int(pgSrc.CountComments), int(pgSrc.CountViews)) },
 			// Remove the source page
 			func() error { return ps.Delete(&pgSrc.ID) },
+			// Record the action
+			func() error {
+				details := domainPageAuditCounts(pgSrc)
+				details["targetPageId"] = pgTgt.ID
+				details["targetPath"] = pgTgt.Path
+				return audit(tx, user, params.HTTPRequest, svc.AuditPageEvent("page.move", domSrc, pgSrc, details))
+			},
 		})
 	})
 	if err != nil {
@@ -138,22 +154,24 @@ func DomainPageUpdate(params api_general.DomainPageUpdateParams, user *data.User
 		return errm
 	}
 
+	// Keep the properties as they are now, to record what has changed
+	oldPage := *page
+
 	// If the path is changing
-	path := string(params.Body.Path)
-	if page.Path != path {
+	newPath := string(params.Body.Path)
+	if page.Path != newPath {
 		// Verify the user can manage the domain
 		if errm := Verifier.UserCanManageDomain(user, domainUser); errm != nil {
 			return errm
 			// Verify the path is not used by another page yet
-		} else if errm := Verifier.DomainPageCanUpdatePathTo(page, path); errm != nil {
+		} else if errm := Verifier.DomainPageCanUpdatePathTo(page, newPath); errm != nil {
 			return errm
 		}
 	}
 
 	// If the title is changing
-	oldTitle := page.Title
 	page.WithTitle(params.Body.Title) // Takes care of title truncation
-	if page.Title != oldTitle {
+	if page.Title != oldPage.Title {
 		// Verify the user can manage the domain
 		if errm := Verifier.UserCanManageDomain(user, domainUser); errm != nil {
 			return errm
@@ -161,7 +179,8 @@ func DomainPageUpdate(params api_general.DomainPageUpdateParams, user *data.User
 	}
 
 	// Update the page
-	if errm := domainPageUpdateFetchTitle(domain, page.WithIsReadonly(conv.Value(params.Body.IsReadonly)).WithPath(path)); errm != nil {
+	newRO := conv.Value(params.Body.IsReadonly)
+	if errm := domainPageUpdateFetchTitle(domain, &oldPage, page.WithIsReadonly(newRO).WithPath(newPath), user, params.HTTPRequest); errm != nil {
 		return errm
 	}
 
@@ -223,11 +242,33 @@ func domainPageGetDomainUser(pageID strfmt.UUID, user *data.User) (*data.DomainP
 	return page, domain, domainUser, nil
 }
 
-// domainPageUpdateFetchTitle updates the page data and initiates a title fetch-and-update in the background if the
-// page has no title set
-func domainPageUpdateFetchTitle(domain *data.Domain, page *data.DomainPage) *exmodels.Error {
+// domainPageAuditCounts returns the details of an audit entry about the given page's comments and views going away
+// with it
+func domainPageAuditCounts(p *data.DomainPage) data.AuditDetails {
+	return data.AuditDetails{"countComments": p.CountComments, "countViews": p.CountViews}
+}
+
+// domainPageUpdateFetchTitle updates the page data, recording the changes the given user has made to oldPage, and
+// initiates a title fetch-and-update in the background if the page has no title set
+func domainPageUpdateFetchTitle(domain *data.Domain, oldPage, page *data.DomainPage, user *data.User, r *http.Request) *exmodels.Error {
 	// Update the page record
-	if err := svc.Services.PageService(nil).Update(page); err != nil {
+	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+		if err := svc.Services.PageService(tx).Update(page); err != nil {
+			return err
+		}
+
+		// Collect what has changed, if anything
+		changes := data.AuditChanges{}.
+			Add("path", oldPage.Path, page.Path).
+			Add("title", oldPage.Title, page.Title).
+			Add("isReadonly", oldPage.IsReadonly, page.IsReadonly)
+		if len(changes) == 0 {
+			return nil
+		}
+
+		// Post an audit record
+		return audit(tx, user, r, svc.AuditPageEvent("page.update", domain, page, changes.Details()))
+	}); err != nil {
 		return newError(err)
 	}
 

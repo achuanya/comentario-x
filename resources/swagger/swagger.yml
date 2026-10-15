@@ -187,7 +187,7 @@ definitions:
         description: Whether the acting user still exists
       objectType:
         type: string
-        description: "Type of the object acted on: 'user', 'domain', 'comment', 'webhook', 'config', or a plugin's own type"
+        description: "Type of the object acted on: 'user', 'domain', 'page', 'comment', 'webhook', 'config', or a plugin's own type"
       objectId:
         type: string
         format: uuid

@@ -12,6 +12,7 @@ export class AuditObjectTypePipe implements PipeTransform {
     static readonly NAMES: Record<string, string> = {
         user:    $localize`User`,
         domain:  $localize`Domain`,
+        page:    $localize`Page`,
         comment: $localize`Comment`,
         webhook: $localize`Webhook`,
         config:  $localize`Configuration`,
