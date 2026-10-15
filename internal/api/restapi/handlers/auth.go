@@ -25,11 +25,18 @@ type PrincipalResponder interface {
 	SetPayload(*models.Principal)
 }
 
-func AuthConfirm(_ api_general.AuthConfirmParams, user *data.User) middleware.Responder {
+func AuthConfirm(params api_general.AuthConfirmParams, user *data.User) middleware.Responder {
 	// Don't bother if the user is already confirmed
 	if !user.Confirmed {
 		// Update the user
-		if err := svc.Services.UserService(nil).ConfirmUser(user); err != nil {
+		if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+			if err := svc.Services.UserService(tx).ConfirmUser(user); err != nil {
+				return err
+			}
+
+			// Record the action
+			return audit(tx, user, params.HTTPRequest, auditSelfEvent("user.confirm", user, nil))
+		}); err != nil {
 			return newError(err)
 		}
 	}
@@ -210,18 +217,41 @@ func AuthPwdResetChange(params api_general.AuthPwdResetChangeParams, user *data.
 }
 
 func AuthPwdResetSendEmail(params api_general.AuthPwdResetSendEmailParams) middleware.Responder {
+	// Anyone can request a reset, over and over, so every request is recorded throttled, on behalf of an anonymous
+	// requester. One for an existing user is about that user, who may read it, too
+	r := params.HTTPRequest
+	email := data.EmailPtrToString(params.Body.Email)
+	const action = "auth.forgotPwd"
+
 	// Find the user with that email
-	user, err := svc.Services.UserService(nil).FindUserByEmail(data.EmailPtrToString(params.Body.Email))
-	if errors.Is(err, svc.ErrNotFound) || err == nil && !user.IsLocal() {
-		// No such email: apply a random delay to discourage email polling
+	user, err := svc.Services.UserService(nil).FindUserByEmail(email)
+	if errors.Is(err, svc.ErrNotFound) {
+		// No such email: record the request under the email it was made with, readable by superusers only, and apply a
+		// random delay to discourage email polling
+		auditThrottled(
+			nil,
+			r,
+			&svc.AuditEvent{
+				Action:     action,
+				ObjectType: data.AuditObjectUser,
+				ObjectName: email,
+				Details:    data.AuditDetails{"reason": "unknownUser"},
+			},
+			data.AuditOutcomeFailed)
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
 
 	} else if err != nil {
 		// Any other error
 		return newError(err)
 
-		// User found. Check if the account is locked
+		// User found. A federated user has no password to reset
+	} else if !user.IsLocal() {
+		auditThrottled(nil, r, auditSelfEvent(action, user, data.AuditDetails{"reason": "notLocal"}), data.AuditOutcomeFailed)
+		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
+
+		// Check if the account is locked
 	} else if user.IsLocked {
+		auditThrottled(nil, r, auditSelfEvent(action, user, data.AuditDetails{"reason": exmodels.ErrorUserLocked.ID}), data.AuditOutcomeDenied)
 		return exmodels.ErrorUserLocked
 
 		// Generate a random password-reset token
@@ -234,7 +264,12 @@ func AuthPwdResetSendEmail(params api_general.AuthPwdResetSendEmailParams) middl
 
 		// Send out an email
 	} else if err := svc.Services.MailService().SendPasswordReset(user, token); err != nil {
+		auditThrottled(nil, r, auditSelfEvent(action, user, data.AuditDetails{"reason": "mailFailed"}), data.AuditOutcomeFailed)
 		return newError(err)
+
+	} else {
+		// Record the request once the email is on its way
+		auditThrottled(nil, r, auditSelfEvent(action, user, nil), data.AuditOutcomeSuccess)
 	}
 
 	// Succeeded (or no user found)

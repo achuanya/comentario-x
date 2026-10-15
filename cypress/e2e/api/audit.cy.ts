@@ -275,4 +275,87 @@ context('Audit log API', () => {
             pageEntries(domainUrl).then(es => expect(actions(es)).to.deep.eq(['page.delete', 'page.move', 'page.update', 'page.update']));
         });
     });
+
+    context('unauthenticated auth entries', () => {
+
+        const newUser = {email: 'imp@example.com', name: 'Imp', password: 'Passw0rd'};
+        let newUserId: string;
+
+        /** Request a password reset for the given email, which always succeeds. */
+        const requestReset = (email: string) =>
+            cy.request('POST', '/api/auth/password-reset', {email}).its('status').should('eq', 204);
+
+        /** Call back the given OAuth provider without an auth session, which fails. */
+        const callBack = (provider: string) =>
+            get(`/api/oauth/${provider}/callback`).its('status').should('eq', 401);
+
+        before(() => {
+            cy.backendReset();
+
+            // A new user signs up and confirms their email by following the link they got
+            cy.request('POST', '/api/auth/profile', newUser).its('status').should('eq', 200);
+            cy.backendGetSentEmails().then((ms: Cypress.SentMail[]) => {
+                const link = ms[0].body.match(/http:\/\/localhost:8080\/api\/auth\/confirm\?access_token=[^"]+/)[0];
+                cy.request({url: link.replace(/&amp;/g, '&'), followRedirect: false}).its('status').should('eq', 307);
+            });
+
+            // Password resets are requested for a local user, an unknown email, and a federated user
+            requestReset(USERS.ace.email);
+            requestReset('nobody@example.com');
+            requestReset(USERS.githubUser.email);
+
+            // Federated sign-ins fail for want of an auth session
+            callBack('github');
+            callBack('sso');
+        });
+
+        it('record the email confirmation', () => {
+            cy.loginViaApi(USERS.root);
+            entries('/api/audit', {action: 'user.create'}).then(es => newUserId = es[0].objectId);
+            entries('/api/audit', {action: 'user.confirm'}).then(es => {
+                expect(es).to.have.length(1);
+                expect(es[0].outcome)    .eq('success');
+                expect(es[0].actorKind)  .eq('user');
+                expect(es[0].actorUserId).eq(newUserId);
+                expect(es[0].objectId)   .eq(newUserId);
+                expect(es[0].objectName) .eq(`${newUser.name} <${newUser.email}>`);
+                expect(es[0].audience)   .eq('self');
+                expect(es[0].message)    .eq('Confirmed email');
+            });
+        });
+
+        it('record password reset requests, whatever their outcome', () => {
+            cy.loginViaApi(USERS.root);
+            entries('/api/audit', {action: 'auth.forgotPwd'}).then(es => {
+                expect(es.map(e => [e.objectName, e.outcome, e.audience, e.details?.reason])).to.deep.eq([
+                    [`${USERS.githubUser.name} <${USERS.githubUser.email}>`, 'failed',  'self',      'notLocal'],
+                    ['nobody@example.com',                                   'failed',  'superuser', 'unknownUser'],
+                    [`${USERS.ace.name} <${USERS.ace.email}>`,               'success', 'self',      undefined],
+                ]);
+                expect(es.every(e => e.actorKind === 'anonymous')).to.be.true;
+                expect(es[2].objectId).eq(USERS.ace.id);
+                expect(es[2].message) .eq('Requested password reset');
+            });
+        });
+
+        it('show a password reset request to the user it is about', () => {
+            cy.loginViaApi(USERS.ace);
+            entries('/api/user/audit').then(es => expect(actions(es)).to.include('auth.forgotPwd'));
+        });
+
+        it('record failed federated sign-ins, filtered by method', () => {
+            cy.loginViaApi(USERS.root);
+            entries('/api/audit', {action: 'auth.loginFailed', method: 'sso'}).then(es => {
+                expect(es).to.have.length(1);
+                expect(es[0].outcome).eq('failed');
+                expect(es[0].actorKind).eq('anonymous');
+                expect(es[0].audience).eq('superuser');
+                expect(es[0].details).deep.eq({method: 'sso', reason: 'auth session cookie missing'});
+            });
+            entries('/api/audit', {action: 'auth.loginFailed', method: 'federated'}).then(es => {
+                expect(es).to.have.length(1);
+                expect(es[0].details).deep.eq({method: 'federated', idp: 'github', reason: 'auth session cookie missing'});
+            });
+        });
+    });
 });
