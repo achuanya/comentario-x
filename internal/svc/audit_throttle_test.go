@@ -49,11 +49,12 @@ func TestAuditThrottle_allow(t *testing.T) {
 	}
 
 	// Every held back entry is counted per action
-	if got := th.suppressed["auth.loginFailed"].count; got != 2 {
-		t.Errorf("suppressed count of auth.loginFailed = %d, want 2", got)
+	got := map[string]any{}
+	for _, e := range th.rollover(time.Now()) {
+		got[e.Action] = e.Details["count"]
 	}
-	if got := th.suppressed["auth.other"].count; got != 1 {
-		t.Errorf("suppressed count of auth.other = %d, want 1", got)
+	if want := map[string]any{"auth.loginFailed": 2, "auth.other": 1}; !reflect.DeepEqual(got, want) {
+		t.Errorf("held back counts = %v, want %v", got, want)
 	}
 }
 
@@ -64,7 +65,7 @@ func TestAuditThrottle_rollover(t *testing.T) {
 	t1 := t0.Add(15 * time.Minute)
 
 	th := newTestAuditThrottle(nil, 1, 10)
-	th.start = t0
+	th.thr.Reset(t0)
 
 	// Nothing held back means no summary
 	th.allow("10.0.0.1", failed)
@@ -72,7 +73,8 @@ func TestAuditThrottle_rollover(t *testing.T) {
 		t.Errorf("rollover() = %v, want nil", got)
 	}
 
-	// The summary has an event per action held back, ordered by action
+	// The summary has an event per action held back, ordered by action. Taking it doesn't reset the window, so the
+	// IP's cap stays exhausted
 	th.allow("10.0.0.1", other)
 	th.allow("10.0.0.1", other)
 	th.allow("10.0.0.1", failed)
@@ -89,19 +91,23 @@ func TestAuditThrottle_rollover(t *testing.T) {
 			Action:     "auth.other",
 			ObjectType: data.AuditObjectDomain,
 			MsgID:      "auditAuthOtherSummary",
-			Details:    data.AuditDetails{"count": 1, "since": t0},
+			Details:    data.AuditDetails{"count": 2, "since": t0},
 		},
 	}
 	if got := th.rollover(t1); !reflect.DeepEqual(got, want) {
 		t.Errorf("rollover() = %v, want %v", got, want)
 	}
 
-	// The new window starts afresh
-	if th.start != t1 {
-		t.Errorf("start = %v, want %v", th.start, t1)
-	}
-	if !th.allow("10.0.0.1", failed) {
-		t.Error("allow() = false in a new window, want true")
+	// The next summary starts afresh
+	th.allow("10.0.0.1", failed)
+	want = []*AuditEvent{{
+		Action:     "auth.loginFailed",
+		ObjectType: data.AuditObjectUser,
+		MsgID:      "auditAuthLoginFailedSummary",
+		Details:    data.AuditDetails{"count": 1, "since": t1},
+	}}
+	if got := th.rollover(t1.Add(time.Minute)); !reflect.DeepEqual(got, want) {
+		t.Errorf("rollover() = %v, want %v", got, want)
 	}
 }
 
@@ -157,7 +163,7 @@ func TestAuditService_RecordThrottled_heldBack(t *testing.T) {
 	if err := s.RecordThrottled(&AuditContext{IP: "10.0.0.1"}, e, data.AuditOutcomeFailed); err != nil {
 		t.Errorf("RecordThrottled() = %v, want nil", err)
 	}
-	if got := th.suppressed["auth.loginFailed"].count; got != 1 {
-		t.Errorf("suppressed count = %d, want 1", got)
+	if got := th.rollover(time.Now()); len(got) != 1 || got[0].Details["count"] != 1 {
+		t.Errorf("summaries = %v, want one with a count of 1", got)
 	}
 }

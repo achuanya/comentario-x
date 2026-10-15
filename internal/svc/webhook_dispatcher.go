@@ -71,69 +71,6 @@ func webhookCheckAddress(ip net.IP) string {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// webhookRateLimiter caps the number of deliveries made on behalf of a single domain, over a fixed one-minute window.
-// It's deliberately per-process: making it global would need a shared counter, so with n instances the effective limit
-// is n times the configured one, which is what the documentation says
-type webhookRateLimiter struct {
-	mu      sync.Mutex
-	windows map[uuid.UUID]*webhookRateWindow // Current window per domain
-}
-
-// webhookRateWindow is the delivery count accumulated for one domain since the window's start
-type webhookRateWindow struct {
-	start time.Time // When the window started
-	count int       // Number of deliveries counted in the window
-}
-
-// allow registers a delivery for the given domain and returns whether it may go ahead. A non-positive max switches the
-// limit off
-func (l *webhookRateLimiter) allow(domainID uuid.UUID, max int, now time.Time) bool {
-	if max <= 0 {
-		return true
-	}
-
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.windows == nil {
-		l.windows = map[uuid.UUID]*webhookRateWindow{}
-	}
-
-	// Start a new window if there's none yet, or the current one has run out
-	w, ok := l.windows[domainID]
-	if !ok || now.Sub(w.start) >= time.Minute {
-		w = &webhookRateWindow{start: now}
-		l.windows[domainID] = w
-	}
-
-	// Count the delivery only while there's room for it, so that a domain hammering the limit can't keep the counter
-	// permanently above it
-	if w.count >= max {
-		return false
-	}
-	w.count++
-	return true
-}
-
-// reset discards all accumulated counters
-func (l *webhookRateLimiter) reset() {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.windows = nil
-}
-
-// prune drops the windows that have run out, keeping the map from growing with every domain ever delivered for
-func (l *webhookRateLimiter) prune(now time.Time) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	for id, w := range l.windows {
-		if now.Sub(w.start) >= time.Minute {
-			delete(l.windows, id)
-		}
-	}
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-
 // webhookRetryDelay returns the delay preceding the attempt that follows the given 1-based attempt number, or 0 if no
 // further attempt is due. A ±20% jitter keeps a shared consumer coming back online from receiving a synchronised burst
 // of retries from every domain at once
@@ -156,21 +93,22 @@ func webhookRetryDelay(attempt int) time.Duration {
 // must not touch it
 func newWebhookDispatcher() *webhookDispatcher {
 	return &webhookDispatcher{
-		nudge: make(chan bool, 1),
-		quit:  make(chan bool),
+		nudge:   make(chan bool, 1),
+		quit:    make(chan bool),
+		rateLim: util.NewThrottle[uuid.UUID, struct{}](time.Minute),
 	}
 }
 
 // webhookDispatcher is a blueprint WebhookDispatcher implementation
 type webhookDispatcher struct {
-	active     bool                  // Whether the dispatcher has been started
-	db         *persistence.Database // Connected database instance
-	nudge      chan bool             // Channel for waking the dispatcher up
-	quit       chan bool             // Channel for shutting the dispatcher down
-	wg         sync.WaitGroup        // Wait group for draining the deliveries in flight
-	client     *http.Client          // Guarded HTTP client, lazily initialised
-	clientOnce sync.Once             // Guard for initialising client
-	rateLim    webhookRateLimiter    // Per-domain delivery rate limiter
+	active     bool                                // Whether the dispatcher has been started
+	db         *persistence.Database               // Connected database instance
+	nudge      chan bool                           // Channel for waking the dispatcher up
+	quit       chan bool                           // Channel for shutting the dispatcher down
+	wg         sync.WaitGroup                      // Wait group for draining the deliveries in flight
+	client     *http.Client                        // Guarded HTTP client, lazily initialised
+	clientOnce sync.Once                           // Guard for initialising client
+	rateLim    *util.Throttle[uuid.UUID, struct{}] // Per-domain delivery rate limiter, over a fixed one-minute window
 }
 
 func (d *webhookDispatcher) Active() bool {
@@ -265,7 +203,7 @@ func (d *webhookDispatcher) Nudge() {
 }
 
 func (d *webhookDispatcher) ResetRateLimits() {
-	d.rateLim.reset()
+	d.rateLim.Reset(time.Now())
 }
 
 func (d *webhookDispatcher) Run(db *persistence.Database) error {
@@ -363,7 +301,7 @@ func (d *webhookDispatcher) deliver(dl *data.WebhookDelivery) {
 
 	// Enforce the per-domain delivery rate limit. A delivery dropped here is our own doing rather than the endpoint's
 	// fault, so it, too, leaves the health counters alone
-	if maxPerMin := config.ServerConfig.Webhooks.MaxPerMinute; !d.rateLim.allow(w.DomainID, maxPerMin, time.Now()) {
+	if maxPerMin := config.ServerConfig.Webhooks.MaxPerMinute; !d.rateLim.Allow(w.DomainID, struct{}{}, maxPerMin, 0, time.Now()) {
 		logger.Warningf("webhookDispatcher.deliver: rate limit of %d/min reached on domain %s, dropping %s", maxPerMin, &w.DomainID, dl)
 		d.finalise(
 			dl,
@@ -581,7 +519,6 @@ func (d *webhookDispatcher) run() {
 			return
 		case <-d.nudge:
 		case <-t.C:
-			d.rateLim.prune(time.Now())
 		}
 	}
 }
