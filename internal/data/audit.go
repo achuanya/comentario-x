@@ -115,7 +115,7 @@ func (d AuditDetails) MarshalFit(maxLen int) (string, error) {
 
 	// Cut the strings ever shorter, until the details fit
 	for _, limit := range auditDetailsShrinkLimits {
-		sm := truncateAuditStrings(m, limit).(map[string]any)
+		sm := util.MapJSONStrings(m, nil, func(s string) string { return util.TruncateStr(s, limit) }).(map[string]any)
 		sm["truncated"] = true
 		if b, err := marshalAuditJSON(sm); err != nil {
 			return "", err
@@ -127,37 +127,24 @@ func (d AuditDetails) MarshalFit(maxLen int) (string, error) {
 	return string(b), err
 }
 
-// marshalAuditJSON serialises the given value into JSON without escaping HTML characters
+// marshalAuditJSON serialises the given value into JSON without escaping HTML characters. A NUL character, which
+// PostgreSQL's jsonb refuses, is replaced with U+FFFD in every key and string, so that it can't fail the insert
 func marshalAuditJSON(v any) ([]byte, error) {
-	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	if err := enc.Encode(v); err != nil {
+	b, err := util.MarshalJSONUnescaped(v)
+	if err != nil || !bytes.Contains(b, []byte(`\u0000`)) {
+		return b, err
+	}
+
+	// Parse the result back, which turns any value into plain maps and slices, and replace the NULs in it. The check
+	// above may also be set off by an escaped backslash followed by "u0000", which this leaves as it is
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.UseNumber()
+	var pv any
+	if err := dec.Decode(&pv); err != nil {
 		return nil, err
 	}
-	return bytes.TrimSuffix(buf.Bytes(), []byte("\n")), nil
-}
-
-// truncateAuditStrings returns a copy of the given parsed JSON value with every string in it truncated to the given
-// byte length
-func truncateAuditStrings(v any, maxLen int) any {
-	switch x := v.(type) {
-	case string:
-		return util.TruncateStr(x, maxLen)
-	case map[string]any:
-		r := make(map[string]any, len(x))
-		for k, xv := range x {
-			r[k] = truncateAuditStrings(xv, maxLen)
-		}
-		return r
-	case []any:
-		r := make([]any, len(x))
-		for i, xv := range x {
-			r[i] = truncateAuditStrings(xv, maxLen)
-		}
-		return r
-	}
-	return v
+	rep := func(s string) string { return strings.ReplaceAll(s, "\x00", "\uFFFD") }
+	return util.MarshalJSONUnescaped(util.MapJSONStrings(pv, rep, rep))
 }
 
 // AuditChange is a change to a single field, as an audit entry's details record it

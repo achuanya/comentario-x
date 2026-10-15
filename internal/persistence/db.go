@@ -388,11 +388,12 @@ func (db *Database) StartOfDay(col string) exp.LiteralExpression {
 }
 
 // JSONText returns an expression extracting the value of the given top-level key, as text, from the JSON object stored
-// in the given text column. Neither argument is escaped: both must be names set by code, never user input
+// in the given column, which must be jsonb in PostgreSQL, and text in SQLite. Neither argument is escaped: both must be
+// names set by code, never user input
 func (db *Database) JSONText(col, key string) exp.LiteralExpression {
 	switch db.dialect {
 	case dbPostgres:
-		col = fmt.Sprintf("(%s::jsonb->>'%s')", col, key)
+		col = fmt.Sprintf("(%s->>'%s')", col, key)
 	case dbSQLite3:
 		col = fmt.Sprintf("json_extract(%s, '$.%s')", col, key)
 	}

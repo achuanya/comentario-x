@@ -73,6 +73,10 @@ func TestAuditDetails_Marshal(t *testing.T) {
 		{"empty         ", AuditDetails{}, `{}`, false},
 		{"HTML unescaped", AuditDetails{"a": "<b>&"}, `{"a":"<b>&"}`, false},
 		{"unmarshallable", AuditDetails{"f": func() {}}, "", true},
+		{"NUL replaced  ", AuditDetails{"k\x00": []any{"a\x00b", map[string]any{"n": 1, "s": "\x00"}}}, "{\"k\uFFFD\":[\"a\uFFFDb\",{\"n\":1,\"s\":\"\uFFFD\"}]}", false},
+		// Parsed back to replace the NUL, a struct has its keys sorted, which jsonb does to every object anyway
+		{"NUL in struct ", AuditDetails{"c": AuditChanges{{Key: "name", Old: "x\x00", New: "y"}}}, "{\"c\":[{\"key\":\"name\",\"new\":\"y\",\"old\":\"x\uFFFD\"}]}", false},
+		{"escaped, kept ", AuditDetails{"a": `\u0000`}, `{"a":"\\u0000"}`, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

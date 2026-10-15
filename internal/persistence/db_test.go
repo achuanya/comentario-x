@@ -50,7 +50,7 @@ func TestDatabase_JSONText(t *testing.T) {
 		dialect dbDialect
 		want    string
 	}{
-		{dbPostgres, `SELECT * FROM "t" WHERE ((details::jsonb->>'method') = 'sso')`},
+		{dbPostgres, `SELECT * FROM "t" WHERE ((details->>'method') = 'sso')`},
 		{dbSQLite3, "SELECT * FROM `t` WHERE (json_extract(details, '$.method') = 'sso')"},
 	}
 	for _, tt := range tests {
