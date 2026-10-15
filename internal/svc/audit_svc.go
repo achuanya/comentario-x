@@ -145,7 +145,7 @@ func (svc *auditService) Record(ac *AuditContext, e *AuditEvent) error {
 	if config.ServerConfig.NoAudit {
 		return nil
 	}
-	err := svc.record(svc.dbx(), ac, e, data.AuditOutcomeSuccess)
+	err := svc.record(ac, e, data.AuditOutcomeSuccess)
 
 	// Without a transaction, the action is already saved and can't be undone, so its entry mustn't fail it
 	if err != nil && svc.tx == nil {
@@ -160,13 +160,9 @@ func (svc *auditService) RecordDetached(ac *AuditContext, e *AuditEvent, outcome
 	if config.ServerConfig.NoAudit {
 		return nil
 	}
+	// tx will be nil if the database doesn't support transactions (e.g. SQLite3), and dbx() then falls back to the db
 	return svc.db.WithTx(func(tx *persistence.DatabaseTx) error {
-		x := persistence.DBX(svc.db)
-		// tx will be nil if the database doesn't support transactions (e.g. SQLite3)
-		if tx != nil {
-			x = tx
-		}
-		return svc.record(x, ac, e, outcome)
+		return svc.withTx(tx).record(ac, e, outcome)
 	})
 }
 
@@ -184,8 +180,15 @@ func (svc *auditService) ResetThrottle() {
 	}
 }
 
-// record inserts an entry using the given executor
-func (svc *auditService) record(x persistence.DBX, ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error {
+// withTx returns a copy of the service bound to the given transaction; nil means none
+func (svc *auditService) withTx(tx *persistence.DatabaseTx) *auditService {
+	c := *svc
+	c.tx = tx
+	return &c
+}
+
+// record inserts an entry using the service's executor
+func (svc *auditService) record(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error {
 	// Make up an entry
 	entry, err := newAuditEntry(svc.pluginID, ac, e, outcome, time.Now().UTC())
 	if err != nil {
@@ -194,7 +197,7 @@ func (svc *auditService) record(x persistence.DBX, ac *AuditContext, e *AuditEve
 	}
 
 	// Persist it
-	if err := persistence.ExecOne(stmtInsertAuditEntry(x, entry)); err != nil {
+	if err := persistence.ExecOne(stmtInsertAuditEntry(svc.dbx(), entry)); err != nil {
 		return translateDBErrors("auditService.record/Insert", err)
 	}
 	return nil

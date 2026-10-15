@@ -11,8 +11,8 @@ import (
 
 // newTestAuditThrottle returns a new auditThrottle passing summary events to the given function, with the given caps in
 // place of the standard ones
-func newTestAuditThrottle(frec func(*auditSummary), maxPerIP, maxTotal int) *auditThrottle {
-	th := newAuditThrottle(frec)
+func newTestAuditThrottle(recordSummary func(*auditSummary), maxPerIP, maxTotal int) *auditThrottle {
+	th := newAuditThrottle(recordSummary)
 	th.maxPerIP, th.maxTotal = maxPerIP, maxTotal
 	return th
 }

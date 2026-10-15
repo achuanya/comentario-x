@@ -22,7 +22,7 @@ import (
 // util.Throttle, it's per process: with n instances, the effective caps are n times the ones below
 type auditThrottle struct {
 	thr      *util.Throttle[string, auditThrottleTag] // Throttle counting the entries per IP
-	frec     func(*auditSummary)                      // Function to execute logging of a summary
+	sumFunc  func(*auditSummary)                      // Function writing a summary to the audit log
 	maxPerIP int                                      // Maximum number of entries per IP in a window
 	maxTotal int                                      // Maximum number of entries in a window
 	quit     chan struct{}                            // Closed to stop the routine writing the summaries
@@ -50,10 +50,10 @@ type auditSummary struct {
 }
 
 // newAuditThrottle returns a new auditThrottle with the standard caps
-func newAuditThrottle(frec func(*auditSummary)) *auditThrottle {
+func newAuditThrottle(recordSummary func(*auditSummary)) *auditThrottle {
 	return &auditThrottle{
 		thr:      util.NewThrottle[string, auditThrottleTag](auditThrottleWindow),
-		frec:     frec,
+		sumFunc:  recordSummary,
 		maxPerIP: auditThrottleMaxPerIP,
 		maxTotal: auditThrottleMaxTotal,
 	}
@@ -118,7 +118,7 @@ func (t *auditThrottle) run() {
 // summarise passes the summaries of the entries held back so far to the record function
 func (t *auditThrottle) summarise() {
 	for _, sum := range t.rollover(time.Now().UTC()) {
-		t.frec(sum)
+		t.sumFunc(sum)
 	}
 }
 
