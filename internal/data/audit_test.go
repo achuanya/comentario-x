@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -163,5 +164,21 @@ func TestAuditChanges(t *testing.T) {
 	// No changes, no details
 	if d := (AuditChanges{}).Add("same", 1, 1).Details(); d != nil {
 		t.Errorf("Details() = %v, want nil", d)
+	}
+}
+
+func TestAuditChanges_Add_types(t *testing.T) {
+	// Any comparable type will do, a named one included, keeping its value
+	type role string
+	cc := AuditChanges{}.
+		Add("sameRole", role("owner"), role("owner")).
+		Add("role", role("owner"), role("moderator")).
+		Add("sameCount", int64(1), int64(1)).
+		Add("count", int64(1), int64(2))
+	want := AuditChanges{
+		{Key: "role", Old: role("owner"), New: role("moderator")},
+		{Key: "count", Old: int64(1), New: int64(2)}}
+	if !slices.Equal(cc, want) {
+		t.Errorf("Add() = %v, want %v", cc, want)
 	}
 }

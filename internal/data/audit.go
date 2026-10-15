@@ -170,8 +170,9 @@ type AuditChange struct {
 // AuditChanges collects changes to fields, recording only those whose value actually changed
 type AuditChanges []AuditChange
 
-// Add appends a change of the given field, unless its value stays the same
-func (cc AuditChanges) Add(key string, oldValue, newValue any) AuditChanges {
+// Add appends a change of the given field, unless its value stays the same. Both values must be of the same comparable
+// type, which makes the comparison safe and meaningful at compile time
+func (cc AuditChanges) Add[T comparable](key string, oldValue, newValue T) AuditChanges {
 	if oldValue == newValue {
 		return cc
 	}
