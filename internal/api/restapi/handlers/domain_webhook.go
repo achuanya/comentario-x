@@ -161,7 +161,7 @@ func DomainWebhookNew(params api_general.DomainWebhookNewParams, user *data.User
 				"webhook.create",
 				d,
 				w,
-				data.AuditDetails{"url": w.URL, "isEnabled": w.IsEnabled, "events": w.EventsString()}))
+				data.AuditDetails{"url": w.RedactedURL(), "isEnabled": w.IsEnabled, "events": w.EventsString()}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -291,10 +291,14 @@ func DomainWebhookUpdate(params api_general.DomainWebhookUpdateParams, user *dat
 			return err
 		}
 
-		// Collect what has changed, if anything
+		// Collect what has changed, if anything. The URL is only recorded redacted, as it often carries an access token:
+		// a change hidden by the redaction is recorded without the values
+		oldURL, newURL := oldWH.RedactedURL(), w.RedactedURL()
 		changes := data.AuditChanges{}.
 			Add("name", oldWH.Name, w.Name).
-			Add("url", oldWH.URL, w.URL).
+			// Only one of the two below adds an entry: Add() skips equal values, and then AddSecret() may add one
+			Add("url", oldURL, newURL).
+			AddSecret("url", oldURL == newURL && oldWH.URL != w.URL).
 			Add("isEnabled", oldWH.IsEnabled, w.IsEnabled).
 			Add("events", oldEvents, w.EventsString())
 		if len(changes) == 0 {

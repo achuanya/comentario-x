@@ -302,7 +302,7 @@ func TestAuditWebhookEvent(t *testing.T) {
 		name, whName, url, want string
 	}{
 		{"named  ", "Slack", "https://hooks.example.com/1", "Slack"},
-		{"unnamed", "", "https://hooks.example.com/1", "https://hooks.example.com/1"},
+		{"unnamed", "", "https://hooks.example.com/1?token=x", "https://hooks.example.com/…"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			w := &data.DomainWebhook{ID: uuid.New(), Name: tt.whName, URL: tt.url}
