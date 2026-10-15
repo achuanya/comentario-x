@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"testing"
@@ -129,7 +130,7 @@ func Test_auditEntryToDTO(t *testing.T) {
 			DomainID:      uuid.NullUUID{UUID: domainID, Valid: true},
 			Audience:      data.AuditAudienceDomain,
 			MsgID:         msgID,
-			Details:       `{"n":1}`,
+			Details:       `{"n":1000000}`, // Large enough to print as 1e+06, were it a float
 			IP:            sql.NullString{String: "10.0.0.0", Valid: true},
 			CorrelationID: corrID,
 		}
@@ -157,7 +158,7 @@ func Test_auditEntryToDTO(t *testing.T) {
 				if !got.ActorExists || got.ObjectExists || !got.DomainExists {
 					t.Errorf("got actorExists=%v, objectExists=%v, domainExists=%v, want true, false, true", got.ActorExists, got.ObjectExists, got.DomainExists)
 				}
-				if want := (data.AuditDetails{"n": float64(1)}); !reflect.DeepEqual(got.Details, want) {
+				if want := (data.AuditDetails{"n": json.Number("1000000")}); !reflect.DeepEqual(got.Details, want) {
 					t.Errorf("got details %#v, want %#v", got.Details, want)
 				}
 			})
@@ -171,8 +172,8 @@ func Test_auditEntryToDTO(t *testing.T) {
 			msgID    string
 			want     string
 		}{
-			{"host message      ", "", "auditUserBan", "de:Banned map[n:1]"},
-			{"plugin message    ", "acme", "auditWidgetPaint", "de:Widget painted map[n:1]"},
+			{"host message      ", "", "auditUserBan", "de:Banned map[n:1000000]"},
+			{"plugin message    ", "acme", "auditWidgetPaint", "de:Widget painted map[n:1000000]"},
 			{"plugin, host's ID ", "acme", "auditUserBan", ""},
 			{"unknown plugin    ", "gone", "auditWidgetPaint", ""},
 			{"unknown message   ", "", "auditNoSuchThing", ""},

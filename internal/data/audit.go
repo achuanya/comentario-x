@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/go-openapi/strfmt"
@@ -260,10 +261,13 @@ func (e *AuditEntry) ToPluginEntry() *intf.AuditEntry {
 	}
 }
 
-// ParsedDetails returns the entry's details as a map, or nil if there are none, or they can't be parsed
+// ParsedDetails returns the entry's details as a map, or nil if there are none, or they can't be parsed. Numbers are
+// kept as json.Number, so that a message prints them as recorded rather than as floats ("1e+06")
 func (e *AuditEntry) ParsedDetails() AuditDetails {
 	var d AuditDetails
-	if err := json.Unmarshal([]byte(e.Details), &d); err != nil || len(d) == 0 {
+	dec := json.NewDecoder(strings.NewReader(e.Details))
+	dec.UseNumber()
+	if err := dec.Decode(&d); err != nil || len(d) == 0 {
 		return nil
 	}
 	return d

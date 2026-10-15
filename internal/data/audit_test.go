@@ -45,7 +45,8 @@ func TestAuditEntry_ParsedDetails(t *testing.T) {
 		s    string
 		want AuditDetails
 	}{
-		{"object ", `{"n":1,"s":"x"}`, AuditDetails{"n": 1.0, "s": "x"}},
+		{"object ", `{"n":1,"s":"x"}`, AuditDetails{"n": json.Number("1"), "s": "x"}},
+		{"large  ", `{"n":1000000,"f":0.5}`, AuditDetails{"n": json.Number("1000000"), "f": json.Number("0.5")}},
 		{"empty  ", `{}`, nil},
 		{"blank  ", ``, nil},
 		{"array  ", `[1]`, nil},
