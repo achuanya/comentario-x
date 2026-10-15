@@ -1,7 +1,6 @@
 package svc
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -198,30 +197,24 @@ func (l *pluginAuditLog) objectName(objectType string, id *uuid.UUID) (string, e
 
 // auditPluginDetails returns the details of the given plugin event combined with its message's params, which are
 // stored alongside each other in one JSON object
-func auditPluginDetails(e *intf.AuditEvent) (map[string]any, error) {
+func auditPluginDetails(e *intf.AuditEvent) (data.AuditDetails, error) {
 	// Round-trip the details through JSON, which also proves they make an object
-	m := map[string]any{}
-	if e.Details != nil {
-		b, err := json.Marshal(e.Details)
-		if err != nil {
-			return nil, fmt.Errorf("%w: details: %v", ErrInvalidAuditEvent, err)
-		}
-		if err := json.Unmarshal(b, &m); err != nil {
-			return nil, fmt.Errorf("%w: details aren't a JSON object", ErrInvalidAuditEvent)
-		}
+	d, err := data.AuditDetailsOf(e.Details)
+	if err != nil {
+		return nil, fmt.Errorf("%w: details: %v", ErrInvalidAuditEvent, err)
 	}
 
 	// Add the params, which mustn't overwrite any of the details
 	if e.Msg != nil {
 		for k, v := range e.Msg.Params {
-			if _, ok := m[k]; ok {
+			if _, ok := d[k]; ok {
 				return nil, fmt.Errorf("%w: message param %q repeats a key of the details", ErrInvalidAuditEvent, k)
 			}
-			if m == nil {
-				m = map[string]any{}
+			if d == nil {
+				d = data.AuditDetails{}
 			}
-			m[k] = v
+			d[k] = v
 		}
 	}
-	return m, nil
+	return d, nil
 }

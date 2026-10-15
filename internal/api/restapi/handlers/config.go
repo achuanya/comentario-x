@@ -48,7 +48,7 @@ func ConfigDynamicUpdate(params api_general.ConfigDynamicUpdateParams, user *dat
 	}
 
 	// Keep the values as they are now, to record what has changed
-	before, err := svc.Services.DynConfigService().GetAll()
+	oldConfig, err := svc.Services.DynConfigService().GetAll()
 	if err != nil {
 		return newError(err)
 	}
@@ -60,10 +60,10 @@ func ConfigDynamicUpdate(params api_general.ConfigDynamicUpdateParams, user *dat
 	}
 
 	// Record what has changed, if anything. The config isn't stored transactionally, so this comes after it's been saved
-	changes := svc.AuditChanges{}
+	changes := data.AuditChanges{}
 	for _, k := range slices.Sorted(maps.Keys(vals)) {
 		old := ""
-		if item, ok := before[k]; ok {
+		if item, ok := oldConfig[k]; ok {
 			old = item.Value
 		}
 		changes = changes.Add(string(k), old, vals[k])

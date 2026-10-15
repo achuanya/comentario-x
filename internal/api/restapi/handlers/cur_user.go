@@ -42,7 +42,11 @@ func CurUserEmailUpdateConfirm(params api_general.CurUserEmailUpdateConfirmParam
 			}
 
 			// Post an audit record
-			return audit(tx, user, params.HTTPRequest, auditSelfEvent("user.email.change", user, svc.AuditChanges{}.Add("email", oldEmail, newEmail).Details()))
+			return audit(
+				tx,
+				user,
+				params.HTTPRequest,
+				auditSelfEvent("user.email.change", user, data.AuditChanges{}.Add("email", oldEmail, newEmail).Details()))
 		}); err != nil {
 			return newError(err)
 		}

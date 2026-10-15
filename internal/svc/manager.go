@@ -10,9 +10,9 @@ import (
 	xintf "gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/config"
+	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/intf"
 	"gitlab.com/comentario/comentario/internal/persistence"
-	"gitlab.com/comentario/comentario/internal/util"
 )
 
 // Services is a global service serviceManager interface
@@ -140,7 +140,7 @@ func (d *dbTxAware) dbx() persistence.DBX {
 type serviceManager struct {
 	inited        bool
 	db            *persistence.Database              // Connected database instance
-	auditThr      *auditThrottle                     // Audit throttle singleton
+	audThrottle   *auditThrottle                     // Audit throttle singleton
 	webAvatarProc AvatarProcessor[*WebAvatarRequest] // Instance of a web avatar processor
 	gravatarProc  AvatarProcessor[*GravatarRequest]  // Instance of a Gravatar processor
 	ptf           PageTitleFetcher                   // Instance of a PageTitleFetcher (lazy-inited)
@@ -161,7 +161,6 @@ type serviceManager struct {
 
 func newServiceManager() *serviceManager {
 	sm := &serviceManager{
-		auditThr:    newAuditThrottle(util.AuditThrottleMaxPerIP, util.AuditThrottleMaxTotal),
 		domCfgCache: newDomainConfigCache(),
 		i18nSvc:     newI18nService(),
 		mailSvc:     newMailService(),
@@ -173,6 +172,7 @@ func newServiceManager() *serviceManager {
 		domainAttrs: newAttrStore("domain", "cm_domain_attrs", "domain_id", false),
 		userAttrs:   newAttrStore("user", "cm_user_attrs", "user_id", true),
 	}
+	sm.audThrottle = newAuditThrottle(sm.auditThrottleRecord)
 	sm.gravatarProc = newAvatarProcessor(func(req *GravatarRequest) error {
 		return sm.AvatarService(nil).SetFromGravatar(&req.UserID, req.UserEmail, false)
 	})
@@ -187,7 +187,7 @@ func (m *serviceManager) GravatarProcessor() AvatarProcessor[*GravatarRequest] {
 }
 
 func (m *serviceManager) AuditService(tx *persistence.DatabaseTx) AuditService {
-	return &auditService{tx: tx, db: m.db, throttle: m.auditThr}
+	return &auditService{tx: tx, db: m.db, throttle: m.audThrottle}
 }
 
 func (m *serviceManager) AuthService(tx *persistence.DatabaseTx) AuthService {
@@ -375,7 +375,7 @@ func (m *serviceManager) PluginManager() PluginManager {
 func (m *serviceManager) Run() {
 	// Start summarising throttled audit entries, if the audit log is enabled
 	if !config.ServerConfig.NoAudit {
-		m.auditThr.run(util.AuditThrottleWindow, auditThrottleRecord)
+		m.audThrottle.run()
 	}
 
 	// Start the cleanup service
@@ -417,7 +417,7 @@ func (m *serviceManager) Shutdown() {
 	m.whDisp.Shutdown()
 	m.wsSvc.Shutdown()
 	m.cleanSvc.Shutdown()
-	m.auditThr.shutdown()
+	m.audThrottle.shutdown()
 	_ = m.WithTx(func(tx *persistence.DatabaseTx) error { return m.plugMgr.Shutdown(m.db, tx) })
 
 	// Teardown the database
@@ -481,6 +481,13 @@ func (m *serviceManager) WithTxEx(f func(tx *persistence.DatabaseTx) *exmodels.E
 		return errm.Error() // errm is allowed to be nil
 	})
 	return errm
+}
+
+// auditThrottleRecord records the given summary event as an entry with a failed outcome, on behalf of the system
+func (m *serviceManager) auditThrottleRecord(e *AuditEvent) {
+	if err := m.AuditService(nil).RecordDetached(NewSystemAuditContext(), e, data.AuditOutcomeFailed); err != nil {
+		logger.Errorf("serviceManager.auditThrottleRecord(%q): %v", e.Action, err)
+	}
 }
 
 // postDBInit is called after the DB is initialised to finalise schema initialisation

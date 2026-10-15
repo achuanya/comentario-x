@@ -9,11 +9,19 @@ import (
 	"gitlab.com/comentario/comentario/internal/data"
 )
 
+// newTestAuditThrottle returns a new auditThrottle passing summary events to the given function, with the given caps in
+// place of the standard ones
+func newTestAuditThrottle(frec func(*AuditEvent), maxPerIP, maxTotal int) *auditThrottle {
+	th := newAuditThrottle(frec)
+	th.maxPerIP, th.maxTotal = maxPerIP, maxTotal
+	return th
+}
+
 func TestAuditThrottle_allow(t *testing.T) {
 	failed := &AuditEvent{Action: "auth.loginFailed", ObjectType: data.AuditObjectUser}
 	other := &AuditEvent{Action: "auth.other", ObjectType: data.AuditObjectUser}
 
-	th := newAuditThrottle(2, 5)
+	th := newTestAuditThrottle(nil, 2, 5)
 
 	// The per-IP cap is per IP: exhausting it on one leaves the other ones alone
 	for i := range 2 {
@@ -55,7 +63,7 @@ func TestAuditThrottle_rollover(t *testing.T) {
 	t0 := time.Date(2026, 10, 14, 12, 0, 0, 0, time.UTC)
 	t1 := t0.Add(15 * time.Minute)
 
-	th := newAuditThrottle(1, 10)
+	th := newTestAuditThrottle(nil, 1, 10)
 	th.start = t0
 
 	// Nothing held back means no summary
@@ -75,13 +83,13 @@ func TestAuditThrottle_rollover(t *testing.T) {
 			Action:     "auth.loginFailed",
 			ObjectType: data.AuditObjectUser,
 			MsgID:      "auditAuthLoginFailedSummary",
-			Details:    map[string]any{"count": 3, "since": t0},
+			Details:    data.AuditDetails{"count": 3, "since": t0},
 		},
 		{
 			Action:     "auth.other",
 			ObjectType: data.AuditObjectDomain,
 			MsgID:      "auditAuthOtherSummary",
-			Details:    map[string]any{"count": 1, "since": t0},
+			Details:    data.AuditDetails{"count": 1, "since": t0},
 		},
 	}
 	if got := th.rollover(t1); !reflect.DeepEqual(got, want) {
@@ -99,7 +107,7 @@ func TestAuditThrottle_rollover(t *testing.T) {
 
 func TestAuditThrottle_reset(t *testing.T) {
 	e := &AuditEvent{Action: "auth.loginFailed", ObjectType: data.AuditObjectUser}
-	th := newAuditThrottle(1, 1)
+	th := newTestAuditThrottle(nil, 1, 1)
 	th.allow("10.0.0.1", e)
 	th.allow("10.0.0.1", e)
 
@@ -117,12 +125,15 @@ func TestAuditThrottle_shutdownSummarises(t *testing.T) {
 	e := &AuditEvent{Action: "auth.loginFailed", ObjectType: data.AuditObjectUser}
 	var mu sync.Mutex
 	var got []*AuditEvent
-	th := newAuditThrottle(1, 1)
-	th.run(time.Hour, func(e *AuditEvent) {
-		mu.Lock()
-		defer mu.Unlock()
-		got = append(got, e)
-	})
+	th := newTestAuditThrottle(
+		func(e *AuditEvent) {
+			mu.Lock()
+			defer mu.Unlock()
+			got = append(got, e)
+		},
+		1,
+		1)
+	th.run()
 	th.allow("10.0.0.1", e)
 	th.allow("10.0.0.1", e)
 
@@ -138,7 +149,7 @@ func TestAuditThrottle_shutdownSummarises(t *testing.T) {
 
 func TestAuditService_RecordThrottled_heldBack(t *testing.T) {
 	e := &AuditEvent{Action: "auth.loginFailed", ObjectType: data.AuditObjectUser}
-	th := newAuditThrottle(1, 1)
+	th := newTestAuditThrottle(nil, 1, 1)
 	th.allow("10.0.0.1", e)
 
 	// A held back entry doesn't reach the database: the service has none, so it would panic otherwise

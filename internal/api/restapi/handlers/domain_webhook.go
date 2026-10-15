@@ -161,7 +161,7 @@ func DomainWebhookNew(params api_general.DomainWebhookNewParams, user *data.User
 				"webhook.create",
 				d,
 				w,
-				map[string]any{"url": w.URL, "isEnabled": w.IsEnabled, "events": w.EventsString()}))
+				data.AuditDetails{"url": w.URL, "isEnabled": w.IsEnabled, "events": w.EventsString()}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -292,7 +292,7 @@ func DomainWebhookUpdate(params api_general.DomainWebhookUpdateParams, user *dat
 		}
 
 		// Collect what has changed, if anything
-		changes := svc.AuditChanges{}.
+		changes := data.AuditChanges{}.
 			Add("name", oldWH.Name, w.Name).
 			Add("url", oldWH.URL, w.URL).
 			Add("isEnabled", oldWH.IsEnabled, w.IsEnabled).

@@ -1,14 +1,17 @@
 package data
 
 import (
+	"bytes"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/go-openapi/strfmt"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/api/models"
+	"gitlab.com/comentario/comentario/internal/util"
 )
 
 const (
@@ -59,6 +62,138 @@ const (
 
 //----------------------------------------------------------------------------------------------------------------------
 
+// AuditDetails holds the details of an audit entry: message parameters, field changes, and anything else recorded,
+// keyed by name. In the database it's stored as a JSON object
+type AuditDetails map[string]any
+
+// auditDetailsShrinkLimits are the byte lengths MarshalFit() cuts string values down to, in turn, until the details fit
+var auditDetailsShrinkLimits = []int{1024, 128, 16}
+
+// AuditDetailsOf turns the given value, which must serialise into a JSON object (or null), into details, by
+// round-tripping it through JSON. Returns nil for a value serialising into null
+func AuditDetailsOf(v any) (AuditDetails, error) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return nil, err
+	}
+	var d AuditDetails
+	if err := json.Unmarshal(b, &d); err != nil {
+		return nil, errors.New("not a JSON object")
+	}
+	return d, nil
+}
+
+// Marshal serialises the details into a JSON object, which is "{}" if there are none. Unlike json.Marshal(), it leaves
+// HTML characters alone: the details are never rendered as HTML, and escaping them would make each take six bytes
+// instead of one
+func (d AuditDetails) Marshal() (string, error) {
+	if len(d) == 0 {
+		return "{}", nil
+	}
+	b, err := marshalAuditJSON(map[string]any(d))
+	return string(b), err
+}
+
+// MarshalFit serialises the details like Marshal() does, but if the result is longer than maxLen bytes, cuts down
+// string values until it fits, marking the details with "truncated". If that isn't enough, the details are reduced to
+// the mark alone
+func (d AuditDetails) MarshalFit(maxLen int) (string, error) {
+	s, err := d.Marshal()
+	if err != nil || len(s) <= maxLen {
+		return s, err
+	}
+
+	// Parse the details back, which turns any value into plain maps and slices, keeping numbers as they are
+	dec := json.NewDecoder(bytes.NewReader([]byte(s)))
+	dec.UseNumber()
+	var m map[string]any
+	if err := dec.Decode(&m); err != nil {
+		return "", err
+	}
+
+	// Cut the strings ever shorter, until the details fit
+	for _, limit := range auditDetailsShrinkLimits {
+		sm := truncateAuditStrings(m, limit).(map[string]any)
+		sm["truncated"] = true
+		if b, err := marshalAuditJSON(sm); err != nil {
+			return "", err
+		} else if len(b) <= maxLen {
+			return string(b), nil
+		}
+	}
+	b, err := marshalAuditJSON(map[string]any{"truncated": true})
+	return string(b), err
+}
+
+// marshalAuditJSON serialises the given value into JSON without escaping HTML characters
+func marshalAuditJSON(v any) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(buf.Bytes(), []byte("\n")), nil
+}
+
+// truncateAuditStrings returns a copy of the given parsed JSON value with every string in it truncated to the given
+// byte length
+func truncateAuditStrings(v any, maxLen int) any {
+	switch x := v.(type) {
+	case string:
+		return util.TruncateStr(x, maxLen)
+	case map[string]any:
+		r := make(map[string]any, len(x))
+		for k, xv := range x {
+			r[k] = truncateAuditStrings(xv, maxLen)
+		}
+		return r
+	case []any:
+		r := make([]any, len(x))
+		for i, xv := range x {
+			r[i] = truncateAuditStrings(xv, maxLen)
+		}
+		return r
+	}
+	return v
+}
+
+// AuditChange is a change to a single field, as an audit entry's details record it
+type AuditChange struct {
+	Key string `json:"key"`           // Name of the field
+	Old any    `json:"old,omitempty"` // Value before the change; omitted for a value that mustn't be recorded
+	New any    `json:"new,omitempty"` // Value after the change; omitted for a value that mustn't be recorded
+}
+
+// AuditChanges collects changes to fields, recording only those whose value actually changed
+type AuditChanges []AuditChange
+
+// Add appends a change of the given field, unless its value stays the same
+func (cc AuditChanges) Add(key string, oldValue, newValue any) AuditChanges {
+	if oldValue == newValue {
+		return cc
+	}
+	return append(cc, AuditChange{Key: key, Old: oldValue, New: newValue})
+}
+
+// AddSecret appends a change of the given field without its values, if changed is true
+func (cc AuditChanges) AddSecret(key string, changed bool) AuditChanges {
+	if !changed {
+		return cc
+	}
+	return append(cc, AuditChange{Key: key})
+}
+
+// Details returns the changes as the details of an audit entry, or nil if there are none
+func (cc AuditChanges) Details() AuditDetails {
+	if len(cc) == 0 {
+		return nil
+	}
+	return AuditDetails{"changes": cc}
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
 // AuditEntry is a record of the audit log. Its fields are snapshots taken when the entry was recorded: nothing refers
 // to another table, so that the entry outlives whatever it names
 type AuditEntry struct {
@@ -83,7 +218,7 @@ type AuditEntry struct {
 
 // ToDTO converts this entry into an API model, with the given message, the given details, and the IP and correlation
 // ID left out. Telling whether its objects still exist, and what a particular reader may see, is up to the caller
-func (e *AuditEntry) ToDTO(message string, details map[string]any) *models.AuditEntry {
+func (e *AuditEntry) ToDTO(message string, details AuditDetails) *models.AuditEntry {
 	return &models.AuditEntry{
 		Action:      e.Action,
 		ActorKind:   string(e.ActorKind),
@@ -125,10 +260,10 @@ func (e *AuditEntry) ToPluginEntry() *intf.AuditEntry {
 }
 
 // ParsedDetails returns the entry's details as a map, or nil if there are none, or they can't be parsed
-func (e *AuditEntry) ParsedDetails() map[string]any {
-	var m map[string]any
-	if err := json.Unmarshal([]byte(e.Details), &m); err != nil || len(m) == 0 {
+func (e *AuditEntry) ParsedDetails() AuditDetails {
+	var d AuditDetails
+	if err := json.Unmarshal([]byte(e.Details), &d); err != nil || len(d) == 0 {
 		return nil
 	}
-	return m
+	return d
 }

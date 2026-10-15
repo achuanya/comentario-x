@@ -63,7 +63,7 @@ func DomainUserDelete(params api_general.DomainUserDeleteParams, user *data.User
 				"domain.user.remove",
 				domainID,
 				u,
-				map[string]any{
+				data.AuditDetails{
 					"role":                 du.Role(),
 					"deleteComments":       params.Body.DeleteComments,
 					"purgeComments":        params.Body.PurgeComments,
@@ -151,7 +151,7 @@ func DomainUserUpdate(params api_general.DomainUserUpdateParams, user *data.User
 		}
 
 		// Record what has changed, if anything
-		changes := svc.AuditChanges{}.
+		changes := data.AuditChanges{}.
 			Add("role", oldDU.Role(), du.Role()).
 			Add("notifyReplies", oldDU.NotifyReplies, du.NotifyReplies).
 			Add("notifyModerator", oldDU.NotifyModerator, du.NotifyModerator).

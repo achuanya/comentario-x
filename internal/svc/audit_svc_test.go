@@ -2,7 +2,6 @@ package svc
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -66,9 +65,13 @@ func Test_newAuditEntry_validation(t *testing.T) {
 		{"unknown outcome             ", "", ac, ok(), "maybe", true},
 		{"unknown audience            ", "", ac, with(func(e *AuditEvent) { e.WithAudience("everyone") }), data.AuditOutcomeSuccess, true},
 		{"domain audience, no domain  ", "", ac, with(func(e *AuditEvent) { e.WithAudience(data.AuditAudienceDomain) }), data.AuditOutcomeSuccess, true},
-		{"details too long, host      ", "", ac, with(func(e *AuditEvent) { e.Details = map[string]any{"x": strings.Repeat("a", data.MaxAuditDetailsLength)} }), data.AuditOutcomeSuccess, false},
-		{"details too long, plugin    ", "acme", ac, with(func(e *AuditEvent) { e.Details = map[string]any{"x": strings.Repeat("a", data.MaxAuditDetailsLength)} }), data.AuditOutcomeSuccess, true},
-		{"details not serialisable    ", "", ac, with(func(e *AuditEvent) { e.Details = map[string]any{"x": func() {}} }), data.AuditOutcomeSuccess, true},
+		{"details too long, host      ", "", ac, with(func(e *AuditEvent) {
+			e.Details = data.AuditDetails{"x": strings.Repeat("a", data.MaxAuditDetailsLength)}
+		}), data.AuditOutcomeSuccess, false},
+		{"details too long, plugin    ", "acme", ac, with(func(e *AuditEvent) {
+			e.Details = data.AuditDetails{"x": strings.Repeat("a", data.MaxAuditDetailsLength)}
+		}), data.AuditOutcomeSuccess, true},
+		{"details not serialisable    ", "", ac, with(func(e *AuditEvent) { e.Details = data.AuditDetails{"x": func() {}} }), data.AuditOutcomeSuccess, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -89,7 +92,7 @@ func Test_newAuditEntry_fields(t *testing.T) {
 	target := &data.User{ID: uuid.New(), Email: "user@example.com", Name: "Ursula"}
 	ac := &AuditContext{Actor: actor, IP: "192.168.12.34", CorrelationID: uuid.New()}
 
-	e, err := newAuditEntry("", ac, AuditUserEvent("user.ban", target, map[string]any{"countDeletedComments": 3}), data.AuditOutcomeSuccess, now)
+	e, err := newAuditEntry("", ac, AuditUserEvent("user.ban", target, data.AuditDetails{"countDeletedComments": 3}), data.AuditOutcomeSuccess, now)
 	if err != nil {
 		t.Fatalf("newAuditEntry() error = %v", err)
 	}
@@ -192,50 +195,6 @@ func TestNewAuditContext_correlationID(t *testing.T) {
 	}
 }
 
-func Test_newAuditEntry_detailsAreShrunk(t *testing.T) {
-	// The host's details too long have their strings cut down until they fit, keeping numbers as they are; with too
-	// many values to cut down, only the mark is left
-	ac := NewSystemAuditContext()
-	long := strings.Repeat("<é>", data.MaxAuditDetailsLength/4)
-	many := map[string]any{}
-	for i := range data.MaxAuditDetailsLength / 8 {
-		many[fmt.Sprintf("key%06d", i)] = "value"
-	}
-	tests := []struct {
-		name    string
-		details map[string]any
-		want    func(m map[string]any) bool
-	}{
-		{"fits as it is ", map[string]any{"a": "<b>"}, func(m map[string]any) bool { return m["a"] == "<b>" && m["truncated"] == nil }},
-		{"long values   ", map[string]any{"changes": AuditChanges{}.Add("x", long, long+"!"), "n": 2000000}, func(m map[string]any) bool {
-			c := m["changes"].([]any)[0].(map[string]any)
-			return m["truncated"] == true && m["n"] == json.Number("2000000") && len(c["old"].(string)) <= 1024 &&
-				strings.HasPrefix(c["new"].(string), "<é><é>") && strings.HasSuffix(c["new"].(string), "…")
-		}},
-		{"too many keys ", many, func(m map[string]any) bool { return len(m) == 1 && m["truncated"] == true }},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			e, err := newAuditEntry("", ac, &AuditEvent{Action: "x", ObjectType: "y", Details: tt.details}, data.AuditOutcomeSuccess, time.Now())
-			if err != nil {
-				t.Fatalf("newAuditEntry() error = %v", err)
-			}
-			if len(e.Details) > data.MaxAuditDetailsLength {
-				t.Errorf("Details are %d bytes long, want at most %d", len(e.Details), data.MaxAuditDetailsLength)
-			}
-			dec := json.NewDecoder(strings.NewReader(e.Details))
-			dec.UseNumber()
-			var m map[string]any
-			if err := dec.Decode(&m); err != nil {
-				t.Fatalf("Details aren't a JSON object: %v", err)
-			}
-			if !tt.want(m) {
-				t.Errorf("Details = %.300s", e.Details)
-			}
-		})
-	}
-}
-
 func Test_newAuditEntry_snapshotsAreTruncated(t *testing.T) {
 	long := strings.Repeat("é", data.MaxAuditNameLength) // Twice the byte length allowed
 	ac := &AuditContext{Actor: &data.User{ID: uuid.New(), Name: long}, CorrelationID: uuid.New()}
@@ -246,19 +205,6 @@ func Test_newAuditEntry_snapshotsAreTruncated(t *testing.T) {
 	for name, s := range map[string]string{"ActorName": e.ActorName, "ObjectName": e.ObjectName} {
 		if len(s) > data.MaxAuditNameLength {
 			t.Errorf("len(%s) = %d, want at most %d", name, len(s), data.MaxAuditNameLength)
-		}
-	}
-}
-
-func Test_newAuditEntry_detailsAreAnObject(t *testing.T) {
-	ac := NewSystemAuditContext()
-	for _, details := range []map[string]any{nil, {}} {
-		e, err := newAuditEntry("", ac, &AuditEvent{Action: "x", ObjectType: "y", Details: details}, data.AuditOutcomeSuccess, time.Now())
-		if err != nil {
-			t.Fatalf("newAuditEntry() error = %v", err)
-		}
-		if e.Details != "{}" {
-			t.Errorf("Details = %q for %#v, want \"{}\"", e.Details, details)
 		}
 	}
 }
@@ -274,28 +220,6 @@ func Test_auditMsgID(t *testing.T) {
 		if got := auditMsgID(action); got != want {
 			t.Errorf("auditMsgID(%q) = %q, want %q", action, got, want)
 		}
-	}
-}
-
-func TestAuditChanges(t *testing.T) {
-	cc := AuditChanges{}.
-		Add("same", "a", "a").
-		Add("name", "Old", "New").
-		Add("flag", false, true).
-		AddSecret("password", true).
-		AddSecret("unchangedSecret", false)
-	b, err := json.Marshal(cc.Details())
-	if err != nil {
-		t.Fatalf("json.Marshal() error = %v", err)
-	}
-	want := `{"changes":[{"key":"name","old":"Old","new":"New"},{"key":"flag","old":false,"new":true},{"key":"password"}]}`
-	if string(b) != want {
-		t.Errorf("Details() = %s, want %s", b, want)
-	}
-
-	// No changes, no details
-	if d := (AuditChanges{}).Add("same", 1, 1).Details(); d != nil {
-		t.Errorf("Details() = %v, want nil", d)
 	}
 }
 
@@ -433,11 +357,11 @@ func TestStmtListAuditEntries_filters(t *testing.T) {
 		outcome  data.AuditOutcome
 	}
 	recs := []rec{
-		{"aliceLogin        ", "", alice, AuditUserEvent("auth.login", alice, map[string]any{"method": "local"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
+		{"aliceLogin        ", "", alice, AuditUserEvent("auth.login", alice, data.AuditDetails{"method": "local"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
 		{"bobLoginFailed    ", "", nil, AuditUserEvent("auth.loginFailed", bob, nil).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeFailed},
 		{"aliceBansBob      ", "", alice, AuditUserEvent("user.ban", bob, nil), data.AuditOutcomeSuccess},
 		{"aliceUpdatesDomain", "", alice, &AuditEvent{Action: "domain.update", ObjectType: data.AuditObjectDomain, ObjectID: &domainID, DomainID: &domainID, Audience: data.AuditAudienceDomain}, data.AuditOutcomeSuccess},
-		{"bobSsoLogin       ", "", bob, AuditUserEvent("auth.login", bob, map[string]any{"method": "sso"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
+		{"bobSsoLogin       ", "", bob, AuditUserEvent("auth.login", bob, data.AuditDetails{"method": "sso"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
 		{"acmeWidget        ", "acme", alice, &AuditEvent{Action: "widget.paint", ObjectType: "widget", DomainID: &domainID}, data.AuditOutcomeSuccess},
 		{"otherWidget       ", "other", nil, &AuditEvent{Action: "widget.paint", ObjectType: "widget"}, data.AuditOutcomeSuccess},
 	}

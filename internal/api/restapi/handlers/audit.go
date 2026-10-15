@@ -147,12 +147,12 @@ func correlationID(r *http.Request) *uuid.UUID {
 }
 
 // auditAttrDetails returns the details of an audit entry about a direct edit of attributes
-func auditAttrDetails(changes []plugin.AttrChange, force bool) map[string]any {
-	cc := make(svc.AuditChanges, 0, len(changes))
+func auditAttrDetails(changes []plugin.AttrChange, force bool) data.AuditDetails {
+	cc := make(data.AuditChanges, 0, len(changes))
 	for _, c := range changes {
 		cc = cc.Add(c.Key, c.OldValue, c.NewValue)
 	}
-	m := map[string]any{"changes": cc}
+	m := data.AuditDetails{"changes": cc}
 	if force {
 		m["forced"] = true
 	}
@@ -170,25 +170,23 @@ func auditDetached(user *data.User, r *http.Request, e *svc.AuditEvent, outcome 
 	}
 }
 
-// auditFailedLogin records the given event about a failed sign-in attempt with the given outcome, like auditDetached()
-// does, but subject to throttling: anyone can make such attempts, so past a cap per requester IP and in total they are
-// only counted, and summarised later
-func auditFailedLogin(user *data.User, r *http.Request, e *svc.AuditEvent, outcome data.AuditOutcome) {
+// auditThrottled records the given event with the given outcome, like auditDetached() does, but subject to throttling
+func auditThrottled(user *data.User, r *http.Request, e *svc.AuditEvent, outcome data.AuditOutcome) {
 	if err := svc.Services.AuditService(nil).RecordThrottled(svc.NewAuditContext(user, r), e, outcome); err != nil {
-		logger.Errorf("auditFailedLogin(%q): %v", e.Action, err)
+		logger.Errorf("auditThrottled(%q): %v", e.Action, err)
 	}
 }
 
 // auditSelfEvent returns an event about the given user, which the user may read as well
-func auditSelfEvent(action string, u *data.User, details map[string]any) *svc.AuditEvent {
+func auditSelfEvent(action string, u *data.User, details data.AuditDetails) *svc.AuditEvent {
 	return svc.AuditUserEvent(action, u, details).WithAudience(data.AuditAudienceSelf)
 }
 
 // auditLoginDetails returns the details of an audit entry about the given user signing in on the given host (empty for
 // the Administration UI). They tell how the user authenticates: method is "local", "sso", or "federated", the latter
 // with the ID of the identity provider in idp
-func auditLoginDetails(u *data.User, host string) map[string]any {
-	m := map[string]any{}
+func auditLoginDetails(u *data.User, host string) data.AuditDetails {
+	m := data.AuditDetails{}
 	switch {
 	case u.FederatedSSO:
 		m["method"] = "sso"
@@ -206,8 +204,8 @@ func auditLoginDetails(u *data.User, host string) map[string]any {
 
 // auditLoginFailedDetails returns the details of an audit entry about a failed sign-in attempt on the given host (empty
 // for the Administration UI), made for the given reason
-func auditLoginFailedDetails(reason, host string) map[string]any {
-	m := map[string]any{"reason": reason}
+func auditLoginFailedDetails(reason, host string) data.AuditDetails {
+	m := data.AuditDetails{"reason": reason}
 	if host != "" {
 		m["host"] = host
 	}
@@ -216,7 +214,7 @@ func auditLoginFailedDetails(reason, host string) map[string]any {
 
 // auditSignupDetails returns the details of an audit entry about the given user signing up on the given host (empty for
 // the Administration UI)
-func auditSignupDetails(u *data.User, host string) map[string]any {
+func auditSignupDetails(u *data.User, host string) data.AuditDetails {
 	m := auditLoginDetails(u, host)
 	m["confirmed"] = u.Confirmed
 	if u.IsSuperuser {
@@ -282,7 +280,7 @@ func auditEntryToDTO(e *data.AuditEntry, lang string, existing map[uuid.UUID]boo
 // auditMessage returns the message of the given audit entry translated into the given language, using the given
 // details as its parameters, or an empty string if there's no such message, for instance because the plugin that
 // recorded the entry isn't loaded anymore
-func auditMessage(e *data.AuditEntry, lang string, details map[string]any) string {
+func auditMessage(e *data.AuditEntry, lang string, details data.AuditDetails) string {
 	// A plugin's message IDs are namespaced with its ID
 	id := e.MsgID
 	if e.PluginID != "" {

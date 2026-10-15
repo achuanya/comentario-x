@@ -138,7 +138,7 @@ func DomainExport(params api_general.DomainExportParams, user *data.User) middle
 			tx,
 			user,
 			params.HTTPRequest,
-			svc.AuditDomainEvent("domain.export", d, map[string]any{"avatars": conv.Value(params.Avatars)}))
+			svc.AuditDomainEvent("domain.export", d, data.AuditDetails{"avatars": conv.Value(params.Avatars)}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -263,7 +263,7 @@ func DomainImport(params api_general.DomainImportParams, user *data.User) middle
 
 	// Record the action. An import is committed even if it stopped halfway, so its entry says how far it got. The
 	// import runs outside the transaction it's given (for want of one), so its entry is written outside one as well
-	details := map[string]any{
+	details := data.AuditDetails{
 		"source":           params.Source,
 		"usersAdded":       res.UsersAdded,
 		"domainUsersAdded": res.DomainUsersAdded,
@@ -387,7 +387,7 @@ func DomainPurge(params api_general.DomainPurgeParams, user *data.User) middlewa
 			svc.AuditDomainEvent(
 				"domain.purge",
 				d,
-				map[string]any{
+				data.AuditDetails{
 					"markedDeleted":      params.Body.MarkedDeleted,
 					"userCreatedDeleted": params.Body.UserCreatedDeleted,
 					"countComments":      cnt,
@@ -446,7 +446,7 @@ func DomainReadonly(params api_general.DomainReadonlyParams, user *data.User) mi
 			tx,
 			user,
 			params.HTTPRequest,
-			svc.AuditDomainEvent("domain.readonly", d, svc.AuditChanges{}.Add("readonly", d.IsReadonly, newValue).Details()))
+			svc.AuditDomainEvent("domain.readonly", d, data.AuditChanges{}.Add("readonly", d.IsReadonly, newValue).Details()))
 	}); err != nil {
 		return newError(err)
 	}

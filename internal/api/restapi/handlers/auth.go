@@ -102,7 +102,7 @@ func AuthDeleteProfile(params api_general.AuthDeleteProfileParams, user *data.Us
 		}
 
 		// Post an audit record
-		return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.delete", user, map[string]any{
+		return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.delete", user, data.AuditDetails{
 			"self":                 true,
 			"deleteComments":       params.Body.DeleteComments,
 			"purgeComments":        params.Body.PurgeComments,
@@ -345,7 +345,7 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 	user, err := svc.Services.UserService(tx).FindUserByEmail(email)
 	if errors.Is(err, svc.ErrNotFound) {
 		// No such user: record the attempt under the email it was made with, readable by superusers only
-		auditFailedLogin(
+		auditThrottled(
 			nil,
 			req,
 			&svc.AuditEvent{
@@ -358,7 +358,7 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
 		return nil, nil, exmodels.ErrorInvalidCredentials
 	} else if err == nil && !user.IsLocal() {
-		auditFailedLogin(
+		auditThrottled(
 			nil,
 			req,
 			auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails("notLocal", host)),
@@ -377,15 +377,15 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 		// Persist ignoring possible errors and outside the main transaction
 		_ = svc.Services.UserService(nil).UpdateLoginLocked(user)
 
-		// Record the attempt, and the lockout if it caused one, outside the main transaction just the same
+		// Record the attempt, and the lockout if it caused one, outside the main transaction too, and throttled
 		d := auditLoginFailedDetails("wrongPassword", host)
 		d["attempts"] = user.FailedLoginAttempts
-		auditFailedLogin(nil, req, auditSelfEvent("auth.loginFailed", user, d), data.AuditOutcomeFailed)
+		auditThrottled(nil, req, auditSelfEvent("auth.loginFailed", user, d), data.AuditOutcomeFailed)
 		if lockedNow {
 			auditDetached(
 				nil,
 				req,
-				auditSelfEvent("auth.locked", user, map[string]any{"attempts": user.FailedLoginAttempts}),
+				auditSelfEvent("auth.locked", user, data.AuditDetails{"attempts": user.FailedLoginAttempts}),
 				data.AuditOutcomeSuccess)
 		}
 
@@ -408,8 +408,8 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 func loginUser(tx *persistence.DatabaseTx, user *data.User, host string, req *http.Request) (*data.UserSession, *exmodels.Error) {
 	// Verify the user is allowed to log in
 	if errm := svc.Services.AuthService(tx).UserCanAuthenticate(user, true); errm != nil {
-		// Audit-log the denial, in an own transaction
-		auditFailedLogin(nil, req, auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails(errm.ID, host)), data.AuditOutcomeDenied)
+		// Audit-log the denial, in an own transaction, and throttled
+		auditThrottled(nil, req, auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails(errm.ID, host)), data.AuditOutcomeDenied)
 		return nil, errm
 	}
 

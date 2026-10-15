@@ -18,14 +18,14 @@ func Test_auditLoginDetails(t *testing.T) {
 		name string
 		u    *data.User
 		host string
-		want map[string]any
+		want data.AuditDetails
 	}{
-		{"local        ", &data.User{}, "", map[string]any{"method": "local"}},
-		{"empty IdP    ", &data.User{FederatedIdP: sql.NullString{Valid: true}}, "", map[string]any{"method": "local"}},
-		{"federated    ", &data.User{FederatedIdP: sql.NullString{String: "github", Valid: true}}, "", map[string]any{"method": "federated", "idp": "github"}},
-		{"SSO          ", &data.User{FederatedSSO: true}, "", map[string]any{"method": "sso"}},
-		{"SSO wins     ", &data.User{FederatedSSO: true, FederatedIdP: sql.NullString{String: "x", Valid: true}}, "", map[string]any{"method": "sso"}},
-		{"on a host    ", &data.User{}, "example.com", map[string]any{"method": "local", "host": "example.com"}},
+		{"local        ", &data.User{}, "", data.AuditDetails{"method": "local"}},
+		{"empty IdP    ", &data.User{FederatedIdP: sql.NullString{Valid: true}}, "", data.AuditDetails{"method": "local"}},
+		{"federated    ", &data.User{FederatedIdP: sql.NullString{String: "github", Valid: true}}, "", data.AuditDetails{"method": "federated", "idp": "github"}},
+		{"SSO          ", &data.User{FederatedSSO: true}, "", data.AuditDetails{"method": "sso"}},
+		{"SSO wins     ", &data.User{FederatedSSO: true, FederatedIdP: sql.NullString{String: "x", Valid: true}}, "", data.AuditDetails{"method": "sso"}},
+		{"on a host    ", &data.User{}, "example.com", data.AuditDetails{"method": "local", "host": "example.com"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -37,10 +37,10 @@ func Test_auditLoginDetails(t *testing.T) {
 }
 
 func Test_auditLoginFailedDetails(t *testing.T) {
-	if got, want := auditLoginFailedDetails("wrongPassword", ""), map[string]any{"reason": "wrongPassword"}; !reflect.DeepEqual(got, want) {
+	if got, want := auditLoginFailedDetails("wrongPassword", ""), (data.AuditDetails{"reason": "wrongPassword"}); !reflect.DeepEqual(got, want) {
 		t.Errorf("auditLoginFailedDetails() = %v, want %v", got, want)
 	}
-	if got, want := auditLoginFailedDetails("unknownUser", "example.com"), map[string]any{"reason": "unknownUser", "host": "example.com"}; !reflect.DeepEqual(got, want) {
+	if got, want := auditLoginFailedDetails("unknownUser", "example.com"), (data.AuditDetails{"reason": "unknownUser", "host": "example.com"}); !reflect.DeepEqual(got, want) {
 		t.Errorf("auditLoginFailedDetails() = %v, want %v", got, want)
 	}
 }
@@ -50,12 +50,12 @@ func Test_auditSignupDetails(t *testing.T) {
 		name string
 		u    *data.User
 		host string
-		want map[string]any
+		want data.AuditDetails
 	}{
-		{"UI, unconfirmed", &data.User{}, "", map[string]any{"method": "local", "confirmed": false}},
-		{"first user     ", &data.User{Confirmed: true, IsSuperuser: true}, "", map[string]any{"method": "local", "confirmed": true, "superuser": true}},
+		{"UI, unconfirmed", &data.User{}, "", data.AuditDetails{"method": "local", "confirmed": false}},
+		{"first user     ", &data.User{Confirmed: true, IsSuperuser: true}, "", data.AuditDetails{"method": "local", "confirmed": true, "superuser": true}},
 		{"embed, IdP     ", &data.User{Confirmed: true, FederatedIdP: sql.NullString{String: "google", Valid: true}}, "example.com",
-			map[string]any{"method": "federated", "idp": "google", "confirmed": true, "host": "example.com"}},
+			data.AuditDetails{"method": "federated", "idp": "google", "confirmed": true, "host": "example.com"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -69,7 +69,7 @@ func Test_auditSignupDetails(t *testing.T) {
 func Test_commentAuditDetails(t *testing.T) {
 	pageID, authorID := uuid.New(), uuid.New()
 	got := commentAuditDetails(&data.Comment{PageID: pageID, AuthorName: "Ann", UserCreated: uuid.NullUUID{UUID: authorID, Valid: true}})
-	if want := map[string]any{"pageId": pageID, "authorName": "Ann", "authorId": authorID}; !reflect.DeepEqual(got, want) {
+	if want := (data.AuditDetails{"pageId": pageID, "authorName": "Ann", "authorId": authorID}); !reflect.DeepEqual(got, want) {
 		t.Errorf("commentAuditDetails() = %v, want %v", got, want)
 	}
 	if _, ok := commentAuditDetails(&data.Comment{PageID: pageID})["authorId"]; ok {
@@ -157,7 +157,7 @@ func Test_auditEntryToDTO(t *testing.T) {
 				if !got.ActorExists || got.ObjectExists || !got.DomainExists {
 					t.Errorf("got actorExists=%v, objectExists=%v, domainExists=%v, want true, false, true", got.ActorExists, got.ObjectExists, got.DomainExists)
 				}
-				if want := map[string]any{"n": float64(1)}; !reflect.DeepEqual(got.Details, want) {
+				if want := (data.AuditDetails{"n": float64(1)}); !reflect.DeepEqual(got.Details, want) {
 					t.Errorf("got details %#v, want %#v", got.Details, want)
 				}
 			})

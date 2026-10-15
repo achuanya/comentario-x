@@ -125,7 +125,7 @@ func UserBan(params api_general.UserBanParams, user *data.User) middleware.Respo
 			svc.AuditUserEvent(
 				action,
 				u,
-				map[string]any{
+				data.AuditDetails{
 					"deleteComments":       params.Body.DeleteComments,
 					"purgeComments":        params.Body.PurgeComments,
 					"countDeletedComments": cntDel,
@@ -176,7 +176,7 @@ func UserDelete(params api_general.UserDeleteParams, user *data.User) middleware
 			svc.AuditUserEvent(
 				"user.delete",
 				u,
-				map[string]any{
+				data.AuditDetails{
 					"deleteComments":       params.Body.DeleteComments,
 					"purgeComments":        params.Body.PurgeComments,
 					"countDeletedComments": cntDel,
@@ -409,7 +409,7 @@ func UserUpdate(params api_general.UserUpdateParams, user *data.User) middleware
 		}
 
 		// Record what has changed, if anything
-		cc := svc.AuditChanges{}.
+		cc := data.AuditChanges{}.
 			Add("email", oldUser.Email, u.Email).
 			Add("name", oldUser.Name, u.Name).
 			Add("websiteUrl", oldUser.WebsiteURL, u.WebsiteURL).

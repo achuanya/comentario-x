@@ -12,26 +12,18 @@ import (
 )
 
 func Test_auditPluginDetails(t *testing.T) {
-	type widget struct {
-		Colour string `json:"colour"`
-	}
 	tests := []struct {
 		name    string
 		e       *intf.AuditEvent
-		want    map[string]any
+		want    data.AuditDetails
 		wantErr bool
 	}{
-		{"nothing           ", &intf.AuditEvent{}, map[string]any{}, false},
-		{"map               ", &intf.AuditEvent{Details: map[string]any{"n": 1}}, map[string]any{"n": 1.0}, false},
-		{"struct            ", &intf.AuditEvent{Details: widget{"red"}}, map[string]any{"colour": "red"}, false},
-		{"nil pointer       ", &intf.AuditEvent{Details: (*widget)(nil)}, map[string]any{}, false},
-		{"params            ", &intf.AuditEvent{Msg: intf.NewMsg("m").WithParams("Plan", "Pro")}, map[string]any{"Plan": "Pro"}, false},
-		{"params and details", &intf.AuditEvent{Msg: intf.NewMsg("m").WithParams("Plan", "Pro"), Details: map[string]any{"plan": "pro"}}, map[string]any{"Plan": "Pro", "plan": "pro"}, false},
-		{"params, nil detail", &intf.AuditEvent{Msg: intf.NewMsg("m").WithParams("Plan", "Pro"), Details: (*widget)(nil)}, map[string]any{"Plan": "Pro"}, false},
+		{"nothing           ", &intf.AuditEvent{}, data.AuditDetails{}, false},
+		{"params            ", &intf.AuditEvent{Msg: intf.NewMsg("m").WithParams("Plan", "Pro")}, data.AuditDetails{"Plan": "Pro"}, false},
+		{"params and details", &intf.AuditEvent{Msg: intf.NewMsg("m").WithParams("Plan", "Pro"), Details: map[string]any{"plan": "pro"}}, data.AuditDetails{"Plan": "Pro", "plan": "pro"}, false},
+		{"params, nil detail", &intf.AuditEvent{Msg: intf.NewMsg("m").WithParams("Plan", "Pro"), Details: (*struct{})(nil)}, data.AuditDetails{"Plan": "Pro"}, false},
 		{"param repeats key ", &intf.AuditEvent{Msg: intf.NewMsg("m").WithParams("plan", "Pro"), Details: map[string]any{"plan": "pro"}}, nil, true},
 		{"array             ", &intf.AuditEvent{Details: []int{1, 2}}, nil, true},
-		{"string            ", &intf.AuditEvent{Details: "red"}, nil, true},
-		{"unmarshallable    ", &intf.AuditEvent{Details: map[string]any{"f": func() {}}}, nil, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

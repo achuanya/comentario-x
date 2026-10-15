@@ -16,9 +16,10 @@ import (
 //
 // The IP is the one the request carries, which can come from a header a client can forge, so the per-IP cap is only
 // good at keeping a single noisy client from using up the budget; it's the total cap that bounds the growth. Like
-// webhookRateLimiter, the throttle is per process: with n instances, the effective caps are n times the configured ones
+// webhookRateLimiter, the throttle is per process: with n instances, the effective caps are n times the ones below
 type auditThrottle struct {
 	mu         sync.Mutex
+	frec       func(*AuditEvent)                   // Function to execute logging of an event
 	maxPerIP   int                                 // Maximum number of entries per IP in a window
 	maxTotal   int                                 // Maximum number of entries in a window
 	start      time.Time                           // When the current window started
@@ -29,15 +30,26 @@ type auditThrottle struct {
 	wg         sync.WaitGroup                      // Wait group for the routine closing the windows
 }
 
+const (
+	auditThrottleWindow   = 15 * time.Minute // Window over which throttled audit entries are counted and summarised
+	auditThrottleMaxPerIP = 10               // Maximum number of throttled audit entries per requester IP in a window
+	auditThrottleMaxTotal = 100              // Maximum number of throttled audit entries in a window
+)
+
 // auditThrottleSuppressed counts entries held back about one action
 type auditThrottleSuppressed struct {
 	objectType string // Type of the object the entries are about
 	count      int    // Number of entries held back
 }
 
-// newAuditThrottle returns a new auditThrottle with the given caps
-func newAuditThrottle(maxPerIP, maxTotal int) *auditThrottle {
-	return &auditThrottle{maxPerIP: maxPerIP, maxTotal: maxTotal, start: time.Now().UTC()}
+// newAuditThrottle returns a new auditThrottle with the standard caps
+func newAuditThrottle(frec func(*AuditEvent)) *auditThrottle {
+	return &auditThrottle{
+		frec:     frec,
+		maxPerIP: auditThrottleMaxPerIP,
+		maxTotal: auditThrottleMaxTotal,
+		start:    time.Now().UTC(),
+	}
 }
 
 // allow registers an entry about the given event, requested from the given IP, and returns whether it may be recorded
@@ -77,7 +89,7 @@ func (t *auditThrottle) rollover(now time.Time) []*AuditEvent {
 			Action:     action,
 			ObjectType: s.objectType,
 			MsgID:      auditMsgID(action) + "Summary",
-			Details:    map[string]any{"count": s.count, "since": t.start},
+			Details:    data.AuditDetails{"count": s.count, "since": t.start},
 		})
 	}
 	slices.SortFunc(res, func(a, b *AuditEvent) int { return strings.Compare(a.Action, b.Action) })
@@ -90,30 +102,30 @@ func (t *auditThrottle) reset() {
 	_ = t.rollover(time.Now().UTC())
 }
 
-// run starts a routine closing a window at every interval and passing its summary events to the given function, which
-// it also does for the last window on shutdown
-func (t *auditThrottle) run(interval time.Duration, record func(e *AuditEvent)) {
+// run starts a routine closing a window every auditThrottleWindow and passing its summary events to the record
+// function, which it also does for the last window on shutdown
+func (t *auditThrottle) run() {
 	t.reset()
 	t.quit = make(chan struct{})
 	t.wg.Go(func() {
-		tk := time.NewTicker(interval)
+		tk := time.NewTicker(auditThrottleWindow)
 		defer tk.Stop()
 		for {
 			select {
 			case <-tk.C:
 			case <-t.quit:
-				t.summarise(record)
+				t.summarise()
 				return
 			}
-			t.summarise(record)
+			t.summarise()
 		}
 	})
 }
 
-// summarise closes the current window and passes its summary events to the given function
-func (t *auditThrottle) summarise(record func(e *AuditEvent)) {
+// summarise closes the current window and passes its summary events to the record function
+func (t *auditThrottle) summarise() {
 	for _, e := range t.rollover(time.Now().UTC()) {
-		record(e)
+		t.frec(e)
 	}
 }
 
@@ -123,12 +135,5 @@ func (t *auditThrottle) shutdown() {
 		close(t.quit)
 		t.wg.Wait()
 		t.quit = nil
-	}
-}
-
-// auditThrottleRecord records the given summary event as an entry with a failed outcome, on behalf of the system
-func auditThrottleRecord(e *AuditEvent) {
-	if err := Services.AuditService(nil).RecordDetached(NewSystemAuditContext(), e, data.AuditOutcomeFailed); err != nil {
-		logger.Errorf("auditThrottleRecord(%q): %v", e.Action, err)
 	}
 }

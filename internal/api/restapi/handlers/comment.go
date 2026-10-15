@@ -344,8 +344,8 @@ func commentWebSocketNotify(page *data.DomainPage, comment *data.Comment, action
 }
 
 // commentAuditDetails returns the details of an audit entry about the given comment: whose it is, and where it sits
-func commentAuditDetails(c *data.Comment) map[string]any {
-	m := map[string]any{"pageId": c.PageID, "authorName": c.AuthorName}
+func commentAuditDetails(c *data.Comment) data.AuditDetails {
+	m := data.AuditDetails{"pageId": c.PageID, "authorName": c.AuthorName}
 	if !c.IsAnonymous() {
 		m["authorId"] = c.UserCreated.UUID
 	}
