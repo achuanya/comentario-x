@@ -172,7 +172,7 @@ func (svc *auditService) RecordDetached(ac *AuditContext, e *AuditEvent, outcome
 
 func (svc *auditService) RecordThrottled(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error {
 	// Skip if the audit log is disabled, or the throttle holds the entry back
-	if config.ServerConfig.NoAudit || svc.throttle != nil && ac != nil && e != nil && !svc.throttle.allow(ac.IP, e) {
+	if config.ServerConfig.NoAudit || svc.throttle != nil && ac != nil && e != nil && !svc.throttle.allow(ac.IP, e, outcome) {
 		return nil
 	}
 	return svc.RecordDetached(ac, e, outcome)

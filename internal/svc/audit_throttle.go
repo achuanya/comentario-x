@@ -13,15 +13,15 @@ import (
 
 // auditThrottle caps the number of entries recorded about repeatable events anyone can cause, such as failed sign-ins,
 // both per requester IP and in total, over a fixed window. An entry beyond either cap is only counted, and the counts
-// are recorded as one summary entry per action at the end of every window. This keeps a flood of such requests from
-// growing the audit log without limit.
+// are recorded as one summary entry per action and outcome at the end of every window. This keeps a flood of such
+// requests from growing the audit log without limit.
 //
 // The IP is the one the request carries, which can come from a header a client can forge, so the per-IP cap is only
 // good at keeping a single noisy client from using up the budget; it's the total cap that bounds the growth. Like any
 // util.Throttle, it's per process: with n instances, the effective caps are n times the ones below
 type auditThrottle struct {
 	thr      *util.Throttle[string, auditThrottleTag] // Throttle counting the entries per IP
-	frec     func(*AuditEvent)                        // Function to execute logging of an event
+	frec     func(*auditSummary)                      // Function to execute logging of a summary
 	maxPerIP int                                      // Maximum number of entries per IP in a window
 	maxTotal int                                      // Maximum number of entries in a window
 	quit     chan struct{}                            // Closed to stop the routine closing the windows
@@ -36,12 +36,19 @@ const (
 
 // auditThrottleTag identifies the entries held back that are summarised together
 type auditThrottleTag struct {
-	action     string // Action the entries are about
-	objectType string // Type of the object the entries are about
+	action     string            // Action the entries are about
+	objectType string            // Type of the object the entries are about
+	outcome    data.AuditOutcome // Outcome of the entries
+}
+
+// auditSummary is an event summarising entries held back by the throttle, along with their outcome
+type auditSummary struct {
+	Event   *AuditEvent       // Event summarising the entries
+	Outcome data.AuditOutcome // Outcome of the entries
 }
 
 // newAuditThrottle returns a new auditThrottle with the standard caps
-func newAuditThrottle(frec func(*AuditEvent)) *auditThrottle {
+func newAuditThrottle(frec func(*auditSummary)) *auditThrottle {
 	return &auditThrottle{
 		thr:      util.NewThrottle[string, auditThrottleTag](auditThrottleWindow),
 		frec:     frec,
@@ -50,26 +57,33 @@ func newAuditThrottle(frec func(*AuditEvent)) *auditThrottle {
 	}
 }
 
-// allow registers an entry about the given event, requested from the given IP, and returns whether it may be recorded
-func (t *auditThrottle) allow(ip string, e *AuditEvent) bool {
-	return t.thr.Allow(ip, auditThrottleTag{e.Action, e.ObjectType}, t.maxPerIP, t.maxTotal, time.Now().UTC())
+// allow registers an entry about the given event with the given outcome, requested from the given IP, and returns
+// whether it may be recorded
+func (t *auditThrottle) allow(ip string, e *AuditEvent, outcome data.AuditOutcome) bool {
+	return t.thr.Allow(ip, auditThrottleTag{e.Action, e.ObjectType, outcome}, t.maxPerIP, t.maxTotal, time.Now().UTC())
 }
 
 // rollover takes the tally of the entries held back since the previous rollover, starting a new one at the given time,
-// and returns the events summarising it, ordered by action and object type
-func (t *auditThrottle) rollover(now time.Time) []*AuditEvent {
+// and returns the summaries of it, ordered by action, object type, and outcome
+func (t *auditThrottle) rollover(now time.Time) []*auditSummary {
 	since, held := t.thr.TakeHeld(now)
-	var res []*AuditEvent
+	var res []*auditSummary
 	for tag, count := range held {
-		res = append(res, &AuditEvent{
-			Action:     tag.action,
-			ObjectType: tag.objectType,
-			MsgID:      auditMsgID(tag.action) + "Summary",
-			Details:    data.AuditDetails{"count": count, "since": since},
+		res = append(res, &auditSummary{
+			Event: &AuditEvent{
+				Action:     tag.action,
+				ObjectType: tag.objectType,
+				MsgID:      auditMsgID(tag.action) + "Summary",
+				Details:    data.AuditDetails{"count": count, "since": since},
+			},
+			Outcome: tag.outcome,
 		})
 	}
-	slices.SortFunc(res, func(a, b *AuditEvent) int {
-		return cmp.Or(strings.Compare(a.Action, b.Action), strings.Compare(a.ObjectType, b.ObjectType))
+	slices.SortFunc(res, func(a, b *auditSummary) int {
+		return cmp.Or(
+			strings.Compare(a.Event.Action, b.Event.Action),
+			strings.Compare(a.Event.ObjectType, b.Event.ObjectType),
+			strings.Compare(string(a.Outcome), string(b.Outcome)))
 	})
 	return res
 }
@@ -79,8 +93,8 @@ func (t *auditThrottle) reset() {
 	t.thr.Reset(time.Now().UTC())
 }
 
-// run starts a routine summarising the entries held back every auditThrottleWindow and passing the summary events to
-// the record function, which it also does for the last window on shutdown
+// run starts a routine summarising the entries held back every auditThrottleWindow and passing the summaries to the
+// record function, which it also does for the last window on shutdown
 func (t *auditThrottle) run() {
 	t.reset()
 	t.quit = make(chan struct{})
@@ -99,10 +113,10 @@ func (t *auditThrottle) run() {
 	})
 }
 
-// summarise passes the events summarising the entries held back so far to the record function
+// summarise passes the summaries of the entries held back so far to the record function
 func (t *auditThrottle) summarise() {
-	for _, e := range t.rollover(time.Now().UTC()) {
-		t.frec(e)
+	for _, sum := range t.rollover(time.Now().UTC()) {
+		t.frec(sum)
 	}
 }
 

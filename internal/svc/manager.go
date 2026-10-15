@@ -10,7 +10,6 @@ import (
 	xintf "gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/config"
-	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/intf"
 	"gitlab.com/comentario/comentario/internal/persistence"
 )
@@ -483,10 +482,11 @@ func (m *serviceManager) WithTxEx(f func(tx *persistence.DatabaseTx) *exmodels.E
 	return errm
 }
 
-// auditThrottleRecord records the given summary event as an entry with a failed outcome, on behalf of the system
-func (m *serviceManager) auditThrottleRecord(e *AuditEvent) {
-	if err := m.AuditService(nil).RecordDetached(NewSystemAuditContext(), e, data.AuditOutcomeFailed); err != nil {
-		logger.Errorf("serviceManager.auditThrottleRecord(%q): %v", e.Action, err)
+// auditThrottleRecord records the given summary as an entry with the outcome of the entries it summarises, on behalf of
+// the system
+func (m *serviceManager) auditThrottleRecord(sum *auditSummary) {
+	if err := m.AuditService(nil).RecordDetached(NewSystemAuditContext(), sum.Event, sum.Outcome); err != nil {
+		logger.Errorf("serviceManager.auditThrottleRecord(%q, %q): %v", sum.Event.Action, sum.Outcome, err)
 	}
 }
 
