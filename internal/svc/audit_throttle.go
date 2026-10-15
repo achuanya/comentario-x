@@ -12,9 +12,10 @@ import (
 )
 
 // auditThrottle caps the number of entries recorded about repeatable events anyone can cause, such as failed sign-ins,
-// both per requester IP and in total, over a fixed window. An entry beyond either cap is only counted, and the counts
-// are recorded as one summary entry per action and outcome at the end of every window. This keeps a flood of such
-// requests from growing the audit log without limit.
+// both per requester IP and in total, over a window (see util.Throttle). An entry beyond either cap is only counted.
+// The counts are recorded as one summary entry per action and outcome every summary interval, which runs on a clock of
+// its own: it has nothing to do with when a window starts or ends. This keeps a flood of such requests from growing the
+// audit log without limit.
 //
 // The IP is the one the request carries, which can come from a header a client can forge, so the per-IP cap is only
 // good at keeping a single noisy client from using up the budget; it's the total cap that bounds the growth. Like any
@@ -24,14 +25,15 @@ type auditThrottle struct {
 	frec     func(*auditSummary)                      // Function to execute logging of a summary
 	maxPerIP int                                      // Maximum number of entries per IP in a window
 	maxTotal int                                      // Maximum number of entries in a window
-	quit     chan struct{}                            // Closed to stop the routine closing the windows
-	wg       sync.WaitGroup                           // Wait group for the routine closing the windows
+	quit     chan struct{}                            // Closed to stop the routine writing the summaries
+	wg       sync.WaitGroup                           // Wait group for the routine writing the summaries
 }
 
 const (
-	auditThrottleWindow   = 15 * time.Minute // Window over which throttled audit entries are counted and summarised
-	auditThrottleMaxPerIP = 10               // Maximum number of throttled audit entries per requester IP in a window
-	auditThrottleMaxTotal = 100              // Maximum number of throttled audit entries in a window
+	auditThrottleWindow          = 15 * time.Minute // Window over which the caps on throttled audit entries apply
+	auditThrottleSummaryInterval = 15 * time.Minute // Interval at which the entries held back are summarised
+	auditThrottleMaxPerIP        = 10               // Maximum number of throttled audit entries per requester IP in a window
+	auditThrottleMaxTotal        = 100              // Maximum number of throttled audit entries in a window
 )
 
 // auditThrottleTag identifies the entries held back that are summarised together
@@ -93,13 +95,13 @@ func (t *auditThrottle) reset() {
 	t.thr.Reset(time.Now().UTC())
 }
 
-// run starts a routine summarising the entries held back every auditThrottleWindow and passing the summaries to the
-// record function, which it also does for the last window on shutdown
+// run starts a routine summarising the entries held back every auditThrottleSummaryInterval and passing the summaries
+// to the record function, which it also does on shutdown for those held back since the last summary
 func (t *auditThrottle) run() {
 	t.reset()
 	t.quit = make(chan struct{})
 	t.wg.Go(func() {
-		tk := time.NewTicker(auditThrottleWindow)
+		tk := time.NewTicker(auditThrottleSummaryInterval)
 		defer tk.Stop()
 		for {
 			select {
@@ -120,7 +122,8 @@ func (t *auditThrottle) summarise() {
 	}
 }
 
-// shutdown stops the routine started by run(), once it has summarised the last window. Does nothing if it isn't running
+// shutdown stops the routine started by run(), once it has summarised the entries held back since the last summary.
+// Does nothing if it isn't running
 func (t *auditThrottle) shutdown() {
 	if t.quit != nil {
 		close(t.quit)

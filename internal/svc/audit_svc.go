@@ -39,7 +39,7 @@ type AuditService interface {
 	RecordDetached(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error
 	// RecordThrottled is like RecordDetached, but meant for an event anyone can cause over and over, such as a failed
 	// sign-in. Past a cap per requester IP and in total over a window, the entry is only counted; the counts are
-	// recorded as one summary entry per action once the window closes
+	// recorded as one summary entry per action and outcome at the next summary interval (see auditThrottle)
 	RecordThrottled(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error
 	// ResetThrottle discards the counters accumulated by RecordThrottled, without recording a summary
 	ResetThrottle()

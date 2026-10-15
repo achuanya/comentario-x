@@ -162,7 +162,7 @@ func TestAuditThrottle_shutdownSummarises(t *testing.T) {
 	th.allow("10.0.0.1", e, data.AuditOutcomeFailed)
 	th.allow("10.0.0.1", e, data.AuditOutcomeFailed)
 
-	// The window still open on shutdown is summarised
+	// The entries held back since the last summary are summarised on shutdown
 	th.shutdown()
 	if len(got) != 1 || got[0].Event.Details["count"] != 1 {
 		t.Errorf("summaries recorded on shutdown = %v, want one with a count of 1", got)
