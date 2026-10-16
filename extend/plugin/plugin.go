@@ -78,9 +78,9 @@ type UIResource struct {
 }
 
 // UIPlugLocation denotes a plug's location in the UI. A location that names a context has the host set that context's
-// fields as properties on every element it creates there (for instance, the domainId property for DomainPlugContext),
-// before the element is attached, and update them in place whenever the context changes. See the frontend's plugs.ts
-// for the context types.
+// fields as properties on every element it creates there (for instance, the domainId property for DomainPlugContext, or
+// userId for UserPlugContext), before the element is attached, and update them in place whenever the context changes.
+// See the frontend's plugs.ts for the context types.
 //
 // A sidebar.* plug is a Control Center page, as a controlCenter one is, that is also listed in the Control Center's
 // sidebar, in the section the location names. Its Label is the item's text and its Icon the item's icon, the only one
@@ -102,6 +102,7 @@ const (
 	UIPlugLocationDomainListItemDetails UIPlugLocation = "domain.list.item.details" // In the main space of a domain list item, below its host and name. Context: DomainPlugContext
 	UIPlugLocationDomainDetailsBadges   UIPlugLocation = "domain.details.badges"    // Inline, on the domain's detail page (below the heading). Context: DomainPlugContext
 	UIPlugLocationDomainDetailsButtons  UIPlugLocation = "domain.details.buttons"   // On the domain's detail page, below the domain management buttons (only shown to a user who can manage the domain). Context: DomainPlugContext
+	UIPlugLocationUserDetails           UIPlugLocation = "user.details"             // On a user's properties page (only shown to a superuser), in the main column below the user's details and attributes. Context: UserPlugContext
 )
 
 // UIIcon is a monochrome icon given as SVG path data, which the host draws in the current text colour at the size of

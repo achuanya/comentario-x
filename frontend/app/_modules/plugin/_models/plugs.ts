@@ -30,6 +30,15 @@ export interface DomainPlugContext {
 }
 
 /**
+ * Context passed to plugs in user-bound locations. Each field is set as a property on the plug's element.
+ * NB: Unstable API.
+ */
+export interface UserPlugContext {
+    /** ID of the user the plug is rendered for. */
+    userId: string;
+}
+
+/**
  * How a plug is laid out in its location:
  * - block: takes the full width, as a page or a section of one does. Shows a large spinner while the plugin is loading,
  *   and a load error as an alert with technical details.
@@ -40,4 +49,4 @@ export interface DomainPlugContext {
 export type PlugLayout = 'block' | 'compact' | 'inline';
 
 /** Any context a plug location can pass to its plugs. */
-export type PlugContext = DomainPlugContext;
+export type PlugContext = DomainPlugContext | UserPlugContext;

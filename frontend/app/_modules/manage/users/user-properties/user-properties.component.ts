@@ -23,6 +23,8 @@ import { paged, resValue } from '../../../../_utils/resource';
 import { NoticeComponent } from '../../../tools/notice/notice.component';
 import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 import { AuditEntryListComponent, AuditEntrySource } from '../../audit/audit-entry-list/audit-entry-list.component';
+import { PluginService } from '../../../plugin/_services/plugin.service';
+import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.component';
 
 interface WipeCommentsData {
     /** Whether to mark all comments as deleted. */
@@ -50,6 +52,7 @@ interface WipeCommentsData {
         FormField,
         NoticeOutletComponent,
         AuditEntryListComponent,
+        PluginPlugComponent,
     ],
 })
 export class UserPropertiesComponent {
@@ -89,6 +92,9 @@ export class UserPropertiesComponent {
             (before => this.api.auditList(undefined, undefined, undefined, 'user', id, undefined, undefined, undefined, undefined, undefined, before)) :
             undefined;
     });
+
+    /** UI plugs destined for the user details. */
+    readonly detailsPlugs = inject(PluginService).uiPlugsForLocation('user.details');
 
     /** Whether the user is the currently authenticated principal. */
     readonly isSelf = computed(() => this.id() && this.id() === this.principal()?.id);

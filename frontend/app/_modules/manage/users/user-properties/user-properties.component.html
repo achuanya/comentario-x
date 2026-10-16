@@ -59,6 +59,11 @@
                 @if (userAttrs(); as ua) {
                     <app-attribute-table [attributes]="ua"/>
                 }
+
+                <!-- Plugin details -->
+                @for (plug of detailsPlugs; track plug.id) {
+                    <app-plugin-plug [plug]="plug" [context]="{userId: u.id!}" class="d-block mb-3"/>
+                }
             </div>
         </div>
 
