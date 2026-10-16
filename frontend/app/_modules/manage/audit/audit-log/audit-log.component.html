@@ -8,7 +8,7 @@
 @let queryTags = !!(actorUserId() || objectId() || domainId());
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3" id="audit-filter-bar">
     <app-filter-selector [(filter)]="filterModel" [ownCriteria]="queryTags" (cleared)="clearQuery()" #filterSelector>
-        <app-filter-criterion name="source" label="Source" kind="select" [options]="sourceOptions" i18n-label/>
+        <app-filter-criterion name="pluginId" label="Source" kind="select" [options]="sourceOptions" i18n-label/>
         <app-filter-criterion name="action" label="Action" [pattern]="ActionFilterPattern" placeholder="E.g. 'auth.login'" i18n-label i18n-placeholder/>
         <!-- An object given in the query takes the place of the object type -->
         @if (!objectId()) {

@@ -4903,14 +4903,12 @@ paths:
         - ApiGeneral
       parameters:
         - in: query
-          name: source
+          name: pluginId
           required: false
           description: >
-            Optional source of the entries: 'host' for those recorded by Comentario itself, 'plugin:' followed by the
-            plugin ID for those recorded by a plugin
+            Optional ID of the plugin that recorded the entries, or 'none' for those recorded by Comentario itself
           type: string
-          maxLength: 262
-          pattern: '^(host|plugin:.+)$'
+          maxLength: 255
         - in: query
           name: action
           required: false

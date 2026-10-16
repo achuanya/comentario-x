@@ -52,28 +52,28 @@ describe('AuditLogComponent', () => {
         Array.from(fixture.nativeElement.querySelectorAll('.filter-tag')).map(t => (t as HTMLElement).dataset['criterion']);
 
     it('offers the criteria', () => {
-        expect(criteria()).toEqual(['source', 'action', 'objectType', 'outcome', 'method', 'from', 'to']);
+        expect(criteria()).toEqual(['pluginId', 'action', 'objectType', 'outcome', 'method', 'from', 'to']);
         expect(tags()).toEqual([]);
     });
 
     it('offers the loaded plugins as sources', () => {
-        expect(component.sourceOptions.map(o => o.value)).toEqual(['host', 'plugin:acme']);
+        expect(component.sourceOptions.map(o => o.value)).toEqual(['none', 'acme']);
     });
 
     it('shows the filter as tags, and removes them', () => {
-        component.filterModel.update(f => ({...f, source: 'plugin:acme', outcome: 'denied'}));
+        component.filterModel.update(f => ({...f, pluginId: 'acme', outcome: 'denied'}));
         fixture.detectChanges();
-        expect(tags()).toEqual(['source', 'outcome']);
+        expect(tags()).toEqual(['pluginId', 'outcome']);
         const text = (fixture.nativeElement.querySelector('#audit-filters') as HTMLElement).textContent;
         expect(text).toContain('acme');
         expect(text).toContain('Denied');
-        expect(lastCall()[0]).toBe('plugin:acme');
+        expect(lastCall()[0]).toBe('acme');
         expect(lastCall()[6]).toBe('denied');
 
         // Remove one
         fixture.nativeElement.querySelector('.filter-tag[data-criterion="outcome"] button').click();
         fixture.detectChanges();
-        expect(tags()).toEqual(['source']);
+        expect(tags()).toEqual(['pluginId']);
         expect(lastCall()[6]).toBeUndefined();
     });
 
@@ -82,9 +82,9 @@ describe('AuditLogComponent', () => {
     });
 
     it('passes the filter on', () => {
-        component.filterModel.set({source: 'plugin:acme', action: 'user.', objectType: 'domain', outcome: 'denied', method: 'sso', from: '2026-10-01', to: '2026-10-09'});
+        component.filterModel.set({pluginId: 'acme', action: 'user.', objectType: 'domain', outcome: 'denied', method: 'sso', from: '2026-10-01', to: '2026-10-09'});
         expect(lastCall()).toEqual([
-            'plugin:acme', 'user.', undefined, 'domain', undefined, undefined, 'denied', 'sso',
+            'acme', 'user.', undefined, 'domain', undefined, undefined, 'denied', 'sso',
             new Date(2026, 9, 1).toISOString(),
             new Date(2026, 9, 10).toISOString(), // The end day is included
             'cursor',

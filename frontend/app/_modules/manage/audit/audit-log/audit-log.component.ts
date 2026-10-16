@@ -18,8 +18,8 @@ type AuditLogMethod = 'local' | 'sso' | 'federated';
 
 /** Criteria used to filter the log. */
 interface AuditLogFilter {
-    /** Source of the entries: 'host', 'plugin:<ID>', or empty for any. */
-    source: string;
+    /** ID of the plugin that recorded the entries, 'none' for Comentario itself, or empty for any. */
+    pluginId: string;
     /** Action name, or its beginning ending with a dot. */
     action: string;
     /** Type of the object acted on. */
@@ -76,10 +76,10 @@ export class AuditLogComponent {
     /** ID of the domain to narrow the log down to, from the query. */
     readonly domainId = input<string>();
 
-    /** Sources the log can be filtered by: Comentario itself and the loaded plugins. */
+    /** Sources the log can be filtered by: Comentario itself ('none' for no plugin) and the loaded plugins. */
     readonly sourceOptions: FilterOption[] = [
-        {value: 'host', label: $localize`Comentario`},
-        ...this.plugins.map(p => ({value: `plugin:${p.id}`, label: p.id})),
+        {value: 'none', label: $localize`Comentario`},
+        ...this.plugins.map(p => ({value: p.id, label: p.id})),
     ];
 
     /** Object types the log can be filtered by. */
@@ -96,7 +96,7 @@ export class AuditLogComponent {
         {value: 'federated', label: $localize`Federated`},
     ];
 
-    readonly filterModel = signal<AuditLogFilter>({source: '', action: '', objectType: '', outcome: '', method: '', from: '', to: ''});
+    readonly filterModel = signal<AuditLogFilter>({pluginId: '', action: '', objectType: '', outcome: '', method: '', from: '', to: ''});
 
     /** Debounced filter. */
     readonly filter = inject(ViewFilterSortService).filterSignal<AuditLogFilter>('auditLog', this.filterModel);
@@ -111,7 +111,7 @@ export class AuditLogComponent {
         const objectType = objectId ? this.objectType() : f.objectType;
         const action = ActionFilterPattern.test(f.action) ? f.action : undefined;
         return before => this.api.auditList(
-            f.source || undefined,
+            f.pluginId || undefined,
             action,
             this.actorUserId(),
             objectType || undefined,

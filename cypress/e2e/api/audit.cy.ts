@@ -104,8 +104,8 @@ context('Audit log API', () => {
                 .then(es => expect(kinds(es)).to.have.members(['auth.login', 'auth.loginFailed']));
             entries('/api/audit', {method: 'local'})            .then(es => expect(kinds(es)).to.deep.eq(['auth.login']));
             entries('/api/audit', {method: 'sso'})              .then(es => expect(es).to.be.empty);
-            entries('/api/audit', {source: 'host', action: 'domain.attrs'}).then(es => expect(actions(es)).to.deep.eq(['domain.attrs']));
-            entries('/api/audit', {source: 'plugin:acme'})      .then(es => expect(es).to.be.empty);
+            entries('/api/audit', {pluginId: 'none', action: 'domain.attrs'}).then(es => expect(actions(es)).to.deep.eq(['domain.attrs']));
+            entries('/api/audit', {pluginId: 'acme'})           .then(es => expect(es).to.be.empty);
             entries('/api/audit', {to: '2000-01-01T00:00:00Z'}) .then(es => expect(es).to.be.empty);
         });
 
@@ -119,7 +119,7 @@ context('Audit log API', () => {
         it('refuse an invalid filter', () => {
             cy.loginViaApi(USERS.root);
             get('/api/audit', {action: 'user_ban'}).its('status').should('eq', 400);
-            get('/api/audit', {source: 'elsewhere'}).its('status').should('eq', 422);
+            get('/api/audit', {pluginId: 'x'.repeat(256)}).its('status').should('eq', 422);
         });
     });
 

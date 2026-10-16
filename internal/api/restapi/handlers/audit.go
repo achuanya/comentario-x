@@ -3,7 +3,6 @@ package handlers
 import (
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	"github.com/go-openapi/runtime/middleware"
@@ -39,9 +38,9 @@ func AuditList(params api_general.AuditListParams, user *data.User) middleware.R
 	if !svc.ValidAuditActionFilter(f.Action) {
 		return exmodels.ErrorInvalidPropertyValue.WithDetails("action")
 	}
-	if src := conv.Value(params.Source); src == "host" {
+	if id := conv.Value(params.PluginID); id == "none" {
 		f.AddPluginID("")
-	} else if id, ok := strings.CutPrefix(src, "plugin:"); ok {
+	} else if id != "" {
 		f.AddPluginID(id)
 	}
 	for _, p := range []struct {
