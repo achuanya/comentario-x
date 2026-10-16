@@ -34,7 +34,6 @@
 - {id: addCommentPlaceholder,       translation: 'Add a comment'}
 - {id: auditAuthForgotPwd,          translation: 'Requested password reset'}
 - {id: auditAuthForgotPwdSummary,   translation: '{{ .count }} more password reset requests not recorded individually'}
-- {id: auditAuthLocked,             translation: 'Account locked after {{ .attempts }} failed sign-in attempts'}
 - {id: auditAuthLogin,              translation: 'Signed in'}
 - {id: auditAuthLoginFailed,        translation: 'Failed to sign in'}
 - {id: auditAuthLoginFailedSummary, translation: '{{ .count }} more failed sign-in attempts not recorded individually'}
@@ -69,10 +68,10 @@
 - {id: auditUserCreate,             translation: 'Created account'}
 - {id: auditUserDelete,             translation: 'Deleted user'}
 - {id: auditUserEmailChange,        translation: 'Changed email'}
+- {id: auditUserLock,               translation: 'Account locked after {{ .attempts }} failed sign-in attempts'}
 - {id: auditUserPasswordChange,     translation: 'Changed password'}
 - {id: auditUserPasswordReset,      translation: 'Reset password'}
 - {id: auditUserSessionsExpire,     translation: 'Expired all user sessions'}
-- {id: auditUserSuperuser,          translation: 'Made user a superuser'}
 - {id: auditUserUnban,              translation: 'Unbanned user'}
 - {id: auditUserUnlock,             translation: 'Unlocked user'}
 - {id: auditUserUpdate,             translation: 'Updated user'}

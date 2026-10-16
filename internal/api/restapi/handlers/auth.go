@@ -420,7 +420,7 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 			auditDetached(
 				nil,
 				req,
-				auditSelfEvent("auth.locked", user, data.AuditDetails{"attempts": user.FailedLoginAttempts}),
+				auditSelfEvent("user.lock", user, data.AuditDetails{"attempts": user.FailedLoginAttempts}),
 				intf.AuditOutcomeSuccess)
 		}
 

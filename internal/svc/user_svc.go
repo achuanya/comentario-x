@@ -287,8 +287,11 @@ func (svc *userService) EnsureSuperuser(idOrEmail string) error {
 		return err
 	}
 
-	// Record the action: the server takes it on its own, as instructed by the command line
-	return Services.AuditService(svc.tx).Record(NewSystemAuditContext(), AuditUserEvent("user.superuser", u, nil))
+	// Record the action: the server takes it on its own, as instructed by the command line. It's the same change a
+	// superuser makes by editing the user, so it's recorded the same way
+	details := data.AuditChanges{}.Add("isSuperuser", false, true).Details()
+	details["cause"] = "superuser startup option"
+	return Services.AuditService(svc.tx).Record(NewSystemAuditContext(), AuditUserEvent("user.update", u, details))
 }
 
 func (svc *userService) ExpireUserSessions(userID *uuid.UUID) error {

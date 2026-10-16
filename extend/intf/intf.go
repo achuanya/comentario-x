@@ -212,13 +212,17 @@ const (
 	AuditAudienceSelf      AuditAudience = "self"      // Superusers and the user the entry is about
 )
 
-// AuditOutcome is the outcome of an audited action
+// AuditOutcome is the outcome of an audited action. It's always about the action the entry names, not about whatever
+// caused it: an account locked after too many failed sign-ins is a successful user.lock. An action that was not carried
+// out is denied when a rule refused it, however valid the request (a banned, locked or unconfirmed user, sign-ups being
+// disabled), and failed when the request itself didn't hold up or couldn't be carried through (a wrong password, an
+// unknown user, an identity provider error)
 type AuditOutcome string
 
 //goland:noinspection GoUnusedConst
 const (
 	AuditOutcomeSuccess AuditOutcome = "success" // The action took place
-	AuditOutcomeDenied  AuditOutcome = "denied"  // The action was refused
+	AuditOutcomeDenied  AuditOutcome = "denied"  // The action was refused by a rule or permission
 	AuditOutcomeFailed  AuditOutcome = "failed"  // The action was attempted, but failed
 )
 
