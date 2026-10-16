@@ -21,11 +21,20 @@ describe('NoticeOutletComponent', () => {
     const notice = (key: string, seq: number, lifetime: NoticeLifetime = 'route', severity: NoticeSeverity = 'info'): Notice =>
         ({key, seq, lifetime, severity, placement: 'page', dismissal: 'once', message: key});
 
+    /**
+     * Run change detection along with the after-render effects, which fixture.detectChanges() only runs once the zone is
+     * stable: a DOM mutation jsdom made in it leaves a microtask pending until the test yields.
+     */
+    const detectChanges = () => {
+        fixture.detectChanges();
+        TestBed.tick();
+    };
+
     const render = (placement: NoticePlacement, fallback = false) => {
         fixture = TestBed.createComponent(NoticeOutletComponent);
         fixture.componentRef.setInput('placement', placement);
         fixture.componentRef.setInput('fallback', fallback);
-        fixture.detectChanges();
+        detectChanges();
         el = fixture.nativeElement;
     };
     const keys = (sel = 'app-notice') =>
@@ -224,7 +233,7 @@ describe('NoticeOutletComponent', () => {
 
         const update = (nn: Notice[]) => {
             page.set(nn);
-            fixture.detectChanges();
+            detectChanges();
         };
 
         it('scrolls the newest error or warning of a page outlet into view, once', () => {
