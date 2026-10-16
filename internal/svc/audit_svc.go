@@ -46,6 +46,14 @@ type AuditService interface {
 	ResetThrottle()
 	// List returns a page of entries matching the given filter, newest first
 	List(f *AuditFilter) ([]*data.AuditEntry, error)
+	// ScrubUser removes the personal data of the given user, who's being deleted, from the audit log: their name and
+	// email from the entries made by or about them, including attempts made with their email before their account
+	// existed, the values of their personal fields from recorded changes, and the IPs of the requests they made. The
+	// user's ID stays, so that the entries still tell what the account did and what was done to it. Meant to run in the
+	// transaction deleting the user, after the deletion has been recorded, which scrubs that entry, too; without a
+	// transaction, a failure is logged and nil returned, like Record() does. Runs even if the audit log is disabled,
+	// as it may hold entries recorded before
+	ScrubUser(u *data.User) error
 	// ExistingIDs returns which of the users, domains, pages, comments, and webhooks the given entries refer to (as
 	// their actor, object, or domain) still exist, as a set of IDs
 	ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool, error)
@@ -213,6 +221,94 @@ func (svc *auditService) List(f *AuditFilter) ([]*data.AuditEntry, error) {
 		return nil, translateDBErrors("auditService.List/ScanStructs", err)
 	}
 	return es, nil
+}
+
+func (svc *auditService) ScrubUser(u *data.User) error {
+	logger.Debugf("auditService.ScrubUser(%s)", &u.ID)
+	err := scrubAuditUser(svc.dbx(), svc.db.JSONText, u)
+
+	// Without a transaction, the user may be gone already, and the entries can't be put back anyway
+	if err != nil && svc.tx == nil {
+		logger.Errorf("auditService.ScrubUser(%s): personal data left in the audit log: %v", &u.ID, err)
+		return nil
+	}
+	return err
+}
+
+// scrubAuditUser does the work of AuditService.ScrubUser() using the given executor. jsonText makes an expression
+// extracting a key from a JSON column, which is database-specific
+func scrubAuditUser(x persistence.DBX, jsonText func(col, key string) exp.LiteralExpression, u *data.User) error {
+	// Strip the user's personal fields from the changes recorded about them
+	var es []*data.AuditEntry
+	if err := stmtSelectAuditUserChanges(x, &u.ID, jsonText).ScanStructs(&es); err != nil {
+		return translateDBErrors("scrubAuditUser/ScanStructs", err)
+	}
+	for _, e := range es {
+		d := e.ParsedDetails()
+		if !d.ScrubChanges(auditPersonalFields...) {
+			continue
+		}
+		details, err := d.Marshal()
+		if err != nil {
+			return err
+		}
+		if err := persistence.ExecOne(x.Update("cm_audit_log").Set(goqu.Record{"details": details}).Where(goqu.C("id").Eq(e.ID))); err != nil {
+			return translateDBErrors("scrubAuditUser/Update", err)
+		}
+	}
+
+	// Blank the names and IPs
+	for _, q := range stmtsScrubAuditUser(x, u) {
+		if _, err := q.Executor().Exec(); err != nil {
+			return translateDBErrors("scrubAuditUser/Exec", err)
+		}
+	}
+	return nil
+}
+
+// auditPersonalFields are the names of the user and domain user fields whose recorded changes hold personal data, and
+// whose values ScrubUser() removes
+var auditPersonalFields = []string{"customName", "email", "name", "remarks", "websiteUrl"}
+
+// stmtSelectAuditUserChanges returns a statement selecting the audit entries about the user with the given ID that
+// record field changes. jsonText makes an expression extracting a key from a JSON column, which is database-specific
+func stmtSelectAuditUserChanges(x persistence.DBX, userID *uuid.UUID, jsonText func(col, key string) exp.LiteralExpression) *goqu.SelectDataset {
+	return x.From("cm_audit_log").
+		Where(
+			goqu.C("object_type").Eq(intf.AuditObjectUser),
+			goqu.C("object_id").Eq(userID),
+			jsonText("details", "changes").IsNotNull())
+}
+
+// stmtsScrubAuditUser returns the statements removing the given user's name, email, and IPs from the audit log:
+//   - the actor's name and IP of the entries the user made;
+//   - the object's name of the entries about the user, along with the IP if it's the user's, that is, if they made the
+//     request without being signed in (signing up, failing to sign in); one made by someone else keeps that party's IP;
+//   - the object's name and IP of the entries about attempts made with the user's email when no account had it, which
+//     are about no user ID
+func stmtsScrubAuditUser(x persistence.DBX, u *data.User) []*goqu.UpdateDataset {
+	isUser := goqu.C("object_type").Eq(intf.AuditObjectUser)
+	res := []*goqu.UpdateDataset{
+		x.Update("cm_audit_log").
+			Set(goqu.Record{"actor_name": "", "ip": nil}).
+			Where(goqu.C("actor_user_id").Eq(&u.ID)),
+		x.Update("cm_audit_log").
+			Set(goqu.Record{"object_name": ""}).
+			Where(isUser, goqu.C("object_id").Eq(&u.ID)),
+		x.Update("cm_audit_log").
+			Set(goqu.Record{"ip": nil}).
+			Where(isUser, goqu.C("object_id").Eq(&u.ID), goqu.C("actor_kind").Eq(string(intf.AuditActorAnonymous))),
+	}
+	if u.Email != "" {
+		res = append(res,
+			x.Update("cm_audit_log").
+				Set(goqu.Record{"object_name": "", "ip": nil}).
+				Where(
+					isUser,
+					goqu.C("object_id").IsNull(),
+					goqu.Func("LOWER", goqu.C("object_name")).Eq(strings.ToLower(u.Email))))
+	}
+	return res
 }
 
 func (svc *auditService) ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool, error) {

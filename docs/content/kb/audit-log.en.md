@@ -20,7 +20,7 @@ The **audit log** is a record of administrative and security-relevant actions ta
 
 Every entry answers the same questions: *what* was done, *by whom*, *to which object*, *when*, and *how it ended*. It's meant to help you investigate an incident ("who deleted that page?"), keep an eye on your account's security ("was that sign-in me?"), and hold several administrators of a domain accountable to each other.
 
-The audit log is append-only: entries can't be edited or deleted through the Administration UI or the API. They're removed automatically once they've reached the [retention period](#retention).
+The audit log is append-only: entries can't be edited or deleted through the Administration UI or the API. They're removed automatically once they've reached the [retention period](#retention), and the personal data of a user is [scrubbed](#deleted-users) from them when their account is deleted.
 
 ## What gets recorded
 
@@ -54,7 +54,7 @@ Comentario records actions that change something of consequence, as well as auth
 |--------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `user.update`            | A superuser edits a user's properties, including granting or revoking the [superuser](/kb/permissions/superuser) privilege. |
 | `user.attrs`             | A superuser edits a user's attributes.                                                                                      |
-| `user.ban`, `user.unban` | A superuser bans or unbans a user, optionally deleting their comments.                                                      |
+| `user.ban`, `user.unban` | A superuser [bans or unbans](/kb/banning-users) a user, optionally deleting their comments.                                 |
 | `user.unlock`            | A superuser unlocks a locked account.                                                                                       |
 | `user.sessions.expire`   | A superuser expires all sessions of a user, signing them out everywhere.                                                    |
 | `user.delete`            | A user is deleted by a superuser, or deletes their own account.                                                             |
@@ -127,7 +127,7 @@ Each entry shows a short, translated message (such as *Banned user* or *Moved 12
 * **Other details** — anything else the action is about, for example the number of comments deleted along with a banned user, or the host of the website a user signed in on.
 * **IP** — the IP address of the request. Unless the server runs with the `--log.full-ips` option, only the first two bytes are stored (`172.16.x.x`).
 
-Because an entry is a *snapshot*, it stays intact, and readable, after the user, domain, or comment it names has been deleted or renamed. While an object still exists, its name in the entry is a link to it; once it's gone, the name is shown as plain text.
+Because an entry is a *snapshot*, it stays intact, and readable, after the domain, page, or comment it names has been deleted or renamed; a deleted user is the exception, see [below](#deleted-users). While an object still exists, its name in the entry is a link to it; once it's gone, the name is shown as plain text.
 
 ### Correlation ID
 
@@ -228,9 +228,26 @@ With **SQLite**, which Comentario runs without transactions, the audit log is **
 
 The audit log contains personal data: names, email addresses, and (masked) IP addresses of the users involved. As an instance owner, keep in mind that:
 
-* Entries **outlive the accounts** they mention. When a user is deleted, the entries naming them remain until they reach the retention period, which is what makes the log useful for investigations. Take this into account in your privacy policy.
+* Entries **outlive the accounts** they mention, but not the personal data: when a user is deleted, their name, email, and IP addresses are [removed](#deleted-users) from the entries, which remain until they reach the retention period.
 * The audit log isn't included in a [domain export](/configuration/frontend/domain), so it doesn't travel with the domain's data.
 * IP addresses are stored masked unless you pass `--log.full-ips`. Storing full addresses makes it easier to trace an attack, but they're more sensitive personal data.
+
+## Deleted users
+
+When a user account is deleted, whether by the user themselves or by a superuser, Comentario removes the user's personal data from the audit log, in the same go:
+
+* their name and email, from the entries they made, and from those about them, the deletion's own entry included;
+* the name and email from attempts made with their email address before the account existed, such as failed sign-ins;
+* the old and new values of their email, name, website, remarks, and custom names in domains from recorded changes, which then show as *changed, not recorded*;
+* the IP addresses of the requests they made.
+
+The entries themselves stay, as does the ID of the account, so the log still tells what the account did and what was done to it, and which entries are about the same account; the Administration UI shows it as *Deleted user*. The IP of somebody else acting on the account, such as the superuser who deleted it, is kept.
+
+Entries recorded by plugins are scrubbed of the user's name and IP as well, but not their details, which only the plugin knows.
+
+{{< callout >}}
+If you need to keep track of who an abusive user was, [ban](/kb/banning-users) them instead of deleting: a banned account, and every entry about it, stays intact.
+{{< /callout >}}
 
 ## Disabling the audit log
 

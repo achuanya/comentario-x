@@ -186,3 +186,40 @@ func TestAuditChanges_Add_types(t *testing.T) {
 		t.Errorf("Add() = %v, want %v", cc, want)
 	}
 }
+
+func TestAuditDetails_ScrubChanges(t *testing.T) {
+	tests := []struct {
+		name    string
+		details string
+		keys    []string
+		want    string
+		wantOK  bool
+	}{
+		{"no details", `{}`, []string{"email"}, `{}`, false},
+		{"no changes", `{"count":1000000}`, []string{"email"}, `{"count":1000000}`, false},
+		{"other fields", `{"changes":[{"key":"flag","old":false,"new":true}]}`, []string{"email"}, `{"changes":[{"key":"flag","new":true,"old":false}]}`, false},
+		{"secret already", `{"changes":[{"key":"email"}]}`, []string{"email"}, `{"changes":[{"key":"email"}]}`, false},
+		{"one only side", `{"changes":[{"key":"name","new":"Bo"}]}`, []string{"name"}, `{"changes":[{"key":"name"}]}`, true},
+		{
+			"mixed",
+			`{"changes":[{"key":"email","old":"a@x","new":"b@x"},{"key":"n","old":1,"new":2},{"key":"name","old":"A","new":"B"}],"forced":true}`,
+			[]string{"email", "name"},
+			`{"changes":[{"key":"email"},{"key":"n","new":2,"old":1},{"key":"name"}],"forced":true}`,
+			true,
+		},
+		{"malformed changes", `{"changes":[1,"x",{"old":"a"}]}`, []string{"email"}, `{"changes":[1,"x",{"old":"a"}]}`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := (&AuditEntry{Details: tt.details}).ParsedDetails()
+			if got := d.ScrubChanges(tt.keys...); got != tt.wantOK {
+				t.Errorf("ScrubChanges() = %v, want %v", got, tt.wantOK)
+			}
+			if s, err := d.Marshal(); err != nil {
+				t.Fatalf("Marshal() error = %v", err)
+			} else if s != tt.want {
+				t.Errorf("details = %s, want %s", s, tt.want)
+			}
+		})
+	}
+}

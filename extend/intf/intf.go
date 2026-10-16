@@ -259,7 +259,7 @@ type AuditEvent struct {
 	DomainID      *uuid.UUID    // Optional domain the entry belongs to, which makes it visible to its owners with AuditAudienceDomain
 	Audience      AuditAudience // Who may read the entry; empty means AuditAudienceSuperuser
 	Msg           *Msg          // What happened, as a message ID in the plugin's own messages, with its params; nil for one derived from Action ("paint.change" becomes "auditPaintChange")
-	Details       any           // Optional anything else, which must marshal into a JSON object. Its keys can't repeat those of Msg's params, which are stored alongside them; the two together are limited to 64 KiB of JSON, and an event exceeding that is refused
+	Details       any           // Optional anything else, which must marshal into a JSON object. Its keys can't repeat those of Msg's params, which are stored alongside them; the two together are limited to 64 KiB of JSON, and an event exceeding that is refused. No user's personal data should be put here
 	ActorUserID   *uuid.UUID    // Optional ID of the user the plugin acts for (an event's Actor(), its API's principal), which must exist
 	IP            string        // Requester IP when serving a request; the host masks it as configured
 	CorrelationID *uuid.UUID    // Optional ID tying the entry to the host's entries of the same request, such as an event's CorrelationID(); nil for the AuditLog's own

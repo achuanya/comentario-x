@@ -109,12 +109,17 @@ func AuthDeleteProfile(params api_general.AuthDeleteProfileParams, user *data.Us
 		}
 
 		// Post an audit record
-		return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.delete", user, data.AuditDetails{
+		if err := audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.delete", user, data.AuditDetails{
 			"self":                 true,
 			"deleteComments":       params.Body.DeleteComments,
 			"purgeComments":        params.Body.PurgeComments,
 			"countDeletedComments": cntDel,
-		}))
+		})); err != nil {
+			return err
+		}
+
+		// Remove the user's personal data from the audit log, the entry above included
+		return svc.Services.AuditService(tx).ScrubUser(user)
 	}); err != nil {
 		return newError(err)
 	}

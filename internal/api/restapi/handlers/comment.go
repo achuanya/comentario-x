@@ -343,10 +343,14 @@ func commentWebSocketNotify(page *data.DomainPage, comment *data.Comment, action
 	}
 }
 
-// commentAuditDetails returns the details of an audit entry about the given comment: whose it is, and where it sits
+// commentAuditDetails returns the details of an audit entry about the given comment: whose it is, and where it sits. A
+// registered author is only identified by their ID, which leaves no personal data to scrub from the entry once they're
+// deleted; the name is recorded for an unregistered one, who has no account to tell them by
 func commentAuditDetails(c *data.Comment) data.AuditDetails {
-	m := data.AuditDetails{"pageId": c.PageID, "authorName": c.AuthorName}
-	if !c.IsAnonymous() {
+	m := data.AuditDetails{"pageId": c.PageID}
+	if c.IsAnonymous() {
+		m["authorName"] = c.AuthorName
+	} else {
 		m["authorId"] = c.UserCreated.UUID
 	}
 	return m

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -88,6 +89,28 @@ func (d AuditDetails) MarshalFit(maxLen int) (string, error) {
 	}
 	b, err := marshalAuditJSON(map[string]any{"truncated": true})
 	return string(b), err
+}
+
+// ScrubChanges removes the old and new values of the field changes the details record (under "changes") for the fields
+// with the given names, leaving the changes themselves in place, as if the values had never been recorded. Returns
+// whether anything was removed
+func (d AuditDetails) ScrubChanges(keys ...string) bool {
+	cs, _ := d["changes"].([]any)
+	scrubbed := false
+	for _, c := range cs {
+		if m, ok := c.(map[string]any); ok {
+			if key, _ := m["key"].(string); slices.Contains(keys, key) {
+				_, hasOld := m["old"]
+				_, hasNew := m["new"]
+				if hasOld || hasNew {
+					delete(m, "old")
+					delete(m, "new")
+					scrubbed = true
+				}
+			}
+		}
+	}
+	return scrubbed
 }
 
 // marshalAuditJSON serialises the given value into JSON without escaping HTML characters. A NUL character, which

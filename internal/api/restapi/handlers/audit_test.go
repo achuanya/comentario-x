@@ -70,16 +70,24 @@ func Test_auditSignupDetails(t *testing.T) {
 
 func Test_commentAuditDetails(t *testing.T) {
 	pageID, authorID := uuid.New(), uuid.New()
-	got := commentAuditDetails(&data.Comment{PageID: pageID, AuthorName: "Ann", UserCreated: uuid.NullUUID{UUID: authorID, Valid: true}})
-	if want := (data.AuditDetails{"pageId": pageID, "authorName": "Ann", "authorId": authorID}); !reflect.DeepEqual(got, want) {
-		t.Errorf("commentAuditDetails() = %v, want %v", got, want)
+	tests := []struct {
+		name string
+		c    *data.Comment
+		want data.AuditDetails
+	}{
+		// A registered author is told by their ID alone, even with a custom name, which leaves nothing to scrub
+		{"registered  ", &data.Comment{PageID: pageID, AuthorName: "Ann", UserCreated: uuid.NullUUID{UUID: authorID, Valid: true}},
+			data.AuditDetails{"pageId": pageID, "authorId": authorID}},
+		{"no author   ", &data.Comment{PageID: pageID, AuthorName: "Ann"}, data.AuditDetails{"pageId": pageID, "authorName": "Ann"}},
+		{"unregistered", &data.Comment{PageID: pageID, AuthorName: "Ann", UserCreated: uuid.NullUUID{UUID: data.AnonymousUser.ID, Valid: true}},
+			data.AuditDetails{"pageId": pageID, "authorName": "Ann"}},
 	}
-	if _, ok := commentAuditDetails(&data.Comment{PageID: pageID})["authorId"]; ok {
-		t.Error("commentAuditDetails() has an authorId for a comment without an author")
-	}
-	anon := &data.Comment{PageID: pageID, UserCreated: uuid.NullUUID{UUID: data.AnonymousUser.ID, Valid: true}}
-	if _, ok := commentAuditDetails(anon)["authorId"]; ok {
-		t.Error("commentAuditDetails() has an authorId for an anonymous comment")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := commentAuditDetails(tt.c); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("commentAuditDetails() = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }
 

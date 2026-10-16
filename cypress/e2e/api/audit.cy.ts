@@ -358,4 +358,94 @@ context('Audit log API', () => {
             });
         });
     });
+
+    context('entries of deleted users', () => {
+
+        const eve = {email: 'eve@example.com', name: 'Eve', password: 'Passw0rd'};
+        let eveId: string;
+
+        /** Sign in with the given credentials, expecting the given status. */
+        const login = (email: string, password: string, status: number) =>
+            cy.request({method: 'POST', url: '/api/auth/login', body: {email, password}, failOnStatusCode: false})
+                .its('status').should('eq', status);
+
+        before(() => {
+            cy.backendReset();
+
+            // Someone fails to sign in with Eve's email before she has an account
+            login(eve.email.toUpperCase(), 'whatever', 401);
+
+            // Eve signs up, confirms her email, fails to sign in once, then signs in
+            cy.request('POST', '/api/auth/profile', eve).then(r => {
+                expect(r.status).eq(200);
+                eveId = r.body.id;
+            });
+            cy.backendGetSentEmails().then((ms: Cypress.SentMail[]) => {
+                const link = ms[0].body.match(/http:\/\/localhost:8080\/api\/auth\/confirm\?access_token=[^"]+/)[0];
+                cy.request({url: link.replace(/&amp;/g, '&'), followRedirect: false}).its('status').should('eq', 307);
+            });
+            login(eve.email, 'wrong', 401);
+            cy.loginViaApi(eve);
+
+            // Eve deletes her own account
+            cy.request({method: 'DELETE', url: '/api/auth/profile', body: {deleteComments: false}}).its('status').should('eq', 200);
+
+            // King signs in, then Root deletes him
+            cy.clearCookies();
+            cy.loginViaApi(USERS.king);
+            cy.clearCookies();
+            cy.loginViaApi(USERS.root);
+            cy.request({method: 'DELETE', url: `/api/users/${USERS.king.id}`, body: {deleteComments: false}}).its('status').should('eq', 200);
+        });
+
+        it('keep the user\'s ID, but neither their name nor their IP', () => {
+            cy.loginViaApi(USERS.root);
+
+            // Entries about Eve, her own deletion included
+            entries('/api/audit', {objectType: 'user', objectId: eveId}).then(es => {
+                expect(kinds(es)).to.include.members(['user.delete', 'auth.login', 'auth.loginFailed', 'user.confirm', 'user.create']);
+                expect(es.every(e => !e.objectName && !e.ip && !e.objectExists)).to.be.true;
+                const del = es.find(e => e.action === 'user.delete');
+                expect(del.actorUserId).eq(eveId);
+                expect(del.actorName)  .not.to.be.ok;
+                expect(del.actorExists).not.to.be.true;
+                expect(del.details)    .deep.eq({self: true, deleteComments: false, purgeComments: false, countDeletedComments: 0});
+            });
+
+            // Entries made by Eve
+            entries('/api/audit', {actorUserId: eveId}).then(es => {
+                expect(es).not.to.be.empty;
+                expect(es.every(e => !e.actorName && !e.ip)).to.be.true;
+            });
+
+            // The attempt made with her email before she had an account
+            entries('/api/audit', {action: 'auth.loginFailed'}).then(es => {
+                expect(es.some(e => e.objectName?.toLowerCase().includes(eve.email))).to.be.false;
+                expect(es.some(e => !e.objectId && !e.objectName && e.details?.reason === 'unknownUser')).to.be.true;
+            });
+        });
+
+        it('keep the IP of the superuser deleting a user', () => {
+            cy.loginViaApi(USERS.root);
+            entries('/api/audit', {action: 'user.delete', objectId: USERS.king.id}).then(es => {
+                expect(es).to.have.length(1);
+                expect(es[0].objectName) .not.to.be.ok;
+                expect(es[0].actorUserId).eq(USERS.root.id);
+                expect(es[0].actorName)  .eq(`${USERS.root.name} <${USERS.root.email}>`);
+                expect(es[0].ip)         .to.be.a('string').and.not.be.empty;
+            });
+            entries('/api/audit', {actorUserId: USERS.king.id}).then(es => {
+                expect(es).not.to.be.empty;
+                expect(es.every(e => !e.actorName && !e.ip)).to.be.true;
+            });
+        });
+
+        it('leave other users\' entries alone', () => {
+            cy.loginViaApi(USERS.root);
+            entries('/api/audit', {action: 'auth.login', actorUserId: USERS.root.id}).then(es => {
+                expect(es).not.to.be.empty;
+                expect(es.every(e => e.actorName === `${USERS.root.name} <${USERS.root.email}>` && e.ip)).to.be.true;
+            });
+        });
+    });
 });

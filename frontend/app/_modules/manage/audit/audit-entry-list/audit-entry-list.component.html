@@ -48,6 +48,9 @@
                             <span class="fst-italic">{{ e.actorKind | auditActorKind }}</span>
                         } @else if (row.actorLink) {
                             <a [routerLink]="row.actorLink">{{ e.actorName }}</a>
+                        } @else if (!e.actorName) {
+                            <!-- The name is scrubbed once the user is deleted -->
+                            <span class="fst-italic" i18n>Deleted user</span>
                         } @else {
                             {{ e.actorName }}
                         }
@@ -57,6 +60,9 @@
                         <span class="colon me-1">{{ e.objectType | auditObjectType }}</span>
                         @if (row.objectLink) {
                             <a [routerLink]="row.objectLink">{{ e.objectName }}</a>
+                        } @else if (!e.objectName && e.objectType === 'user') {
+                            <!-- The name is scrubbed once the user is deleted -->
+                            <span class="fst-italic" i18n>Deleted user</span>
                         } @else {
                             {{ e.objectName }}
                         }

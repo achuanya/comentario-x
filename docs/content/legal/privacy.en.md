@@ -131,7 +131,7 @@ When you use our Service, your Personal Information may be transferred to our se
 
 We will retain your Personal Information only for as long as is necessary for the purposes set out in this Policy. We will retain and use your Personal Information to the extent necessary to comply with our legal obligations (for example, if we are required to retain your Personal Information to comply with applicable laws), resolve disputes, and enforce our legal agreements and policies.
 
-When you choose to delete your account through the Service's web interface, all derived information related to the account (including, but not limited to, comments, connected domains, and usage data) is permanently deleted from all servers. The account itself is kept in our registry for the duration of up to one year. Audit log entries naming you are not deleted along with your account: they are kept until the end of their retention period (see Addendum I), so that security incidents and disputes can still be investigated. Deleted data may be retained in our backups for another 30 days.
+When you choose to delete your account through the Service's web interface, all derived information related to the account (including, but not limited to, comments, connected domains, and usage data) is permanently deleted from all servers. The account itself is kept in our registry for the duration of up to one year. Audit log entries about your account are not deleted along with it, so that security incidents and disputes can still be investigated, but your name, email address, and IP addresses are removed from them; the entries are kept until the end of their retention period (see Addendum I). Deleted data may be retained in our backups for another 30 days.
 
 ### 6.4. Data cleanup
 

@@ -89,6 +89,19 @@ describe('AuditEntryListComponent', () => {
         expect(actors).toEqual(['System', 'Anonymous']);
     });
 
+    it('names a deleted user, whose name has been scrubbed', () => {
+        render(() => of({entries: [
+            entry('1', {actorName: '', objectName: ''}),
+            entry('2', {objectType: 'domain', objectName: ''}),
+        ]}));
+        const texts = (cls: string) => Array.from(el.querySelectorAll(cls)).map(e => e.textContent?.replace(/\s+/g, ' ').trim());
+        expect(texts('.audit-entry-actor')).toEqual(['Deleted user', 'Ada Admin <ada@example.com>']);
+        // Only a user is told as deleted: another object without a name is just that
+        const objects = texts('.audit-entry-object');
+        expect(objects[0]).toContain('Deleted user');
+        expect(objects[1]).not.toContain('Deleted user');
+    });
+
     it('loads the next page after the last entry loaded', () => {
         const {src, calls} = pagedSource({'': [entry('1'), entry('2')], '2': [entry('3')]});
         render(src);

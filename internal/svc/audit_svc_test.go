@@ -588,3 +588,102 @@ func TestAuditObjectTables_exist(t *testing.T) {
 		}
 	}
 }
+
+func TestScrubAuditUser(t *testing.T) {
+	withAuditConfig(t, false, true)
+	db := newAuditTestDB(t)
+	alice := data.NewUser("alice@example.com", "Alice")
+	bob := data.NewUser("bob@example.com", "Bob")
+	su := data.NewUser("root@example.com", "Root")
+	domainID := uuid.New()
+
+	// Record an entry made by the given actor (nil for anonymous) from the given IP, returning its ID
+	record := func(actor *data.User, ip string, e *AuditEvent) uuid.UUID {
+		t.Helper()
+		ac := &AuditContext{Actor: actor, IP: ip, CorrelationID: uuid.New()}
+		if actor == nil {
+			ac.Actor = data.AnonymousUser
+		}
+		entry, err := newAuditEntry("", ac, e, intf.AuditOutcomeSuccess, time.Now().UTC())
+		if err != nil {
+			t.Fatalf("newAuditEntry() error = %v", err)
+		}
+		if err := persistence.ExecOne(stmtInsertAuditEntry(db, entry)); err != nil {
+			t.Fatalf("insert error = %v", err)
+		}
+		return entry.ID
+	}
+	unknownEmail := func(email string) *AuditEvent {
+		return &AuditEvent{Action: "auth.loginFailed", ObjectType: intf.AuditObjectUser, ObjectName: email}
+	}
+	changes := data.AuditChanges{}.
+		Add("email", "alice@old.example.com", "alice@example.com").
+		Add("name", "Al", "Alice").
+		Add("isSuperuser", false, true).
+		AddSecret("password", true).
+		Details()
+
+	idLogin := record(alice, "10.0.0.1", AuditUserEvent("auth.login", alice, nil))
+	idUpdate := record(su, "10.0.0.9", AuditUserEvent("user.update", alice, changes))
+	idFailed := record(nil, "10.0.0.2", AuditUserEvent("auth.loginFailed", alice, nil))
+	idUnknown := record(nil, "10.0.0.3", unknownEmail("ALICE@Example.com"))
+	idDomain := record(alice, "10.0.0.1", AuditDomainEvent("domain.update", &data.Domain{ID: domainID, Host: "example.com"}, nil))
+	idBob := record(bob, "10.0.0.4", AuditUserEvent("auth.login", bob, nil))
+	idBobUpdate := record(su, "10.0.0.9", AuditUserEvent("user.update", bob, changes))
+	idOtherUnknown := record(nil, "10.0.0.5", unknownEmail("carol@example.com"))
+
+	// Snapshot the entries before
+	get := func(id uuid.UUID) *data.AuditEntry {
+		t.Helper()
+		var e data.AuditEntry
+		if ok, err := db.From("cm_audit_log").Where(goqu.C("id").Eq(id)).ScanStruct(&e); err != nil || !ok {
+			t.Fatalf("ScanStruct(%s) = %v, %v", id, ok, err)
+		}
+		return &e
+	}
+	before := map[uuid.UUID]*data.AuditEntry{}
+	for _, id := range []uuid.UUID{idLogin, idUpdate, idFailed, idUnknown, idDomain, idBob, idBobUpdate, idOtherUnknown} {
+		before[id] = get(id)
+	}
+
+	if err := scrubAuditUser(db, sqliteJSONText, alice); err != nil {
+		t.Fatalf("scrubAuditUser() error = %v", err)
+	}
+
+	// want describes what an entry is to look like after the scrub, as a change of the entry before it
+	tests := []struct {
+		name string
+		id   uuid.UUID
+		want func(e *data.AuditEntry)
+	}{
+		{"own sign-in", idLogin, func(e *data.AuditEntry) { e.ActorName, e.ObjectName, e.IP = "", "", sql.NullString{} }},
+		{"edit by a superuser keeps their IP", idUpdate, func(e *data.AuditEntry) {
+			e.ObjectName = ""
+			e.Details = `{"changes":[{"key":"email"},{"key":"name"},{"key":"isSuperuser","new":true,"old":false},{"key":"password"}]}`
+		}},
+		{"anonymous attempt on the account", idFailed, func(e *data.AuditEntry) { e.ObjectName, e.IP = "", sql.NullString{} }},
+		{"attempt with the email, any case", idUnknown, func(e *data.AuditEntry) { e.ObjectName, e.IP = "", sql.NullString{} }},
+		{"own action on a domain", idDomain, func(e *data.AuditEntry) { e.ActorName, e.IP = "", sql.NullString{} }},
+		{"another user's sign-in", idBob, func(*data.AuditEntry) {}},
+		{"another user's edit", idBobUpdate, func(*data.AuditEntry) {}},
+		{"attempt with another email", idOtherUnknown, func(*data.AuditEntry) {}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			want := *before[tt.id]
+			tt.want(&want)
+			got := get(tt.id)
+
+			// Times come back in a location of their own
+			got.CreatedTime = want.CreatedTime
+			if *got != want {
+				t.Errorf("entry = %+v, want %+v", *got, want)
+			}
+		})
+	}
+
+	// IDs stay, so that the entries still tell what the account did
+	if e := get(idLogin); !e.ActorUserID.Valid || e.ActorUserID.UUID != alice.ID || !e.ObjectID.Valid || e.ObjectID.UUID != alice.ID {
+		t.Errorf("IDs not kept: actor %v, object %v", e.ActorUserID, e.ObjectID)
+	}
+}

@@ -169,7 +169,7 @@ func UserDelete(params api_general.UserDeleteParams, user *data.User) middleware
 		}
 
 		// Post an audit record
-		return audit(
+		if err := audit(
 			tx,
 			user,
 			params.HTTPRequest,
@@ -180,7 +180,12 @@ func UserDelete(params api_general.UserDeleteParams, user *data.User) middleware
 					"deleteComments":       params.Body.DeleteComments,
 					"purgeComments":        params.Body.PurgeComments,
 					"countDeletedComments": cntDel,
-				}))
+				})); err != nil {
+			return err
+		}
+
+		// Remove the user's personal data from the audit log, the entry above included
+		return svc.Services.AuditService(tx).ScrubUser(u)
 	}); err != nil {
 		return newError(err)
 	}
