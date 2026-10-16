@@ -1,5 +1,38 @@
 # Comentario changelog
 
+## v3.19.0 Maghera
+
+This release brings quite a few new features: outbound webhooks for comment events, an audit log recording security and administration related actions, domain and user attribute editors, and a role filter in the Domain User Manager. Comentario can now listen on TLS (`https`) and Unix sockets directly. In the Administration UI, toasts are replaced with notices, which also announce available upgrades. The embedded widget is now significantly more accessible, with all colour contrast issues resolved (thanks to Georgiana Frincu for the initial work).
+
+### Changes
+
+* Add outbound webhooks for comment events (#152) - 3f0b2f94, cd076058, 7ef47801, 7773998f, 1200b2b6, c0878ee9, ea7d5f7f, 54ffcef2, 3f573ea5, 586cd518, bcd583cc
+* Add audit log, with throttling, clean-up sweep, user scrubbing, and filtering by correlation ID (!40) - e8b347d4, d23e810e, 34cc97b2, 0047b424, 3e67c12e, 5a0f080f, 39394225, fc6364f5, f0b7276e, cbf9e58d, f81471e7, 514f0b35, 1ce8f49d, a7781660, f5376b0c, 23d74dc7, 0953cc6e, 859a8eb9, dd3a9ab5, 8afc001b, e0cff436, e3a71880, b3a5120c, 470be0c7, bb3cfeed, d0aad4bb, b71a10e5, 0b418094, 17f25850, 6023401e, ba23a5b5, 8154f39a
+* Implement domain/user attribute editors - 45f2ff59, b0569d53, 275ca8e2
+* Domain User Manager: add role filter (#166) - 66c01d0e, 9842acfd
+* Only count approved, non-deleted comments on domain and page (#203) - d079777c
+* Embed: accessibility improvements (!35, !37) by Georgiana Frincu - 24a30657, 5c08ea7a, 32bd8747, d5838b1a
+* Embed: resolve all colour contrast-related accessibility issues; add Axe check to e2e tests (#234) - 860a6878, 16db7740
+* Embed: fix race in live update resurrecting comments, or racing own comment changes - 1f6dba38, d81f6cc2
+* Embed: fix gulp build not failing on Sass errors; improve failed build output - 50af4320
+* Admin UI: replace toasts with notices (!38) - c477c834, c502b817, 886b4528, 643641b4, 7fdafc37, 42509b00, 0e570780, c5a4ecc9, affc6d6b, db5cc51e, 8a7da3b1, 997c48c5, 776a264a, 514bd7cd, 096b04b6, c21ca866, abb11a91
+* Admin UI: announce an available upgrade in a global notice - acade20a
+* Admin UI: navbar: show the number of Control Center notices on the User button - 40a640ec
+* Admin UI: render checkmarks with translated screen-reader text - 400b4d5b
+* Admin UI: user properties: make domain role list items link to domain users rather than domains - 1b887bf8
+* Backend: implement TLS (`https`) and socket (`unix`) listeners (#233) - 6d48991c, 28d8cff7
+* Backend: store correlation ID in request's context, and provide it to clients as a header - f6d128aa
+* Backend: fix webhook URL (potentially containing a token) leaking to audit/emails - feb12a7c
+* Backend: fix domain SSO config verification; unify URL checks - 8d611360
+* Backend: allow `EmailFrom` to contain a non-ASCII name - 4ff6aa12
+* Backend: more robust i18n; reset attribute caches on DB reset - 96b71ad1, e92a08f3, 511c442f
+* Plugins: extend the (experimental) plugin API with audit, KV store, mailer, i18n, notices, confirmations, actor-aware events, and new plug locations - 95e0b068, e457330d, d9175997, adf20ac5, eedb0bd9, 293f4598, abf14ab5, e1b05a94, 87ad9fac, ab574f79, 6f9d4ca7, 08ef0df8, f23bba41, 25290a4b, 772ca0cb, fe07442e, 90e50563, 9592087b, e9c65073, d03caf8e
+* Helm: add schema for values, webhooks config, fix CI/docs, chart v1.0.0 - 4c41f7aa, 586cd518
+* Docs: add audit log and WCAG compliance notes, fix floating buttons, update frontpage card images - ba23a5b5, 290d0e95, 0aa90c8e, 7f02caa1
+* E2e: embed API coverage; make interactive SSO test work headless; fix Cypress' internal exception filter - 39363eed, bad2e97e, 04dab674, 1786a4c6
+* Code: fix ESLint usage and activate Cypress ESLint rules, other fixes - 6e32706f, 7a4e07ac, ac6b6080, 19b37ea6, b0f53d25, f029c669
+* Go 1.27.2, Yarn 4.18.0, ci-tools v64, update dependencies, modernise code - 354bc6d2, 98b7d808, 6a7b21d4, babfbab2, 4c5694d1
+
 ## v3.18.0 Loughguile
 
 This version adds *Sign in with Apple* as a first-class identity provider (thanks to Tim Oliver), spoilers in comments (`>! spoiler`), on-the-fly reconfiguration of the embedded widget, domain user deletion, and a *Top performing domains* section on the Dashboard. Secrets can now also be provided via environment variables, or files whose names come from environment variables. There's plenty under-the-hood changes that make Comentario more robust, too (migration to Angular 22, Vitest). Comentario is now also available in Polish.
