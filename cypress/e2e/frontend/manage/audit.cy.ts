@@ -87,6 +87,43 @@ context('Audit log', () => {
             AuditEntry.audience(cy.get('@entry')).should('have.text', 'Domain owners');
         });
 
+        it('filters by correlation ID, entered or followed from an entry', () => {
+            makeReadonly();
+            failLogin();
+            cy.loginViaApi(USERS.root, PATHS.manage.audit);
+            AuditLogPage.verify();
+
+            // Narrow the log down to the domain entry, and follow its correlation ID
+            ListFilter.enter('action', 'domain.');
+            AuditEntryList.messages(AuditLogPage.list).should('deep.eq', ['Changed domain read-only status']);
+            AuditEntryList.entries(AuditLogPage.list).as('entry');
+            AuditEntry.toggle(cy.get('@entry')).click();
+            AuditEntry.correlation(cy.get('@entry')).invoke('text').then(text => {
+                const id = text.trim();
+                AuditEntry.correlationLink(cy.get('@entry'))
+                    .should('have.attr', 'href', `/en/manage/audit?correlationId=${id}`)
+                    .click();
+
+                // The correlation ID replaces the filter, and leaves the URL
+                cy.isAt(PATHS.manage.audit);
+                ListFilter.tags().should('have.length', 1).and('contain.text', 'Correlation ID').and('contain.text', id);
+                AuditEntryList.messages(AuditLogPage.list).should('deep.eq', ['Changed domain read-only status']);
+
+                // Enter it by hand, as pasted with whitespace around, an invalid one being refused
+                ListFilter.clear();
+                AuditEntryList.messages(AuditLogPage.list).should('have.length', 4);
+                ListFilter.open('correlationId');
+                ListFilter.dialogTitle().should('have.text', 'Correlation ID');
+                ListFilter.inputValue().type('not-a-uuid');
+                ListFilter.inputValue().should('have.class', 'is-invalid');
+                ListFilter.btnApply().should('be.disabled');
+                ListFilter.inputValue().clear().type(`  ${id} {enter}`);
+                ListFilter.dialog().should('not.exist');
+                ListFilter.tag('correlationId').find('.filter-tag-value').should('have.text', id);
+                AuditEntryList.messages(AuditLogPage.list).should('deep.eq', ['Changed domain read-only status']);
+            });
+        });
+
         it('is narrowed down by the user properties\' links', () => {
             failLogin();
             cy.loginViaApi(USERS.root, PATHS.manage.users.id(USERS.king.id).props);

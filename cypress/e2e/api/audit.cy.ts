@@ -168,6 +168,53 @@ context('Audit log API', () => {
         });
     });
 
+    context('correlation', () => {
+
+        /** Correlation ID of the request that locked King out. */
+        let lockoutID: string;
+
+        /** Sign in as King with a wrong password, returning the response. */
+        const failLogin = () =>
+            cy.request({method: 'POST', url: '/api/auth/login', body: {email: USERS.king.email, password: 'wrong'}, failOnStatusCode: false});
+
+        before(() => {
+            cy.backendReset();
+
+            // With a single attempt allowed, the second failed one also locks King out: two entries of one request
+            cy.backendUpdateDynConfig({'auth.login.local.maxAttempts': 1});
+            failLogin().its('status').should('eq', 401);
+            failLogin().then(r => {
+                expect(r.status).eq(401);
+                lockoutID = r.headers['x-comentario-correlation-id'] as string;
+                expect(lockoutID).to.match(/^[0-9a-f-]{36}$/);
+            });
+        });
+
+        it('filters the entries of one request', () => {
+            cy.loginViaApi(USERS.root);
+            entries('/api/audit', {correlationId: lockoutID}).then(es => {
+                expect(actions(es)).to.deep.eq(['user.lock', 'auth.loginFailed']);
+                expect(es.every(e => e.correlationId === lockoutID)).to.be.true;
+            });
+
+            // The first attempt was a request of its own
+            entries('/api/audit', {action: 'auth.loginFailed'}).then(es => {
+                expect(es).to.have.length(2);
+                expect(es[0].correlationId).eq(lockoutID);
+                expect(es[1].correlationId).not.eq(lockoutID);
+            });
+
+            // Combined with other criteria, and for a request that recorded nothing
+            entries('/api/audit', {correlationId: lockoutID, action: 'user.'}).then(es => expect(actions(es)).to.deep.eq(['user.lock']));
+            entries('/api/audit', {correlationId: '0190a6f2-3c4d-7e8f-9a0b-1c2d3e4f5a6b'}).then(es => expect(es).to.be.empty);
+        });
+
+        it('refuses a malformed correlation ID', () => {
+            cy.loginViaApi(USERS.root);
+            get('/api/audit', {correlationId: 'not-a-uuid'}).its('status').should('eq', 422);
+        });
+    });
+
     context('page entries', () => {
 
         /** Page properties as they were before any changes. */

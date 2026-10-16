@@ -50,6 +50,7 @@ func AuditList(params api_general.AuditListParams, user *data.User) middleware.R
 		{&f.ActorUserID, params.ActorUserID},
 		{&f.ObjectID, params.ObjectID},
 		{&f.DomainID, params.DomainID},
+		{&f.CorrelationID, params.CorrelationID},
 		{&f.Before, params.Before},
 	} {
 		var errm *exmodels.Error

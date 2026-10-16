@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -385,6 +386,18 @@ func TestStmtListAuditEntries_filters(t *testing.T) {
 		ids[e.ID] = strings.TrimSpace(r.name) // The names are padded for alignment
 	}
 
+	// Two of Alice's entries are recorded within one request
+	reqID := uuid.New()
+	var inReq []uuid.UUID
+	for id, name := range ids {
+		if name == "aliceBansBob" || name == "aliceUpdatesDomain" {
+			inReq = append(inReq, id)
+		}
+	}
+	if _, err := db.Update("cm_audit_log").Set(goqu.Record{"correlation_id": reqID}).Where(goqu.C("id").In(inReq)).Executor().Exec(); err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+
 	tests := []struct {
 		name string
 		f    *AuditFilter
@@ -401,6 +414,8 @@ func TestStmtListAuditEntries_filters(t *testing.T) {
 		{"domain        ", &AuditFilter{DomainID: &domainID}, []string{"acmeWidget", "aliceUpdatesDomain"}},
 		{"outcome       ", &AuditFilter{Outcome: intf.AuditOutcomeFailed}, []string{"bobLoginFailed"}},
 		{"method        ", &AuditFilter{Method: "sso"}, []string{"bobSsoLogin"}},
+		{"correlation   ", &AuditFilter{CorrelationID: &reqID}, []string{"aliceUpdatesDomain", "aliceBansBob"}},
+		{"correlation, ?", &AuditFilter{CorrelationID: new(uuid.New())}, nil},
 		{"from/to       ", &AuditFilter{From: new(t0.Add(time.Minute)), To: new(t0.Add(3 * time.Minute))}, []string{"aliceBansBob", "bobLoginFailed"}},
 		{"audience      ", &AuditFilter{Audiences: []intf.AuditAudience{intf.AuditAudienceDomain}}, []string{"aliceUpdatesDomain"}},
 		{"subject       ", &AuditFilter{SubjectID: &bob.ID}, []string{"bobSsoLogin", "aliceBansBob", "bobLoginFailed"}},
@@ -685,5 +700,42 @@ func TestScrubAuditUser(t *testing.T) {
 	// IDs stay, so that the entries still tell what the account did
 	if e := get(idLogin); !e.ActorUserID.Valid || e.ActorUserID.UUID != alice.ID || !e.ObjectID.Valid || e.ObjectID.UUID != alice.ID {
 		t.Errorf("IDs not kept: actor %v, object %v", e.ActorUserID, e.ObjectID)
+	}
+}
+
+func TestAuditLog_correlationIDIndex(t *testing.T) {
+	// The correlation ID filter relies on an index, in both dialects
+	for _, dialect := range []string{"postgres", "sqlite3"} {
+		ddl, err := os.ReadFile(fmt.Sprintf("../../resources/db/%s/0011-audit-log.sql", dialect))
+		if err != nil {
+			t.Fatalf("os.ReadFile() error = %v", err)
+		}
+		if !regexp.MustCompile(`(?m)^create index \w+ +on cm_audit_log \(correlation_id\b`).Match(ddl) {
+			t.Errorf("%s: no index on cm_audit_log.correlation_id", dialect)
+		}
+	}
+
+	// And SQLite actually uses it
+	db := newAuditTestDB(t)
+	sqlText, args, err := stmtListAuditEntries(db, &AuditFilter{CorrelationID: new(uuid.New())}, sqliteJSONText).Prepared(true).ToSQL()
+	if err != nil {
+		t.Fatalf("ToSQL() error = %v", err)
+	}
+	rows, err := db.Db.(*sql.DB).Query("explain query plan "+sqlText, args...)
+	if err != nil {
+		t.Fatalf("Query() error = %v", err)
+	}
+	defer rows.Close()
+	var plan strings.Builder
+	for rows.Next() {
+		var id, parent, notUsed int
+		var detail string
+		if err := rows.Scan(&id, &parent, &notUsed, &detail); err != nil {
+			t.Fatalf("Scan() error = %v", err)
+		}
+		plan.WriteString(detail + "\n")
+	}
+	if !strings.Contains(plan.String(), "idx_audit_log_correlation_id") {
+		t.Errorf("query plan doesn't use the index:\n%s", plan.String())
 	}
 }

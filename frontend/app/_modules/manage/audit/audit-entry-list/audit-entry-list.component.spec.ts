@@ -176,6 +176,15 @@ describe('AuditEntryListComponent', () => {
         });
     });
 
+    it('links a correlation ID to the entries of its request', () => {
+        render(() => of({entries: [entry('1', {correlationId: '0190a6f2-3c4d-7e8f-9a0b-1c2d3e4f5a6b'}), entry('2')]}));
+        el.querySelectorAll<HTMLButtonElement>('.audit-entry-toggle').forEach(b => b.click());
+        fixture.detectChanges();
+        const links = el.querySelectorAll<HTMLAnchorElement>('.audit-entry-correlation-link');
+        expect(links.length).toBe(1);
+        expect(links[0].getAttribute('href')).toBe('/manage/audit?correlationId=0190a6f2-3c4d-7e8f-9a0b-1c2d3e4f5a6b');
+    });
+
     describe('details', () => {
 
         beforeEach(() => render(() => of({entries: [

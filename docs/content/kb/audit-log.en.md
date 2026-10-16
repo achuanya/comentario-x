@@ -131,7 +131,10 @@ Because an entry is a *snapshot*, it stays intact, and readable, after the domai
 
 ### Correlation ID
 
-All entries recorded while handling a single request share a **correlation ID**, which superusers see in the entry details. Every API response carries it in the `X-Comentario-Correlation-Id` header, so if you look up a request in the browser's developer tools you can tell exactly which entries it produced, and vice versa.
+All entries recorded while handling a single request share a **correlation ID**, which superusers see in the entry details. For example, the failed sign-in attempt that locks an account out records both the attempt and the lockout, under the same correlation ID.
+
+* To see every entry of the same request, click the *Related entries* link next to the correlation ID in the entry details. This opens the [log](#instance-wide-log-superusers) filtered by that correlation ID alone.
+* Every API response carries the correlation ID in the `X-Comentario-Correlation-Id` header. To find out what a particular request recorded, copy the header's value from the browser's developer tools, and [filter](#filtering-the-log) the log by it.
 
 ## Who sees what
 
@@ -168,6 +171,7 @@ Click **Filter** to narrow the log down by one or more criteria. Each criterion 
 
 * **Source** — *Comentario* itself, or a specific plugin.
 * **Action** — an exact action name, such as `auth.login`, or a prefix ending with a dot, such as `user.`, to match a whole group of actions.
+* **Correlation ID** — the entries recorded within a single [request](#correlation-id).
 * **Object type** — users, domains, pages, comments, webhooks, or configuration.
 * **Outcome** — succeeded, denied, or failed.
 * **Authentication** — the authentication method of sign-ins and sign-ups: local, Single Sign-On, or federated.

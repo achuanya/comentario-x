@@ -107,6 +107,8 @@ export class AuditEntryListComponent {
     /** Format a value from an entry's details for display. */
     readonly formatValue = formatValue;
 
+    readonly Paths = Paths;
+
     /** IDs of the entries whose details are expanded. */
     readonly expanded = signal<ReadonlySet<string>>(new Set());
 

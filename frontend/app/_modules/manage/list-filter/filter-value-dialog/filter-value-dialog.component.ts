@@ -31,5 +31,6 @@ export class FilterValueDialogComponent {
             required(p.value);
             pattern(p.value, () => this.criterion()?.pattern());
         },
-        {submission: {action: async f => this.activeModal.close(f.value().value())}});
+        // The value is trimmed, as it's often pasted from elsewhere
+        {submission: {action: async f => this.activeModal.close(f.value().value().trim())}});
 }

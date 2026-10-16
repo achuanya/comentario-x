@@ -4949,6 +4949,12 @@ paths:
             - denied
             - failed
         - in: query
+          name: correlationId
+          required: false
+          description: Optional ID shared by all entries recorded within one request or task
+          type: string
+          format: uuid
+        - in: query
           name: method
           required: false
           description: Optional authentication method recorded with sign-ins and sign-ups

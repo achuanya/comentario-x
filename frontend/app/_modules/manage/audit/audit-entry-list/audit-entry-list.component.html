@@ -131,7 +131,12 @@
                             @if (e.correlationId) {
                                 <div>
                                     <dt i18n>Correlation ID</dt>
-                                    <dd><code appCopyText class="text-copyable">{{ e.correlationId }}</code></dd>
+                                    <dd>
+                                        <code appCopyText class="text-copyable audit-entry-correlation">{{ e.correlationId }}</code>
+                                        <a [routerLink]="Paths.manage.audit" [queryParams]="{correlationId: e.correlationId}"
+                                           class="btn btn-sm btn-link py-0 audit-entry-correlation-link"
+                                           i18n>Related entries</a>
+                                    </dd>
                                 </div>
                             }
                         </dl>

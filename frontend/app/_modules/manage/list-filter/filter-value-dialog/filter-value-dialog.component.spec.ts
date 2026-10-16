@@ -53,6 +53,13 @@ describe('FilterValueDialogComponent', () => {
         expect(close).toHaveBeenCalledWith('2026-10-13');
     });
 
+    it('trims an entered value', async () => {
+        edit({});
+        component.valueModel.set({value: '  pasted\n'});
+        await submit(component.valueForm);
+        expect(close).toHaveBeenCalledWith('pasted');
+    });
+
     it('applies no empty value nor one not matching the pattern', async () => {
         edit({pattern: /^\d+$/});
         await submit(component.valueForm);

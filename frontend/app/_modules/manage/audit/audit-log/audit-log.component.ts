@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiGeneralService, AuditOutcome } from '../../../../../generated-api';
 import { ConfigService } from '../../../../_services/config.service';
@@ -22,6 +22,8 @@ interface AuditLogFilter {
     pluginId: string;
     /** Action name, or its beginning ending with a dot. */
     action: string;
+    /** ID shared by the entries recorded within one request or task. */
+    correlationId: string;
     /** Type of the object acted on. */
     objectType: string;
     /** Outcome of the action. */
@@ -40,10 +42,27 @@ type AuditLogQueryParam = 'actorUserId' | 'objectType' | 'objectId' | 'domainId'
 /** Valid action filter: an action name, or its beginning ending with a dot. */
 const ActionFilterPattern = /^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*\.?$/;
 
+/** Valid correlation ID filter: a UUID, possibly surrounded by whitespace, which the filter dialog trims. */
+const CorrelationIdPattern = /^\s*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\s*$/i;
+
+/** Empty filter. */
+const EmptyFilter: AuditLogFilter = {
+    pluginId: '',
+    action: '',
+    correlationId: '',
+    objectType: '',
+    outcome: '',
+    method: '',
+    from: '',
+    to: '',
+};
+
 /**
  * The audit log of the whole instance, for superusers. The filter is made up of criteria picked one at a time from the
  * "Filter" dropdown and shown as removable tags. Besides, the log can be narrowed down to an actor, an object, or a
- * domain with query parameters, which is how other pages link to it; these are shown as tags, too.
+ * domain with query parameters, which is how other pages link to it; these are shown as tags, too. A correlation ID
+ * given in the query, which is how an entry links to the others of its request, replaces the filter and the narrowing
+ * down instead, so that every entry of the request shows.
  */
 @Component({
     selector: 'app-audit-log',
@@ -76,6 +95,9 @@ export class AuditLogComponent {
     /** ID of the domain to narrow the log down to, from the query. */
     readonly domainId = input<string>();
 
+    /** Correlation ID to filter the log by, from the query, which then takes the place of the filter. */
+    readonly correlationId = input<string>();
+
     /** Sources the log can be filtered by: Comentario itself ('none' for no plugin) and the loaded plugins. */
     readonly sourceOptions: FilterOption[] = [
         {value: 'none', label: $localize`Comentario`},
@@ -96,7 +118,7 @@ export class AuditLogComponent {
         {value: 'federated', label: $localize`Federated`},
     ];
 
-    readonly filterModel = signal<AuditLogFilter>({pluginId: '', action: '', objectType: '', outcome: '', method: '', from: '', to: ''});
+    readonly filterModel = signal<AuditLogFilter>({...EmptyFilter});
 
     /** Debounced filter. */
     readonly filter = inject(ViewFilterSortService).filterSignal<AuditLogFilter>('auditLog', this.filterModel);
@@ -110,6 +132,7 @@ export class AuditLogComponent {
         // storage) is left out
         const objectType = objectId ? this.objectType() : f.objectType;
         const action = ActionFilterPattern.test(f.action) ? f.action : undefined;
+        const correlationId = CorrelationIdPattern.test(f.correlationId) ? f.correlationId.trim() : undefined;
         return before => this.api.auditList(
             f.pluginId || undefined,
             action,
@@ -118,14 +141,31 @@ export class AuditLogComponent {
             objectId,
             this.domainId(),
             f.outcome || undefined,
+            correlationId,
             f.method || undefined,
             AuditLogComponent.dayStart(f.from, 0),
             AuditLogComponent.dayStart(f.to, 1),
             before);
     });
 
-    readonly ActionFilterPattern = ActionFilterPattern;
+    readonly ActionFilterPattern  = ActionFilterPattern;
+    readonly CorrelationIdPattern = CorrelationIdPattern;
     readonly Paths = Paths;
+
+    constructor() {
+        // A correlation ID in the query becomes the whole filter, and leaves the query, so that the filter can be edited
+        effect(() => {
+            const id = this.correlationId();
+            if (id && CorrelationIdPattern.test(id)) {
+                untracked(() => {
+                    this.filterModel.set({...EmptyFilter, correlationId: id.trim()});
+                    void this.router.navigate(
+                        [],
+                        {queryParams: {correlationId: null}, queryParamsHandling: 'merge', replaceUrl: true});
+                });
+            }
+        });
+    }
 
     /**
      * Remove the given parameters of the narrowing down from the query.

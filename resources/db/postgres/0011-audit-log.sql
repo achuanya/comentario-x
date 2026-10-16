@@ -32,3 +32,4 @@ create index idx_audit_log_domain_id        on cm_audit_log (domain_id, ts_creat
 create index idx_audit_log_object           on cm_audit_log (object_type, object_id, ts_created);
 create index idx_audit_log_actor_user_id    on cm_audit_log (actor_user_id, ts_created);
 create index idx_audit_log_plugin_id_action on cm_audit_log (plugin_id, action, ts_created);
+create index idx_audit_log_correlation_id   on cm_audit_log (correlation_id);

@@ -63,19 +63,20 @@ type AuditService interface {
 
 // AuditFilter selects audit entries to list. A zero value selects all of them
 type AuditFilter struct {
-	PluginIDs   []string             // IDs of the plugins that recorded the entries, an empty one standing for the host; empty for any
-	Action      string               // Action name, or its beginning ending with a dot ("user." for user.*); empty for any
-	ActorUserID *uuid.UUID           // ID of the acting user
-	ObjectType  string               // Type of the object acted on
-	ObjectID    *uuid.UUID           // ID of the object acted on
-	DomainID    *uuid.UUID           // ID of the domain the entries belong to
-	Outcome     intf.AuditOutcome    // Outcome of the action
-	Method      string               // Authentication method recorded in the entries' details
-	From        *time.Time           // Earliest time of the entries, inclusive
-	To          *time.Time           // Latest time of the entries, exclusive
-	Audiences   []intf.AuditAudience // Audiences the entries must be meant for; empty for any
-	SubjectID   *uuid.UUID           // ID of a user who must be either the actor or the object (of type user)
-	Before      *uuid.UUID           // ID of the last entry of the previous page; nil for the first page
+	PluginIDs     []string             // IDs of the plugins that recorded the entries, an empty one standing for the host; empty for any
+	Action        string               // Action name, or its beginning ending with a dot ("user." for user.*); empty for any
+	ActorUserID   *uuid.UUID           // ID of the acting user
+	ObjectType    string               // Type of the object acted on
+	ObjectID      *uuid.UUID           // ID of the object acted on
+	DomainID      *uuid.UUID           // ID of the domain the entries belong to
+	Outcome       intf.AuditOutcome    // Outcome of the action
+	CorrelationID *uuid.UUID           // ID shared by the entries recorded within one request or task
+	Method        string               // Authentication method recorded in the entries' details
+	From          *time.Time           // Earliest time of the entries, inclusive
+	To            *time.Time           // Latest time of the entries, exclusive
+	Audiences     []intf.AuditAudience // Audiences the entries must be meant for; empty for any
+	SubjectID     *uuid.UUID           // ID of a user who must be either the actor or the object (of type user)
+	Before        *uuid.UUID           // ID of the last entry of the previous page; nil for the first page
 }
 
 // AddPluginID adds the given ID to the PluginIDs list
@@ -385,6 +386,9 @@ func stmtListAuditEntries(x persistence.DBX, f *AuditFilter, jsonText func(col, 
 	}
 	if f.Outcome != "" {
 		q = q.Where(goqu.C("outcome").Eq(string(f.Outcome)))
+	}
+	if f.CorrelationID != nil {
+		q = q.Where(goqu.C("correlation_id").Eq(f.CorrelationID))
 	}
 	if f.Method != "" {
 		// No index serves this one: the other filters, and the time, narrow the rows down first

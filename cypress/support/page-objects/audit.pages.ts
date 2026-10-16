@@ -31,10 +31,12 @@ export class AuditEntry {
     static readonly toggle     = (entry: Cypress.Chainable) => entry.find('.audit-entry-toggle');
 
     /** Details, only there when the entry is expanded. */
-    static readonly details     = (entry: Cypress.Chainable) => entry.find('.audit-entry-details');
-    static readonly changeCells = (entry: Cypress.Chainable) => entry.find('.audit-entry-changes tbody td');
-    static readonly action      = (entry: Cypress.Chainable) => entry.find('.audit-entry-action');
-    static readonly audience    = (entry: Cypress.Chainable) => entry.find('.audit-entry-audience');
+    static readonly details         = (entry: Cypress.Chainable) => entry.find('.audit-entry-details');
+    static readonly changeCells     = (entry: Cypress.Chainable) => entry.find('.audit-entry-changes tbody td');
+    static readonly action          = (entry: Cypress.Chainable) => entry.find('.audit-entry-action');
+    static readonly audience        = (entry: Cypress.Chainable) => entry.find('.audit-entry-audience');
+    static readonly correlation     = (entry: Cypress.Chainable) => entry.find('.audit-entry-correlation');
+    static readonly correlationLink = (entry: Cypress.Chainable) => this.correlation(entry).find('a');
 }
 
 /**
