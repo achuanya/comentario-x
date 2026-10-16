@@ -36,6 +36,9 @@ data:
     -- Cleanup obsolete stats
     delete from cm_domain_page_views where ts_created < current_timestamp - interval '30 days';
 
+    -- Cleanup stale audit records
+    delete from cm_audit_log where ts_created < current_timestamp - interval '30 days';
+
     -- Reset the dynamic config to its defaults
     delete from cm_configuration;
     delete from cm_domain_configuration;

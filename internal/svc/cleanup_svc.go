@@ -38,9 +38,13 @@ func NewCleanupService(db *persistence.Database) CleanupService {
 		newCleaner("stale webhook deliveries", "Removed %d stale webhook deliveries", util.OneDay, cs.cleanupStaleWebhookDeliveries),
 		newCleaner("domain comment count", "Updated comment count in %d domains", 12*time.Hour, cs.updateDomainCommentCounts),
 		newCleaner("domain page comment count", "Updated comment count in %d domain pages", 12*time.Hour, cs.updateDomainPageCommentCounts),
+		newBatchCleaner("stale audit entries", "Removed %d stale audit entries", 12*time.Hour, auditCleanupBatchSize, cs.cleanupStaleAuditEntries),
 	}
 	return cs
 }
+
+// auditCleanupBatchSize is the maximum number of audit entries deleted by a single statement
+const auditCleanupBatchSize = 10_000
 
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -61,6 +65,7 @@ type cleaner struct {
 	logFmt   string                        // Log line format, using %d as a placeholder for the number of rows affected by the Executable
 	interval time.Duration                 // Sleep interval between consecutive runs
 	proc     func() persistence.Executable // Cleanup procedure, which returns an Executable to execute
+	batch    int64                         // Maximum number of rows the Executable affects, which makes a run repeat it while it affects that many; 0 for no limit
 	stop     chan bool                     // Cleaner stop signal
 }
 
@@ -72,17 +77,36 @@ func (c *cleaner) String() string {
 	return fmt.Sprintf("*cleaner[title=%q]", c.title)
 }
 
-// run the cleaner routine
-func (c *cleaner) run() (i int64, err error) {
-	var res sql.Result
-	if res, err = c.proc().Executor().Exec(); err != nil {
-		logger.Errorf("cleanupService.runCleaner/Exec[%s]: %v", c, err)
+// newBatchCleaner instantiates and returns a new cleaner whose procedure affects at most batch rows at a time, so that a
+// run repeats it for as long as it affects that many. The procedure is given the batch size as its limit
+func newBatchCleaner(title, logFmt string, interval time.Duration, batch uint, proc func(limit uint) persistence.Executable) *cleaner {
+	c := newCleaner(title, logFmt, interval, func() persistence.Executable { return proc(batch) })
+	c.batch = int64(batch)
+	return c
+}
 
-	} else if i, err = res.RowsAffected(); err != nil {
-		logger.Errorf("cleanupService.runCleaner/RowsAffected[%s]: %v", c, err)
+// run the cleaner routine, returning the total number of rows affected
+func (c *cleaner) run() (total int64, err error) {
+	for {
+		var res sql.Result
+		var i int64
+		if res, err = c.proc().Executor().Exec(); err != nil {
+			logger.Errorf("cleanupService.runCleaner/Exec[%s]: %v", c, err)
+			break
+		} else if i, err = res.RowsAffected(); err != nil {
+			logger.Errorf("cleanupService.runCleaner/RowsAffected[%s]: %v", c, err)
+			break
+		}
+		total += i
 
-	} else if i > 0 {
-		logger.Infof(c.logFmt, i)
+		// A full batch may have more rows after it, unless the cleaner is being stopped. The stop signal is only looked
+		// at, and left for runCleaner() to act on
+		if c.batch <= 0 || i < c.batch || len(c.stop) > 0 {
+			break
+		}
+	}
+	if total > 0 {
+		logger.Infof(c.logFmt, total)
 	}
 	return
 }
@@ -167,6 +191,12 @@ func (svc *cleanupService) cleanupStaleWebhookDeliveries() persistence.Executabl
 		Where(
 			goqu.C("status").In(data.WebhookTerminalDeliveryStatuses),
 			goqu.I("ts_created").Lt(time.Now().UTC().Add(-retainFor)))
+}
+
+// cleanupStaleAuditEntries removes up to limit audit entries that have outlived the retention period. It runs even when
+// the audit log is disabled, so that the entries recorded before still go in time
+func (svc *cleanupService) cleanupStaleAuditEntries(limit uint) persistence.Executable {
+	return stmtDeleteStaleAuditEntries(svc.dbx(), time.Now().UTC().Add(-util.AuditRetention), limit)
 }
 
 // countedCommentsFilter returns a filter matching the comments that count towards the domain/page comment counts,

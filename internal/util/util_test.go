@@ -903,6 +903,30 @@ func TestRandomBytesLength(t *testing.T) {
 	}
 }
 
+func TestRequestCorrelationID(t *testing.T) {
+	// A request without an ID, and no request at all, have none
+	r := httptest.NewRequest(http.MethodGet, "http://foo/bar", nil)
+	if _, ok := RequestCorrelationID(r); ok {
+		t.Error("RequestCorrelationID() ok = true for a request without an ID")
+	}
+	if _, ok := RequestCorrelationID(nil); ok {
+		t.Error("RequestCorrelationID() ok = true for a nil request")
+	}
+
+	// A request given an ID keeps it, also in a clone, and each request gets a different one
+	r1, id1 := RequestWithCorrelationID(r)
+	r2, _ := RequestWithCorrelationID(r)
+	if id, ok := RequestCorrelationID(r1); !ok || id != id1 {
+		t.Fatalf("RequestCorrelationID() = %s, %v, want %s, true", id, ok, id1)
+	}
+	if id, _ := RequestCorrelationID(r1.Clone(r1.Context())); id != id1 {
+		t.Errorf("RequestCorrelationID() of a clone = %s, want %s", id, id1)
+	}
+	if id2, _ := RequestCorrelationID(r2); id2 == id1 {
+		t.Errorf("RequestCorrelationID() = %s for two different requests", id1)
+	}
+}
+
 func TestRequestReplacePath(t *testing.T) {
 	tests := []struct {
 		name    string

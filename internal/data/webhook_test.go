@@ -181,6 +181,44 @@ func TestDomainWebhook_ToDTO_noSecret(t *testing.T) {
 
 // TestWebhookEventTypes_consistent guards the registry against the two mistakes copy-pasting an entry invites: a key
 // that doesn't match the entry's own ID, and a description key left pointing at the event type it was copied from
+func TestDomainWebhook_RedactedURL(t *testing.T) {
+	for _, tt := range []struct {
+		name, url, want string
+	}{
+		{"origin only      ", "https://example.com", "https://example.com"},
+		{"root path        ", "https://example.com/", "https://example.com"},
+		{"port             ", "http://example.com:8080/", "http://example.com:8080"},
+		{"path             ", "https://hooks.slack.com/services/T0/B0/secret", "https://hooks.slack.com/…"},
+		{"query            ", "https://example.com/?token=secret", "https://example.com/…"},
+		{"fragment         ", "https://example.com#secret", "https://example.com/…"},
+		{"credentials      ", "https://user:secret@example.com/", "https://example.com/…"},
+		{"no scheme or host", "example.com/hook", "…"},
+		{"unparseable      ", "https://exa mple.com:x/", "…"},
+		{"empty            ", "", "…"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := (&DomainWebhook{URL: tt.url}).RedactedURL(); got != tt.want {
+				t.Errorf("RedactedURL() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDomainWebhook_DisplayName(t *testing.T) {
+	for _, tt := range []struct {
+		name, whName, url, want string
+	}{
+		{"named  ", "Slack", "https://hooks.slack.com/services/T0/B0/secret", "Slack"},
+		{"unnamed", "", "https://hooks.slack.com/services/T0/B0/secret", "https://hooks.slack.com/…"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := (&DomainWebhook{Name: tt.whName, URL: tt.url}).DisplayName(); got != tt.want {
+				t.Errorf("DisplayName() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestWebhookEventTypes_consistent(t *testing.T) {
 	seenKeys := map[string]WebhookEventType{}
 	for id, m := range WebhookEventTypes {
@@ -327,5 +365,20 @@ func TestDomainWebhook_DisableReason(t *testing.T) {
 				t.Errorf("DisableReason() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestDomainWebhook_EventsString(t *testing.T) {
+	a := &DomainWebhook{Events: []WebhookEventType{WebhookEventCommentUpdated, WebhookEventCommentCreated}}
+	b := &DomainWebhook{Events: []WebhookEventType{WebhookEventCommentCreated, WebhookEventCommentUpdated}}
+	if got, want := a.EventsString(), "comment.created,comment.updated"; got != want {
+		t.Errorf("EventsString() = %q, want %q", got, want)
+	}
+	// The order a subscription is listed in isn't a change
+	if a.EventsString() != b.EventsString() {
+		t.Error("EventsString() differs for the same subscription listed in another order")
+	}
+	if got := (&DomainWebhook{}).EventsString(); got != "" {
+		t.Errorf("EventsString() = %q for no events, want \"\"", got)
 	}
 }

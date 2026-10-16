@@ -1,0 +1,156 @@
+@let rws = rows();
+<div *appLoader="!rws.length && rsEntriesPage.isLoading()">
+    <!-- Entry list -->
+    <div class="list-group audit-entry-list">
+        @for (row of rws; track row.entry.id) {
+            @let e = row.entry;
+            @let isOpen = expanded().has(e.id!);
+            <div animate.enter="fade-in" class="list-group-item audit-entry">
+                <!-- Message, outcome, and source -->
+                <div class="list-group-item-header p-0 row align-items-center">
+                    <!-- Details toggle + message + outcome -->
+                    <div class="col-12 col-sm">
+                        <button [class.collapsed]="!isOpen" [attr.aria-expanded]="isOpen"
+                                [attr.aria-controls]="'audit-entry-details-' + e.id" (click)="toggle(e.id)"
+                                type="button" class="btn btn-link ps-0 collapse-toggler audit-entry-toggle"
+                                title="Details" i18n-title>
+                            <!-- Chevron icon -->
+                            <fa-icon [icon]="faChevronDown" class="me-2"/>
+
+                            <!-- Message -->
+                            <span class="fw-bold text-dark audit-entry-message">{{ e.message || e.action }}</span>
+                        </button>
+
+                        <!-- Outcome -->
+                        @switch (e.outcome) {
+                            @case ('denied') {<span class="badge bg-danger ms-2 audit-entry-outcome">{{ e.outcome | auditOutcome }}</span>}
+                            @case ('failed') {<span class="badge bg-warning text-dark ms-2 audit-entry-outcome">{{ e.outcome | auditOutcome }}</span>}
+                        }
+
+                        <!-- Plugin icon + ID -->
+                        @if (e.pluginId) {
+                            <span class="badge rounded-pill bg-secondary ms-2 audit-entry-source" title="Recorded by plugin" i18n-title>
+                                <fa-icon [icon]="faPuzzlePiece" class="me-1"/>{{ e.pluginId }}
+                            </span>
+                        }
+                    </div>
+
+                    <!-- Time -->
+                    <div class="col-12 col-sm-auto">
+                        <div class="small text-dimmed audit-entry-time">{{ e.createdTime | datetime }}</div>
+                    </div>
+                </div>
+
+                <!-- Actor and object -->
+                <div class="small">
+                    <span class="audit-entry-actor">
+                        @if (e.actorKind === 'system' || e.actorKind === 'anonymous') {
+                            <span class="fst-italic">{{ e.actorKind | auditActorKind }}</span>
+                        } @else if (row.actorLink) {
+                            <a [routerLink]="row.actorLink">{{ e.actorName }}</a>
+                        } @else if (!e.actorName) {
+                            <!-- The name is scrubbed once the user is deleted -->
+                            <span class="fst-italic" i18n>Deleted user</span>
+                        } @else {
+                            {{ e.actorName }}
+                        }
+                    </span>
+                    <span class="px-2">·</span>
+                    <span class="audit-entry-object">
+                        <span class="colon me-1">{{ e.objectType | auditObjectType }}</span>
+                        @if (row.objectLink) {
+                            <a [routerLink]="row.objectLink">{{ e.objectName }}</a>
+                        } @else if (!e.objectName && e.objectType === 'user') {
+                            <!-- The name is scrubbed once the user is deleted -->
+                            <span class="fst-italic" i18n>Deleted user</span>
+                        } @else {
+                            {{ e.objectName }}
+                        }
+                    </span>
+                </div>
+
+                <!-- Details -->
+                @if (isOpen) {
+                    <div [id]="'audit-entry-details-' + e.id" animate.enter="fade-in" class="mt-2 small audit-entry-details">
+                        <!-- Field changes -->
+                        @if (row.changes.length) {
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-2 audit-entry-changes">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" i18n>Field</th>
+                                            <th scope="col" i18n>Old value</th>
+                                            <th scope="col" i18n>New value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (c of row.changes; track $index) {
+                                            <tr>
+                                                <td>{{ c.key }}</td>
+                                                @if (c.old === undefined && c.new === undefined) {
+                                                    <td colspan="2" class="fst-italic text-dimmed" i18n>(changed, not recorded)</td>
+                                                } @else {
+                                                    <td class="text-break">{{ formatValue(c.old) }}</td>
+                                                    <td class="text-break">{{ formatValue(c.new) }}</td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+
+                        <dl class="detail-table">
+                            <!-- Action -->
+                            <div>
+                                <dt i18n>Action</dt>
+                                <dd><code appCopyText class="text-copyable audit-entry-action">{{ e.action }}</code></dd>
+                            </div>
+                            <!-- Other details -->
+                            @for (d of row.details; track d.key) {
+                                <div class="audit-entry-detail">
+                                    <dt>{{ d.key }}</dt>
+                                    <dd class="text-wrap text-break">{{ d.value }}</dd>
+                                </div>
+                            }
+                            <!-- IP -->
+                            @if (e.ip) {
+                                <div>
+                                    <dt i18n>IP</dt>
+                                    <dd class="audit-entry-ip">{{ e.ip }}</dd>
+                                </div>
+                            }
+                            <!-- Audience -->
+                            @if (e.audience) {
+                                <div>
+                                    <dt i18n>Visible to</dt>
+                                    <dd class="audit-entry-audience">{{ e.audience | auditAudience }}</dd>
+                                </div>
+                            }
+                            <!-- Correlation ID -->
+                            @if (e.correlationId) {
+                                <div>
+                                    <dt i18n>Correlation ID</dt>
+                                    <dd>
+                                        <code appCopyText class="text-copyable audit-entry-correlation">{{ e.correlationId }}</code>
+                                        <a [routerLink]="Paths.manage.audit" [queryParams]="{correlationId: e.correlationId}"
+                                           class="btn btn-sm btn-link py-0 audit-entry-correlation-link"
+                                           i18n>Related entries</a>
+                                    </dd>
+                                </div>
+                            }
+                        </dl>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <!-- List footer -->
+    @if (!limit()) {
+        <app-list-footer [canLoadMore]="canLoadMore()" [loading]="rsEntriesPage.isLoading()" [count]="rws.length"
+                         (loadMore)="loadMore()"/>
+    } @else if (!rws.length) {
+        <app-list-footer [count]="0"/>
+    }
+</div>

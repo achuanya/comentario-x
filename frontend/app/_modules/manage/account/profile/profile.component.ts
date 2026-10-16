@@ -11,6 +11,7 @@ import { ApiGeneralService, CurUserUpdateRequest } from '../../../../../generate
 import { NoticeService } from '../../../../_services/notice.service';
 import { PluginService } from '../../../plugin/_services/plugin.service';
 import { Paths } from '../../../../_utils/consts';
+import { Utils } from '../../../../_utils/utils';
 import { ConfigService } from '../../../../_services/config.service';
 import { InstanceConfigItemKey } from '../../../../_models/config';
 import { CopyTextDirective } from '../../../tools/_directives/copy-text.directive';
@@ -24,6 +25,7 @@ import { ValidationErrorsDirective } from '../../../tools/validation-errors/vali
 import { PasswordInputDirective } from '../../../tools/password-input/password-input.directive';
 import { SubmitFormDirective } from '../../../tools/_directives/submit-form.directive';
 import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
+import { AuditEntryListComponent, AuditEntrySource } from '../../audit/audit-entry-list/audit-entry-list.component';
 
 @Component({
     selector: 'app-profile',
@@ -43,6 +45,7 @@ import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outle
         PasswordInputDirective,
         SubmitFormDirective,
         NoticeOutletComponent,
+        AuditEntryListComponent,
     ],
     templateUrl: './profile.component.html',
 })
@@ -93,6 +96,13 @@ export class ProfileComponent {
         // Email change isn't possible
         return undefined;
     });
+
+    /**
+     * Source of the audit entries about the user's account, such as sign-ins and password changes. Starts anew whenever
+     * the principal is updated, which saving the profile does.
+     */
+    readonly securitySource = computed<AuditEntrySource>(() =>
+        Utils.dependentValue(before => this.api.curUserAuditList(before), this.principalUpdated));
 
     /** UI plugs destined for the profile page. */
     readonly plugs = inject(PluginService).uiPlugsForLocation('profile');

@@ -1,0 +1,48 @@
+@if (criterion(); as c) {
+    @let editor = c.editor();
+    @let pick = !editor && c.kind() === 'select';
+    <form [formRoot]="valueForm">
+        <!-- Modal header -->
+        <div class="modal-header">
+            <h5 class="modal-title">{{ c.label() }}</h5>
+            <button type="button" class="btn-close" (click)="activeModal.dismiss()" aria-label="Close" i18n-aria-label></button>
+        </div>
+
+        <!-- Modal body -->
+        <div class="modal-body">
+            @if (editor) {
+                <ng-container [ngTemplateOutlet]="editor.template" [ngTemplateOutletContext]="{$implicit: valueForm.value}"/>
+            } @else {
+                @switch (c.kind()) {
+                    @case ('select') {
+                        <!-- Picking an option applies it right away -->
+                        <div class="list-group" id="filterOptions">
+                            @for (o of c.options(); track o.value) {
+                                <button type="button" class="list-group-item list-group-item-action filter-option"
+                                        [attr.data-value]="o.value" (click)="activeModal.close(o.value)">{{ o.label }}</button>
+                            }
+                        </div>
+                    }
+                    @case ('date') {
+                        <input [formField]="valueForm.value" id="filterValue" type="date" class="form-control skip-valid"
+                               [attr.aria-label]="c.label()" ngbAutofocus>
+                    }
+                    @default {
+                        <input [formField]="valueForm.value" id="filterValue" type="search"
+                               [class.is-invalid]="valueForm.value().dirty() && valueForm.value().invalid()"
+                               class="form-control skip-valid" [attr.placeholder]="c.placeholder()"
+                               [attr.aria-label]="c.label()" ngbAutofocus>
+                    }
+                }
+            }
+        </div>
+
+        <!-- Modal footer -->
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline-dark" (click)="activeModal.dismiss()" i18n>Cancel</button>
+            @if (!pick) {
+                <button type="submit" class="btn btn-primary" id="filterApply" [disabled]="valueForm().invalid()" i18n>Apply</button>
+            }
+        </div>
+    </form>
+}

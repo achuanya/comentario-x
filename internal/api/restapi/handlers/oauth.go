@@ -15,6 +15,7 @@ import (
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"github.com/markbates/goth"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
@@ -41,23 +42,23 @@ func AuthOauthCallback(params api_general.AuthOauthCallbackParams) middleware.Re
 // AuthOauthCallbackPost handles callbacks from providers using the form_post response mode (e.g. Apple)
 func AuthOauthCallbackPost(params api_general.AuthOauthCallbackPostParams) middleware.Responder {
 	if err := params.HTTPRequest.ParseForm(); err != nil {
-		return oauthFailure(false, "failed to parse form data", err)
+		return newOauthAttempt(params.HTTPRequest, params.Provider).fail(false, "failed to parse form data", err)
 	}
 	return authOauthCallback(params.HTTPRequest, params.HTTPRequest.PostForm, params.Provider)
 }
 
 // authOauthCallback handles a federated authentication callback, delivered as either a GET or a POST request
 func authOauthCallback(req *http.Request, reqParams url.Values, providerID string) middleware.Responder {
-	// SSO authentication is a special case
-	var provider goth.Provider
-	var idpID string
-	if providerID != "sso" {
-		idpID = providerID
+	// Collect what the attempt is about as it becomes known, to record it should it fail
+	att := newOauthAttempt(req, providerID)
 
-		// It's a goth provider: find it
+	// SSO authentication is a special case. Otherwise, it's a goth provider: find it
+	var provider goth.Provider
+	idpID := att.idpID
+	if idpID != "" {
 		var errm *exmodels.Error
 		if provider, errm = Verifier.FederatedIdProvider(models.FederatedIdpID(idpID)); errm != nil {
-			return errm
+			return att.failErr(errm)
 		}
 	}
 	sso := provider == nil
@@ -65,29 +66,30 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 	// Obtain the auth session ID from the cookie
 	var authSession *data.AuthSession
 	if cookie, err := req.Cookie(util.CookieNameAuthSession); err != nil {
-		return oauthFailure(false, "auth session cookie missing", err)
+		return att.fail(false, "auth session cookie missing", err)
 
 		// Parse the session ID
 	} else if authSessID, err := uuid.Parse(cookie.Value); err != nil {
-		return oauthFailure(false, "invalid auth session ID", err)
+		return att.fail(false, "invalid auth session ID", err)
 
 		// Find and delete the session
 	} else if authSession, err = svc.Services.AuthSessionService(nil).TakeByID(&authSessID); errors.Is(err, svc.ErrNotFound) {
-		return oauthFailure(false, "auth session not found", fmt.Errorf("no auth session found with ID=%v: %w", authSessID, err))
+		return att.fail(false, "auth session not found", fmt.Errorf("no auth session found with ID=%s: %w", authSessID, err))
 
 	} else if err != nil {
 		// Any other DB-related error
-		return oauthFailureInternal(false, err)
+		return att.failInternal(false, err)
 	}
+	att.host = authSession.Host
 
 	// Obtain the token
 	token, err := svc.Services.TokenService(nil).FindByValue(authSession.TokenValue, false)
 	if err != nil {
-		return oauthFailureInternal(false, err)
+		return att.failInternal(false, err)
 
 		// Make sure the token is still anonymous
 	} else if !token.IsAnonymous() {
-		return oauthFailure(false, exmodels.ErrorBadToken.Message, fmt.Errorf("token isn't anonymous but belongs to user %v", &token.Owner))
+		return att.fail(false, exmodels.ErrorBadToken.Message, fmt.Errorf("token isn't anonymous but belongs to user %s", &token.Owner))
 	}
 
 	// If it's a commenter login/signup, find the domain the user is authenticating on
@@ -95,12 +97,12 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 	if authSession.Host != "" {
 		domain, err = svc.Services.DomainService(nil).FindByHost(authSession.Host)
 		if err != nil {
-			return oauthFailureInternal(false, err)
+			return att.failInternal(false, err)
 		}
 
 	} else if sso {
 		// Host is mandatory for SSO
-		return oauthFailure(false, "host is missing in request", nil)
+		return att.fail(false, "host is missing in request", nil)
 	}
 
 	var fedUser goth.User
@@ -112,7 +114,7 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 	if sso {
 		// Validate domain SSO config
 		if errm := Verifier.DomainSSOConfig(domain); errm != nil {
-			return errm
+			return att.failErr(errm)
 		}
 
 		nonIntSSO = domain.SSONonInteractive
@@ -121,26 +123,26 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 		payload := ssoPayload{}
 		var payloadBytes []byte
 		if s := reqParams.Get("payload"); s == "" {
-			return oauthFailure(nonIntSSO, "payload is missing", nil)
+			return att.fail(nonIntSSO, "payload is missing", nil)
 		} else if payloadBytes, err = hex.DecodeString(s); err != nil {
-			return oauthFailure(nonIntSSO, "payload: invalid hex encoding", err)
+			return att.fail(nonIntSSO, "payload: invalid hex encoding", err)
 		} else if err = json.Unmarshal(payloadBytes, &payload); err != nil {
-			return oauthFailureInternal(nonIntSSO, fmt.Errorf("payload: failed to unmarshal: %w", err))
+			return att.failInternal(nonIntSSO, fmt.Errorf("payload: failed to unmarshal: %w", err))
 		} else if payload.Token != token.Value {
-			return oauthFailure(nonIntSSO, "payload: invalid token", nil)
+			return att.fail(nonIntSSO, "payload: invalid token", nil)
 		}
 
 		// Verify the HMAC signature
 		if s := reqParams.Get("hmac"); s == "" {
-			return oauthFailure(nonIntSSO, "hmac is missing", nil)
+			return att.fail(nonIntSSO, "hmac is missing", nil)
 		} else if signature, err := hex.DecodeString(s); err != nil {
-			return oauthFailure(nonIntSSO, "hmac: invalid hex encoding", err)
+			return att.fail(nonIntSSO, "hmac: invalid hex encoding", err)
 		} else if secBytes, err := domain.SSOSecretBytes(); err != nil {
-			return oauthFailure(nonIntSSO, "domain SSO secret: invalid hex encoding", err)
+			return att.fail(nonIntSSO, "domain SSO secret: invalid hex encoding", err)
 		} else if secBytes == nil {
-			return oauthFailure(nonIntSSO, "domain SSO secret not set", nil)
+			return att.fail(nonIntSSO, "domain SSO secret not set", nil)
 		} else if !hmac.Equal(signature, util.HMACSign(payloadBytes, secBytes)) {
-			return oauthFailure(nonIntSSO, "hmac: signature verification failed", nil)
+			return att.fail(nonIntSSO, "hmac: signature verification failed", nil)
 		}
 
 		// Prepare a federated user, using email as the ID (until #100 is implemented)
@@ -168,24 +170,24 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 		// Recover the original provider session
 		sess, err := provider.UnmarshalSession(authSession.Data)
 		if err != nil {
-			return oauthFailureInternal(false, fmt.Errorf("failed to unmarshal auth session: %w", err))
+			return att.failInternal(false, fmt.Errorf("failed to unmarshal auth session: %w", err))
 		}
 
 		// Validate the session state
 		if msg, err := validateAuthSessionState(sess, reqParams); err != nil {
-			return oauthFailure(false, msg, err)
+			return att.fail(false, msg, err)
 		}
 
 		// Obtain the OAuth tokens
 		_, err = sess.Authorize(provider, reqParams)
 		if err != nil {
-			return oauthFailure(false, "auth session unauthorised", err)
+			return att.fail(false, "auth session unauthorised", err)
 		}
 
 		// Fetch the federated user
 		fedUser, err = provider.FetchUser(sess)
 		if err != nil {
-			return oauthFailure(false, "fetching user failed", err)
+			return att.fail(false, "fetching user failed", err)
 		}
 
 		// Apple provides no user profile endpoint, but passes the user's name in the "user" form parameter, and only
@@ -208,12 +210,13 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 	// Validate the federated user
 	// -- UserID
 	if fedUser.UserID == "" {
-		return oauthFailure(nonIntSSO, "user ID missing", nil)
+		return att.fail(nonIntSSO, "user ID missing", nil)
 	}
 	// -- Email
 	if fedUser.Email == "" {
-		return oauthFailure(nonIntSSO, "user email missing", nil)
+		return att.fail(nonIntSSO, "user email missing", nil)
 	}
+	att.email = fedUser.Email
 	// -- Name. Fall back to NickName should the Name prove empty
 	fedUserName := fedUser.Name
 	if fedUserName == "" {
@@ -234,8 +237,9 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 
 	// Any DB error other than "not found"
 	if err != nil {
-		return oauthFailureInternal(nonIntSSO, err)
+		return att.failInternal(nonIntSSO, err)
 	}
+	att.user = user
 
 	// If the provider didn't return a name (Apple only provides it upon the very first authorisation), fall back to
 	// the name of the existing user, if any; it's only required for a signup
@@ -246,16 +250,17 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 		// This can happen with Apple when the user's account was deleted, but the Apple ID grant still exists: guide
 		// the user to reset it
 		if idpID == "apple" {
-			return oauthFailure(
+			return att.fail(
 				nonIntSSO,
 				"user name missing: sign in to appleid.apple.com, remove this website under Sign in with Apple, then try again",
 				nil)
 		}
-		return oauthFailure(nonIntSSO, "user name missing", nil)
+		return att.fail(nonIntSSO, "user name missing", nil)
 	}
 
-	// Wrap the stuff in a transaction
+	// Wrap the stuff in a transaction. A refusal by policy, rather than a failure, sets errOutcome to denied
 	var errMessage string
+	errOutcome := intf.AuditOutcomeFailed
 	err = svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 
 		// If no such user, it's a signup
@@ -281,7 +286,7 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 
 			// Check if the setting enables signup
 			if !cfgItem.AsBool() {
-				errMessage = exmodels.ErrorSignupsForbidden.Message
+				errMessage, errOutcome = exmodels.ErrorSignupsForbidden.Message, intf.AuditOutcomeDenied
 				return errors.New(errMessage)
 			}
 
@@ -299,6 +304,11 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 				WithFederated(fedUser.UserID, idpID).
 				WithWebsiteURL(userWebsiteURL)
 			if err := svc.Services.UserService(tx).Create(user); err != nil {
+				return err
+			}
+
+			// Record the action. Nobody is signed in yet, so it's an anonymous requester's
+			if err := audit(tx, nil, req, auditSelfEvent("user.create", user, auditSignupDetails(user, authSession.Host))); err != nil {
 				return err
 			}
 
@@ -325,7 +335,7 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 
 			// Verify they're allowed to log in
 		} else if errm := svc.Services.AuthService(tx).UserCanAuthenticate(user, true); errm != nil {
-			errMessage = errm.String()
+			errMessage, errOutcome = errm.String(), intf.AuditOutcomeDenied
 			return errm.Error()
 		}
 
@@ -374,9 +384,9 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 	if err != nil {
 		// If there's no message provided, it's an "internal" error
 		if errMessage == "" {
-			return oauthFailureInternal(nonIntSSO, err)
+			return att.failInternal(nonIntSSO, err)
 		}
-		return oauthFailure(nonIntSSO, errMessage, err)
+		return att.failWith(nonIntSSO, errOutcome, errMessage, err)
 	}
 
 	// Auth successful. Once the transaction is committed, handle the user's avatar: if there's an avatar URL and the
@@ -524,6 +534,64 @@ func AuthOauthInit(params api_general.AuthOauthInitParams) middleware.Responder 
 			true,
 			// Allow sending it cross-origin, but only via HTTPS as only a secure cookie can use SameSite=None
 			util.If(config.ServerConfig.UseHTTPS(), http.SameSiteNoneMode, http.SameSiteLaxMode))
+}
+
+// oauthAttempt collects what a federated sign-in attempt, being handled by the callback, is known to be about, so that
+// a failure can be recorded in the audit log. The fields get filled in as the callback learns them
+type oauthAttempt struct {
+	req   *http.Request // The callback request
+	idpID string        // ID of the identity provider; empty for SSO
+	host  string        // Host the user is authenticating on; empty for the Administration UI
+	email string        // Email the identity provider returned
+	user  *data.User    // Existing user the attempt is about
+}
+
+// newOauthAttempt returns a new oauthAttempt for the given callback request, made for the given provider ("sso" for
+// SSO)
+func newOauthAttempt(req *http.Request, providerID string) *oauthAttempt {
+	return &oauthAttempt{req: req, idpID: util.If(providerID == "sso", "", providerID)}
+}
+
+// fail records the attempt as failed for the reason given in message, and returns an oauthFailure() responder
+func (a *oauthAttempt) fail(nonInteractive bool, message string, err error) middleware.Responder {
+	return a.failWith(nonInteractive, intf.AuditOutcomeFailed, message, err)
+}
+
+// failErr records the attempt as failed for the reason given in errm, and returns errm
+func (a *oauthAttempt) failErr(errm *exmodels.Error) middleware.Responder {
+	a.record(intf.AuditOutcomeFailed, errm.String())
+	return errm
+}
+
+// failInternal records the attempt as failed for an internal error, and returns an oauthFailureInternal() responder
+func (a *oauthAttempt) failInternal(nonInteractive bool, err error) middleware.Responder {
+	a.record(intf.AuditOutcomeFailed, "internal error")
+	return oauthFailureInternal(nonInteractive, err)
+}
+
+// failWith records the attempt with the given outcome for the reason given in message, and returns an oauthFailure()
+// responder
+func (a *oauthAttempt) failWith(nonInteractive bool, outcome intf.AuditOutcome, message string, err error) middleware.Responder {
+	a.record(outcome, message)
+	return oauthFailure(nonInteractive, message, err)
+}
+
+// record records the attempt in the audit log, throttled, with the given outcome and reason. An attempt about an
+// existing user is readable by that user, too; otherwise it's named after the email, if any, and only superusers can
+// read it
+func (a *oauthAttempt) record(outcome intf.AuditOutcome, reason string) {
+	d := auditLoginFailedDetails(reason, a.host)
+	if a.idpID == "" {
+		d["method"] = "sso"
+	} else {
+		d["method"] = "federated"
+		d["idp"] = a.idpID
+	}
+	e := &svc.AuditEvent{Action: "auth.loginFailed", ObjectType: intf.AuditObjectUser, ObjectName: a.email, Details: d}
+	if a.user != nil {
+		e = auditSelfEvent(e.Action, a.user, d)
+	}
+	auditThrottled(nil, a.req, e, outcome)
 }
 
 // oauthFailure returns either a generic "Unauthorized" responder (in case of interactive authentication), with the

@@ -82,6 +82,8 @@ func configureAPI(api *operations.ComentarioAPI) http.Handler {
 	api.APIGeneralAuthOauthCallbackHandler = api_general.AuthOauthCallbackHandlerFunc(handlers.AuthOauthCallback)
 	api.APIGeneralAuthOauthCallbackPostHandler = api_general.AuthOauthCallbackPostHandlerFunc(handlers.AuthOauthCallbackPost)
 	api.APIGeneralAuthOauthInitHandler = api_general.AuthOauthInitHandlerFunc(handlers.AuthOauthInit)
+	// Audit
+	api.APIGeneralAuditListHandler = api_general.AuditListHandlerFunc(handlers.AuditList)
 	// Config
 	api.APIGeneralConfigDynamicResetHandler = api_general.ConfigDynamicResetHandlerFunc(handlers.ConfigDynamicReset)
 	api.APIGeneralConfigDynamicUpdateHandler = api_general.ConfigDynamicUpdateHandlerFunc(handlers.ConfigDynamicUpdate)
@@ -92,6 +94,7 @@ func configureAPI(api *operations.ComentarioAPI) http.Handler {
 	// Mail
 	api.APIGeneralMailUnsubscribeHandler = api_general.MailUnsubscribeHandlerFunc(handlers.MailUnsubscribe)
 	// CurUser
+	api.APIGeneralCurUserAuditListHandler = api_general.CurUserAuditListHandlerFunc(handlers.CurUserAuditList)
 	api.APIGeneralCurUserEmailUpdateConfirmHandler = api_general.CurUserEmailUpdateConfirmHandlerFunc(handlers.CurUserEmailUpdateConfirm)
 	api.APIGeneralCurUserEmailUpdateRequestHandler = api_general.CurUserEmailUpdateRequestHandlerFunc(handlers.CurUserEmailUpdateRequest)
 	api.APIGeneralCurUserGetHandler = api_general.CurUserGetHandlerFunc(handlers.CurUserGet)
@@ -106,6 +109,7 @@ func configureAPI(api *operations.ComentarioAPI) http.Handler {
 	api.APIGeneralDashboardTotalsHandler = api_general.DashboardTotalsHandlerFunc(handlers.DashboardTotals)
 	// Domains
 	api.APIGeneralDomainAttrsUpdateHandler = api_general.DomainAttrsUpdateHandlerFunc(handlers.DomainAttrsUpdate)
+	api.APIGeneralDomainAuditListHandler = api_general.DomainAuditListHandlerFunc(handlers.DomainAuditList)
 	api.APIGeneralDomainClearHandler = api_general.DomainClearHandlerFunc(handlers.DomainClear)
 	api.APIGeneralDomainCountHandler = api_general.DomainCountHandlerFunc(handlers.DomainCount)
 	api.APIGeneralDomainDeleteHandler = api_general.DomainDeleteHandlerFunc(handlers.DomainDelete)
@@ -206,6 +210,7 @@ func configureAPI(api *operations.ComentarioAPI) http.Handler {
 
 	// Set up the middleware
 	chain := alice.New(
+		correlationIDHandler,
 		webSocketsHandler,
 		redirectToLangRootHandler,
 		corsHandler,

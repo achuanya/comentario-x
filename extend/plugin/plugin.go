@@ -29,6 +29,10 @@ type Logger interface {
 
 // HostApp represents the host application, which hosts plugins
 type HostApp interface {
+	// AuditLog returns the audit log, which records entries on behalf of the plugin in the given transaction. tx may be
+	// nil when there's none, because the database supports no transactions or for RecordDetached() and List() alone:
+	// Record() then writes its entry straight away
+	AuditLog(tx intf.Tx) intf.AuditLog
 	// AuthenticateBySessionCookie authenticates a principal given a session cookie value
 	AuthenticateBySessionCookie(value string) (*intf.User, error)
 	// Config is the host configuration

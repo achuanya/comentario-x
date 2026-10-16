@@ -19,6 +19,8 @@ const (
 
 	OneDay = 24 * time.Hour // Time unit representing one day
 
+	AuditRetention = 365 * OneDay // How long audit log entries are kept
+
 	DBMaxAttempts  = 10   // Max number of attempts to connect to the database
 	ResultPageSize = 25   // Max number of database rows to return
 	MaxURLLength   = 2083 // Maximum length allowed for a URL
@@ -37,7 +39,8 @@ const (
 // Header names
 
 const (
-	HeaderUserSession = "X-User-Session" // Name of the header that contains the session of the authenticated user
+	HeaderCorrelationID = "X-Comentario-Correlation-Id" // Name of the response header that contains the request's correlation ID
+	HeaderUserSession   = "X-User-Session"              // Name of the header that contains the session of the authenticated user
 )
 
 // Durations

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -210,12 +211,39 @@ func (w *DomainWebhook) DisableReason(now time.Time, maxFailStreak, maxFailDays 
 	return ""
 }
 
-// DisplayName returns a display label for the webhook: its Name, if any, otherwise its URL
+// DisplayName returns a display label for the webhook: its Name, if any, otherwise its URL redacted, since the label
+// ends up in emails and the audit log, which an access token in the URL mustn't leak to
 func (w *DomainWebhook) DisplayName() string {
 	if w.Name != "" {
 		return w.Name
 	}
-	return w.URL
+	return w.RedactedURL()
+}
+
+// RedactedURL returns the webhook's URL reduced to its scheme and host, with an ellipsis standing for whatever follows
+// (credentials, path, query), since that often carries an access token: "https://example.com/hook?token=x" becomes
+// "https://example.com/…". A URL that cannot be parsed is reduced to the ellipsis alone
+func (w *DomainWebhook) RedactedURL() string {
+	u, err := url.Parse(w.URL)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return "…"
+	}
+	s := u.Scheme + "://" + u.Host
+	if u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		s += "/…"
+	}
+	return s
+}
+
+// EventsString returns the event types the webhook is subscribed to, sorted and comma-separated, so that two
+// subscriptions compare equal when they are, whatever the order they're listed in
+func (w *DomainWebhook) EventsString() string {
+	ss := make([]string, len(w.Events))
+	for i, e := range w.Events {
+		ss[i] = string(e)
+	}
+	slices.Sort(ss)
+	return strings.Join(ss, ",")
 }
 
 // IsSubscribedTo returns whether the webhook is subscribed to the given event type

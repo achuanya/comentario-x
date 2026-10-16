@@ -3,7 +3,7 @@ import { DecimalPipe, KeyValuePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faEdit, faFileContract, faTags, faTicket } from '@fortawesome/free-solid-svg-icons';
-import { DomainExtension, FederatedIdentityProvider } from '../../../../../generated-api';
+import { ApiGeneralService, DomainExtension, FederatedIdentityProvider } from '../../../../../generated-api';
 import { ConfigService } from '../../../../_services/config.service';
 import { DomainSelectorService } from '../../_services/domain-selector.service';
 import { DomainBadgeComponent } from '../../badges/domain-badge/domain-badge.component';
@@ -27,6 +27,7 @@ import { resValue } from '../../../../_utils/resource';
 import { PluginService } from '../../../plugin/_services/plugin.service';
 import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.component';
 import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
+import { AuditEntryListComponent, AuditEntrySource } from '../../audit/audit-entry-list/audit-entry-list.component';
 
 @Component({
     selector: 'app-domain-properties',
@@ -55,10 +56,12 @@ import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outle
         CopyTextDirective,
         PluginPlugComponent,
         NoticeOutletComponent,
+        AuditEntryListComponent,
     ],
 })
 export class DomainPropertiesComponent {
 
+    private readonly api               = inject(ApiGeneralService);
     private readonly configSvc         = inject(ConfigService);
     private readonly domainSelectorSvc = inject(DomainSelectorService);
     private readonly pluginSvc         = inject(PluginService);
@@ -100,6 +103,13 @@ export class DomainPropertiesComponent {
 
     /** Plugin plugs to render below the domain management buttons. */
     readonly buttonPlugs = this.pluginSvc.uiPlugsForLocation('domain.details.buttons');
+
+    /** Source of the domain's latest audit entries, if the user can manage the domain. */
+    readonly auditSource = computed<AuditEntrySource | undefined>(() => {
+        const meta = this.domainMeta();
+        const id = meta.domain?.id;
+        return id && meta.canManageDomain ? (before => this.api.domainAuditList(id, before)) : undefined;
+    });
 
     /** Whether the domain data is being loaded. */
     readonly domainLoading = this.domainSelectorSvc.domainLoading;

@@ -47,6 +47,8 @@ type ServiceManager interface {
 	// Shutdown performs necessary teardown of the services
 	Shutdown()
 
+	// AuditService returns an instance of AuditService recording the host's own entries
+	AuditService(tx *persistence.DatabaseTx) AuditService
 	// AuthService returns an instance of AuthService
 	AuthService(tx *persistence.DatabaseTx) AuthService
 	// AuthSessionService returns an instance of AuthSessionService
@@ -77,6 +79,9 @@ type ServiceManager interface {
 	PageTitleFetcher() PageTitleFetcher
 	// PerlustrationService returns an instance of PerlustrationService
 	PerlustrationService() PerlustrationService
+	// PluginAuditLog returns the audit log recording entries on behalf of the plugin with the given ID, in the given
+	// optional transaction (nil when there's none)
+	PluginAuditLog(tx *persistence.DatabaseTx, pluginID string) xintf.AuditLog
 	// PluginKVStore returns the named key-value store belonging to the plugin with the given ID; if no store by that
 	// name exists yet, it will be created on first write. tx is the transaction the store's operations run in, and is
 	// required. defaultTTL is the store's default lifetime
@@ -134,6 +139,7 @@ func (d *dbTxAware) dbx() persistence.DBX {
 type serviceManager struct {
 	inited        bool
 	db            *persistence.Database              // Connected database instance
+	audThrottle   *auditThrottle                     // Audit throttle singleton
 	webAvatarProc AvatarProcessor[*WebAvatarRequest] // Instance of a web avatar processor
 	gravatarProc  AvatarProcessor[*GravatarRequest]  // Instance of a Gravatar processor
 	ptf           PageTitleFetcher                   // Instance of a PageTitleFetcher (lazy-inited)
@@ -165,6 +171,7 @@ func newServiceManager() *serviceManager {
 		domainAttrs: newAttrStore("domain", "cm_domain_attrs", "domain_id", false),
 		userAttrs:   newAttrStore("user", "cm_user_attrs", "user_id", true),
 	}
+	sm.audThrottle = newAuditThrottle(sm.auditThrottleRecord)
 	sm.gravatarProc = newAvatarProcessor(func(req *GravatarRequest) error {
 		return sm.AvatarService(nil).SetFromGravatar(&req.UserID, req.UserEmail, false)
 	})
@@ -178,20 +185,24 @@ func (m *serviceManager) GravatarProcessor() AvatarProcessor[*GravatarRequest] {
 	return m.gravatarProc
 }
 
+func (m *serviceManager) AuditService(tx *persistence.DatabaseTx) AuditService {
+	return &auditService{tx: tx, db: m.db, throttle: m.audThrottle}
+}
+
 func (m *serviceManager) AuthService(tx *persistence.DatabaseTx) AuthService {
-	return &authService{dbTxAware{tx: tx, db: m.db}}
+	return &authService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) AuthSessionService(tx *persistence.DatabaseTx) AuthSessionService {
-	return &authSessionService{dbTxAware{tx: tx, db: m.db}}
+	return &authSessionService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) AvatarService(tx *persistence.DatabaseTx) AvatarService {
-	return &avatarService{dbTxAware{tx: tx, db: m.db}}
+	return &avatarService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) CommentService(tx *persistence.DatabaseTx) CommentService {
-	return &commentService{dbTxAware{tx: tx, db: m.db}}
+	return &commentService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) CreateTx() (*persistence.DatabaseTx, error) {
@@ -278,7 +289,7 @@ func (m *serviceManager) I18nService() I18nService {
 }
 
 func (m *serviceManager) ImportExportService(tx *persistence.DatabaseTx) ImportExportService {
-	return &importExportService{dbTxAware{tx: tx, db: m.db}}
+	return &importExportService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) Initialise() {
@@ -309,6 +320,11 @@ func (m *serviceManager) Initialise() {
 		logger.Fatalf("Failed to connect to database: %v", err)
 	}
 
+	// Without transactions, an audit log entry can't be kept or discarded along with the action it records
+	if !config.ServerConfig.NoAudit && !m.db.SupportsTx() {
+		logger.Warning("Database is used without transactions, so the audit log is best-effort")
+	}
+
 	// Run post-init tasks
 	if err := m.postDBInit(); err != nil {
 		logger.Fatalf("Post-DB-init tasks failed: %v", err)
@@ -327,7 +343,7 @@ func (m *serviceManager) MailService() MailService {
 }
 
 func (m *serviceManager) PageService(tx *persistence.DatabaseTx) PageService {
-	return &pageService{dbTxAware{tx: tx, db: m.db}}
+	return &pageService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) PageTitleFetcher() PageTitleFetcher {
@@ -343,6 +359,10 @@ func (m *serviceManager) PerlustrationService() PerlustrationService {
 	return m.perlSvc
 }
 
+func (m *serviceManager) PluginAuditLog(tx *persistence.DatabaseTx, pluginID string) xintf.AuditLog {
+	return newPluginAuditLog(&auditService{tx: tx, db: m.db, pluginID: pluginID})
+}
+
 func (m *serviceManager) PluginKVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore {
 	return newKVStore(tx, pluginID, name, defaultTTL)
 }
@@ -352,6 +372,11 @@ func (m *serviceManager) PluginManager() PluginManager {
 }
 
 func (m *serviceManager) Run() {
+	// Start summarising throttled audit entries, if the audit log is enabled
+	if !config.ServerConfig.NoAudit {
+		m.audThrottle.run()
+	}
+
 	// Start the cleanup service
 	m.cleanSvc = NewCleanupService(m.db)
 	if err := m.cleanSvc.Run(); err != nil {
@@ -391,6 +416,7 @@ func (m *serviceManager) Shutdown() {
 	m.whDisp.Shutdown()
 	m.wsSvc.Shutdown()
 	m.cleanSvc.Shutdown()
+	m.audThrottle.shutdown()
 	_ = m.WithTx(func(tx *persistence.DatabaseTx) error { return m.plugMgr.Shutdown(m.db, tx) })
 
 	// Teardown the database
@@ -404,11 +430,11 @@ func (m *serviceManager) StartOfDay(col string) exp.LiteralExpression {
 }
 
 func (m *serviceManager) StatsService(tx *persistence.DatabaseTx) StatsService {
-	return &statsService{dbTxAware{tx: tx, db: m.db}}
+	return &statsService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) TokenService(tx *persistence.DatabaseTx) TokenService {
-	return &tokenService{dbTxAware{tx: tx, db: m.db}}
+	return &tokenService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) UserAttrStore(tx *persistence.DatabaseTx) xintf.AttrStore {
@@ -440,7 +466,7 @@ func (m *serviceManager) WebhookDispatcher() WebhookDispatcher {
 }
 
 func (m *serviceManager) WebhookService(tx *persistence.DatabaseTx) WebhookService {
-	return &webhookService{dbTxAware{tx: tx, db: m.db}}
+	return &webhookService{tx: tx, db: m.db}
 }
 
 func (m *serviceManager) WithTx(f func(tx *persistence.DatabaseTx) error) error {
@@ -454,6 +480,14 @@ func (m *serviceManager) WithTxEx(f func(tx *persistence.DatabaseTx) *exmodels.E
 		return errm.Error() // errm is allowed to be nil
 	})
 	return errm
+}
+
+// auditThrottleRecord records the given summary as an entry with the outcome of the entries it summarises, on behalf of
+// the system
+func (m *serviceManager) auditThrottleRecord(sum *auditSummary) {
+	if err := m.AuditService(nil).RecordDetached(NewSystemAuditContext(), sum.Event, sum.Outcome); err != nil {
+		logger.Errorf("serviceManager.auditThrottleRecord(%q, %q): %v", sum.Event.Action, sum.Outcome, err)
+	}
 }
 
 // postDBInit is called after the DB is initialised to finalise schema initialisation

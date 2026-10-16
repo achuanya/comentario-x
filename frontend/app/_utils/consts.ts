@@ -15,6 +15,7 @@ export const Paths = {
     // Control Center
     manage: {
         dashboard:      '/manage/dashboard',
+        audit:          '/manage/audit',
         domains:        '/manage/domains',
         domainCreate:   '/manage/domains/create',
         users:          '/manage/users',

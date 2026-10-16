@@ -10,6 +10,7 @@ tags:
     - superuser
 seeAlso:
   - roles
+  - /kb/audit-log
 ---
 
 **Superuser** is a system-wide permission that allows a user to perform any action on this specific Comentario installation.
@@ -21,7 +22,8 @@ That's what distinguishes superuser from [user roles](roles), which define user 
 There can be any number of superusers in the system, but it's a good idea to have at least one, because only superusers can do the following:
 
 * Manage [system configuration](/configuration/backend/dynamic).
-* Manage (edit, delete, ban) other users.
+* Manage (edit, delete, [ban](/kb/banning-users)) other users.
+* View the instance-wide [audit log](/kb/audit-log).
 
 Also, they can do anything that roles allow: manage domains, moderate comments, etc.
 

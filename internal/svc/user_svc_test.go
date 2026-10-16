@@ -44,15 +44,18 @@ func useRecordingPluginManager(t *testing.T) *recordingPluginManager {
 
 func TestUserService_UpdateBanned_eventCarriesActor(t *testing.T) {
 	root := &data.User{ID: uuid.New(), Email: "root@example.com", IsSuperuser: true}
+	crid := uuid.New()
 	tests := []struct {
 		name  string
 		actor *data.User
+		crid  *uuid.UUID
 		ban   bool
 	}{
-		{"ban by a user        ", root, true},
-		{"unban by a user      ", root, false},
-		{"ban by nobody known  ", nil, true},
-		{"unban by nobody known", nil, false},
+		{"ban by a user        ", root, &crid, true},
+		{"unban by a user      ", root, &crid, false},
+		{"ban, no request      ", root, nil, true},
+		{"ban by nobody known  ", nil, nil, true},
+		{"unban by nobody known", nil, nil, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62,7 +65,7 @@ func TestUserService_UpdateBanned_eventCarriesActor(t *testing.T) {
 			// The recording manager stops the operation once the event is fired, which is all that's tested here
 			svc := &userService{}
 			if tt.actor != nil {
-				svc.WithActor(tt.actor)
+				svc.WithActor(tt.actor, tt.crid)
 			}
 			if err := svc.UpdateBanned(u, tt.ban); !errors.Is(err, errEventRecorded) {
 				t.Fatalf("UpdateBanned() error = %v, want the event fired", err)
@@ -86,6 +89,11 @@ func TestUserService_UpdateBanned_eventCarriesActor(t *testing.T) {
 				t.Errorf("event actor = %+v, want nil", got)
 			case tt.actor != nil && (got == nil || got.ID != tt.actor.ID):
 				t.Errorf("event actor = %+v, want ID=%s", got, tt.actor.ID)
+			}
+
+			// So is the correlation ID of the request it acts in
+			if got := e.CorrelationID(); got != tt.crid {
+				t.Errorf("event correlation ID = %v, want %v", got, tt.crid)
 			}
 		})
 	}

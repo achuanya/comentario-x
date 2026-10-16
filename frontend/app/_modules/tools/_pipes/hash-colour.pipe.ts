@@ -78,7 +78,7 @@ export class HashColourPipe implements PipeTransform {
 
     transform(value?: any): string {
         // If there's no truthy value given, except 0, return the default colour
-        const isNumber = typeof value === 'number' && !isNaN(value);
+        const isNumber = typeof value === 'number' && !Number.isNaN(value);
         if (!isNumber && !value) {
             return HashColourPipe.DefaultColour;
         }

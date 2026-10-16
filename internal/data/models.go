@@ -298,6 +298,18 @@ func (u *User) IsLocal() bool {
 	return (!u.FederatedIdP.Valid || u.FederatedIdP.String == "") && !u.FederatedSSO
 }
 
+// LoginFailed registers a failed login attempt of the user, locking them out once they exceed the given number of
+// allowed attempts (no limit if it isn't positive). Returns whether this very attempt locked the user out: a user
+// already locked stays so, keeping the time they got locked
+func (u *User) LoginFailed(maxAttempts int) bool {
+	u.WithLastLogin(false)
+	if u.IsLocked || maxAttempts <= 0 || u.FailedLoginAttempts <= maxAttempts {
+		return false
+	}
+	u.WithLocked(true)
+	return true
+}
+
 // String returns a string representation of this instance
 func (u *User) String() string {
 	if u == nil {
@@ -1319,6 +1331,12 @@ func (c *Comment) CloneWithClearance(user *User, domainUser *DomainUser) *Commen
 // IsAnonymous returns whether the comment is authored by an anonymous or nonexistent (deleted) commenter
 func (c *Comment) IsAnonymous() bool {
 	return !c.UserCreated.Valid || c.UserCreated.UUID == AnonymousUser.ID
+}
+
+// IsAuthoredBy returns whether the comment is authored by the given user. An anonymous comment is authored by nobody,
+// not even an anonymous user
+func (c *Comment) IsAuthoredBy(u *User) bool {
+	return !c.IsAnonymous() && c.UserCreated.UUID == u.ID
 }
 
 // IsCounted returns whether the comment is to be included in the comment counters of its page and domain, which is

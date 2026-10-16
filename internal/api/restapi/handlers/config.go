@@ -1,11 +1,14 @@
 package handlers
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"time"
 
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/go-openapi/strfmt"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/extend/plugin"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
@@ -17,7 +20,7 @@ import (
 	"golang.org/x/text/language/display"
 )
 
-func ConfigDynamicReset(_ api_general.ConfigDynamicResetParams, user *data.User) middleware.Responder {
+func ConfigDynamicReset(params api_general.ConfigDynamicResetParams, user *data.User) middleware.Responder {
 	// Verify the user is a superuser
 	if errm := Verifier.UserIsSuperuser(user); errm != nil {
 		return errm
@@ -27,6 +30,13 @@ func ConfigDynamicReset(_ api_general.ConfigDynamicResetParams, user *data.User)
 	if err := svc.Services.DynConfigService().Reset(); err != nil {
 		return newError(err)
 	}
+
+	// Record the action. The config isn't stored transactionally, so this comes after it's been saved
+	auditDetached(
+		user,
+		params.HTTPRequest,
+		&svc.AuditEvent{Action: "config.dynamic.reset", ObjectType: intf.AuditObjectConfig},
+		intf.AuditOutcomeSuccess)
 
 	// Succeeded
 	return api_general.NewConfigDynamicResetNoContent()
@@ -38,9 +48,33 @@ func ConfigDynamicUpdate(params api_general.ConfigDynamicUpdateParams, user *dat
 		return errm
 	}
 
-	// Update the config
-	if err := svc.Services.DynConfigService().Update(&user.ID, data.DynConfigDTOsToMap(params.Body)); err != nil {
+	// Keep the values as they are now, to record what has changed
+	oldConfig, err := svc.Services.DynConfigService().GetAll()
+	if err != nil {
 		return newError(err)
+	}
+
+	// Update the config
+	vals := data.DynConfigDTOsToMap(params.Body)
+	if err := svc.Services.DynConfigService().Update(&user.ID, vals); err != nil {
+		return newError(err)
+	}
+
+	// Record what has changed, if anything. The config isn't stored transactionally, so this comes after it's been saved
+	changes := data.AuditChanges{}
+	for _, k := range slices.Sorted(maps.Keys(vals)) {
+		old := ""
+		if item, ok := oldConfig[k]; ok {
+			old = item.Value
+		}
+		changes = changes.Add(string(k), old, vals[k])
+	}
+	if len(changes) > 0 {
+		auditDetached(
+			user,
+			params.HTTPRequest,
+			&svc.AuditEvent{Action: "config.dynamic.update", ObjectType: intf.AuditObjectConfig, Details: changes.Details()},
+			intf.AuditOutcomeSuccess)
 	}
 
 	// Succeeded

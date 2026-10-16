@@ -468,6 +468,9 @@ func E2eReset(api_e2e.E2eResetParams) middleware.Responder {
 	e2eSink.clear()
 	svc.Services.WebhookDispatcher().ResetRateLimits()
 
+	// Discard the failed sign-in attempts counted by the audit throttle
+	svc.Services.AuditService(nil).ResetThrottle()
+
 	if err := e2eHandler.HandleReset(); err != nil {
 		logger.Errorf("E2eReset failed: %v", err)
 		return exmodels.ErrorUnknown

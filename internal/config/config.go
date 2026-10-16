@@ -237,6 +237,7 @@ type ServerConfiguration struct {
 	Superuser         string           `long:"superuser"            yaml:"superuser,omitempty"  description:"ID or email of user to be made superuser"  env:"SUPERUSER"`
 	HomeContentURL    string           `long:"home-content-url"     yaml:"homeContentUrl"       description:"URL of a HTML page to display on homepage" env:"HOME_CONTENT_URL"`
 	MaxImportFileSize flagext.ByteSize `long:"max-import-file-size" yaml:"maxImportFileSize"    description:"Max. import file size"                     env:"MAX_IMPORT_FILE_SIZE" default:"10MiB"`
+	NoAudit           bool             `long:"no-audit"             yaml:"noAudit,omitempty"    description:"Disable the audit log"                     env:"NO_AUDIT"`
 
 	// Option groups
 	Logging    LoggingConfiguration    `group:"Logging Options"     namespace:"log"   env-namespace:"LOG"   yaml:"log"`

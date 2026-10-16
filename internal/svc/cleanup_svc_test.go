@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"gitlab.com/comentario/comentario/internal/persistence"
+	"gitlab.com/comentario/comentario/internal/util"
 )
 
 // newTestCleanupService returns a cleanup service whose cleaners never touch the database: their intervals outlive any
@@ -46,5 +47,48 @@ func TestCleanupServiceRestart(t *testing.T) {
 
 		// A second shutdown must not block
 		svc.Shutdown()
+	}
+}
+
+func TestCleaner_runRepeatsFullBatches(t *testing.T) {
+	db := newAuditTestDB(t)
+	now := time.Now().UTC()
+	insertAuditTestEntries(t, db, now.Add(-400*util.OneDay), now.Add(-399*util.OneDay), now.Add(-398*util.OneDay), now.Add(-397*util.OneDay), now.Add(-396*util.OneDay))
+	kept := insertAuditTestEntries(t, db, now)
+
+	// One run gets through all the stale entries, two at a time
+	c := newBatchCleaner("audit", "%d", time.Hour, 2, func(limit uint) persistence.Executable {
+		return stmtDeleteStaleAuditEntries(db, now.Add(-util.AuditRetention), limit)
+	})
+	if total, err := c.run(); err != nil {
+		t.Fatalf("run() error = %v", err)
+	} else if total != 5 {
+		t.Errorf("run() = %d, want 5", total)
+	}
+	if got := auditTestEntryIDs(t, db); len(got) != 1 || got[0] != kept[0] {
+		t.Errorf("kept entries %v, want %v", got, kept)
+	}
+}
+
+func TestCleaner_runStopsBetweenBatches(t *testing.T) {
+	db := newAuditTestDB(t)
+	now := time.Now().UTC()
+	insertAuditTestEntries(t, db, now.Add(-400*util.OneDay), now.Add(-399*util.OneDay), now.Add(-398*util.OneDay))
+
+	// With a stop pending, the run ends after the batch it's on, and leaves the signal for the cleaner loop
+	c := newBatchCleaner("audit", "%d", time.Hour, 2, func(limit uint) persistence.Executable {
+		return stmtDeleteStaleAuditEntries(db, now.Add(-util.AuditRetention), limit)
+	})
+	c.stop <- true
+	if total, err := c.run(); err != nil {
+		t.Fatalf("run() error = %v", err)
+	} else if total != 2 {
+		t.Errorf("run() = %d, want 2", total)
+	}
+	if len(c.stop) != 1 {
+		t.Error("run() consumed the stop signal")
+	}
+	if got := auditTestEntryIDs(t, db); len(got) != 1 {
+		t.Errorf("kept %d entries, want 1", len(got))
 	}
 }

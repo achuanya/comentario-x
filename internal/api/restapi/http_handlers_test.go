@@ -251,6 +251,33 @@ func Test_notFoundBypassWriter_Write(t *testing.T) {
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+// correlationIDHandler
+//----------------------------------------------------------------------------------------------------------------------
+
+func Test_correlationIDHandler(t *testing.T) {
+	// Every request gets a new correlation ID, which the next handler sees and the response returns
+	var seen []string
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id, ok := util.RequestCorrelationID(r)
+		if !ok {
+			t.Fatal("correlationIDHandler() got next called with no correlation ID")
+		}
+		seen = append(seen, id.String())
+	})
+	h := correlationIDHandler(next)
+	for i := range 2 {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://example.com/api/user", nil))
+		if got := rec.Header().Get(util.HeaderCorrelationID); got != seen[i] {
+			t.Errorf("correlationIDHandler() got %s = %q, want %q", util.HeaderCorrelationID, got, seen[i])
+		}
+	}
+	if seen[0] == seen[1] {
+		t.Errorf("correlationIDHandler() got the same ID %s for two requests", seen[0])
+	}
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 // corsHandler
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -268,20 +295,21 @@ func Test_corsHandler(t *testing.T) {
 		wantCreds      string // Expected Access-Control-Allow-Credentials
 		wantMethods    string // Expected Access-Control-Allow-Methods
 		wantHeaders    string // Expected Access-Control-Allow-Headers
+		wantExposed    string // Expected Access-Control-Expose-Headers
 	}{
-		{"GET, no origin        ", http.MethodGet, "", "", "", true, http.StatusOK, "", "", "", ""},
-		{"POST, no origin       ", http.MethodPost, "", "", "", true, http.StatusOK, "", "", "", ""},
-		{"OPTIONS, no origin    ", http.MethodOptions, "", "", "", false, http.StatusOK, "", "", "", ""},
-		{"GET with origin       ", http.MethodGet, origin, "", "", true, http.StatusOK, origin, "true", "", ""},
-		{"POST with origin      ", http.MethodPost, origin, "", "", true, http.StatusOK, origin, "true", "", ""},
-		{"preflight, no method  ", http.MethodOptions, origin, "", "", false, http.StatusBadRequest, "", "", "", ""},
-		{"preflight GET         ", http.MethodOptions, origin, http.MethodGet, "", false, http.StatusOK, origin, "true", "", ""},
-		{"preflight PUT         ", http.MethodOptions, origin, http.MethodPut, "", false, http.StatusOK, origin, "true", http.MethodPut, ""},
-		{"preflight DELETE      ", http.MethodOptions, origin, http.MethodDelete, "", false, http.StatusOK, origin, "true", http.MethodDelete, ""},
-		{"preflight PATCH       ", http.MethodOptions, origin, http.MethodPatch, "", false, http.StatusMethodNotAllowed, "", "", "", ""},
-		{"preflight, headers    ", http.MethodOptions, origin, http.MethodPost, "Content-Type, X-Requested-With", false, http.StatusOK, origin, "true", "", "Content-Type,X-Requested-With"},
-		{"preflight, session hdr", http.MethodOptions, origin, http.MethodPost, util.HeaderUserSession, false, http.StatusOK, origin, "true", "", util.HeaderUserSession},
-		{"preflight, bad header ", http.MethodOptions, origin, http.MethodPost, "X-Unexpected", false, http.StatusForbidden, "", "", "", ""},
+		{"GET, no origin        ", http.MethodGet, "", "", "", true, http.StatusOK, "", "", "", "", ""},
+		{"POST, no origin       ", http.MethodPost, "", "", "", true, http.StatusOK, "", "", "", "", ""},
+		{"OPTIONS, no origin    ", http.MethodOptions, "", "", "", false, http.StatusOK, "", "", "", "", ""},
+		{"GET with origin       ", http.MethodGet, origin, "", "", true, http.StatusOK, origin, "true", "", "", util.HeaderCorrelationID},
+		{"POST with origin      ", http.MethodPost, origin, "", "", true, http.StatusOK, origin, "true", "", "", util.HeaderCorrelationID},
+		{"preflight, no method  ", http.MethodOptions, origin, "", "", false, http.StatusBadRequest, "", "", "", "", ""},
+		{"preflight GET         ", http.MethodOptions, origin, http.MethodGet, "", false, http.StatusOK, origin, "true", "", "", ""},
+		{"preflight PUT         ", http.MethodOptions, origin, http.MethodPut, "", false, http.StatusOK, origin, "true", http.MethodPut, "", ""},
+		{"preflight DELETE      ", http.MethodOptions, origin, http.MethodDelete, "", false, http.StatusOK, origin, "true", http.MethodDelete, "", ""},
+		{"preflight PATCH       ", http.MethodOptions, origin, http.MethodPatch, "", false, http.StatusMethodNotAllowed, "", "", "", "", ""},
+		{"preflight, headers    ", http.MethodOptions, origin, http.MethodPost, "Content-Type, X-Requested-With", false, http.StatusOK, origin, "true", "", "Content-Type,X-Requested-With", ""},
+		{"preflight, session hdr", http.MethodOptions, origin, http.MethodPost, util.HeaderUserSession, false, http.StatusOK, origin, "true", "", util.HeaderUserSession, ""},
+		{"preflight, bad header ", http.MethodOptions, origin, http.MethodPost, "X-Unexpected", false, http.StatusForbidden, "", "", "", "", ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -311,6 +339,7 @@ func Test_corsHandler(t *testing.T) {
 				{"Access-Control-Allow-Credentials", tt.wantCreds},
 				{"Access-Control-Allow-Methods", tt.wantMethods},
 				{"Access-Control-Allow-Headers", tt.wantHeaders},
+				{"Access-Control-Expose-Headers", tt.wantExposed},
 			} {
 				if got := h.Get(x.name); got != x.want {
 					t.Errorf("corsHandler() got %s = %q, want %q", x.name, got, x.want)

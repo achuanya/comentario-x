@@ -46,7 +46,7 @@ func EmbedCommentCount(params api_embed.EmbedCommentCountParams) middleware.Resp
 
 func EmbedCommentDelete(params api_embed.EmbedCommentDeleteParams, user *data.User) middleware.Responder {
 	// Delete the comment
-	if errm := commentDelete(params.UUID, user); errm != nil {
+	if errm := commentDelete(params.UUID, user, params.HTTPRequest); errm != nil {
 		return errm
 	}
 
@@ -296,7 +296,7 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 
 func EmbedCommentModerate(params api_embed.EmbedCommentModerateParams, user *data.User) middleware.Responder {
 	// Update the comment
-	if errm := commentModerate(params.UUID, user, false, conv.Value(params.Body.Approve)); errm != nil {
+	if errm := commentModerate(params.UUID, user, params.HTTPRequest, false, conv.Value(params.Body.Approve)); errm != nil {
 		return errm
 	}
 
@@ -454,7 +454,7 @@ func EmbedCommentPreview(params api_embed.EmbedCommentPreviewParams) middleware.
 
 func EmbedCommentSticky(params api_embed.EmbedCommentStickyParams, user *data.User) middleware.Responder {
 	// Find the comment and related objects
-	comment, page, _, domainUser, errm := commentGetCommentPageDomainUser(params.UUID, &user.ID)
+	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(params.UUID, &user.ID)
 	if errm != nil {
 		return errm
 	}
@@ -472,7 +472,23 @@ func EmbedCommentSticky(params api_embed.EmbedCommentStickyParams, user *data.Us
 	// Update the comment, if necessary
 	b := conv.Value(params.Body.Sticky)
 	if comment.IsSticky != b {
-		if err := svc.Services.CommentService(nil).UpdateSticky(&comment.ID, b); err != nil {
+		if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+			if err := svc.Services.CommentService(tx).UpdateSticky(&comment.ID, b); err != nil {
+				return err
+			}
+
+			// Post an audit record
+			return audit(
+				tx,
+				user,
+				params.HTTPRequest,
+				svc.AuditCommentEvent(
+					util.If(b, "comment.sticky", "comment.unsticky"),
+					domain,
+					page,
+					comment,
+					commentAuditDetails(comment)))
+		}); err != nil {
 			return newError(err)
 		}
 
@@ -531,9 +547,22 @@ func EmbedCommentUpdate(params api_embed.EmbedCommentUpdateParams, user *data.Us
 
 		// If the comment approval was revoked
 		if unapprove {
-			return cSvc.Moderated(comment)
+			if err := cSvc.Moderated(comment); err != nil {
+				return err
+			}
 		}
-		return nil
+
+		// Record the action, unless the authors are editing their own comment, which is no moderation
+		if comment.IsAuthoredBy(user) {
+			return nil
+		}
+
+		// Post an audit record
+		return audit(
+			tx,
+			user,
+			params.HTTPRequest,
+			svc.AuditCommentEvent("comment.edit", domain, page, comment, commentAuditDetails(comment)))
 	}); err != nil {
 		return newError(err)
 	}

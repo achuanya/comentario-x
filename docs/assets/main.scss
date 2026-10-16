@@ -444,7 +444,7 @@ footer {
     font-size: 1.5em;
 
     &:hover, &:focus, &:active {
-        background-color: adjust-color($sidebar-color, $lightness: 20%);
+        background-color: adjust-color($sidebar-color, $lightness: 5%);
         color: $light;
     }
 }

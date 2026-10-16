@@ -6,6 +6,7 @@ package plugin
 import (
 	"strings"
 
+	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/intf"
 )
 
@@ -34,20 +35,27 @@ type DomainPagePayload interface {
 }
 
 // ActorPayload is implemented by events that know the user who initiated the action, as opposed to the user or the
-// object the action is about
+// object the action is about, and the request the action was initiated with
 type ActorPayload interface {
 	// Actor returns the user who initiated the action, or nil if no user did: a background task, a command-line
 	// operation, or a code path that doesn't know who the caller is
 	Actor() *intf.User
 	// SetActor updates the acting user
 	SetActor(*intf.User)
+	// CorrelationID returns the correlation ID of the request the action was initiated with, which the host's audit
+	// log entries of the request share; nil if there's no request. A plugin recording an entry about the action is to
+	// pass it on as intf.AuditEvent's CorrelationID
+	CorrelationID() *uuid.UUID
+	// SetCorrelationID updates the correlation ID
+	SetCorrelationID(*uuid.UUID)
 }
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// ActorEvent is an event that carries the acting user, which implements ActorPayload
+// ActorEvent is an event that carries the acting user and the request's correlation ID, which implements ActorPayload
 type ActorEvent struct {
 	actor *intf.User
+	crid  *uuid.UUID
 }
 
 func (e *ActorEvent) Actor() *intf.User {
@@ -56,6 +64,14 @@ func (e *ActorEvent) Actor() *intf.User {
 
 func (e *ActorEvent) SetActor(u *intf.User) {
 	e.actor = u
+}
+
+func (e *ActorEvent) CorrelationID() *uuid.UUID {
+	return e.crid
+}
+
+func (e *ActorEvent) SetCorrelationID(id *uuid.UUID) {
+	e.crid = id
 }
 
 //----------------------------------------------------------------------------------------------------------------------

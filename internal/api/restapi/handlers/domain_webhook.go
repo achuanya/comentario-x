@@ -20,13 +20,20 @@ import (
 
 func DomainWebhookDelete(params api_general.DomainWebhookDeleteParams, user *data.User) middleware.Responder {
 	// Fetch the webhook, verifying the user can manage the domain
-	w, _, errm := domainWebhookGet(params.UUID, user)
+	w, d, errm := domainWebhookGet(params.UUID, user)
 	if errm != nil {
 		return errm
 	}
 
 	// Delete the webhook
-	if err := svc.Services.WebhookService(nil).Delete(&w.ID); err != nil {
+	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
+		if err := svc.Services.WebhookService(tx).Delete(&w.ID); err != nil {
+			return err
+		}
+
+		// Post an audit record
+		return audit(tx, user, params.HTTPRequest, svc.AuditWebhookEvent("webhook.delete", d, w, nil))
+	}); err != nil {
 		return newError(err)
 	}
 
@@ -141,7 +148,20 @@ func DomainWebhookNew(params api_general.DomainWebhookNewParams, user *data.User
 
 	// Persist the webhook and its subscriptions
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		return svc.Services.WebhookService(tx).Create(w)
+		if err := svc.Services.WebhookService(tx).Create(w); err != nil {
+			return err
+		}
+
+		// Post an audit record
+		return audit(
+			tx,
+			user,
+			params.HTTPRequest,
+			svc.AuditWebhookEvent(
+				"webhook.create",
+				d,
+				w,
+				data.AuditDetails{"url": w.RedactedURL(), "isEnabled": w.IsEnabled, "events": w.EventsString()}))
 	}); err != nil {
 		return newError(err)
 	}
@@ -181,7 +201,7 @@ func DomainWebhookSecretNew(params api_general.DomainWebhookSecretNewParams, use
 	}
 
 	// Fetch the webhook, verifying the user can manage the domain
-	w, _, errm := domainWebhookGet(params.UUID, user)
+	w, d, errm := domainWebhookGet(params.UUID, user)
 	if errm != nil {
 		return errm
 	}
@@ -190,8 +210,12 @@ func DomainWebhookSecretNew(params api_general.DomainWebhookSecretNewParams, use
 	var secret string
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 		var e error
-		secret, e = svc.Services.WebhookService(tx).UpdateSecret(w)
-		return e
+		if secret, e = svc.Services.WebhookService(tx).UpdateSecret(w); e != nil {
+			return e
+		}
+
+		// Post an audit record
+		return audit(tx, user, params.HTTPRequest, svc.AuditWebhookEvent("webhook.secret.new", d, w, nil))
 	}); err != nil {
 		return newError(err)
 	}
@@ -238,10 +262,14 @@ func DomainWebhookUpdate(params api_general.DomainWebhookUpdateParams, user *dat
 	}
 
 	// Fetch the webhook, verifying the user can manage the domain
-	w, _, errm := domainWebhookGet(params.UUID, user)
+	w, d, errm := domainWebhookGet(params.UUID, user)
 	if errm != nil {
 		return errm
 	}
+
+	// Keep the properties as they are now, to record what has changed
+	oldWH := *w
+	oldEvents := w.EventsString()
 
 	// Apply the request. Re-enabling a webhook that was switched off clears the reason it was switched off for
 	wasEnabled := w.IsEnabled
@@ -259,7 +287,26 @@ func DomainWebhookUpdate(params api_general.DomainWebhookUpdateParams, user *dat
 
 	// Persist the changes
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		return svc.Services.WebhookService(tx).Update(w)
+		if err := svc.Services.WebhookService(tx).Update(w); err != nil {
+			return err
+		}
+
+		// Collect what has changed, if anything. The URL is only recorded redacted, as it often carries an access token:
+		// a change hidden by the redaction is recorded without the values
+		oldURL, newURL := oldWH.RedactedURL(), w.RedactedURL()
+		changes := data.AuditChanges{}.
+			Add("name", oldWH.Name, w.Name).
+			// Only one of the two below adds an entry: Add() skips equal values, and then AddSecret() may add one
+			Add("url", oldURL, newURL).
+			AddSecret("url", oldURL == newURL && oldWH.URL != w.URL).
+			Add("isEnabled", oldWH.IsEnabled, w.IsEnabled).
+			Add("events", oldEvents, w.EventsString())
+		if len(changes) == 0 {
+			return nil
+		}
+
+		// Post an audit record
+		return audit(tx, user, params.HTTPRequest, svc.AuditWebhookEvent("webhook.update", d, w, changes.Details()))
 	}); err != nil {
 		return newError(err)
 	}

@@ -201,3 +201,117 @@ type Mailer interface {
 	// Send renders the given mail in the recipient's language and sends it out
 	Send(m *Mail) error
 }
+
+// AuditAudience denotes who may read an audit entry
+type AuditAudience string
+
+//goland:noinspection GoUnusedConst
+const (
+	AuditAudienceSuperuser AuditAudience = "superuser" // Superusers only
+	AuditAudienceDomain    AuditAudience = "domain"    // Superusers and the owners of the entry's domain
+	AuditAudienceSelf      AuditAudience = "self"      // Superusers and the user the entry is about
+)
+
+// AuditOutcome is the outcome of an audited action. It's always about the action the entry names, not about whatever
+// caused it: an account locked after too many failed sign-ins is a successful user.lock. An action that was not carried
+// out is denied when a rule refused it, however valid the request (a banned, locked or unconfirmed user, sign-ups being
+// disabled), and failed when the request itself didn't hold up or couldn't be carried through (a wrong password, an
+// unknown user, an identity provider error)
+type AuditOutcome string
+
+//goland:noinspection GoUnusedConst
+const (
+	AuditOutcomeSuccess AuditOutcome = "success" // The action took place
+	AuditOutcomeDenied  AuditOutcome = "denied"  // The action was refused by a rule or permission
+	AuditOutcomeFailed  AuditOutcome = "failed"  // The action was attempted, but failed
+)
+
+// AuditActorKind is the kind of the party who performed an audited action
+type AuditActorKind string
+
+//goland:noinspection GoUnusedConst
+const (
+	AuditActorUser      AuditActorKind = "user"      // A signed-in user
+	AuditActorSystem    AuditActorKind = "system"    // The server or the plugin itself, with no user behind it
+	AuditActorAnonymous AuditActorKind = "anonymous" // An unauthenticated requester
+)
+
+// Object types the host knows. An entry of one of these types is about the host's object, whoever records it: the host
+// names the object and tells whether it still exists. A plugin's own types are named like an action
+//
+//goland:noinspection GoUnusedConst
+const (
+	AuditObjectComment = "comment" // A comment
+	AuditObjectConfig  = "config"  // The instance's dynamic configuration
+	AuditObjectDomain  = "domain"  // A domain
+	AuditObjectPage    = "page"    // A domain page
+	AuditObjectUser    = "user"    // A user
+	AuditObjectWebhook = "webhook" // A domain webhook
+)
+
+// AuditEvent describes an action a plugin records in the audit log. The plugin it's recorded for is always the one the
+// AuditLog belongs to, which the event has no way to change
+type AuditEvent struct {
+	Action        string        // Dotted action name, unique within the plugin, such as "paint.change": dot-separated segments, each one a lowercase letter followed by letters and digits
+	ObjectType    string        // Type of the object acted on: one of the AuditObject* constants, or a type of the plugin's own
+	ObjectID      *uuid.UUID    // Optional ID of the object acted on
+	ObjectName    string        // Optional snapshot label of the object; the host fills it in for a user or a domain it finds by ObjectID
+	DomainID      *uuid.UUID    // Optional domain the entry belongs to, which makes it visible to its owners with AuditAudienceDomain
+	Audience      AuditAudience // Who may read the entry; empty means AuditAudienceSuperuser
+	Msg           *Msg          // What happened, as a message ID in the plugin's own messages, with its params; nil for one derived from Action ("paint.change" becomes "auditPaintChange")
+	Details       any           // Optional anything else, which must marshal into a JSON object. Its keys can't repeat those of Msg's params, which are stored alongside them; the two together are limited to 64 KiB of JSON, and an event exceeding that is refused. No user's personal data should be put here
+	ActorUserID   *uuid.UUID    // Optional ID of the user the plugin acts for (an event's Actor(), its API's principal), which must exist
+	IP            string        // Requester IP when serving a request; the host masks it as configured
+	CorrelationID *uuid.UUID    // Optional ID tying the entry to the host's entries of the same request, such as an event's CorrelationID(); nil for the AuditLog's own
+}
+
+// AuditEntry is an entry of the audit log, as listed by AuditLog.List()
+type AuditEntry struct {
+	ID          uuid.UUID      // Unique entry ID
+	CreatedTime time.Time      // When the entry was recorded
+	PluginID    string         // ID of the plugin that recorded the entry; empty for the host
+	Action      string         // Dotted action name
+	Outcome     AuditOutcome   // Outcome of the action
+	ActorKind   AuditActorKind // Kind of the actor
+	ActorUserID *uuid.UUID     // ID of the acting user, if it was a user
+	ActorName   string         // Snapshot of the actor's name and email
+	ObjectType  string         // Type of the object acted on
+	ObjectID    *uuid.UUID     // ID of the object acted on, if any
+	ObjectName  string         // Snapshot label of the object
+	DomainID    *uuid.UUID     // ID of the domain the entry belongs to, if any
+	Audience    AuditAudience  // Who may read the entry
+	MsgID       string         // ID of the message describing the entry, not namespaced
+	Details     map[string]any // Message parameters, field changes, and anything else recorded; nil if there are none
+}
+
+// AuditFilter selects the audit entries AuditLog.List() returns. A zero value selects all the plugin may see
+type AuditFilter struct {
+	PluginID    *string      // nil for the entries of both the plugin and the host, the plugin's own ID for its own only, an empty string for the host's only. Any other ID is an error
+	Action      string       // Action name, or its beginning ending with a dot ("paint." for paint.*); empty for any
+	ActorUserID *uuid.UUID   // ID of the acting user
+	ObjectType  string       // Type of the object acted on
+	ObjectID    *uuid.UUID   // ID of the object acted on
+	DomainID    *uuid.UUID   // ID of the domain the entries belong to
+	Outcome     AuditOutcome // Outcome of the action; empty for any
+	From        *time.Time   // Earliest time of the entries, inclusive
+	To          *time.Time   // Latest time of the entries, exclusive
+	Before      string       // Opaque cursor returned by the previous List() for the next page; empty for the first page
+}
+
+// AuditLog records a plugin's entries in the host's audit log, and lists them along with the host's own. Entries
+// recorded through one AuditLog share a correlation ID, unless an event names its own CorrelationID
+type AuditLog interface {
+	// Record adds an entry about a successful action in the transaction the log was obtained with, so that the entry
+	// is committed or rolled back along with the change it describes. Without a transaction (none given, or the
+	// database doesn't support them), the change can't be undone, so a failure to store the entry is logged by the host
+	// and nil returned. Does nothing if the audit log is disabled
+	Record(e *AuditEvent) error
+	// RecordDetached adds an entry with the given outcome in a transaction of its own, which is committed at once.
+	// Meant for an outcome the caller's transaction won't keep, such as a refused or failed attempt. Does nothing if
+	// the audit log is disabled
+	RecordDetached(e *AuditEvent, outcome AuditOutcome) error
+	// List returns a page of the plugin's own and the host's entries matching the filter, newest first, and an opaque
+	// cursor to pass as AuditFilter.Before for the next page, which is empty once there are no more. The list is always
+	// scoped to the plugin's and host's entries only
+	List(f *AuditFilter) ([]*AuditEntry, string, error)
+}

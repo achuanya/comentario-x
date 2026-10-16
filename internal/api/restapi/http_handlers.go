@@ -47,6 +47,17 @@ func (w *notFoundBypassWriter) Write(p []byte) (int, error) {
 	return w.ResponseWriter.Write(p)
 }
 
+// correlationIDHandler returns a middleware that gives every request a correlation ID, shared by all audit log entries
+// recorded on its behalf, and returns it in the X-Comentario-Correlation-Id response header, so that the entries can be
+// looked up
+func correlationIDHandler(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r, id := util.RequestWithCorrelationID(r)
+		w.Header().Set(util.HeaderCorrelationID, id.String())
+		next.ServeHTTP(w, r)
+	})
+}
+
 // corsHandler returns a middleware that adds CORS headers to responses
 func corsHandler(next http.Handler) http.Handler {
 	return handlers.CORS(
@@ -60,6 +71,8 @@ func corsHandler(next http.Handler) http.Handler {
 			"Accept-Encoding", "Authorization", "Content-Type", "Content-Length", "X-Requested-With",
 			util.HeaderUserSession}),
 		handlers.AllowedMethods([]string{"GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"}),
+		// Let the embed read the correlation ID cross-origin
+		handlers.ExposedHeaders([]string{util.HeaderCorrelationID}),
 	)(next)
 }
 

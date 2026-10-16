@@ -28,6 +28,9 @@ type I18nService interface {
 	// on the request URL path, the user's language cookie and/or browser preferences, amongst those supported, and
 	// returns it as a 2-letter code.
 	GuessFrontendUserLanguage(r *http.Request) string
+	// HasMessage returns whether a message with the given ID exists. The default language has every message, so
+	// that's where it's looked up
+	HasMessage(id string) bool
 	// Init the service
 	Init() error
 	// Inited indicates whether the service is initialised
@@ -236,6 +239,11 @@ func (svc *i18nService) IsFrontendLang(s string) bool {
 
 func (svc *i18nService) IsFrontendTag(tag language.Tag) bool {
 	return slices.Contains(util.FrontendLanguages, tag)
+}
+
+func (svc *i18nService) HasMessage(id string) bool {
+	_, ok := svc.msgs[util.DefaultLanguage.String()][id]
+	return ok
 }
 
 func (svc *i18nService) IsInterfaceLang(s string) bool {
