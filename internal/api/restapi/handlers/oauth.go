@@ -15,6 +15,7 @@ import (
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"github.com/markbates/goth"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
@@ -259,7 +260,7 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 
 	// Wrap the stuff in a transaction. A refusal by policy, rather than a failure, sets errOutcome to denied
 	var errMessage string
-	errOutcome := data.AuditOutcomeFailed
+	errOutcome := intf.AuditOutcomeFailed
 	err = svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 
 		// If no such user, it's a signup
@@ -285,7 +286,7 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 
 			// Check if the setting enables signup
 			if !cfgItem.AsBool() {
-				errMessage, errOutcome = exmodels.ErrorSignupsForbidden.Message, data.AuditOutcomeDenied
+				errMessage, errOutcome = exmodels.ErrorSignupsForbidden.Message, intf.AuditOutcomeDenied
 				return errors.New(errMessage)
 			}
 
@@ -334,7 +335,7 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 
 			// Verify they're allowed to log in
 		} else if errm := svc.Services.AuthService(tx).UserCanAuthenticate(user, true); errm != nil {
-			errMessage, errOutcome = errm.String(), data.AuditOutcomeDenied
+			errMessage, errOutcome = errm.String(), intf.AuditOutcomeDenied
 			return errm.Error()
 		}
 
@@ -553,24 +554,24 @@ func newOauthAttempt(req *http.Request, providerID string) *oauthAttempt {
 
 // fail records the attempt as failed for the reason given in message, and returns an oauthFailure() responder
 func (a *oauthAttempt) fail(nonInteractive bool, message string, err error) middleware.Responder {
-	return a.failWith(nonInteractive, data.AuditOutcomeFailed, message, err)
+	return a.failWith(nonInteractive, intf.AuditOutcomeFailed, message, err)
 }
 
 // failErr records the attempt as failed for the reason given in errm, and returns errm
 func (a *oauthAttempt) failErr(errm *exmodels.Error) middleware.Responder {
-	a.record(data.AuditOutcomeFailed, errm.String())
+	a.record(intf.AuditOutcomeFailed, errm.String())
 	return errm
 }
 
 // failInternal records the attempt as failed for an internal error, and returns an oauthFailureInternal() responder
 func (a *oauthAttempt) failInternal(nonInteractive bool, err error) middleware.Responder {
-	a.record(data.AuditOutcomeFailed, "internal error")
+	a.record(intf.AuditOutcomeFailed, "internal error")
 	return oauthFailureInternal(nonInteractive, err)
 }
 
 // failWith records the attempt with the given outcome for the reason given in message, and returns an oauthFailure()
 // responder
-func (a *oauthAttempt) failWith(nonInteractive bool, outcome data.AuditOutcome, message string, err error) middleware.Responder {
+func (a *oauthAttempt) failWith(nonInteractive bool, outcome intf.AuditOutcome, message string, err error) middleware.Responder {
 	a.record(outcome, message)
 	return oauthFailure(nonInteractive, message, err)
 }
@@ -578,7 +579,7 @@ func (a *oauthAttempt) failWith(nonInteractive bool, outcome data.AuditOutcome, 
 // record records the attempt in the audit log, throttled, with the given outcome and reason. An attempt about an
 // existing user is readable by that user, too; otherwise it's named after the email, if any, and only superusers can
 // read it
-func (a *oauthAttempt) record(outcome data.AuditOutcome, reason string) {
+func (a *oauthAttempt) record(outcome intf.AuditOutcome, reason string) {
 	d := auditLoginFailedDetails(reason, a.host)
 	if a.idpID == "" {
 		d["method"] = "sso"
@@ -586,7 +587,7 @@ func (a *oauthAttempt) record(outcome data.AuditOutcome, reason string) {
 		d["method"] = "federated"
 		d["idp"] = a.idpID
 	}
-	e := &svc.AuditEvent{Action: "auth.loginFailed", ObjectType: data.AuditObjectUser, ObjectName: a.email, Details: d}
+	e := &svc.AuditEvent{Action: "auth.loginFailed", ObjectType: intf.AuditObjectUser, ObjectName: a.email, Details: d}
 	if a.user != nil {
 		e = auditSelfEvent(e.Action, a.user, d)
 	}

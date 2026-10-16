@@ -10,6 +10,7 @@ import (
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/extend/plugin"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
@@ -18,15 +19,6 @@ import (
 	"gitlab.com/comentario/comentario/internal/persistence"
 	"gitlab.com/comentario/comentario/internal/svc"
 	"gitlab.com/comentario/comentario/internal/util"
-)
-
-// auditReader is who an audit entry list is being prepared for
-type auditReader int
-
-const (
-	auditReaderSuperuser   auditReader = iota // A superuser, who sees all of an entry
-	auditReaderDomainOwner                    // A domain owner, who doesn't see who made the request from where
-	auditReaderSelf                           // The user the entries are about
 )
 
 func AuditList(params api_general.AuditListParams, user *data.User) middleware.Responder {
@@ -39,7 +31,7 @@ func AuditList(params api_general.AuditListParams, user *data.User) middleware.R
 	f := &svc.AuditFilter{
 		Action:     conv.Value(params.Action),
 		ObjectType: conv.Value(params.ObjectType),
-		Outcome:    data.AuditOutcome(conv.Value(params.Outcome)),
+		Outcome:    intf.AuditOutcome(conv.Value(params.Outcome)),
 		Method:     conv.Value(params.Method),
 		From:       auditTime(params.From),
 		To:         auditTime(params.To),
@@ -68,7 +60,7 @@ func AuditList(params api_general.AuditListParams, user *data.User) middleware.R
 	}
 
 	// Fetch the entries
-	es, errm := auditListEntries(f, params.HTTPRequest, auditReaderSuperuser)
+	es, errm := auditListEntries(f, params.HTTPRequest, intf.AuditAudienceSuperuser)
 	if errm != nil {
 		return errm
 	}
@@ -86,9 +78,9 @@ func CurUserAuditList(params api_general.CurUserAuditListParams, user *data.User
 
 	// Fetch the entries the user may read about themselves
 	es, errm := auditListEntries(
-		&svc.AuditFilter{SubjectID: &user.ID, Audiences: []data.AuditAudience{data.AuditAudienceSelf}, Before: before},
+		&svc.AuditFilter{SubjectID: &user.ID, Before: before},
 		params.HTTPRequest,
-		auditReaderSelf)
+		intf.AuditAudienceSelf)
 	if errm != nil {
 		return errm
 	}
@@ -110,16 +102,14 @@ func DomainAuditList(params api_general.DomainAuditListParams, user *data.User) 
 		return errm
 	}
 
-	// A superuser sees every entry of the domain, an owner only those meant for owners
-	f := &svc.AuditFilter{DomainID: &d.ID, Before: before}
-	reader := auditReaderSuperuser
+	// A "superuser" sees every entry of the domain, "domain" only those meant for owners
+	audience := intf.AuditAudienceSuperuser
 	if !user.IsSuperuser {
-		f.Audiences = []data.AuditAudience{data.AuditAudienceDomain}
-		reader = auditReaderDomainOwner
+		audience = intf.AuditAudienceDomain
 	}
 
 	// Fetch the entries
-	es, errm := auditListEntries(f, params.HTTPRequest, reader)
+	es, errm := auditListEntries(&svc.AuditFilter{DomainID: &d.ID, Before: before}, params.HTTPRequest, audience)
 	if errm != nil {
 		return errm
 	}
@@ -164,14 +154,14 @@ func auditAttrDetails(changes []plugin.AttrChange, force bool) data.AuditDetails
 // transaction doesn't hold: one not run in a transaction at all, which is already saved, or an outcome the transaction
 // won't keep, such as a refused sign-in. A failure to record is logged and otherwise ignored: the audit log must not
 // change the request's result
-func auditDetached(user *data.User, r *http.Request, e *svc.AuditEvent, outcome data.AuditOutcome) {
+func auditDetached(user *data.User, r *http.Request, e *svc.AuditEvent, outcome intf.AuditOutcome) {
 	if err := svc.Services.AuditService(nil).RecordDetached(svc.NewAuditContext(user, r), e, outcome); err != nil {
 		logger.Errorf("auditDetached(%q): %v", e.Action, err)
 	}
 }
 
 // auditThrottled records the given event with the given outcome, like auditDetached() does, but subject to throttling
-func auditThrottled(user *data.User, r *http.Request, e *svc.AuditEvent, outcome data.AuditOutcome) {
+func auditThrottled(user *data.User, r *http.Request, e *svc.AuditEvent, outcome intf.AuditOutcome) {
 	if err := svc.Services.AuditService(nil).RecordThrottled(svc.NewAuditContext(user, r), e, outcome); err != nil {
 		logger.Errorf("auditThrottled(%q): %v", e.Action, err)
 	}
@@ -179,7 +169,7 @@ func auditThrottled(user *data.User, r *http.Request, e *svc.AuditEvent, outcome
 
 // auditSelfEvent returns an event about the given user, which the user may read as well
 func auditSelfEvent(action string, u *data.User, details data.AuditDetails) *svc.AuditEvent {
-	return svc.AuditUserEvent(action, u, details).WithAudience(data.AuditAudienceSelf)
+	return svc.AuditUserEvent(action, u, details).WithAudience(intf.AuditAudienceSelf)
 }
 
 // auditLoginDetails returns the details of an audit entry about the given user signing in on the given host (empty for
@@ -231,9 +221,14 @@ func auditURLHost(s string) string {
 	return ""
 }
 
-// auditListEntries fetches a page of audit entries matching the given filter, and converts them into API models fit for
-// the given reader, translated into the language of the request
-func auditListEntries(f *svc.AuditFilter, r *http.Request, reader auditReader) ([]*models.AuditEntry, *exmodels.Error) {
+// auditListEntries fetches a page of audit entries matching the given filter and readable by the given audience the
+// caller was granted, and converts them into API models fit for that audience, translated into the language of the
+// request. A superuser reads entries meant for any audience; anyone else only those meant for theirs
+func auditListEntries(f *svc.AuditFilter, r *http.Request, audience intf.AuditAudience) ([]*models.AuditEntry, *exmodels.Error) {
+	if audience != intf.AuditAudienceSuperuser {
+		f.Audiences = []intf.AuditAudience{audience}
+	}
+
 	// Fetch the entries
 	as := svc.Services.AuditService(nil)
 	es, err := as.List(f)
@@ -243,7 +238,7 @@ func auditListEntries(f *svc.AuditFilter, r *http.Request, reader auditReader) (
 
 	// Find out which of the objects they refer to still exist. The user's own entries link to nothing
 	var existing map[uuid.UUID]bool
-	if reader != auditReaderSelf {
+	if audience != intf.AuditAudienceSelf {
 		if existing, err = as.ExistingIDs(es); err != nil {
 			return nil, newError(err)
 		}
@@ -253,25 +248,26 @@ func auditListEntries(f *svc.AuditFilter, r *http.Request, reader auditReader) (
 	lang := svc.Services.I18nService().GuessFrontendUserLanguage(r)
 	res := make([]*models.AuditEntry, len(es))
 	for i, e := range es {
-		res[i] = auditEntryToDTO(e, lang, existing, reader)
+		res[i] = auditEntryToDTO(e, lang, existing, audience)
 	}
 	return res, nil
 }
 
-// auditEntryToDTO converts the given audit entry into an API model for the given reader, with its message translated
-// into the given language. existing is the set of IDs of objects that still exist
-func auditEntryToDTO(e *data.AuditEntry, lang string, existing map[uuid.UUID]bool, reader auditReader) *models.AuditEntry {
+// auditEntryToDTO converts the given audit entry into an API model for a reader in the given audience, with its message
+// translated into the given language. existing is the set of IDs of objects that still exist. Only superusers see who
+// may read the entry and its correlation ID, and domain owners don't see where the request came from
+func auditEntryToDTO(e *data.AuditEntry, lang string, existing map[uuid.UUID]bool, audience intf.AuditAudience) *models.AuditEntry {
 	details := e.ParsedDetails()
 	dto := e.ToDTO(auditMessage(e, lang, details), details)
 	dto.ActorExists = e.ActorUserID.Valid && existing[e.ActorUserID.UUID]
 	dto.ObjectExists = e.ObjectID.Valid && existing[e.ObjectID.UUID]
 	dto.DomainExists = e.DomainID.Valid && existing[e.DomainID.UUID]
-	switch reader {
-	case auditReaderSuperuser:
+	switch audience {
+	case intf.AuditAudienceSuperuser:
 		dto.Audience = string(e.Audience)
 		dto.CorrelationID = strfmt.UUID(e.CorrelationID.String())
 		dto.IP = e.IP.String
-	case auditReaderSelf:
+	case intf.AuditAudienceSelf:
 		dto.IP = e.IP.String
 	}
 	return dto

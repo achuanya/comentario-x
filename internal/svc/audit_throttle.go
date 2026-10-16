@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/util"
 )
@@ -40,13 +41,13 @@ const (
 type auditThrottleTag struct {
 	action     string            // Action the entries are about
 	objectType string            // Type of the object the entries are about
-	outcome    data.AuditOutcome // Outcome of the entries
+	outcome    intf.AuditOutcome // Outcome of the entries
 }
 
 // auditSummary is an event summarising entries held back by the throttle, along with their outcome
 type auditSummary struct {
 	Event   *AuditEvent       // Event summarising the entries
-	Outcome data.AuditOutcome // Outcome of the entries
+	Outcome intf.AuditOutcome // Outcome of the entries
 }
 
 // newAuditThrottle returns a new auditThrottle with the standard caps
@@ -61,7 +62,7 @@ func newAuditThrottle(recordSummary func(*auditSummary)) *auditThrottle {
 
 // allow registers an entry about the given event with the given outcome, requested from the given IP, and returns
 // whether it may be recorded
-func (t *auditThrottle) allow(ip string, e *AuditEvent, outcome data.AuditOutcome) bool {
+func (t *auditThrottle) allow(ip string, e *AuditEvent, outcome intf.AuditOutcome) bool {
 	return t.thr.Allow(ip, auditThrottleTag{e.Action, e.ObjectType, outcome}, t.maxPerIP, t.maxTotal, time.Now().UTC())
 }
 

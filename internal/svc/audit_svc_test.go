@@ -15,6 +15,7 @@ import (
 	"github.com/doug-martin/goqu/v9"
 	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/persistence"
@@ -34,7 +35,7 @@ func withAuditConfig(t *testing.T, noAudit, fullIPs bool) {
 func Test_newAuditEntry_validation(t *testing.T) {
 	ac := NewSystemAuditContext()
 	domainID := uuid.New()
-	ok := func() *AuditEvent { return &AuditEvent{Action: "user.ban", ObjectType: data.AuditObjectUser} }
+	ok := func() *AuditEvent { return &AuditEvent{Action: "user.ban", ObjectType: intf.AuditObjectUser} }
 	with := func(f func(e *AuditEvent)) *AuditEvent { e := ok(); f(e); return e }
 
 	tests := []struct {
@@ -42,36 +43,36 @@ func Test_newAuditEntry_validation(t *testing.T) {
 		pluginID string
 		ac       *AuditContext
 		e        *AuditEvent
-		outcome  data.AuditOutcome
+		outcome  intf.AuditOutcome
 		wantErr  bool
 	}{
-		{"valid                       ", "", ac, ok(), data.AuditOutcomeSuccess, false},
-		{"valid, denied               ", "", ac, ok(), data.AuditOutcomeDenied, false},
-		{"valid, failed               ", "", ac, ok(), data.AuditOutcomeFailed, false},
-		{"valid, plugin               ", "acme", ac, ok(), data.AuditOutcomeSuccess, false},
-		{"valid, camel-case segments  ", "", ac, with(func(e *AuditEvent) { e.Action = "domain.ssoSecret.new2" }), data.AuditOutcomeSuccess, false},
-		{"valid, domain audience      ", "", ac, with(func(e *AuditEvent) { e.WithAudience(data.AuditAudienceDomain).DomainID = &domainID }), data.AuditOutcomeSuccess, false},
-		{"no context                  ", "", nil, ok(), data.AuditOutcomeSuccess, true},
-		{"no event                    ", "", ac, nil, data.AuditOutcomeSuccess, true},
-		{"empty action                ", "", ac, with(func(e *AuditEvent) { e.Action = "" }), data.AuditOutcomeSuccess, true},
-		{"uppercase action            ", "", ac, with(func(e *AuditEvent) { e.Action = "User.ban" }), data.AuditOutcomeSuccess, true},
-		{"action with an empty segment", "", ac, with(func(e *AuditEvent) { e.Action = "user..ban" }), data.AuditOutcomeSuccess, true},
-		{"action with a trailing dot  ", "", ac, with(func(e *AuditEvent) { e.Action = "user." }), data.AuditOutcomeSuccess, true},
-		{"action with a dash          ", "", ac, with(func(e *AuditEvent) { e.Action = "user-ban" }), data.AuditOutcomeSuccess, true},
-		{"action too long             ", "", ac, with(func(e *AuditEvent) { e.Action = strings.Repeat("a", data.MaxAuditActionLength+1) }), data.AuditOutcomeSuccess, true},
-		{"empty object type           ", "", ac, with(func(e *AuditEvent) { e.ObjectType = "" }), data.AuditOutcomeSuccess, true},
-		{"object type too long        ", "", ac, with(func(e *AuditEvent) { e.ObjectType = strings.Repeat("a", data.MaxAuditObjectTypeLength+1) }), data.AuditOutcomeSuccess, true},
-		{"plugin ID too long          ", strings.Repeat("a", data.MaxAuditPluginIDLength+1), ac, ok(), data.AuditOutcomeSuccess, true},
+		{"valid                       ", "", ac, ok(), intf.AuditOutcomeSuccess, false},
+		{"valid, denied               ", "", ac, ok(), intf.AuditOutcomeDenied, false},
+		{"valid, failed               ", "", ac, ok(), intf.AuditOutcomeFailed, false},
+		{"valid, plugin               ", "acme", ac, ok(), intf.AuditOutcomeSuccess, false},
+		{"valid, camel-case segments  ", "", ac, with(func(e *AuditEvent) { e.Action = "domain.ssoSecret.new2" }), intf.AuditOutcomeSuccess, false},
+		{"valid, domain audience      ", "", ac, with(func(e *AuditEvent) { e.WithAudience(intf.AuditAudienceDomain).DomainID = &domainID }), intf.AuditOutcomeSuccess, false},
+		{"no context                  ", "", nil, ok(), intf.AuditOutcomeSuccess, true},
+		{"no event                    ", "", ac, nil, intf.AuditOutcomeSuccess, true},
+		{"empty action                ", "", ac, with(func(e *AuditEvent) { e.Action = "" }), intf.AuditOutcomeSuccess, true},
+		{"uppercase action            ", "", ac, with(func(e *AuditEvent) { e.Action = "User.ban" }), intf.AuditOutcomeSuccess, true},
+		{"action with an empty segment", "", ac, with(func(e *AuditEvent) { e.Action = "user..ban" }), intf.AuditOutcomeSuccess, true},
+		{"action with a trailing dot  ", "", ac, with(func(e *AuditEvent) { e.Action = "user." }), intf.AuditOutcomeSuccess, true},
+		{"action with a dash          ", "", ac, with(func(e *AuditEvent) { e.Action = "user-ban" }), intf.AuditOutcomeSuccess, true},
+		{"action too long             ", "", ac, with(func(e *AuditEvent) { e.Action = strings.Repeat("a", data.MaxAuditActionLength+1) }), intf.AuditOutcomeSuccess, true},
+		{"empty object type           ", "", ac, with(func(e *AuditEvent) { e.ObjectType = "" }), intf.AuditOutcomeSuccess, true},
+		{"object type too long        ", "", ac, with(func(e *AuditEvent) { e.ObjectType = strings.Repeat("a", data.MaxAuditObjectTypeLength+1) }), intf.AuditOutcomeSuccess, true},
+		{"plugin ID too long          ", strings.Repeat("a", data.MaxAuditPluginIDLength+1), ac, ok(), intf.AuditOutcomeSuccess, true},
 		{"unknown outcome             ", "", ac, ok(), "maybe", true},
-		{"unknown audience            ", "", ac, with(func(e *AuditEvent) { e.WithAudience("everyone") }), data.AuditOutcomeSuccess, true},
-		{"domain audience, no domain  ", "", ac, with(func(e *AuditEvent) { e.WithAudience(data.AuditAudienceDomain) }), data.AuditOutcomeSuccess, true},
+		{"unknown audience            ", "", ac, with(func(e *AuditEvent) { e.WithAudience("everyone") }), intf.AuditOutcomeSuccess, true},
+		{"domain audience, no domain  ", "", ac, with(func(e *AuditEvent) { e.WithAudience(intf.AuditAudienceDomain) }), intf.AuditOutcomeSuccess, true},
 		{"details too long, host      ", "", ac, with(func(e *AuditEvent) {
 			e.Details = data.AuditDetails{"x": strings.Repeat("a", data.MaxAuditDetailsLength)}
-		}), data.AuditOutcomeSuccess, false},
+		}), intf.AuditOutcomeSuccess, false},
 		{"details too long, plugin    ", "acme", ac, with(func(e *AuditEvent) {
 			e.Details = data.AuditDetails{"x": strings.Repeat("a", data.MaxAuditDetailsLength)}
-		}), data.AuditOutcomeSuccess, true},
-		{"details not serialisable    ", "", ac, with(func(e *AuditEvent) { e.Details = data.AuditDetails{"x": func() {}} }), data.AuditOutcomeSuccess, true},
+		}), intf.AuditOutcomeSuccess, true},
+		{"details not serialisable    ", "", ac, with(func(e *AuditEvent) { e.Details = data.AuditDetails{"x": func() {}} }), intf.AuditOutcomeSuccess, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -92,7 +93,7 @@ func Test_newAuditEntry_fields(t *testing.T) {
 	target := &data.User{ID: uuid.New(), Email: "user@example.com", Name: "Ursula"}
 	ac := &AuditContext{Actor: actor, IP: "192.168.12.34", CorrelationID: uuid.New()}
 
-	e, err := newAuditEntry("", ac, AuditUserEvent("user.ban", target, data.AuditDetails{"countDeletedComments": 3}), data.AuditOutcomeSuccess, now)
+	e, err := newAuditEntry("", ac, AuditUserEvent("user.ban", target, data.AuditDetails{"countDeletedComments": 3}), intf.AuditOutcomeSuccess, now)
 	if err != nil {
 		t.Fatalf("newAuditEntry() error = %v", err)
 	}
@@ -108,15 +109,15 @@ func Test_newAuditEntry_fields(t *testing.T) {
 		{"CreatedTime  ", e.CreatedTime, now},
 		{"PluginID     ", e.PluginID, ""},
 		{"Action       ", e.Action, "user.ban"},
-		{"Outcome      ", e.Outcome, data.AuditOutcomeSuccess},
-		{"ActorKind    ", e.ActorKind, data.AuditActorUser},
+		{"Outcome      ", e.Outcome, intf.AuditOutcomeSuccess},
+		{"ActorKind    ", e.ActorKind, intf.AuditActorUser},
 		{"ActorUserID  ", e.ActorUserID, uuid.NullUUID{UUID: actor.ID, Valid: true}},
 		{"ActorName    ", e.ActorName, "Ada Admin <admin@example.com>"},
-		{"ObjectType   ", e.ObjectType, data.AuditObjectUser},
+		{"ObjectType   ", e.ObjectType, intf.AuditObjectUser},
 		{"ObjectID     ", e.ObjectID, uuid.NullUUID{UUID: target.ID, Valid: true}},
 		{"ObjectName   ", e.ObjectName, "Ursula <user@example.com>"},
 		{"DomainID     ", e.DomainID.Valid, false},
-		{"Audience     ", e.Audience, data.AuditAudienceSuperuser},
+		{"Audience     ", e.Audience, intf.AuditAudienceSuperuser},
 		{"MsgID        ", e.MsgID, "auditUserBan"},
 		{"Details      ", e.Details, `{"countDeletedComments":3}`},
 		{"IP (masked)  ", e.IP.String, "192.168.x.x"},
@@ -136,22 +137,22 @@ func Test_newAuditEntry_actorAndIP(t *testing.T) {
 		actor    *data.User
 		ip       string
 		fullIPs  bool
-		wantKind data.AuditActorKind
+		wantKind intf.AuditActorKind
 		wantID   bool
 		wantName string
 		wantIP   any // nil means no IP
 	}{
-		{"system        ", nil, "", false, data.AuditActorSystem, false, "", nil},
-		{"anonymous     ", data.AnonymousUser, "10.1.2.3", false, data.AuditActorAnonymous, false, "", "10.1.x.x"},
-		{"user, email   ", user, "10.1.2.3", true, data.AuditActorUser, true, "a@example.com", "10.1.2.3"},
-		{"user, IPv6    ", user, "2001:db8::1", false, data.AuditActorUser, true, "a@example.com", "2001:db8:x:x:x:x:x:x"},
-		{"user, no IP   ", user, "", false, data.AuditActorUser, true, "a@example.com", nil},
+		{"system     ", nil, "", false, intf.AuditActorSystem, false, "", nil},
+		{"anonymous  ", data.AnonymousUser, "10.1.2.3", false, intf.AuditActorAnonymous, false, "", "10.1.x.x"},
+		{"user, email", user, "10.1.2.3", true, intf.AuditActorUser, true, "a@example.com", "10.1.2.3"},
+		{"user, IPv6 ", user, "2001:db8::1", false, intf.AuditActorUser, true, "a@example.com", "2001:db8:x:x:x:x:x:x"},
+		{"user, no IP", user, "", false, intf.AuditActorUser, true, "a@example.com", nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			withAuditConfig(t, false, tt.fullIPs)
 			ac := &AuditContext{Actor: tt.actor, IP: tt.ip, CorrelationID: uuid.New()}
-			e, err := newAuditEntry("", ac, &AuditEvent{Action: "x", ObjectType: "y"}, data.AuditOutcomeSuccess, time.Now())
+			e, err := newAuditEntry("", ac, &AuditEvent{Action: "x", ObjectType: "y"}, intf.AuditOutcomeSuccess, time.Now())
 			if err != nil {
 				t.Fatalf("newAuditEntry() error = %v", err)
 			}
@@ -198,7 +199,7 @@ func TestNewAuditContext_correlationID(t *testing.T) {
 func Test_newAuditEntry_snapshotsAreTruncated(t *testing.T) {
 	long := strings.Repeat("é", data.MaxAuditNameLength) // Twice the byte length allowed
 	ac := &AuditContext{Actor: &data.User{ID: uuid.New(), Name: long}, CorrelationID: uuid.New()}
-	e, err := newAuditEntry("", ac, &AuditEvent{Action: "x", ObjectType: "y", ObjectName: long}, data.AuditOutcomeSuccess, time.Now())
+	e, err := newAuditEntry("", ac, &AuditEvent{Action: "x", ObjectType: "y", ObjectName: long}, intf.AuditOutcomeSuccess, time.Now())
 	if err != nil {
 		t.Fatalf("newAuditEntry() error = %v", err)
 	}
@@ -224,7 +225,7 @@ func Test_auditMsgID(t *testing.T) {
 }
 
 func TestStmtInsertAuditEntry(t *testing.T) {
-	e, err := newAuditEntry("", NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, data.AuditOutcomeSuccess, time.Now())
+	e, err := newAuditEntry("", NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, intf.AuditOutcomeSuccess, time.Now())
 	if err != nil {
 		t.Fatalf("newAuditEntry() error = %v", err)
 	}
@@ -252,7 +253,7 @@ func TestAuditService_disabled(t *testing.T) {
 	if err := s.Record(NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}); err != nil {
 		t.Errorf("Record() error = %v", err)
 	}
-	if err := s.RecordDetached(NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, data.AuditOutcomeDenied); err != nil {
+	if err := s.RecordDetached(NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, intf.AuditOutcomeDenied); err != nil {
 		t.Errorf("RecordDetached() error = %v", err)
 	}
 }
@@ -285,14 +286,14 @@ func TestAuditCommentEvent(t *testing.T) {
 	p := &data.DomainPage{Path: "/blog/post"}
 	c := &data.Comment{ID: uuid.New()}
 	e := AuditCommentEvent("comment.approve", d, p, c, nil)
-	if e.ObjectType != data.AuditObjectComment || *e.ObjectID != c.ID || *e.DomainID != d.ID {
+	if e.ObjectType != intf.AuditObjectComment || *e.ObjectID != c.ID || *e.DomainID != d.ID {
 		t.Errorf("AuditCommentEvent() = %+v, want it to name the comment and its domain", e)
 	}
 	if e.ObjectName != "example.com/blog/post" {
 		t.Errorf("ObjectName = %q, want %q", e.ObjectName, "example.com/blog/post")
 	}
-	if e.Audience != data.AuditAudienceDomain {
-		t.Errorf("Audience = %q, want %q", e.Audience, data.AuditAudienceDomain)
+	if e.Audience != intf.AuditAudienceDomain {
+		t.Errorf("Audience = %q, want %q", e.Audience, intf.AuditAudienceDomain)
 	}
 }
 
@@ -310,7 +311,7 @@ func TestAuditWebhookEvent(t *testing.T) {
 			if e.ObjectName != tt.want {
 				t.Errorf("ObjectName = %q, want %q", e.ObjectName, tt.want)
 			}
-			if e.ObjectType != data.AuditObjectWebhook || *e.ObjectID != w.ID || *e.DomainID != d.ID || e.Audience != data.AuditAudienceDomain {
+			if e.ObjectType != intf.AuditObjectWebhook || *e.ObjectID != w.ID || *e.DomainID != d.ID || e.Audience != intf.AuditAudienceDomain {
 				t.Errorf("AuditWebhookEvent() = %+v, want it to name the webhook and its domain, for the domain's owners", e)
 			}
 		})
@@ -354,16 +355,16 @@ func TestStmtListAuditEntries_filters(t *testing.T) {
 		pluginID string
 		actor    *data.User
 		e        *AuditEvent
-		outcome  data.AuditOutcome
+		outcome  intf.AuditOutcome
 	}
 	recs := []rec{
-		{"aliceLogin        ", "", alice, AuditUserEvent("auth.login", alice, data.AuditDetails{"method": "local"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
-		{"bobLoginFailed    ", "", nil, AuditUserEvent("auth.loginFailed", bob, nil).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeFailed},
-		{"aliceBansBob      ", "", alice, AuditUserEvent("user.ban", bob, nil), data.AuditOutcomeSuccess},
-		{"aliceUpdatesDomain", "", alice, &AuditEvent{Action: "domain.update", ObjectType: data.AuditObjectDomain, ObjectID: &domainID, DomainID: &domainID, Audience: data.AuditAudienceDomain}, data.AuditOutcomeSuccess},
-		{"bobSsoLogin       ", "", bob, AuditUserEvent("auth.login", bob, data.AuditDetails{"method": "sso"}).WithAudience(data.AuditAudienceSelf), data.AuditOutcomeSuccess},
-		{"acmeWidget        ", "acme", alice, &AuditEvent{Action: "widget.paint", ObjectType: "widget", DomainID: &domainID}, data.AuditOutcomeSuccess},
-		{"otherWidget       ", "other", nil, &AuditEvent{Action: "widget.paint", ObjectType: "widget"}, data.AuditOutcomeSuccess},
+		{"aliceLogin        ", "", alice, AuditUserEvent("auth.login", alice, data.AuditDetails{"method": "local"}).WithAudience(intf.AuditAudienceSelf), intf.AuditOutcomeSuccess},
+		{"bobLoginFailed    ", "", nil, AuditUserEvent("auth.loginFailed", bob, nil).WithAudience(intf.AuditAudienceSelf), intf.AuditOutcomeFailed},
+		{"aliceBansBob      ", "", alice, AuditUserEvent("user.ban", bob, nil), intf.AuditOutcomeSuccess},
+		{"aliceUpdatesDomain", "", alice, &AuditEvent{Action: "domain.update", ObjectType: intf.AuditObjectDomain, ObjectID: &domainID, DomainID: &domainID, Audience: intf.AuditAudienceDomain}, intf.AuditOutcomeSuccess},
+		{"bobSsoLogin       ", "", bob, AuditUserEvent("auth.login", bob, data.AuditDetails{"method": "sso"}).WithAudience(intf.AuditAudienceSelf), intf.AuditOutcomeSuccess},
+		{"acmeWidget        ", "acme", alice, &AuditEvent{Action: "widget.paint", ObjectType: "widget", DomainID: &domainID}, intf.AuditOutcomeSuccess},
+		{"otherWidget       ", "other", nil, &AuditEvent{Action: "widget.paint", ObjectType: "widget"}, intf.AuditOutcomeSuccess},
 	}
 	ids := map[uuid.UUID]string{}
 	for i, r := range recs {
@@ -395,14 +396,14 @@ func TestStmtListAuditEntries_filters(t *testing.T) {
 		{"action        ", &AuditFilter{Action: "auth.login"}, []string{"bobSsoLogin", "aliceLogin"}},
 		{"action prefix ", &AuditFilter{Action: "auth."}, []string{"bobSsoLogin", "bobLoginFailed", "aliceLogin"}},
 		{"actor         ", &AuditFilter{ActorUserID: &alice.ID}, []string{"acmeWidget", "aliceUpdatesDomain", "aliceBansBob", "aliceLogin"}},
-		{"object        ", &AuditFilter{ObjectType: data.AuditObjectUser, ObjectID: &bob.ID}, []string{"bobSsoLogin", "aliceBansBob", "bobLoginFailed"}},
+		{"object        ", &AuditFilter{ObjectType: intf.AuditObjectUser, ObjectID: &bob.ID}, []string{"bobSsoLogin", "aliceBansBob", "bobLoginFailed"}},
 		{"domain        ", &AuditFilter{DomainID: &domainID}, []string{"acmeWidget", "aliceUpdatesDomain"}},
-		{"outcome       ", &AuditFilter{Outcome: data.AuditOutcomeFailed}, []string{"bobLoginFailed"}},
+		{"outcome       ", &AuditFilter{Outcome: intf.AuditOutcomeFailed}, []string{"bobLoginFailed"}},
 		{"method        ", &AuditFilter{Method: "sso"}, []string{"bobSsoLogin"}},
 		{"from/to       ", &AuditFilter{From: new(t0.Add(time.Minute)), To: new(t0.Add(3 * time.Minute))}, []string{"aliceBansBob", "bobLoginFailed"}},
-		{"audience      ", &AuditFilter{Audiences: []data.AuditAudience{data.AuditAudienceDomain}}, []string{"aliceUpdatesDomain"}},
+		{"audience      ", &AuditFilter{Audiences: []intf.AuditAudience{intf.AuditAudienceDomain}}, []string{"aliceUpdatesDomain"}},
 		{"subject       ", &AuditFilter{SubjectID: &bob.ID}, []string{"bobSsoLogin", "aliceBansBob", "bobLoginFailed"}},
-		{"subject, self ", &AuditFilter{SubjectID: &bob.ID, Audiences: []data.AuditAudience{data.AuditAudienceSelf}}, []string{"bobSsoLogin", "bobLoginFailed"}},
+		{"subject, self ", &AuditFilter{SubjectID: &bob.ID, Audiences: []intf.AuditAudience{intf.AuditAudienceSelf}}, []string{"bobSsoLogin", "bobLoginFailed"}},
 		{"unknown cursor", &AuditFilter{Before: new(uuid.New())}, nil},
 	}
 	for _, tt := range tests {
@@ -431,7 +432,7 @@ func TestStmtListAuditEntries_paging(t *testing.T) {
 	cnt := 2*util.ResultPageSize + 5
 	var all []*data.AuditEntry
 	for i := range cnt {
-		e, err := newAuditEntry("", NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, data.AuditOutcomeSuccess, t0.Add(time.Duration(i/3)*time.Second))
+		e, err := newAuditEntry("", NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, intf.AuditOutcomeSuccess, t0.Add(time.Duration(i/3)*time.Second))
 		if err != nil {
 			t.Fatalf("newAuditEntry() error = %v", err)
 		}
@@ -482,7 +483,7 @@ func insertAuditTestEntries(t *testing.T, db *goqu.Database, times ...time.Time)
 	t.Helper()
 	var ids []uuid.UUID
 	for _, ts := range times {
-		e, err := newAuditEntry("", NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, data.AuditOutcomeSuccess, ts)
+		e, err := newAuditEntry("", NewSystemAuditContext(), &AuditEvent{Action: "x", ObjectType: "y"}, intf.AuditOutcomeSuccess, ts)
 		if err != nil {
 			t.Fatalf("newAuditEntry() error = %v", err)
 		}

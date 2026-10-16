@@ -8,6 +8,7 @@ import (
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/extend/plugin"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
@@ -290,7 +291,7 @@ func UserSessionsExpire(params api_general.UserSessionsExpireParams, user *data.
 			tx,
 			user,
 			params.HTTPRequest,
-			&svc.AuditEvent{Action: "user.sessions.expire", ObjectType: data.AuditObjectUser, ObjectID: userID})
+			&svc.AuditEvent{Action: "user.sessions.expire", ObjectType: intf.AuditObjectUser, ObjectID: userID})
 	}); err != nil {
 		return newError(err)
 	}

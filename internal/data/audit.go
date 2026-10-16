@@ -25,43 +25,6 @@ const (
 	MaxAuditIPLength         = 39    // Maximum length allowed for AuditEntry.IP
 )
 
-// AuditOutcome is the outcome of an audited action
-type AuditOutcome = intf.AuditOutcome
-
-const (
-	AuditOutcomeSuccess = intf.AuditOutcomeSuccess
-	AuditOutcomeDenied  = intf.AuditOutcomeDenied
-	AuditOutcomeFailed  = intf.AuditOutcomeFailed
-)
-
-// AuditActorKind is the kind of the party who performed an audited action
-type AuditActorKind = intf.AuditActorKind
-
-const (
-	AuditActorUser      = intf.AuditActorUser
-	AuditActorSystem    = intf.AuditActorSystem
-	AuditActorAnonymous = intf.AuditActorAnonymous
-)
-
-// AuditAudience denotes who may read an audit entry
-type AuditAudience = intf.AuditAudience
-
-const (
-	AuditAudienceSuperuser = intf.AuditAudienceSuperuser
-	AuditAudienceDomain    = intf.AuditAudienceDomain
-	AuditAudienceSelf      = intf.AuditAudienceSelf
-)
-
-// Object types the host knows
-const (
-	AuditObjectComment = intf.AuditObjectComment
-	AuditObjectConfig  = intf.AuditObjectConfig
-	AuditObjectDomain  = intf.AuditObjectDomain
-	AuditObjectPage    = intf.AuditObjectPage
-	AuditObjectUser    = intf.AuditObjectUser
-	AuditObjectWebhook = intf.AuditObjectWebhook
-)
-
 //----------------------------------------------------------------------------------------------------------------------
 
 // AuditDetails holds the details of an audit entry: message parameters, field changes, and anything else recorded,
@@ -187,23 +150,23 @@ func (cc AuditChanges) Details() AuditDetails {
 // AuditEntry is a record of the audit log. Its fields are snapshots taken when the entry was recorded: nothing refers
 // to another table, so that the entry outlives whatever it names
 type AuditEntry struct {
-	ID            uuid.UUID      `db:"id"`             // Unique record ID
-	CreatedTime   time.Time      `db:"ts_created"`     // When the entry was recorded
-	PluginID      string         `db:"plugin_id"`      // ID of the plugin that recorded the entry; empty for the host
-	Action        string         `db:"action"`         // Dotted action name, unique within the plugin (or the host)
-	Outcome       AuditOutcome   `db:"outcome"`        // Outcome of the action
-	ActorKind     AuditActorKind `db:"actor_kind"`     // Kind of the actor
-	ActorUserID   uuid.NullUUID  `db:"actor_user_id"`  // ID of the acting user, if it was a user
-	ActorName     string         `db:"actor_name"`     // Snapshot of the actor's name and email
-	ObjectType    string         `db:"object_type"`    // Type of the object acted on
-	ObjectID      uuid.NullUUID  `db:"object_id"`      // ID of the object acted on, if any
-	ObjectName    string         `db:"object_name"`    // Snapshot label of the object
-	DomainID      uuid.NullUUID  `db:"domain_id"`      // ID of the domain the entry belongs to, if any
-	Audience      AuditAudience  `db:"audience"`       // Who may read the entry
-	MsgID         string         `db:"msg_id"`         // ID of the message describing the entry
-	Details       string         `db:"details"`        // JSON object with message parameters, field changes, etc.
-	IP            sql.NullString `db:"ip"`             // Requester IP, if there was a request
-	CorrelationID uuid.UUID      `db:"correlation_id"` // ID shared by all entries recorded within one request or task
+	ID            uuid.UUID           `db:"id"`             // Unique record ID
+	CreatedTime   time.Time           `db:"ts_created"`     // When the entry was recorded
+	PluginID      string              `db:"plugin_id"`      // ID of the plugin that recorded the entry; empty for the host
+	Action        string              `db:"action"`         // Dotted action name, unique within the plugin (or the host)
+	Outcome       intf.AuditOutcome   `db:"outcome"`        // Outcome of the action
+	ActorKind     intf.AuditActorKind `db:"actor_kind"`     // Kind of the actor
+	ActorUserID   uuid.NullUUID       `db:"actor_user_id"`  // ID of the acting user, if it was a user
+	ActorName     string              `db:"actor_name"`     // Snapshot of the actor's name and email
+	ObjectType    string              `db:"object_type"`    // Type of the object acted on
+	ObjectID      uuid.NullUUID       `db:"object_id"`      // ID of the object acted on, if any
+	ObjectName    string              `db:"object_name"`    // Snapshot label of the object
+	DomainID      uuid.NullUUID       `db:"domain_id"`      // ID of the domain the entry belongs to, if any
+	Audience      intf.AuditAudience  `db:"audience"`       // Who may read the entry
+	MsgID         string              `db:"msg_id"`         // ID of the message describing the entry
+	Details       string              `db:"details"`        // JSON object with message parameters, field changes, etc.
+	IP            sql.NullString      `db:"ip"`             // Requester IP, if there was a request
+	CorrelationID uuid.UUID           `db:"correlation_id"` // ID shared by all entries recorded within one request or task
 }
 
 // ToDTO converts this entry into an API model, with the given message, the given details, and the IP and correlation

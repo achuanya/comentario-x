@@ -53,12 +53,12 @@ func TestPluginAuditLog_entryIsThePlugins(t *testing.T) {
 	tests := []struct {
 		name      string
 		e         *intf.AuditEvent
-		wantKind  data.AuditActorKind
+		wantKind  intf.AuditActorKind
 		wantMsgID string
 	}{
-		{"system   ", &intf.AuditEvent{Action: "plan.comp", ObjectType: "plan", Msg: intf.NewMsg("auditPlanGranted")}, data.AuditActorSystem, "auditPlanGranted"},
-		{"anonymous", &intf.AuditEvent{Action: "plan.comp", ObjectType: "plan", IP: "10.1.2.3"}, data.AuditActorAnonymous, "auditPlanComp"},
-		{"domain   ", &intf.AuditEvent{Action: "plan.comp", ObjectType: "plan", DomainID: &domainID, Audience: intf.AuditAudienceDomain}, data.AuditActorSystem, "auditPlanComp"},
+		{"system   ", &intf.AuditEvent{Action: "plan.comp", ObjectType: "plan", Msg: intf.NewMsg("auditPlanGranted")}, intf.AuditActorSystem, "auditPlanGranted"},
+		{"anonymous", &intf.AuditEvent{Action: "plan.comp", ObjectType: "plan", IP: "10.1.2.3"}, intf.AuditActorAnonymous, "auditPlanComp"},
+		{"domain   ", &intf.AuditEvent{Action: "plan.comp", ObjectType: "plan", DomainID: &domainID, Audience: intf.AuditAudienceDomain}, intf.AuditActorSystem, "auditPlanComp"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -66,7 +66,7 @@ func TestPluginAuditLog_entryIsThePlugins(t *testing.T) {
 			if err != nil {
 				t.Fatalf("event() error = %v", err)
 			}
-			e, err := newAuditEntry(l.as.pluginID, ac, ev, data.AuditOutcomeSuccess, time.Now())
+			e, err := newAuditEntry(l.as.pluginID, ac, ev, intf.AuditOutcomeSuccess, time.Now())
 			if err != nil {
 				t.Fatalf("newAuditEntry() error = %v", err)
 			}

@@ -188,7 +188,7 @@ func AuthLogout(params api_general.AuthLogoutParams, user *data.User) middleware
 	// Delete the session token, ignoring any error
 	if svc.Services.UserService(nil).DeleteUserSession(sessionID) == nil {
 		// Record the action
-		auditDetached(user, params.HTTPRequest, auditSelfEvent("auth.logout", user, nil), data.AuditOutcomeSuccess)
+		auditDetached(user, params.HTTPRequest, auditSelfEvent("auth.logout", user, nil), intf.AuditOutcomeSuccess)
 	}
 
 	// Regardless of whether the above was successful, return a success response, removing the session cookie
@@ -233,11 +233,11 @@ func AuthPwdResetSendEmail(params api_general.AuthPwdResetSendEmailParams) middl
 			r,
 			&svc.AuditEvent{
 				Action:     action,
-				ObjectType: data.AuditObjectUser,
+				ObjectType: intf.AuditObjectUser,
 				ObjectName: email,
 				Details:    data.AuditDetails{"reason": "unknownUser"},
 			},
-			data.AuditOutcomeFailed)
+			intf.AuditOutcomeFailed)
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
 
 	} else if err != nil {
@@ -246,12 +246,12 @@ func AuthPwdResetSendEmail(params api_general.AuthPwdResetSendEmailParams) middl
 
 		// User found. A federated user has no password to reset
 	} else if !user.IsLocal() {
-		auditThrottled(nil, r, auditSelfEvent(action, user, data.AuditDetails{"reason": "notLocal"}), data.AuditOutcomeFailed)
+		auditThrottled(nil, r, auditSelfEvent(action, user, data.AuditDetails{"reason": "notLocal"}), intf.AuditOutcomeFailed)
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
 
 		// Check if the account is locked
 	} else if user.IsLocked {
-		auditThrottled(nil, r, auditSelfEvent(action, user, data.AuditDetails{"reason": exmodels.ErrorUserLocked.ID}), data.AuditOutcomeDenied)
+		auditThrottled(nil, r, auditSelfEvent(action, user, data.AuditDetails{"reason": exmodels.ErrorUserLocked.ID}), intf.AuditOutcomeDenied)
 		return exmodels.ErrorUserLocked
 
 		// Generate a random password-reset token
@@ -264,12 +264,12 @@ func AuthPwdResetSendEmail(params api_general.AuthPwdResetSendEmailParams) middl
 
 		// Send out an email
 	} else if err := svc.Services.MailService().SendPasswordReset(user, token); err != nil {
-		auditThrottled(nil, r, auditSelfEvent(action, user, data.AuditDetails{"reason": "mailFailed"}), data.AuditOutcomeFailed)
+		auditThrottled(nil, r, auditSelfEvent(action, user, data.AuditDetails{"reason": "mailFailed"}), intf.AuditOutcomeFailed)
 		return newError(err)
 
 	} else {
 		// Record the request once the email is on its way
-		auditThrottled(nil, r, auditSelfEvent(action, user, nil), data.AuditOutcomeSuccess)
+		auditThrottled(nil, r, auditSelfEvent(action, user, nil), intf.AuditOutcomeSuccess)
 	}
 
 	// Succeeded (or no user found)
@@ -385,11 +385,11 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 			req,
 			&svc.AuditEvent{
 				Action:     "auth.loginFailed",
-				ObjectType: data.AuditObjectUser,
+				ObjectType: intf.AuditObjectUser,
 				ObjectName: email,
 				Details:    auditLoginFailedDetails("unknownUser", host),
 			},
-			data.AuditOutcomeFailed)
+			intf.AuditOutcomeFailed)
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
 		return nil, nil, exmodels.ErrorInvalidCredentials
 	} else if err == nil && !user.IsLocal() {
@@ -397,7 +397,7 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 			nil,
 			req,
 			auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails("notLocal", host)),
-			data.AuditOutcomeFailed)
+			intf.AuditOutcomeFailed)
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
 		return nil, nil, exmodels.ErrorInvalidCredentials
 	} else if err != nil {
@@ -415,13 +415,13 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 		// Record the attempt, and the lockout if it caused one, outside the main transaction too, and throttled
 		d := auditLoginFailedDetails("wrongPassword", host)
 		d["attempts"] = user.FailedLoginAttempts
-		auditThrottled(nil, req, auditSelfEvent("auth.loginFailed", user, d), data.AuditOutcomeFailed)
+		auditThrottled(nil, req, auditSelfEvent("auth.loginFailed", user, d), intf.AuditOutcomeFailed)
 		if lockedNow {
 			auditDetached(
 				nil,
 				req,
 				auditSelfEvent("auth.locked", user, data.AuditDetails{"attempts": user.FailedLoginAttempts}),
-				data.AuditOutcomeSuccess)
+				intf.AuditOutcomeSuccess)
 		}
 
 		// Pause for a random while
@@ -444,7 +444,7 @@ func loginUser(tx *persistence.DatabaseTx, user *data.User, host string, req *ht
 	// Verify the user is allowed to log in
 	if errm := svc.Services.AuthService(tx).UserCanAuthenticate(user, true); errm != nil {
 		// Audit-log the denial, in an own transaction, and throttled
-		auditThrottled(nil, req, auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails(errm.ID, host)), data.AuditOutcomeDenied)
+		auditThrottled(nil, req, auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails(errm.ID, host)), intf.AuditOutcomeDenied)
 		return nil, errm
 	}
 

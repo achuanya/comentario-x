@@ -175,7 +175,7 @@ func (l *pluginAuditLog) event(e *intf.AuditEvent) (*AuditContext, *AuditEvent, 
 // one the host knows, or it doesn't exist
 func (l *pluginAuditLog) objectName(objectType string, id *uuid.UUID) (string, error) {
 	switch objectType {
-	case data.AuditObjectUser:
+	case intf.AuditObjectUser:
 		if u, err := Services.UserService(l.as.tx).FindUserByID(id); errors.Is(err, ErrNotFound) {
 			return "", nil
 		} else if err != nil {
@@ -183,7 +183,7 @@ func (l *pluginAuditLog) objectName(objectType string, id *uuid.UUID) (string, e
 		} else {
 			return auditUserName(u), nil
 		}
-	case data.AuditObjectDomain:
+	case intf.AuditObjectDomain:
 		if d, err := Services.DomainService(l.as.tx).FindByID(id); errors.Is(err, ErrNotFound) {
 			return "", nil
 		} else if err != nil {

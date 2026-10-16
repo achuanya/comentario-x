@@ -13,6 +13,7 @@ import (
 	"github.com/doug-martin/goqu/v9"
 	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/persistence"
@@ -36,11 +37,11 @@ type AuditService interface {
 	// RecordDetached adds an entry with the given outcome in a transaction of its own, which is committed at once.
 	// Meant for an outcome the caller's transaction won't keep, such as a refused or failed attempt. Does nothing if
 	// the audit log is disabled
-	RecordDetached(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error
+	RecordDetached(ac *AuditContext, e *AuditEvent, outcome intf.AuditOutcome) error
 	// RecordThrottled is like RecordDetached, but meant for an event anyone can cause over and over, such as a failed
 	// sign-in. Past a cap per requester IP and in total over a window, the entry is only counted; the counts are
 	// recorded as one summary entry per action and outcome at the next summary interval (see auditThrottle)
-	RecordThrottled(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error
+	RecordThrottled(ac *AuditContext, e *AuditEvent, outcome intf.AuditOutcome) error
 	// ResetThrottle discards the counters accumulated by RecordThrottled, without recording a summary
 	ResetThrottle()
 	// List returns a page of entries matching the given filter, newest first
@@ -60,11 +61,11 @@ type AuditFilter struct {
 	ObjectType  string               // Type of the object acted on
 	ObjectID    *uuid.UUID           // ID of the object acted on
 	DomainID    *uuid.UUID           // ID of the domain the entries belong to
-	Outcome     data.AuditOutcome    // Outcome of the action
+	Outcome     intf.AuditOutcome    // Outcome of the action
 	Method      string               // Authentication method recorded in the entries' details
 	From        *time.Time           // Earliest time of the entries, inclusive
 	To          *time.Time           // Latest time of the entries, exclusive
-	Audiences   []data.AuditAudience // Audiences the entries must be meant for; empty for any
+	Audiences   []intf.AuditAudience // Audiences the entries must be meant for; empty for any
 	SubjectID   *uuid.UUID           // ID of a user who must be either the actor or the object (of type user)
 	Before      *uuid.UUID           // ID of the last entry of the previous page; nil for the first page
 }
@@ -116,17 +117,17 @@ func NewSystemAuditContext() *AuditContext {
 // AuditEvent describes an action to be recorded in the audit log
 type AuditEvent struct {
 	Action     string             // Dotted action name, such as "user.ban"
-	ObjectType string             // Type of the object acted on, one of the data.AuditObject* constants
+	ObjectType string             // Type of the object acted on, one of the intf.AuditObject* constants
 	ObjectID   *uuid.UUID         // Optional ID of the object acted on
 	ObjectName string             // Label of the object: an email, a host, ...
 	DomainID   *uuid.UUID         // Optional domain the entry belongs to
-	Audience   data.AuditAudience // Who may read the entry; empty means superusers only
+	Audience   intf.AuditAudience // Who may read the entry; empty means superusers only
 	MsgID      string             // ID of the message describing the entry; empty means one derived from Action
 	Details    data.AuditDetails  // Optional message parameters, field changes, etc.
 }
 
 // WithAudience sets who may read the entry
-func (e *AuditEvent) WithAudience(a data.AuditAudience) *AuditEvent {
+func (e *AuditEvent) WithAudience(a intf.AuditAudience) *AuditEvent {
 	e.Audience = a
 	return e
 }
@@ -145,7 +146,7 @@ func (svc *auditService) Record(ac *AuditContext, e *AuditEvent) error {
 	if config.ServerConfig.NoAudit {
 		return nil
 	}
-	err := svc.record(ac, e, data.AuditOutcomeSuccess)
+	err := svc.record(ac, e, intf.AuditOutcomeSuccess)
 
 	// Without a transaction, the action is already saved and can't be undone, so its entry mustn't fail it
 	if err != nil && svc.tx == nil {
@@ -155,7 +156,7 @@ func (svc *auditService) Record(ac *AuditContext, e *AuditEvent) error {
 	return err
 }
 
-func (svc *auditService) RecordDetached(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error {
+func (svc *auditService) RecordDetached(ac *AuditContext, e *AuditEvent, outcome intf.AuditOutcome) error {
 	// Skip if the audit log is disabled
 	if config.ServerConfig.NoAudit {
 		return nil
@@ -166,7 +167,7 @@ func (svc *auditService) RecordDetached(ac *AuditContext, e *AuditEvent, outcome
 	})
 }
 
-func (svc *auditService) RecordThrottled(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error {
+func (svc *auditService) RecordThrottled(ac *AuditContext, e *AuditEvent, outcome intf.AuditOutcome) error {
 	// Skip if the audit log is disabled, or the throttle holds the entry back
 	if config.ServerConfig.NoAudit || svc.throttle != nil && ac != nil && e != nil && !svc.throttle.allow(ac.IP, e, outcome) {
 		return nil
@@ -188,7 +189,7 @@ func (svc *auditService) withTx(tx *persistence.DatabaseTx) *auditService {
 }
 
 // record inserts an entry using the service's executor
-func (svc *auditService) record(ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome) error {
+func (svc *auditService) record(ac *AuditContext, e *AuditEvent, outcome intf.AuditOutcome) error {
 	// Make up an entry
 	entry, err := newAuditEntry(svc.pluginID, ac, e, outcome, time.Now().UTC())
 	if err != nil {
@@ -247,11 +248,11 @@ func (svc *auditService) ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool,
 // auditObjectTables maps the types of the objects the host knows to the tables holding them. A plugin's entry of one of
 // these types is about the host's object as well
 var auditObjectTables = map[string]string{
-	data.AuditObjectComment: "cm_comments",
-	data.AuditObjectDomain:  "cm_domains",
-	data.AuditObjectPage:    "cm_domain_pages",
-	data.AuditObjectUser:    "cm_users",
-	data.AuditObjectWebhook: "cm_domain_webhooks",
+	intf.AuditObjectComment: "cm_comments",
+	intf.AuditObjectDomain:  "cm_domains",
+	intf.AuditObjectPage:    "cm_domain_pages",
+	intf.AuditObjectUser:    "cm_users",
+	intf.AuditObjectWebhook: "cm_domain_webhooks",
 }
 
 // stmtListAuditEntries returns a statement selecting a page of audit entries matching the given filter, newest first.
@@ -303,7 +304,7 @@ func stmtListAuditEntries(x persistence.DBX, f *AuditFilter, jsonText func(col, 
 	if f.SubjectID != nil {
 		q = q.Where(goqu.Or(
 			goqu.C("actor_user_id").Eq(f.SubjectID),
-			goqu.And(goqu.C("object_type").Eq(data.AuditObjectUser), goqu.C("object_id").Eq(f.SubjectID))))
+			goqu.And(goqu.C("object_type").Eq(intf.AuditObjectUser), goqu.C("object_id").Eq(f.SubjectID))))
 	}
 
 	// Continue after the cursor entry: older than it, or as old with a lower ID. An entry that's gone (cleaned up)
@@ -331,7 +332,7 @@ func stmtInsertAuditEntry(x persistence.DBX, e *data.AuditEntry) *goqu.InsertDat
 }
 
 // newAuditEntry validates the given event and turns it into an audit entry recorded at the given time
-func newAuditEntry(pluginID string, ac *AuditContext, e *AuditEvent, outcome data.AuditOutcome, now time.Time) (*data.AuditEntry, error) {
+func newAuditEntry(pluginID string, ac *AuditContext, e *AuditEvent, outcome intf.AuditOutcome, now time.Time) (*data.AuditEntry, error) {
 	// Validate the context and the event
 	switch {
 	case ac == nil:
@@ -348,7 +349,7 @@ func newAuditEntry(pluginID string, ac *AuditContext, e *AuditEvent, outcome dat
 
 	// Validate outcome
 	switch outcome {
-	case data.AuditOutcomeSuccess, data.AuditOutcomeDenied, data.AuditOutcomeFailed:
+	case intf.AuditOutcomeSuccess, intf.AuditOutcomeDenied, intf.AuditOutcomeFailed:
 	default:
 		return nil, fmt.Errorf("%w: outcome %q", ErrInvalidAuditEvent, outcome)
 	}
@@ -357,12 +358,12 @@ func newAuditEntry(pluginID string, ac *AuditContext, e *AuditEvent, outcome dat
 	audience := e.Audience
 	switch audience {
 	case "":
-		audience = data.AuditAudienceSuperuser
-	case data.AuditAudienceSuperuser, data.AuditAudienceDomain, data.AuditAudienceSelf:
+		audience = intf.AuditAudienceSuperuser
+	case intf.AuditAudienceSuperuser, intf.AuditAudienceDomain, intf.AuditAudienceSelf:
 	default:
 		return nil, fmt.Errorf("%w: audience %q", ErrInvalidAuditEvent, audience)
 	}
-	if audience == data.AuditAudienceDomain && e.DomainID == nil {
+	if audience == intf.AuditAudienceDomain && e.DomainID == nil {
 		return nil, fmt.Errorf("%w: audience %q without a domain", ErrInvalidAuditEvent, audience)
 	}
 
@@ -414,11 +415,11 @@ func newAuditEntry(pluginID string, ac *AuditContext, e *AuditEvent, outcome dat
 	// Record the actor
 	switch {
 	case ac.Actor == nil:
-		entry.ActorKind = data.AuditActorSystem
+		entry.ActorKind = intf.AuditActorSystem
 	case ac.Actor.IsAnonymous():
-		entry.ActorKind = data.AuditActorAnonymous
+		entry.ActorKind = intf.AuditActorAnonymous
 	default:
-		entry.ActorKind = data.AuditActorUser
+		entry.ActorKind = intf.AuditActorUser
 		entry.ActorUserID = uuid.NullUUID{UUID: ac.Actor.ID, Valid: true}
 		entry.ActorName = util.TruncateStr(auditUserName(ac.Actor), data.MaxAuditNameLength)
 	}
@@ -474,7 +475,7 @@ func auditUserName(u *data.User) string {
 func AuditUserEvent(action string, u *data.User, details data.AuditDetails) *AuditEvent {
 	return &AuditEvent{
 		Action:     action,
-		ObjectType: data.AuditObjectUser,
+		ObjectType: intf.AuditObjectUser,
 		ObjectID:   &u.ID,
 		ObjectName: auditUserName(u),
 		Details:    details,
@@ -486,11 +487,11 @@ func AuditUserEvent(action string, u *data.User, details data.AuditDetails) *Aud
 func AuditDomainUserEvent(action string, domainID *uuid.UUID, u *data.User, details data.AuditDetails) *AuditEvent {
 	return &AuditEvent{
 		Action:     action,
-		ObjectType: data.AuditObjectUser,
+		ObjectType: intf.AuditObjectUser,
 		ObjectID:   &u.ID,
 		ObjectName: auditUserName(u),
 		DomainID:   domainID,
-		Audience:   data.AuditAudienceDomain,
+		Audience:   intf.AuditAudienceDomain,
 		Details:    details,
 	}
 }
@@ -499,11 +500,11 @@ func AuditDomainUserEvent(action string, domainID *uuid.UUID, u *data.User, deta
 func AuditDomainEvent(action string, d *data.Domain, details data.AuditDetails) *AuditEvent {
 	return &AuditEvent{
 		Action:     action,
-		ObjectType: data.AuditObjectDomain,
+		ObjectType: intf.AuditObjectDomain,
 		ObjectID:   &d.ID,
 		ObjectName: d.Host,
 		DomainID:   &d.ID,
-		Audience:   data.AuditAudienceDomain,
+		Audience:   intf.AuditAudienceDomain,
 		Details:    details,
 	}
 }
@@ -512,11 +513,11 @@ func AuditDomainEvent(action string, d *data.Domain, details data.AuditDetails) 
 func AuditPageEvent(action string, d *data.Domain, p *data.DomainPage, details data.AuditDetails) *AuditEvent {
 	return &AuditEvent{
 		Action:     action,
-		ObjectType: data.AuditObjectPage,
+		ObjectType: intf.AuditObjectPage,
 		ObjectID:   &p.ID,
 		ObjectName: d.Host + p.Path,
 		DomainID:   &d.ID,
-		Audience:   data.AuditAudienceDomain,
+		Audience:   intf.AuditAudienceDomain,
 		Details:    details,
 	}
 }
@@ -526,11 +527,11 @@ func AuditPageEvent(action string, d *data.Domain, p *data.DomainPage, details d
 func AuditCommentEvent(action string, d *data.Domain, p *data.DomainPage, c *data.Comment, details data.AuditDetails) *AuditEvent {
 	return &AuditEvent{
 		Action:     action,
-		ObjectType: data.AuditObjectComment,
+		ObjectType: intf.AuditObjectComment,
 		ObjectID:   &c.ID,
 		ObjectName: d.Host + p.Path,
 		DomainID:   &d.ID,
-		Audience:   data.AuditAudienceDomain,
+		Audience:   intf.AuditAudienceDomain,
 		Details:    details,
 	}
 }
@@ -540,11 +541,11 @@ func AuditCommentEvent(action string, d *data.Domain, p *data.DomainPage, c *dat
 func AuditWebhookEvent(action string, d *data.Domain, w *data.DomainWebhook, details data.AuditDetails) *AuditEvent {
 	return &AuditEvent{
 		Action:     action,
-		ObjectType: data.AuditObjectWebhook,
+		ObjectType: intf.AuditObjectWebhook,
 		ObjectID:   &w.ID,
 		ObjectName: w.DisplayName(),
 		DomainID:   &d.ID,
-		Audience:   data.AuditAudienceDomain,
+		Audience:   intf.AuditAudienceDomain,
 		Details:    details,
 	}
 }

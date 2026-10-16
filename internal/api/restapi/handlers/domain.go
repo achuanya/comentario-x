@@ -51,7 +51,7 @@ func DomainAttrsUpdate(params api_general.DomainAttrsUpdateParams, user *data.Us
 				params.HTTPRequest,
 				svc.AuditDomainEvent("domain.attrs", d, auditAttrDetails(changes, force)).
 					// Attributes are only edited, and seen, by superusers
-					WithAudience(data.AuditAudienceSuperuser))
+					WithAudience(intf.AuditAudienceSuperuser))
 		})
 	if errm != nil {
 		return errm
@@ -275,7 +275,7 @@ func DomainImport(params api_general.DomainImportParams, user *data.User) middle
 		details["error"] = res.Error.Error()
 	}
 	auditDetached(
-		user, params.HTTPRequest, svc.AuditDomainEvent("domain.import", domain, details), data.AuditOutcomeSuccess)
+		user, params.HTTPRequest, svc.AuditDomainEvent("domain.import", domain, details), intf.AuditOutcomeSuccess)
 
 	// Succeeded
 	return api_general.NewDomainImportOK().WithPayload(res.ToDTO())

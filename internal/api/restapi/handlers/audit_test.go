@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-openapi/strfmt"
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/svc"
 	"gitlab.com/comentario/comentario/internal/util"
@@ -122,13 +123,13 @@ func Test_auditEntryToDTO(t *testing.T) {
 			ID:            uuid.New(),
 			PluginID:      pluginID,
 			Action:        "x.y",
-			Outcome:       data.AuditOutcomeSuccess,
-			ActorKind:     data.AuditActorUser,
+			Outcome:       intf.AuditOutcomeSuccess,
+			ActorKind:     intf.AuditActorUser,
 			ActorUserID:   uuid.NullUUID{UUID: actorID, Valid: true},
-			ObjectType:    data.AuditObjectUser,
+			ObjectType:    intf.AuditObjectUser,
 			ObjectID:      uuid.NullUUID{UUID: objectID, Valid: true},
 			DomainID:      uuid.NullUUID{UUID: domainID, Valid: true},
-			Audience:      data.AuditAudienceDomain,
+			Audience:      intf.AuditAudienceDomain,
 			MsgID:         msgID,
 			Details:       `{"n":1000000}`, // Large enough to print as 1e+06, were it a float
 			IP:            sql.NullString{String: "10.0.0.0", Valid: true},
@@ -140,14 +141,14 @@ func Test_auditEntryToDTO(t *testing.T) {
 	t.Run("readers", func(t *testing.T) {
 		tests := []struct {
 			name         string
-			reader       auditReader
+			reader       intf.AuditAudience
 			wantIP       string
 			wantAudience string
 			wantCorrID   strfmt.UUID
 		}{
-			{"superuser  ", auditReaderSuperuser, "10.0.0.0", "domain", strfmt.UUID(corrID.String())},
-			{"domain own.", auditReaderDomainOwner, "", "", ""},
-			{"self       ", auditReaderSelf, "10.0.0.0", "", ""},
+			{"superuser  ", intf.AuditAudienceSuperuser, "10.0.0.0", "domain", strfmt.UUID(corrID.String())},
+			{"domain own.", intf.AuditAudienceDomain, "", "", ""},
+			{"self       ", intf.AuditAudienceSelf, "10.0.0.0", "", ""},
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
@@ -180,7 +181,7 @@ func Test_auditEntryToDTO(t *testing.T) {
 		}
 		for _, tt := range tests {
 			t.Run(tt.name, func(t *testing.T) {
-				if got := auditEntryToDTO(entry(tt.pluginID, tt.msgID), "de", nil, auditReaderSuperuser).Message; got != tt.want {
+				if got := auditEntryToDTO(entry(tt.pluginID, tt.msgID), "de", nil, intf.AuditAudienceSuperuser).Message; got != tt.want {
 					t.Errorf("got message %q, want %q", got, tt.want)
 				}
 			})

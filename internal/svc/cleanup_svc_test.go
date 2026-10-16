@@ -13,8 +13,8 @@ import (
 func newTestCleanupService() *cleanupService {
 	svc := &cleanupService{}
 	svc.cl = []*cleaner{
-		newCleaner("first", "%d", time.Hour, func(*cleaner) persistence.Executable { panic("cleaner must not run") }),
-		newCleaner("second", "%d", time.Hour, func(*cleaner) persistence.Executable { panic("cleaner must not run") }),
+		newCleaner("first", "%d", time.Hour, func() persistence.Executable { panic("cleaner must not run") }),
+		newCleaner("second", "%d", time.Hour, func() persistence.Executable { panic("cleaner must not run") }),
 	}
 	return svc
 }
@@ -57,9 +57,9 @@ func TestCleaner_runRepeatsFullBatches(t *testing.T) {
 	kept := insertAuditTestEntries(t, db, now)
 
 	// One run gets through all the stale entries, two at a time
-	c := newCleaner("audit", "%d", time.Hour, func(cl *cleaner) persistence.Executable {
-		return stmtDeleteStaleAuditEntries(db, now.Add(-util.AuditRetention), uint(cl.batch))
-	}).withBatch(2)
+	c := newBatchCleaner("audit", "%d", time.Hour, 2, func(limit uint) persistence.Executable {
+		return stmtDeleteStaleAuditEntries(db, now.Add(-util.AuditRetention), limit)
+	})
 	if total, err := c.run(); err != nil {
 		t.Fatalf("run() error = %v", err)
 	} else if total != 5 {
@@ -76,9 +76,9 @@ func TestCleaner_runStopsBetweenBatches(t *testing.T) {
 	insertAuditTestEntries(t, db, now.Add(-400*util.OneDay), now.Add(-399*util.OneDay), now.Add(-398*util.OneDay))
 
 	// With a stop pending, the run ends after the batch it's on, and leaves the signal for the cleaner loop
-	c := newCleaner("audit", "%d", time.Hour, func(cl *cleaner) persistence.Executable {
-		return stmtDeleteStaleAuditEntries(db, now.Add(-util.AuditRetention), uint(cl.batch))
-	}).withBatch(2)
+	c := newBatchCleaner("audit", "%d", time.Hour, 2, func(limit uint) persistence.Executable {
+		return stmtDeleteStaleAuditEntries(db, now.Add(-util.AuditRetention), limit)
+	})
 	c.stop <- true
 	if total, err := c.run(); err != nil {
 		t.Fatalf("run() error = %v", err)

@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/go-openapi/strfmt"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/extend/plugin"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
@@ -34,8 +35,8 @@ func ConfigDynamicReset(params api_general.ConfigDynamicResetParams, user *data.
 	auditDetached(
 		user,
 		params.HTTPRequest,
-		&svc.AuditEvent{Action: "config.dynamic.reset", ObjectType: data.AuditObjectConfig},
-		data.AuditOutcomeSuccess)
+		&svc.AuditEvent{Action: "config.dynamic.reset", ObjectType: intf.AuditObjectConfig},
+		intf.AuditOutcomeSuccess)
 
 	// Succeeded
 	return api_general.NewConfigDynamicResetNoContent()
@@ -72,8 +73,8 @@ func ConfigDynamicUpdate(params api_general.ConfigDynamicUpdateParams, user *dat
 		auditDetached(
 			user,
 			params.HTTPRequest,
-			&svc.AuditEvent{Action: "config.dynamic.update", ObjectType: data.AuditObjectConfig, Details: changes.Details()},
-			data.AuditOutcomeSuccess)
+			&svc.AuditEvent{Action: "config.dynamic.update", ObjectType: intf.AuditObjectConfig, Details: changes.Details()},
+			intf.AuditOutcomeSuccess)
 	}
 
 	// Succeeded
