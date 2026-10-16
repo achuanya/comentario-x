@@ -34,10 +34,11 @@ The **Owner** role allows a user to fully manage the domain:
 * Manage and moderate domain-specific content (such as pages and comments);
 * Manage domain users (including assigning roles) and see their email addresses.
 * View domain statistics.
+* View the domain's [activity](/kb/audit-log#domain-activity-owners-and-superusers): settings changes, moderation actions, domain user changes, and so on.
 
 ### Moderator
 
-The **Moderator** role allows a user to moderate all comments in the domain: approve, reject, edit, and delete them.
+The **Moderator** role allows a user to moderate all comments in the domain: approve, reject, edit, and delete them. These moderation actions are recorded in the [audit log](/kb/audit-log), which domain owners can review.
 
 Moderators cannot see other users' email addresses, only names.
 

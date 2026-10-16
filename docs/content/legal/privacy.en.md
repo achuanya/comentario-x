@@ -58,6 +58,8 @@ While using our Service we may collect information that identifies, relates to, 
 
 * **Logging data**\
   When you use the Service, whether as an authenticated or an unregistered User, we may automatically record information that your browser sends whenever you view or write Comentario comments ("Logging data"). This Logging data may include information such as your IP address, device settings (such as device and browser type, operating system, language preferences), the time and date of each access. We use this information to monitor and analyse the use of the Service, to fend off malicious activity, and to maintain the required service level.
+* **Audit log**\
+  The Service keeps a record of administrative and security-relevant actions ("Audit log"), such as signing in or out, failed attempts to sign in, requesting a password reset, changing your password or email address, and actions taken by domain owners, moderators, and administrators. An Audit log entry includes the name and email address of the user who performed the action and of the user it concerns, the time of the action, and your IP address. We use the Audit log to protect your account and the Service against malicious activity, and to investigate incidents and disputes. You can review the entries about your own account in the Security section of your profile.
 * **Cookies and local storage**\
   We use cookies and other forms of local data storage provided by your browser for record-keeping purposes, such as storing your Service session identifier and your preferences in the Service. We may also use cookies and other forms of local data storage provided by your browser, in depersonalised form, for analysing the performance of the Service, including third-party analytical engines such as Google Analytics.
 
@@ -129,11 +131,11 @@ When you use our Service, your Personal Information may be transferred to our se
 
 We will retain your Personal Information only for as long as is necessary for the purposes set out in this Policy. We will retain and use your Personal Information to the extent necessary to comply with our legal obligations (for example, if we are required to retain your Personal Information to comply with applicable laws), resolve disputes, and enforce our legal agreements and policies.
 
-When you choose to delete your account through the Service's web interface, all derived information related to the account (including, but not limited to, comments, connected domains, and usage data) is permanently deleted from all servers. The account itself is kept in our registry for the duration of up to one year. Deleted data may be retained in our backups for another 30 days.
+When you choose to delete your account through the Service's web interface, all derived information related to the account (including, but not limited to, comments, connected domains, and usage data) is permanently deleted from all servers. The account itself is kept in our registry for the duration of up to one year. Audit log entries naming you are not deleted along with your account: they are kept until the end of their retention period (see Addendum I), so that security incidents and disputes can still be investigated. Deleted data may be retained in our backups for another 30 days.
 
 ### 6.4. Data cleanup
 
-In order to maintain the level of performance of the service, we execute periodic data cleanup routines to remove data that we deem either obsolete or irrelevant. These data items are in general removed within 90 days, or less.
+In order to maintain the level of performance of the service, we execute periodic data cleanup routines to remove data that we deem either obsolete or irrelevant. These data items are in general removed within 90 days, or less; Audit log entries, which serve security purposes, are kept longer.
 
 Our cleanup routines are laid out in the Addendum I to this privacy policy.
 
@@ -183,4 +185,5 @@ Because email communications are not always secure, please do not include credit
 | Comments                | Until deleted    |
 | User sessions           | 28 days          |
 | Page views              | 45 days          |
+| Audit log entries       | 365 days         |
 {.table .table-striped}

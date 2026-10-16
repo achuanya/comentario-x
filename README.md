@@ -57,6 +57,8 @@ Deploy Comentario using a cloud provider:
   The so-called extensions link Comentario to external services that check comment text for spam, offensive language, or toxic content. Those services include Akismet, APILayer, and Perspective, and they are configured separately for each domain.
 * **Statistics**\
   Comentario collects and displays statistics on views and comments. It includes high-level depersonalised data, such as country, language, OS, browser, and device type. The statistical data can be viewed per-domain or for the entire system.
+* **Audit log**\
+  Comentario keeps a record of administrative and security-relevant actions: sign-ins and failed attempts, settings changes, moderation, user management. Superusers can review the whole instance, domain owners their domain's activity, and every user the security activity on their own account.
 * **RSS feeds**\
   You can subscribe via RSS to comment updates on the entire domain or a specific page, optionally filtering by user and/or replies to a user.
 * **Data import/export**\

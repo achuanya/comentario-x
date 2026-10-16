@@ -12,7 +12,7 @@ The **Administration UI** is an extensive web application that allows users to p
 
 <!--more-->
 
-There's also the Profile section, where users can edit their profile, change their password, upload a custom avatar (or use a Gravatar). It also allows users to [delete their account](/legal/account-removal).
+There's also the Profile section, where users can edit their profile, change their password, upload a custom avatar (or use a Gravatar), and review recent sign-ins and other security-related activity on their account. It also allows users to [delete their account](/legal/account-removal).
 
 The functionality available in the Administration UI depends on [user roles](/kb/permissions) and includes:
 
@@ -26,3 +26,4 @@ The functionality available in the Administration UI depends on [user roles](/kb
 * Email notifications
 * View and comment statistics
 * Various domain operations (data export, comment removal, freezing, etc)
+* [Audit log](/kb/audit-log) of administrative and security-relevant actions, for the whole instance (superusers) or a single domain (domain owners)
