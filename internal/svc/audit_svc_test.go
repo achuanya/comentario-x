@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -556,5 +557,34 @@ func TestValidAuditActionFilter(t *testing.T) {
 				t.Errorf("ValidAuditActionFilter(%q) = %v, want %v", tt.s, got, tt.want)
 			}
 		})
+	}
+}
+
+func TestAuditObjectTables_exist(t *testing.T) {
+	// Build the full schema from the SQLite migrations
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatalf("sql.Open() error = %v", err)
+	}
+	db.SetMaxOpenConns(1) // Every connection would get a database of its own
+	t.Cleanup(func() { _ = db.Close() })
+	files, err := filepath.Glob("../../resources/db/sqlite3/*.sql")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("filepath.Glob() = %v, %v", files, err)
+	}
+	slices.Sort(files)
+	for _, f := range files {
+		if ddl, err := os.ReadFile(f); err != nil {
+			t.Fatalf("os.ReadFile(%q) error = %v", f, err)
+		} else if _, err := db.Exec(string(ddl)); err != nil {
+			t.Fatalf("db.Exec(%q) error = %v", f, err)
+		}
+	}
+
+	// Every mapped table must exist and have an id column
+	for typ, table := range auditObjectTables {
+		if _, err := db.Exec(fmt.Sprintf("select id from %s limit 0", table)); err != nil {
+			t.Errorf("table %q of object type %q: %v", table, typ, err)
+		}
 	}
 }

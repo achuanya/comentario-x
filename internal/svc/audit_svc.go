@@ -224,8 +224,8 @@ func (svc *auditService) ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool,
 		}
 	}
 	for _, e := range es {
-		add("cm_users", e.ActorUserID)
-		add("cm_domains", e.DomainID)
+		add(auditObjectTables[intf.AuditObjectUser], e.ActorUserID)
+		add(auditObjectTables[intf.AuditObjectDomain], e.DomainID)
 		if table, ok := auditObjectTables[e.ObjectType]; ok {
 			add(table, e.ObjectID)
 		}
@@ -245,8 +245,10 @@ func (svc *auditService) ExistingIDs(es []*data.AuditEntry) (map[uuid.UUID]bool,
 	return res, nil
 }
 
-// auditObjectTables maps the types of the objects the host knows to the tables holding them. A plugin's entry of one of
-// these types is about the host's object as well
+// auditObjectTables maps the types of the objects the host knows to the tables holding them, each with an "id" primary
+// key. A plugin's entry of one of these types is about the host's object as well. The table names are hard-coded here,
+// apart from the services owning the tables: TestAuditObjectTables_exist checks them against the schema, so that a
+// renamed table fails the test rather than quietly turning every such object into a deleted one in the audit log
 var auditObjectTables = map[string]string{
 	intf.AuditObjectComment: "cm_comments",
 	intf.AuditObjectDomain:  "cm_domains",

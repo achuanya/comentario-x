@@ -8,7 +8,6 @@ import (
 	"github.com/go-openapi/runtime/middleware"
 	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
-	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/extend/plugin"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
@@ -274,24 +273,20 @@ func UserSessionsExpire(params api_general.UserSessionsExpireParams, user *data.
 		return errm
 	}
 
-	// Extract user ID
-	userID, errm := parseUUID(params.UUID)
+	// Fetch the user
+	u, errm := userGet(params.UUID)
 	if errm != nil {
 		return errm
 	}
 
 	// Expire user sessions
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
-		if err := svc.Services.UserService(tx).ExpireUserSessions(userID); err != nil {
+		if err := svc.Services.UserService(tx).ExpireUserSessions(&u.ID); err != nil {
 			return err
 		}
 
 		// Post an audit record
-		return audit(
-			tx,
-			user,
-			params.HTTPRequest,
-			&svc.AuditEvent{Action: "user.sessions.expire", ObjectType: intf.AuditObjectUser, ObjectID: userID})
+		return audit(tx, user, params.HTTPRequest, svc.AuditUserEvent("user.sessions.expire", u, nil))
 	}); err != nil {
 		return newError(err)
 	}
