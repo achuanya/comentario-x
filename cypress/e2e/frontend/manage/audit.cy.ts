@@ -91,11 +91,14 @@ context('Audit log', () => {
             failLogin();
             cy.loginViaApi(USERS.root, PATHS.manage.users.id(USERS.king.id).props);
 
-            // The latest entries about King
+            // The latest entries about King, with links to all those about him and to his own actions
+            cy.get('#user-activity h2').should('have.text', 'Activity about user');
+            cy.get('#user-activity-about').should('have.text', 'About user');
+            cy.get('#user-activity-by').should('have.text', 'By user');
             AuditEntryList.messages('#user-activity').should('deep.eq', ['Failed to sign in']);
 
             // The whole log about King
-            cy.get('#user-activity-all').click();
+            cy.get('#user-activity-about').click();
             cy.isAt(PATHS.manage.audit, {ignoreQuery: true});
             AuditLogPage.verify();
             ListFilter.tags().should('have.length', 1).and('contain.text', USERS.king.id);
