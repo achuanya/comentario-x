@@ -126,7 +126,9 @@ build:
     - git status -v
 
     # Build source and binary packages using goreleaser
-    - goreleaser_opts='--clean --skip=publish'
+    # NB: skip validate, because 'yarn config' modifies .yarnrc.yml, and goreleaser would otherwise refuse to release a
+    # "dirty" repository
+    - goreleaser_opts='--clean --skip=validate,publish'
     - if [[ -z "$CI_COMMIT_TAG" ]]; then
     -     goreleaser_opts="$goreleaser_opts --snapshot"
     - fi
