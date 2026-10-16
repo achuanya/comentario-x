@@ -36,7 +36,7 @@ export class AuditEntry {
     static readonly action          = (entry: Cypress.Chainable) => entry.find('.audit-entry-action');
     static readonly audience        = (entry: Cypress.Chainable) => entry.find('.audit-entry-audience');
     static readonly correlation     = (entry: Cypress.Chainable) => entry.find('.audit-entry-correlation');
-    static readonly correlationLink = (entry: Cypress.Chainable) => this.correlation(entry).find('a');
+    static readonly correlationLink = (entry: Cypress.Chainable) => entry.find('.audit-entry-correlation-link');
 }
 
 /**
