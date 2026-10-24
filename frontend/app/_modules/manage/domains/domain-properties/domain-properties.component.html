@@ -5,11 +5,12 @@
     <h1 class="mb-0 me-2" i18n="heading">Domain</h1>
     <app-domain-badge/>
 
-    <!-- Plugin badges, on a row of their own. Only if there are any, so that an empty row takes no space -->
-    @if (meta.domain && badgePlugs?.length) {
-        <div id="domain-plugin-badges" class="w-100">
-            @for (plug of badgePlugs; track plug.id) {
-                <app-plugin-plug [plug]="plug" [context]="{domainId: meta.domain.id!}" layout="inline" class="me-2"/>
+    <!-- Plugin header plugs, below the heading, each a block of its own. Only if there are any, so that an empty row
+         takes no space -->
+    @if (meta.domain && headerPlugs?.length) {
+        <div id="domain-plugin-header" class="w-100">
+            @for (plug of headerPlugs; track plug.id) {
+                <app-plugin-plug [plug]="plug" [context]="{domainId: meta.domain.id!}" layout="compact" class="d-block mt-2"/>
             }
         </div>
     }
@@ -60,6 +61,14 @@
                         <fa-icon [icon]="faTicket" class="me-1"/>
                         <ng-container i18n>SSO secret</ng-container>
                     </a>
+                    <!-- Plugin pages of the domain, those that have a label -->
+                    @for (plug of pagePlugs; track plug.id) {
+                        <a [routerLink]="`plugin/${plug.pluginPath}/${plug.path}`" [id]="'domain-plug-link-' + plug.id"
+                           class="btn btn-outline-secondary w-100 mb-2">
+                            <fa-icon [icon]="plug.icon ?? faPuzzlePiece" class="me-1"/>
+                            <ng-container>{{ plug.label }}</ng-container>
+                        </a>
+                    }
                     <!-- Plugin buttons -->
                     @for (plug of buttonPlugs; track plug.id) {
                         <app-plugin-plug [plug]="plug" [context]="{domainId: domain.id!}" layout="compact"/>

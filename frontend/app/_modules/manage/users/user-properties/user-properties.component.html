@@ -49,6 +49,13 @@
                     <fa-icon [icon]="faTrashAlt" class="me-1"/>
                     <ng-container i18n>Delete user</ng-container>
                 </button>
+                <!-- Plugin pages of the user, those that have a label -->
+                @for (plug of pagePlugs; track plug.id) {
+                    <a [routerLink]="`plugin/${plug.pluginPath}/${plug.path}`" [id]="'user-plug-link-' + plug.id"
+                       class="btn btn-outline-secondary w-100 mb-2">
+                        <fa-icon [icon]="plug.icon ?? faPuzzlePiece" class="me-1"/><span>{{ plug.label }}</span>
+                    </a>
+                }
             </div>
 
             <!-- Details -->

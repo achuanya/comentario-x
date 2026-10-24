@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { disabled, form, FormField } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faBan, faCalendarXmark, faEdit, faLockOpen, faTags, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
+import { faBan, faCalendarXmark, faEdit, faLockOpen, faPuzzlePiece, faTags, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import { ApiGeneralService, Domain, UserSession } from '../../../../../generated-api';
 import { processingStatus } from '../../../../_utils/processing-status';
 import { Paths } from '../../../../_utils/consts';
@@ -93,8 +93,13 @@ export class UserPropertiesComponent {
             undefined;
     });
 
+    private readonly pluginSvc = inject(PluginService);
+
     /** UI plugs destined for the user details. */
-    readonly detailsPlugs = inject(PluginService).uiPlugsForLocation('user.details');
+    readonly detailsPlugs = this.pluginSvc.uiPlugsForLocation('user.details');
+
+    /** Plugin pages of the user to offer a button for: those with a label to put on it. */
+    readonly pagePlugs = this.pluginSvc.uiPlugsForLocation('user.page')?.filter(p => p.label && p.path);
 
     /** Whether the user is the currently authenticated principal. */
     readonly isSelf = computed(() => this.id() && this.id() === this.principal()?.id);
@@ -119,6 +124,7 @@ export class UserPropertiesComponent {
     readonly faCalendarXmark = faCalendarXmark;
     readonly faEdit          = faEdit;
     readonly faLockOpen      = faLockOpen;
+    readonly faPuzzlePiece   = faPuzzlePiece;
     readonly faTags          = faTags;
     readonly faTrashAlt      = faTrashAlt;
 

@@ -82,15 +82,21 @@ type UIResource struct {
 // userId for UserPlugContext), before the element is attached, and update them in place whenever the context changes.
 // See the frontend's plugs.ts for the context types.
 //
-// A sidebar.* plug is a Control Center page, as a controlCenter one is, that is also listed in the Control Center's
-// sidebar, in the section the location names. Its Label is the item's text and its Icon the item's icon, the only one
-// visible while the sidebar is collapsed. A section lists the host's own items first, then the plugs in plugin load
-// order (by plugin file name), and each plugin's plugs in the order they're declared in
+// A sidebar.* plug is a Control Center page, at "manage/plugin/<plugin_path>/<path>", that is listed in the Control
+// Center's sidebar, in the section the location names. Its Label is the item's text and its Icon the item's icon, the
+// only one visible while the sidebar is collapsed. A section lists the host's own items first, then the plugs in plugin
+// load order (by plugin file name), and each plugin's plugs in the order they're declared in.
+//
+// A domain.page plug is a page in a domain's part of the Control Center, at
+// "manage/domains/<domain_id>/plugin/<plugin_path>/<path>", open to a user who can manage the domain, as the host's own
+// domain pages (webhooks, activity...) are. A user.page plug is a page of a user's, next to the user's properties page,
+// at "manage/users/<user_id>/plugin/<plugin_path>/<path>", open to a superuser only, as the host's own user pages are.
+// Either one with a Label is also reached by a button among the buttons of the domain's or the user's properties page,
+// below the host's own, with the Label as its text and the Icon beside it, ordered as a sidebar section's plugs are
 type UIPlugLocation string
 
 //goland:noinspection GoUnusedConst
 const (
-	UIPlugLocationControlCenter         UIPlugLocation = "controlCenter"            // A page within the Control Center (authenticated user only), at "manage/plugin/<plugin_path>/<path>", with no sidebar item. Requires Path
 	UIPlugLocationSidebarMain           UIPlugLocation = "sidebar.main"             // A Control Center page listed in the sidebar's main section, below "Domains". Requires Path and Label
 	UIPlugLocationSidebarAdmin          UIPlugLocation = "sidebar.admin"            // A Control Center page listed in the sidebar's "Administration" section (only shown to a superuser). Requires Path and Label
 	UIPlugLocationSidebarAccount        UIPlugLocation = "sidebar.account"          // A Control Center page listed in the sidebar's "Account" section, below the profile. Requires Path and Label
@@ -100,8 +106,10 @@ const (
 	UIPlugLocationAccountDelete         UIPlugLocation = "profile.delete"           // In the profile's "Danger zone", next to the "Delete my account" button
 	UIPlugLocationDomainListItemBadges  UIPlugLocation = "domain.list.item.badges"  // Inline, next to a domain's role badge in the domain list. Context: DomainPlugContext
 	UIPlugLocationDomainListItemDetails UIPlugLocation = "domain.list.item.details" // In the main space of a domain list item, below its host and name. Context: DomainPlugContext
-	UIPlugLocationDomainDetailsBadges   UIPlugLocation = "domain.details.badges"    // Inline, on the domain's detail page (below the heading). Context: DomainPlugContext
+	UIPlugLocationDomainDetailsHeader   UIPlugLocation = "domain.details.header"    // On the domain's detail page, below the heading, each plug a full-width block of its own. Context: DomainPlugContext
 	UIPlugLocationDomainDetailsButtons  UIPlugLocation = "domain.details.buttons"   // On the domain's detail page, below the domain management buttons (only shown to a user who can manage the domain). Context: DomainPlugContext
+	UIPlugLocationDomainPage            UIPlugLocation = "domain.page"              // A page in a domain's part of the Control Center (see above). Requires Path. Context: DomainPlugContext
+	UIPlugLocationUserPage              UIPlugLocation = "user.page"                // A page of a user's, next to the user's properties page (see above). Requires Path. Context: UserPlugContext
 	UIPlugLocationUserDetails           UIPlugLocation = "user.details"             // On a user's properties page (only shown to a superuser), in the main column below the user's details and attributes. Context: UserPlugContext
 )
 

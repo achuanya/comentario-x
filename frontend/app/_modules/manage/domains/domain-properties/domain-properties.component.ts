@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { DecimalPipe, KeyValuePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { faEdit, faFileContract, faTags, faTicket } from '@fortawesome/free-solid-svg-icons';
+import { faEdit, faFileContract, faPuzzlePiece, faTags, faTicket } from '@fortawesome/free-solid-svg-icons';
 import { ApiGeneralService, DomainExtension, FederatedIdentityProvider } from '../../../../../generated-api';
 import { ConfigService } from '../../../../_services/config.service';
 import { DomainSelectorService } from '../../_services/domain-selector.service';
@@ -99,7 +99,10 @@ export class DomainPropertiesComponent {
     });
 
     /** Plugin plugs to render below the title. */
-    readonly badgePlugs = this.pluginSvc.uiPlugsForLocation('domain.details.badges');
+    readonly headerPlugs = this.pluginSvc.uiPlugsForLocation('domain.details.header');
+
+    /** Plugin pages of the domain to offer a button for: those with a label to put on it. */
+    readonly pagePlugs = this.pluginSvc.uiPlugsForLocation('domain.page')?.filter(p => p.label && p.path);
 
     /** Plugin plugs to render below the domain management buttons. */
     readonly buttonPlugs = this.pluginSvc.uiPlugsForLocation('domain.details.buttons');
@@ -117,6 +120,7 @@ export class DomainPropertiesComponent {
     // Icons
     readonly faEdit         = faEdit;
     readonly faFileContract = faFileContract;
+    readonly faPuzzlePiece  = faPuzzlePiece;
     readonly faTags         = faTags;
     readonly faTicket       = faTicket;
 }

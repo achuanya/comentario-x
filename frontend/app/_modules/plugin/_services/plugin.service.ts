@@ -29,6 +29,9 @@ interface PluginConfigAndStatus {
     status: Observable<boolean>;
 }
 
+/** Kind of page a plug with a path makes, which decides where it's routed. */
+type PluginPageKind = 'controlCenter' | 'domain' | 'user' | 'standalone';
+
 @Service()
 export class PluginService {
 
@@ -104,12 +107,19 @@ export class PluginService {
     }
 
     /**
-     * Whether a plug in the given location is a Control Center page: a controlCenter one, or a sidebar.* one, which is
-     * also listed in the sidebar.
+     * Return the kind of page a plug in the given location makes, if it has a path: a Control Center page (a sidebar.*
+     * one, listed in the sidebar), a page in a domain's part of the Control Center (domain.page), a page of a user's
+     * (user.page), or a standalone page (any other location).
      * @param location Plug location to check.
      */
-    private static isControlCenterPage(location: string): boolean {
-        return location === 'controlCenter' || location.startsWith('sidebar.');
+    private static pageKind(location: string): PluginPageKind {
+        switch (location) {
+            case 'domain.page':
+                return 'domain';
+            case 'user.page':
+                return 'user';
+        }
+        return location.startsWith('sidebar.') ? 'controlCenter' : 'standalone';
     }
 
     /**
@@ -235,17 +245,36 @@ export class PluginService {
      * "plugin/<plugin_path>/<plug_path>", relative to the Control Center.
      */
     controlCenterRoutes(): Route[] {
-        const routes = this.plugRoutes(true);
+        const routes = this.plugRoutes('controlCenter');
         return routes.length ? [{path: 'plugin', children: routes}] : [];
     }
 
     /**
-     * Update the currently configured routing data by adding plugin routes to the list. Control Center pages aren't
-     * among them, since they're routed by the Control Center itself (see controlCenterRoutes()).
+     * Return routes of the plugin pages that belong in a domain's part of the Control Center, to be added to the
+     * children of the domain's route. Each one is at "plugin/<plugin_path>/<plug_path>", relative to the domain.
+     */
+    domainPageRoutes(): Route[] {
+        const routes = this.plugRoutes('domain');
+        return routes.length ? [{path: 'plugin', children: routes}] : [];
+    }
+
+    /**
+     * Return routes of the plugin pages of a user, to be added next to the user's own pages. Each one is at
+     * "plugin/<plugin_path>/<plug_path>", relative to the user's properties page.
+     */
+    userPageRoutes(): Route[] {
+        const routes = this.plugRoutes('user');
+        return routes.length ? [{path: 'plugin', children: routes}] : [];
+    }
+
+    /**
+     * Update the currently configured routing data by adding plugin routes to the list. Control Center, domain and user
+     * pages aren't among them, since they're routed by the Control Center itself (see controlCenterRoutes(),
+     * domainPageRoutes() and userPageRoutes()).
      */
     private updateRoutes() {
         // If there's any route, replace the plugin routes with an up-to-date route list
-        const routes = this.plugRoutes(false);
+        const routes = this.plugRoutes('standalone');
         if (routes.length) {
             this.router.resetConfig(
                 this.router.config.map(r => r.path === 'plugin' ? {...r, children: routes} : r));
@@ -253,16 +282,16 @@ export class PluginService {
     }
 
     /**
-     * Return routes for the "standalone" plugin plugs, i.e. those having an own path.
-     * @param controlCenter Whether to return the routes of the Control Center pages, as opposed to all others.
+     * Return routes for the plugin plugs having an own path, i.e. making a page, of the given kind.
+     * @param kind Kind of the pages to return the routes of.
      */
-    private plugRoutes(controlCenter: boolean): Route[] {
+    private plugRoutes(kind: PluginPageKind): Route[] {
         return this.configSvc.pluginConfig.plugins
             ?.flatMap(plugin => {
                 const paths: any = {};
                 return plugin.uiPlugs
-                    // Filter out plugs without a path (they're not standalone pages), and those of the other kind
-                    ?.filter(plug => plug.path && PluginService.isControlCenterPage(plug.location) === controlCenter)
+                    // Filter out plugs without a path (they make no page), and those of the other kinds
+                    ?.filter(plug => plug.path && PluginService.pageKind(plug.location) === kind)
                     // Filter out repeated paths
                     .filter(plug => paths[plug.path!] ? false : (paths[plug.path!] = true))
                     // Map to a route

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { PluginPlugComponent } from './plugin-plug.component';
 import { mockProvider, provideMockActivatedRoute, provideMockPluginService } from '../../../_testing/_mocks';
 import { PluginService } from '../_services/plugin.service';
@@ -124,5 +125,84 @@ describe('PluginPlugComponent with a context', () => {
         const el = f.nativeElement as HTMLElement;
         expect(el.querySelector('app-notice .notice-error')?.textContent).toContain('Failed to load plugin foo.');
         expect(el.querySelector('span.badge')).toBeNull();
+    });
+});
+
+describe('PluginPlugComponent routed as a page', () => {
+
+    /** Param map of the domain's route, which the page's route is a child of. */
+    let domainParams: BehaviorSubject<ParamMap>;
+
+    /** Param map of the page's own route, which a user's page has the user's ID in. */
+    let ownParams: BehaviorSubject<ParamMap>;
+
+    const setup = async (location: string) => {
+        domainParams = new BehaviorSubject(convertToParamMap({domainId: 'd1'}));
+        ownParams = new BehaviorSubject(convertToParamMap({id: 'u1'}));
+        await TestBed.configureTestingModule({
+            imports: [PluginPlugComponent],
+            providers: [
+                mockProvider(ActivatedRoute, {
+                    snapshot:     {data: {plugin: {id: 'foo'}, plug: {location, componentTag: 'foo-page', path: 'page'}}},
+                    // The root, the domain's route, the page's own
+                    pathFromRoot: [
+                        {paramMap: of(convertToParamMap({}))},
+                        {paramMap: domainParams},
+                        {paramMap: ownParams},
+                    ],
+                }),
+                mockProvider(PluginService, {
+                    pluginConfig:    () => ({id: 'foo'}),
+                    pluginAvailable: () => of(true),
+                    insertElement:   (parent: HTMLElement, tag: string, _: unknown, props?: object) => {
+                        const el = document.createElement(tag);
+                        Object.assign(el, props);
+                        parent.appendChild(el);
+                        return el;
+                    },
+                }),
+            ],
+        })
+            .compileComponents();
+
+        const f = TestBed.createComponent(PluginPlugComponent);
+        f.detectChanges();
+        return f;
+    };
+
+    const element = (f: ComponentFixture<PluginPlugComponent>) =>
+        (f.nativeElement as HTMLElement).querySelector('foo-page') as (HTMLElement & {domainId?: string, userId?: string}) | null;
+
+    it('passes a domain page the domain in the route, following it in place', async () => {
+        const f = await setup('domain.page');
+        const el = element(f);
+        expect(el?.domainId).toBe('d1');
+        expect(el?.userId).toBeUndefined();
+
+        // The same page of another domain keeps the element
+        domainParams.next(convertToParamMap({domainId: 'd2'}));
+        f.detectChanges();
+        expect(element(f)).toBe(el);
+        expect(el?.domainId).toBe('d2');
+    });
+
+    it('passes a user page the user in the route, following it in place', async () => {
+        const f = await setup('user.page');
+        const el = element(f);
+        expect(el?.userId).toBe('u1');
+        expect(el?.domainId).toBeUndefined();
+
+        // The same page of another user keeps the element
+        ownParams.next(convertToParamMap({id: 'u2'}));
+        f.detectChanges();
+        expect(element(f)).toBe(el);
+        expect(el?.userId).toBe('u2');
+    });
+
+    it('passes any other page no context', async () => {
+        const f = await setup('sidebar.main');
+        expect(element(f)).not.toBeNull();
+        expect(element(f)?.domainId).toBeUndefined();
+        expect(element(f)?.userId).toBeUndefined();
     });
 });

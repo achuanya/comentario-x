@@ -43,13 +43,15 @@ describe('PluginService', () => {
 
         it('routes Control Center pages under "plugin", by plugin path', () => {
             const foo: Partial<PluginConfig> = {id: 'foo', path: 'foo', uiPlugs: [
-                {location: '',              componentTag: 'foo-public', path: 'public'},
-                {location: 'controlCenter', componentTag: 'foo-cc',     path: 'cc'},
+                {location: '',             componentTag: 'foo-public', path: 'public'},
+                {location: 'sidebar.main', componentTag: 'foo-cc',     path: 'cc'},
                 // A plug with no path makes no page, wherever it is
-                {location: 'controlCenter', componentTag: 'foo-none'},
+                {location: 'sidebar.main', componentTag: 'foo-none'},
+                // Nor is a domain page one of the Control Center's own
+                {location: 'domain.page',  componentTag: 'foo-domain', path: 'domain'},
             ]};
             const bar: Partial<PluginConfig> = {id: 'bar', path: 'bar', uiPlugs: [
-                {location: 'controlCenter', componentTag: 'bar-cc', path: 'x/y'},
+                {location: 'sidebar.main', componentTag: 'bar-cc', path: 'x/y'},
             ]};
             withPlugins(foo, bar);
 
@@ -67,6 +69,67 @@ describe('PluginService', () => {
                 {location: 'sidebar.account', componentTag: 'foo-account', path: 'account'},
             ]});
             expect(service.controlCenterRoutes()[0].children!.map(r => r.path)).toEqual(['foo/main', 'foo/admin', 'foo/account']);
+        });
+    });
+
+    describe('domainPageRoutes()', () => {
+
+        it('returns nothing when no plugin has a domain page', () => {
+            withPlugins({id: 'foo', path: 'foo', uiPlugs: [
+                {location: 'sidebar.main',          componentTag: 'foo-main',   path: 'main'},
+                {location: 'domain.details.header', componentTag: 'foo-header'},
+            ]});
+            expect(service.domainPageRoutes()).toEqual([]);
+        });
+
+        it('routes domain pages under "plugin", by plugin path', () => {
+            const foo: Partial<PluginConfig> = {id: 'foo', path: 'foo', uiPlugs: [
+                {location: 'domain.page',  componentTag: 'foo-sub',  path: 'sub'},
+                {location: 'sidebar.main', componentTag: 'foo-main', path: 'main'},
+                // A plug with no path makes no page
+                {location: 'domain.page',  componentTag: 'foo-none'},
+            ]};
+            const bar: Partial<PluginConfig> = {id: 'bar', path: 'bar', uiPlugs: [
+                {location: 'domain.page', componentTag: 'bar-x', path: 'x/y'},
+            ]};
+            withPlugins(foo, bar);
+
+            const routes = service.domainPageRoutes();
+            expect(routes.length).toBe(1);
+            expect(routes[0].path).toBe('plugin');
+            expect(routes[0].children!.map(r => r.path)).toEqual(['foo/sub', 'bar/x/y']);
+            expect(routes[0].children![0].data).toEqual({plugin: foo, plug: foo.uiPlugs![0]});
+        });
+    });
+
+    describe('userPageRoutes()', () => {
+
+        it('returns nothing when no plugin has a user page', () => {
+            withPlugins({id: 'foo', path: 'foo', uiPlugs: [
+                {location: 'domain.page',  componentTag: 'foo-domain', path: 'domain'},
+                {location: 'user.details', componentTag: 'foo-details'},
+            ]});
+            expect(service.userPageRoutes()).toEqual([]);
+        });
+
+        it('routes user pages under "plugin", by plugin path, and nowhere else', () => {
+            const foo: Partial<PluginConfig> = {id: 'foo', path: 'foo', uiPlugs: [
+                {location: 'user.page',   componentTag: 'foo-sub',    path: 'sub'},
+                {location: 'domain.page', componentTag: 'foo-domain', path: 'domain'},
+                // A plug with no path makes no page
+                {location: 'user.page',   componentTag: 'foo-none'},
+            ]};
+            withPlugins(foo);
+
+            const routes = service.userPageRoutes();
+            expect(routes.length).toBe(1);
+            expect(routes[0].path).toBe('plugin');
+            expect(routes[0].children!.map(r => r.path)).toEqual(['foo/sub']);
+            expect(routes[0].children![0].data).toEqual({plugin: foo, plug: foo.uiPlugs![0]});
+
+            // A user page is neither a domain's nor the Control Center's own
+            expect(service.domainPageRoutes()[0].children!.map(r => r.path)).toEqual(['foo/domain']);
+            expect(service.controlCenterRoutes()).toEqual([]);
         });
     });
 

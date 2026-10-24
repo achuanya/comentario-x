@@ -2,8 +2,8 @@ import { Component, computed, effect, ElementRef, inject, input, signal, untrack
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { JsonPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { EMPTY, Observable, switchMap } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { combineLatest, EMPTY, Observable, of, switchMap } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faAngleDown, faPlugCircleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { NgbCollapse } from '@ng-bootstrap/ng-bootstrap';
@@ -27,12 +27,22 @@ import { NoticeComponent } from '../../tools/notice/notice.component';
 })
 export class PluginPlugComponent {
 
+    private readonly route = inject(ActivatedRoute);
     private readonly pluginService = inject(PluginService);
 
     private readonly elementHost = viewChild<ElementRef<HTMLDivElement>>('elementHost');
 
     /** Plugin route data, optionally provided on the current route. */
-    private readonly routeData = inject(ActivatedRoute).snapshot.data as PluginRouteData | undefined;
+    private readonly routeData = this.route.snapshot.data as PluginRouteData | undefined;
+
+    /**
+     * Context of a routed plug in a location that has one, taken from the route: a domain page's domain is the one in
+     * the route of the domain's part of the Control Center, which it's a child of, and a user page's user the one in
+     * its own route. It follows the route, since moving to the same page of another domain or user doesn't recreate the
+     * component.
+     */
+    private readonly routeContext = toSignal<PlugContext | undefined>(
+        PluginPlugComponent.routeContextFrom(this.route, this.routeData?.plug?.location));
 
     /** Plug to create a component for. If empty, assumes the current RouteData is to be used. */
     readonly plug = input<UIPlug>();
@@ -45,6 +55,9 @@ export class PluginPlugComponent {
 
     /** How the plug is laid out in its location. See PlugLayout for the options. */
     readonly layout = input<PlugLayout>('block');
+
+    /** Context to pass to the plug's element: the one given, or the one taken from the route. */
+    private readonly plugContext = computed<PlugContext | undefined>(() => this.context() ?? this.routeContext());
 
     /** Plugin ID to use. */
     readonly pluginId = computed(() => this.plug()?.pluginId ?? this.routeData?.plugin?.id);
@@ -81,12 +94,36 @@ export class PluginPlugComponent {
     readonly faAngleDown             = faAngleDown;
     readonly faPlugCircleExclamation = faPlugCircleExclamation;
 
+    /** Locations whose plugs are pages taking their context from the route: the context field, and the route param it's in. */
+    private static readonly RouteContexts: Record<string, {field: string, param: string}> = {
+        'domain.page': {field: 'domainId', param: 'domainId'},
+        'user.page':   {field: 'userId',   param: 'id'},
+    };
+
+    /**
+     * Return the context the given route provides for a plug in the given location, which follows the route.
+     * @param route Route of the plug's page.
+     * @param location Location of the plug.
+     */
+    private static routeContextFrom(route: ActivatedRoute, location: string | undefined): Observable<PlugContext | undefined> {
+        const rc = location ? PluginPlugComponent.RouteContexts[location] : undefined;
+        if (!rc) {
+            return of(undefined);
+        }
+        return combineLatest(route.pathFromRoot.map(r => r.paramMap))
+            .pipe(map(pms => {
+                // Find the first truthy param from any paramMap of routes in the path
+                const v = pms.map(pm => pm.get(rc.param)).find(id => !!id);
+                return v ? {[rc.field]: v} as unknown as PlugContext : undefined;
+            }));
+    }
+
     constructor() {
         effect(() => this.load());
 
         // Update the element's properties in place on a context change, rather than recreating it
         effect(() => {
-            const ctx = this.context();
+            const ctx = this.plugContext();
             if (ctx && this.plugElement) {
                 Object.assign(this.plugElement, ctx);
             }
@@ -118,7 +155,7 @@ export class PluginPlugComponent {
 
         // Recreate the element, if the plugin is operational
         if (tag && avail && host) {
-            this.plugElement = this.pluginService.insertElement(host.nativeElement, tag, undefined, untracked(this.context));
+            this.plugElement = this.pluginService.insertElement(host.nativeElement, tag, undefined, untracked(this.plugContext));
         }
     }
 

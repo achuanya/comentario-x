@@ -41,7 +41,12 @@ import { PluginService } from '../plugin/_services/plugin.service';
 import { AuditLogComponent } from './audit/audit-log/audit-log.component';
 import { DomainAuditComponent } from './domains/domain-audit/domain-audit.component';
 
-const children: Routes = [
+/**
+ * Return child routes of the ManageModule.
+ * @param domainPluginRoutes Domain plugin pages added as (each) domain's child routes.
+ * @param userPluginRoutes User plugin pages added next to (each) user's own pages.
+ */
+const makeChildren = (domainPluginRoutes: Routes, userPluginRoutes: Routes): Routes => [
     // Default route
     {path: '', pathMatch: 'full', redirectTo: 'dashboard'},
 
@@ -94,6 +99,8 @@ const children: Routes = [
             // Activity
             {path: 'audit',               component: DomainAuditComponent,          canActivate: [ManageGuard.canManageDomain]},
 
+            // Plugin pages, open to whoever can manage the domain
+            ...domainPluginRoutes.map(r => ({...r, canActivate: [ManageGuard.canManageDomain]})),
         ],
         canActivate: [ManageGuard.selectDomain],
     },
@@ -103,6 +110,8 @@ const children: Routes = [
     {path: 'users/:id',            component: UserPropertiesComponent,       canActivate: [ManageGuard.isSuper]},
     {path: 'users/:id/edit',       component: UserEditComponent,             canActivate: [ManageGuard.isSuper]},
     {path: 'users/:id/attrs',      component: UserAttrsEditComponent,        canActivate: [ManageGuard.isSuper]},
+    // Plugin pages of the user, superuser only, as the user's own pages are
+    ...userPluginRoutes.map(r => ({...r, path: `users/:id/${r.path}`, canActivate: [ManageGuard.isSuper]})),
 
     // Audit log
     {path: 'audit',                component: AuditLogComponent,             canActivate: [ManageGuard.isSuper]},
@@ -126,13 +135,18 @@ const children: Routes = [
     {path: 'account/email',        component: EmailUpdateComponent, canActivate: [ManageGuard.isLocal]},
 ];
 
-// Make a parent route object, protected by the AuthGuard, with the given plugin pages added to its children
-const routes = (pluginRoutes: Routes): Routes => [{
+/**
+ * Make a parent route object, protected by the AuthGuard
+ * @param pluginRoutes Plugin pages added as child routes.
+ * @param domainPluginRoutes Domain plugin pages added as domain child routes.
+ * @param userPluginRoutes User plugin pages added next to user pages.
+ */
+const makeRoutes = (pluginRoutes: Routes, domainPluginRoutes: Routes, userPluginRoutes: Routes): Routes => [{
     path:                  '',
     component:             ControlCenterComponent,
     canActivate:           [AuthGuard.isAuthenticatedActivate],
     runGuardsAndResolvers: 'always', // Auth status can change over time, without a change in route or params
-    children:              [...children, ...pluginRoutes],
+    children:              [...makeChildren(domainPluginRoutes, userPluginRoutes), ...pluginRoutes],
 }];
 
 @NgModule({
@@ -141,7 +155,14 @@ const routes = (pluginRoutes: Routes): Routes => [{
     providers: [
         // Routes are only known at runtime, since plugins can add pages to the Control Center. The plugin config is
         // loaded during app init, so it's there by the time this module is
-        {provide: ROUTES, multi: true, useFactory: () => routes(inject(PluginService).controlCenterRoutes())},
+        {
+            provide:    ROUTES,
+            multi:      true,
+            useFactory: () => {
+                const pluginSvc = inject(PluginService);
+                return makeRoutes(pluginSvc.controlCenterRoutes(), pluginSvc.domainPageRoutes(), pluginSvc.userPageRoutes());
+            },
+        },
     ],
 })
 export class ManageRoutingModule {}
