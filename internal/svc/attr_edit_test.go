@@ -39,10 +39,6 @@ func (s *memAttrStore) Set(_ *uuid.UUID, attrs intf.AttrValues) error {
 	return nil
 }
 
-func (s *memAttrStore) SetAll(*uuid.UUID, intf.AttrValues) error {
-	panic("not implemented")
-}
-
 // ch is a shorthand for creating an AttrChange
 func ch(key, oldValue, newValue string) plugin.AttrChange {
 	return plugin.AttrChange{Key: key, OldValue: oldValue, NewValue: newValue}

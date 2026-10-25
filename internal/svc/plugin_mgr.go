@@ -238,10 +238,6 @@ func (as *pluginAttrStore) Set(ownerID *uuid.UUID, attrs intf.AttrValues) error 
 	return as.s.Set(ownerID, as.prefixKeys(attrs))
 }
 
-func (as *pluginAttrStore) SetAll(ownerID *uuid.UUID, attrs intf.AttrValues) error {
-	return as.s.SetAll(ownerID, as.prefixKeys(attrs))
-}
-
 // prefixKeys returns a copy of attrs, with each key prefixed
 func (as *pluginAttrStore) prefixKeys(attrs intf.AttrValues) intf.AttrValues {
 	r := intf.AttrValues{}

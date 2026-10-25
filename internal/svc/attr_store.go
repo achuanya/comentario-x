@@ -235,35 +235,3 @@ func (a *txAttrStore) Set(ownerID *uuid.UUID, attr intf.AttrValues) error {
 	// Delegate to the underlying store
 	return a.s.set(a.dbx(), ownerID, attr)
 }
-
-func (a *txAttrStore) SetAll(ownerID *uuid.UUID, attrs intf.AttrValues) error {
-	// Fetch the existing attributes
-	existing, err := a.s.getAll(a.dbx(), ownerID)
-	if err != nil {
-		return err
-	}
-
-	// Add any changed/removed values to the result map
-	changes := intf.AttrValues{}
-	for k, v := range existing {
-		// If the new value differs
-		if n := attrs[k]; n != v {
-			changes[k] = n
-		}
-	}
-
-	// Add any created values to the result map
-	for k, n := range attrs {
-		if _, ok := existing[k]; !ok {
-			changes[k] = n
-		}
-	}
-
-	// Don't bother if no change
-	if len(changes) == 0 {
-		return nil
-	}
-
-	// Persist the attribute changes
-	return a.Set(ownerID, changes)
-}

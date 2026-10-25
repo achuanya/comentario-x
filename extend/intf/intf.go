@@ -69,11 +69,9 @@ type AttrStore interface {
 	FindByAttrValue(key, value string) ([]uuid.UUID, error)
 	// GetAll returns all attributes of an owner with the given ID
 	GetAll(ownerID *uuid.UUID) (AttrValues, error)
-	// Set given attribute values for the given owner by key
+	// Set given attribute values for the given owner by key, leaving every other attribute of the owner as it is. An
+	// empty value removes the attribute
 	Set(ownerID *uuid.UUID, attrs AttrValues) error
-	// SetAll sets the owner's attributes to the new values. This is similar to Set(), but it will also remove any
-	// attributes not present in attrs
-	SetAll(ownerID *uuid.UUID, attrs AttrValues) error
 }
 
 // KVStore is a named, plugin-scoped store of string values with an optional expiry. Stores are identified by their
