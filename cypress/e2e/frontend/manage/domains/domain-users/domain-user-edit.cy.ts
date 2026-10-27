@@ -80,6 +80,7 @@ context('Domain User Edit page', () => {
                     // Login
                     const roleEditable = !subj.selfUser || subj.user.isSuper;
                     cy.loginViaApi(test.user, `${usersPath}/${subj.user.id}/edit`);
+                    cy.hasTitle('Edit domain user');
                     makeAliases(subj.user, roleEditable, subj.fromMod);
 
                     // Check the input values are correct

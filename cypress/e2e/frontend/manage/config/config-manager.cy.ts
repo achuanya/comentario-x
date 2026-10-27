@@ -22,6 +22,7 @@ context('Config Manager', () => {
     it('has all necessary controls', () => {
         cy.loginViaApi(USERS.root, pagePath);
         cy.isAt(pagePathStatic);
+        cy.hasTitle('Configuration');
 
         // Check the heading
         cy.get('app-config-manager').as('configManager');
@@ -36,6 +37,7 @@ context('Config Manager', () => {
         // Switch to Dynamic
         cy.get('@tabDynamic').click().should('have.class', 'active');
         cy.isAt(pagePathDynamic);
+        cy.hasTitle('Configuration');
 
         // Switch back to Static
         cy.get('@tabStatic').click().should('have.class', 'active');
@@ -139,6 +141,7 @@ context('Config Manager', () => {
         it('validates input', () => {
             cy.backendReset();
             cy.loginViaApi(USERS.root, PATHS.manage.config.dynamic.edit);
+            cy.hasTitle('Configuration');
             cy.get('app-config-edit').as('configEdit');
 
             // Remove values from inputs and click Save to trigger validation

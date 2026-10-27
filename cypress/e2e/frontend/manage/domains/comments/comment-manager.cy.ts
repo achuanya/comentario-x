@@ -134,6 +134,7 @@ context('Comment Manager', () => {
 
             beforeEach(() => {
                 cy.loginViaApi(user, pagePath);
+                cy.hasTitle('Comments');
                 makeAliases(true, true, true);
             });
 

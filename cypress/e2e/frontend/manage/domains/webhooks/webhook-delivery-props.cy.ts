@@ -17,6 +17,7 @@ context('Webhook Delivery page', () => {
                 .then(() => cy.webhookAwaitDelivery(w.id))
                 .then(ds => {
                     cy.visit(`${webhooksPath}/${w.id}/deliveries/${ds[0].id}`);
+                    cy.hasTitle('Webhook delivery');
                     return cy.wrap({webhook: w, delivery: ds[0]}, {log: false});
                 }));
 

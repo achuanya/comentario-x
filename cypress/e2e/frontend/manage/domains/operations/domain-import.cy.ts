@@ -84,6 +84,7 @@ context('Domain Import page', () => {
 
             beforeEach(() => {
                 cy.loginViaApi(user, pagePath);
+                cy.hasTitle('Import data');
                 cy.get('app-domain-import').as('domainImport');
                 makeAliases();
             });

@@ -30,6 +30,7 @@ context('Webhook Edit page', () => {
 
         beforeEach(() => {
             cy.loginViaApi(USERS.ace, newPath);
+            cy.hasTitle('New webhook');
             WebhookEditPage.verify();
         });
 
@@ -102,6 +103,7 @@ context('Webhook Edit page', () => {
             cy.loginViaApi(USERS.ace, webhooksPath);
             cy.webhookCreateViaApi(domainId, {url: 'https://example.com/old', name: 'Old Name', isEnabled: false}).then(({webhook}) => {
                 cy.visit(`${webhooksPath}/${webhook.id}/edit`);
+                cy.hasTitle('Edit webhook');
                 WebhookEditPage.verify();
 
                 // The form is prefilled from the webhook

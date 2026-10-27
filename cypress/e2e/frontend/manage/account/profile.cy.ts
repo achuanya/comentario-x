@@ -82,6 +82,7 @@ context('Profile', () => {
         beforeEach(() => {
             cy.loginViaApi(USERS.commenterOne, pagePath);
             cy.isAt(pagePath);
+            cy.hasTitle('My profile');
             makeAliases(true, true, true, false);
         });
 
@@ -259,6 +260,7 @@ context('Profile', () => {
         beforeEach(() => {
             cy.loginFederatedViaApi(USERS.twitterUser.id, pagePath);
             cy.isAt(pagePath);
+            cy.hasTitle('My profile');
             makeAliases(false, false, false, false);
         });
 

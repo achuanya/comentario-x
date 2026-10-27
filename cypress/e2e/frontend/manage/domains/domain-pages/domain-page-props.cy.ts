@@ -127,6 +127,7 @@ context('Domain Page Properties page', () => {
 
                 beforeEach(() => {
                     cy.loginViaApi(test.user, localhostPagePath);
+                    cy.hasTitle('Domain page properties');
                     makeAliases(true, true, true, true);
                 });
 

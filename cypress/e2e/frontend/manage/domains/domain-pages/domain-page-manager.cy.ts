@@ -67,6 +67,7 @@ context('Domain Page Manager', () => {
 
         beforeEach(() => {
             cy.loginViaApi(USERS.ace, pagePath);
+            cy.hasTitle('Domain pages');
             makeAliases(true);
         });
 

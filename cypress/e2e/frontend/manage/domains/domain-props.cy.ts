@@ -145,6 +145,7 @@ context('Domain Properties page', () => {
 
     it('shows properties for readonly user', () => {
         cy.loginViaApi(USERS.king, PATHS.manage.domains.id(DOMAINS.spirit.id).props);
+        cy.hasTitle('Domain properties');
         makeAliases(DOMAINS.spirit.host, false, false, false);
         cy.get('#domainDetailTable').dlTexts().should('matrixMatch', [
             ['ID',                                                      DOMAINS.spirit.id],

@@ -68,6 +68,7 @@ context('Domain Page Edit page', () => {
 
     it('validates input', () => {
         cy.loginViaApi(USERS.ace, commentsEditPagePath);
+        cy.hasTitle('Edit domain page');
         makeAliases(commentsPagePath, 'Comments', true, true, false);
 
         // Remove the path, then try to submit to get error feedback

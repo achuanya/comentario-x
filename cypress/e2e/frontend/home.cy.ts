@@ -6,6 +6,7 @@ context('Home', () => {
         cy.backendReset();
         cy.visit('/');
         cy.isAt(PATHS.home);
+        cy.hasTitle();
     });
 
     it('has content', () => {

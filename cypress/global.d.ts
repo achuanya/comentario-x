@@ -294,6 +294,12 @@ declare namespace Cypress {
         isAt(expected: string | RegExp | IsAtObjectWithUnderscore, options?: IsAtOptions): Chainable<string>;
 
         /**
+         * Assert the document title is the given page title followed by the product name, such as "Log in - Comentario".
+         * @param expected Page title. If omitted, the title must be just the product name.
+         */
+        hasTitle(expected?: string): Chainable<string>;
+
+        /**
          * Assert the user is authenticated (or not).
          * @param loggedIn If true (the default), the user must be logged in, otherwise they must be logged out.
          */

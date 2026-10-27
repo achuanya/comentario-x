@@ -44,6 +44,7 @@ context('User Edit page', () => {
 
     it('validates input', () => {
         cy.loginViaApi(USERS.root, pagePathKing);
+        cy.hasTitle('Edit user');
         makeAliases();
 
         // Remove name and submit to engage validation

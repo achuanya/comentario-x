@@ -210,6 +210,7 @@ context('User Properties page', () => {
             cy.testSiteLoginViaApi(USERS.king);
 
             cy.loginViaApi(USERS.root, pagePathKing);
+            cy.hasTitle('User properties');
             makeAliases(true, true, false, true, false, false, 4);
 
             // Verify user details

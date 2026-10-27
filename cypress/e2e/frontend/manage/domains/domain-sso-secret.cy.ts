@@ -43,6 +43,7 @@ context('Domain SSO Secret page', () => {
 
     it('allows to generate secret', () => {
         cy.loginViaApi(USERS.root, PATHS.manage.domains.id(DOMAINS.health.id).sso, Util.stubWriteText);
+        cy.hasTitle('SSO secret');
         makeAliases();
 
         // Check page content

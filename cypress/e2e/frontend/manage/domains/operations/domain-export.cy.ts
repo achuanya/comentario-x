@@ -32,6 +32,7 @@ context('Domain Export page', () => {
 
             beforeEach(() => {
                 cy.loginViaApi(user, pagePath);
+                cy.hasTitle('Export data');
                 cy.get('app-domain-export').as('domainExport');
 
                 // Check heading

@@ -32,6 +32,7 @@ context('Audit log', () => {
             makeReadonly();
             failLogin();
             cy.loginViaApi(USERS.root, PATHS.manage.audit);
+            cy.hasTitle('Audit log');
             AuditLogPage.verify();
 
             // Newest first
@@ -178,6 +179,7 @@ context('Audit log', () => {
 
             cy.get('#domain-activity-all').click();
             cy.isAt(domainPath.audit);
+            cy.hasTitle('Activity');
             DomainAuditPage.verify();
             AuditEntryList.messages(DomainAuditPage.list).should('deep.eq', ['Changed domain read-only status']);
         });

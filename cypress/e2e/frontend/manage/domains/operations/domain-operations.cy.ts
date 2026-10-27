@@ -33,6 +33,7 @@ context('Domain Operations page', () => {
 
             beforeEach(() => {
                 cy.loginViaApi(user, pagePath);
+                cy.hasTitle('Operations');
                 cy.get('app-domain-operations').as('domainOperations');
 
                 // Check heading
@@ -41,14 +42,15 @@ context('Domain Operations page', () => {
             });
 
             [
-                {btn: 'Clone',       path: PATHS.manage.domains.id(DOMAINS.localhost.id).clone},
-                {btn: 'Export data', path: PATHS.manage.domains.id(DOMAINS.localhost.id).export},
-                {btn: 'Import data', path: PATHS.manage.domains.id(DOMAINS.localhost.id).import},
+                {btn: 'Clone',       path: PATHS.manage.domains.id(DOMAINS.localhost.id).clone,  title: 'Create domain'},
+                {btn: 'Export data', path: PATHS.manage.domains.id(DOMAINS.localhost.id).export, title: 'Export data'},
+                {btn: 'Import data', path: PATHS.manage.domains.id(DOMAINS.localhost.id).import, title: 'Import data'},
             ]
-                .forEach(({btn, path}) =>
+                .forEach(({btn, path, title}) =>
                     it(`navigates to ${btn}`, () => {
                         cy.get('@domainOperations').contains('button', btn).click();
                         cy.isAt(path);
+                        cy.hasTitle(title);
                     }));
 
             it('allows to (un)freeze domain', () => {

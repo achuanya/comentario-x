@@ -73,6 +73,7 @@ context('Domain User Manager', () => {
 
                 // Now login as the test user
                 cy.loginViaApi(user, pagePath);
+                cy.hasTitle('Domain users');
                 makeAliases(true, false);
             });
 

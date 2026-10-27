@@ -53,6 +53,7 @@ context('Domain Page Edit page', () => {
 
     it('validates input', () => {
         cy.loginViaApi(USERS.ace, homePagePathMoveData);
+        cy.hasTitle('Move domain page data');
         makeAliases();
 
         // Try to submit to get error feedback

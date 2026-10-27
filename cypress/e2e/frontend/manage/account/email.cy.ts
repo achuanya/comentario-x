@@ -59,6 +59,7 @@ context('Email update page', () => {
 
                         // Login as the user
                         cy.loginViaApi(test.user, pagePath);
+                        cy.hasTitle('Update email');
                         makeAliases();
                     });
 

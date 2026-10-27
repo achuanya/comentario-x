@@ -6,6 +6,7 @@ context('Forgot password', () => {
         cy.backendReset();
         cy.visit(PATHS.auth.forgotPassword);
         cy.isAt(PATHS.auth.forgotPassword);
+        cy.hasTitle('Forgot password');
 
         // Aliases
         cy.get('#forgotPasswordForm').as('form');
@@ -69,6 +70,7 @@ context('Forgot password', () => {
 
         // We're at the password reset page
         cy.isAt(PATHS.auth.resetPassword);
+        cy.hasTitle('Reset password');
 
         // Validate its elements
         cy.get('h1').should('have.text', 'Reset password');

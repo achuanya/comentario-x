@@ -269,6 +269,7 @@ context('Domain Edit page', () => {
 
             beforeEach(() => {
                 cy.loginViaApi(USERS.ace, PATHS.manage.domains.create);
+                cy.hasTitle('Create domain');
                 makeAliases(false);
                 makeGeneralAliases(); // The General tab is already active
             });
@@ -625,6 +626,7 @@ context('Domain Edit page', () => {
 
             beforeEach(() => {
                 cy.loginViaApi(USERS.ace, pagePath);
+                cy.hasTitle('Edit domain');
                 makeAliases(true);
                 makeGeneralAliases(); // The General tab is already active
             });

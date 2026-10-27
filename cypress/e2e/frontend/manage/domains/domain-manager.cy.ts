@@ -152,6 +152,7 @@ context('Domain Manager', () => {
 
         beforeEach(() => {
             cy.loginViaApi(USERS.root, PATHS.manage.domains._);
+            cy.hasTitle('Domains');
             makeDMAliases(true, true, true);
         });
 

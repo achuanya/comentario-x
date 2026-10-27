@@ -36,6 +36,7 @@ context('Webhook Properties page', () => {
         cy.loginViaApi(USERS.ace, webhooksPath);
         cy.webhookCreateViaApi(domainId, {url: 'https://example.com/hook', name: 'My Integration'}).then(({webhook: w}) => {
             cy.visit(`${webhooksPath}/${w.id}`);
+            cy.hasTitle('Webhook properties');
             WebhookPropsPage.verify();
 
             WebhookPropsPage.details().dlTexts().should('matrixMatch', [

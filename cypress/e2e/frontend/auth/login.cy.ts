@@ -6,6 +6,7 @@ context('Login', () => {
         cy.backendReset();
         cy.visit(PATHS.auth.login);
         cy.isAt(PATHS.auth.login);
+        cy.hasTitle('Log in');
 
         // Aliases
         cy.get('#login-form')                    .as('form');

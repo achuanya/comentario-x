@@ -309,6 +309,7 @@ context('Dashboard', () => {
             .forEach(test =>
                 it(`for ${test.name}`, () => {
                     cy.loginViaApi(test.user, PATHS.manage.dashboard);
+                    cy.hasTitle('Dashboard');
                     makeAliases(test.hasStats, !!test.dailyMetrics, !!test.pageViewMetrics, !!test.topPages, !!test.topDomains);
 
                     // Verify metric cards, if any

@@ -40,6 +40,7 @@ context('Signup', () => {
         beforeEach(() => {
             cy.visit(PATHS.auth.signup);
             cy.isAt(PATHS.auth.signup);
+            cy.hasTitle('Sign up');
 
             // Check page content
             cy.get('app-signup').as('signup');

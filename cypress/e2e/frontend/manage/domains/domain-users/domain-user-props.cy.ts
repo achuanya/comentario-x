@@ -61,6 +61,7 @@ context('Domain User Properties', () => {
             .forEach(({name, user}) =>
                 it(`for ${name}`, () => {
                     cy.loginViaApi(user, pagePathKing);
+                    cy.hasTitle('Domain user properties');
                     makeAliases();
 
                     // Check user details

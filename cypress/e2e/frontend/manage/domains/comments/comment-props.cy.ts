@@ -94,6 +94,7 @@ context('Comment Properties page', () => {
 
         it('for superuser', () => {
             cy.loginViaApi(USERS.root, pagePath);
+            cy.hasTitle('Comment properties');
             makeAliases(true, true, true);
 
             // Check properties

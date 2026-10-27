@@ -45,6 +45,7 @@ context('User Attributes Edit page', () => {
         beforeEach(() => {
             cy.backendUpdateUserAttrs(USERS.king.id, {beta: 'two', alpha: 'one'});
             cy.loginViaApi(USERS.root, pagePathKing);
+            cy.hasTitle('Edit user attributes');
             makeAliases();
             cy.get('@btnSave').should('be.disabled');
         });

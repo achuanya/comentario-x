@@ -68,6 +68,7 @@ context('User Manager', () => {
 
         // Relogin as root
         cy.loginViaApi(USERS.root, pagePath);
+        cy.hasTitle('Users');
         makeAliases();
 
         //--------------------------------------------------------------------------------------------------------------

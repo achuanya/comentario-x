@@ -78,6 +78,9 @@ Cypress.Commands.add('isAt', (expected: string | RegExp | Cypress.IsAtObjectWith
     }
 }));
 
+Cypress.Commands.add('hasTitle', (expected?: string) =>
+    cy.title().should('eq', expected ? `${expected} - Comentario` : 'Comentario'));
+
 Cypress.Commands.add(
     'isLoggedIn',
     {prevSubject: false},

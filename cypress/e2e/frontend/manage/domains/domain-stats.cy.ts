@@ -36,6 +36,7 @@ context('Domain Statistics page', () => {
             .forEach(({name, user}) =>
                 it(`for ${name}`, () => {
                     cy.loginViaApi(user, pagePath);
+                    cy.hasTitle('Statistics');
                     cy.get('app-domain-stats').as('domainStats');
 
                     // Check heading

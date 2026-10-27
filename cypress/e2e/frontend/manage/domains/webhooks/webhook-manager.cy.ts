@@ -32,6 +32,7 @@ context('Webhook Manager', () => {
 
     it('shows no webhooks initially', () => {
         cy.loginViaApi(USERS.ace, webhookPath);
+        cy.hasTitle('Webhooks');
         verifyPage(false);
 
         // The list is empty, and adding is possible

@@ -21,6 +21,7 @@ context('Domain Attributes Edit page', () => {
     it('lets superuser edit attributes', () => {
         cy.backendUpdateDomainAttrs(DOMAINS.localhost.id, {alpha: 'one', beta: 'two'});
         cy.loginViaApi(USERS.root, pagePath);
+        cy.hasTitle('Edit domain attributes');
         cy.get('app-domain-attrs-edit').as('page');
 
         // Heading and warning
