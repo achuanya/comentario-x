@@ -206,9 +206,9 @@ build:
           &> ./tmp/logs/comentario-relay.log &
     - waitFor http://localhost:8000/comments/
 
-     # Run e2e tests
+     # Run e2e tests in the given browser (Electron by default)
     - npx cypress install
-    - npx cypress run
+    - npx cypress run --browser "${E2E_BROWSER:-electron}"
 
 e2e-postgres:
   extends: .e2e
@@ -259,6 +259,16 @@ e2e-postgres:
     # The test-site service. Its host (alias) must match the one passed to comentario-relay
     - name: registry.gitlab.com/comentario/comentario-ci-tools/test-site:$CI_TOOLS_VERSION
       alias: comentario-test-site
+
+# Run e2e tests in Chrome, against the latest PostgreSQL only
+e2e-postgres-chrome:
+  extends: e2e-postgres
+  parallel:
+    matrix:
+      - POSTGRES_VERSION:
+          - 18-alpine
+  variables:
+    E2E_BROWSER: chrome
 
 e2e-sqlite3:
   extends: .e2e

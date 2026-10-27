@@ -18,6 +18,36 @@ export default defineConfig({
 
             // Register Node-side tasks
             on('task', tasks);
+
+            // Chrome tweaks (Electron needs none)
+            on('before:browser:launch', (browser, launchOptions) => {
+                if (browser.family === 'chromium' && browser.name !== 'electron') {
+                    // Don't put origins in origin-keyed agent clusters by default. Cypress' own pages on the test site's
+                    // origin don't opt out of it, and once the origin is origin-keyed, it stays so for the rest of the
+                    // run (Chrome reuses the tab across specs). Then document.domain is ignored, and every subsequent
+                    // test site visit fails as cross-origin. Chrome only honours one --disable-features switch, so
+                    // extend Cypress' own if it's there
+                    const feature = 'OriginAgentClusterDefaultEnable';
+                    const idx = launchOptions.args.findIndex(a => a.startsWith('--disable-features='));
+                    if (idx >= 0) {
+                        launchOptions.args[idx] += ',' + feature;
+                    } else {
+                        launchOptions.args.push('--disable-features=' + feature);
+                    }
+
+                    // Keep the password manager out of the way: after a login form submission it may show a dialog
+                    // (offering to save the password, or warning about a breached one), which blocks all real input to
+                    // the page
+                    const prefs = launchOptions.preferences.default;
+                    prefs.credentials_enable_service = false;
+                    prefs.profile = {
+                        ...prefs.profile,
+                        password_manager_enabled:        false,
+                        password_manager_leak_detection: false,
+                    };
+                }
+                return launchOptions;
+            });
         },
 
         // Backend's (API and the admin app) base URL
