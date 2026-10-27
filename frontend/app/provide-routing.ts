@@ -1,12 +1,14 @@
-import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
+import { makeEnvironmentProviders } from '@angular/core';
+import { provideRouter, TitleStrategy, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { PageNotFoundComponent } from './page-not-found/page-not-found.component';
 import { HomeComponent } from './home/home.component';
 import { AuthGuard } from './_guards/auth.guard';
+import { PageTitleStrategy } from './_services/page-title.strategy';
 
 /**
  * Provide router and routing configuration
  */
-export const provideRouting = () =>
+export const provideRouting = () => makeEnvironmentProviders([
     provideRouter(
         [
             // Auth
@@ -27,8 +29,11 @@ export const provideRouting = () =>
 
             // Fallback routes
             {path: '', pathMatch: 'full', component: HomeComponent},
-            {path: '**', component: PageNotFoundComponent},
+            {path: '**', component: PageNotFoundComponent, title: $localize`Page Not Found`},
         ],
         withComponentInputBinding(),
-        withInMemoryScrolling({scrollPositionRestoration: 'enabled'}));
+        withInMemoryScrolling({scrollPositionRestoration: 'enabled'})),
+    // Page titles that include the app name
+    {provide: TitleStrategy, useClass: PageTitleStrategy},
+]);
 

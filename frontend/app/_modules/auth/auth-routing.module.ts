@@ -11,12 +11,12 @@ const routes: Routes = [
         path: '',
         children: [
             // Unauthenticated only
-            {path: 'forgotPassword', component: ForgotPasswordComponent, canActivate: [AuthGuard.isUnauthenticated]},
-            {path: 'login',          component: LoginComponent,          canActivate: [AuthGuard.isUnauthenticated]},
-            {path: 'signup',         component: SignupComponent,         canActivate: [AuthGuard.isUnauthenticated]},
+            {path: 'forgotPassword', component: ForgotPasswordComponent, canActivate: [AuthGuard.isUnauthenticated], title: $localize`Forgot password`},
+            {path: 'login',          component: LoginComponent,          canActivate: [AuthGuard.isUnauthenticated], title: $localize`Log in`},
+            {path: 'signup',         component: SignupComponent,         canActivate: [AuthGuard.isUnauthenticated], title: $localize`Sign up`},
 
             // Authenticated by token
-            {path: 'resetPassword',  component: ResetPasswordComponent,  canActivate: [AuthGuard.hasTokenInNavigation]},
+            {path: 'resetPassword',  component: ResetPasswordComponent,  canActivate: [AuthGuard.hasTokenInNavigation], title: $localize`Reset password`},
         ],
     },
 ];

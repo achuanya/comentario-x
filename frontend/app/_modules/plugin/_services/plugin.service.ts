@@ -319,6 +319,7 @@ export class PluginService {
         return {
             path:      `${plugin.path}/${plug.path}`,
             component: PluginPlugComponent,
+            title:     plug.label,
             data:      {plugin, plug} as PluginRouteData,
         };
     };
