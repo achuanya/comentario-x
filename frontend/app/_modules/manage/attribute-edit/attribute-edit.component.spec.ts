@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { Mock, vi } from 'vitest';
 import { AttributeEditComponent } from './attribute-edit.component';
 import { DialogService } from '../_services/dialog.service';
 import { AttrEditRequest, AttrEditResult } from '../../../../generated-api';
-import { mockProvider, provideMockActivatedRoute } from '../../../_testing/_mocks';
+import { mockProvider } from '../../../_testing/_mocks';
 import { DONE_DURATION_MS } from '../../../_utils/processing-status';
 
 describe('AttributeEditComponent', () => {
@@ -28,7 +29,7 @@ describe('AttributeEditComponent', () => {
             imports: [AttributeEditComponent],
             providers: [
                 mockProvider(DialogService, {confirm}),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();

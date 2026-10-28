@@ -1,5 +1,5 @@
 import { inject, Service } from '@angular/core';
-import { CanActivateFn, CanMatchFn, Router, UrlTree } from '@angular/router';
+import { CanActivateFn, CanMatchFn, Router, UrlSegment, UrlTree } from '@angular/router';
 import { AuthService } from '../_services/auth.service';
 import { Paths } from '../_utils/consts';
 import { Utils } from '../_utils/utils';
@@ -18,7 +18,7 @@ export class AuthGuard {
     private readonly principalSvc = inject(PrincipalService);
 
     static readonly hasTokenInNavigation:    CanActivateFn = () => inject(AuthGuard).hasTokenInNavigation();
-    static readonly isAuthenticatedMatch:    CanMatchFn    = (_route, segments) => inject(AuthGuard).isAuthenticated(segments.map(u => u.path).join('/'));
+    static readonly isAuthenticatedMatch:    CanMatchFn    = (_route, segments) => inject(AuthGuard).isAuthenticatedMatch(segments);
     static readonly isAuthenticatedActivate: CanActivateFn = (_route, state) => inject(AuthGuard).isAuthenticated(state.url);
     static readonly isUnauthenticated:       CanActivateFn = () => inject(AuthGuard).isUnauthenticated();
 
@@ -47,6 +47,16 @@ export class AuthGuard {
         // Not authenticated: store the original URL and redirect to login
         this.authSvc.afterLoginRedirectUrl = url;
         return this.router.parseUrl(Paths.auth.login);
+    }
+
+    /**
+     * Check whether the user is authenticated when matching a route, remembering the full URL of the current
+     * navigation, query params included, to come back to after login.
+     * @param segments Segments being matched, only used as a fallback when there's no current navigation.
+     */
+    isAuthenticatedMatch(segments: UrlSegment[]): Promise<boolean | UrlTree> {
+        const nav = this.router.currentNavigation();
+        return this.isAuthenticated(nav ? this.router.serializeUrl(nav.extractedUrl) : segments.map(u => u.path).join('/'));
     }
 
     /**

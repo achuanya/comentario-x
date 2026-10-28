@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { UserAttrsEditComponent } from './user-attrs-edit.component';
 import { ApiGeneralService } from '../../../../../generated-api';
-import { mockProvider, provideMockActivatedRoute, provideMockAuthService, provideMockDialogService, provideMockPrincipalService } from '../../../../_testing/_mocks';
+import { mockProvider, provideMockAuthService, provideMockDialogService, provideMockPrincipalService } from '../../../../_testing/_mocks';
 
 describe('UserAttrsEditComponent', () => {
 
@@ -17,7 +18,7 @@ describe('UserAttrsEditComponent', () => {
                 provideMockAuthService(),
                 provideMockDialogService(),
                 provideMockPrincipalService(),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();

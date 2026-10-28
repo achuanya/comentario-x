@@ -135,14 +135,16 @@ export class CommentPropertiesComponent {
     readonly faXmark    = faXmark;
 
     constructor() {
-        // If there's a comment and an action, apply it
+        // Once the comment is loaded, apply the action, if any
         const ref = effect(() => {
-            if (this.comment() && this.action) {
-                this.runAction();
-            }
+            if (this.comment()) {
+                if (this.action) {
+                    this.runAction();
+                }
 
-            // Only run this once
-            ref.destroy();
+                // Only run this once
+                ref.destroy();
+            }
         });
     }
 

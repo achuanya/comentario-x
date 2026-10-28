@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { DynamicConfigComponent } from './dynamic-config.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockConfigService } from '../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockConfigService } from '../../../../_testing/_mocks';
 
 describe('DynamicConfigComponent', () => {
 
@@ -13,7 +14,7 @@ describe('DynamicConfigComponent', () => {
             providers: [
                 provideMockApiGeneralService(),
                 provideMockConfigService(),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();

@@ -1,5 +1,4 @@
 import { Directive, input, ResourceRef, signal, ValueProvider } from '@angular/core';
-import { ActivatedRoute, ParamMap } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { HighlightLoader } from 'ngx-highlightjs';
@@ -53,19 +52,6 @@ export const mockClass = <T>(instance: any, props?: Record<string, any>, methods
 };
 
 export const mockProvider = (provide: any, props?: Record<string, any>, methods?: string[]): ValueProvider => ({ provide, useValue: mockClass(provide, props, methods) });
-
-export const mockParamMap = (values: Record<string, string>): ParamMap => {
-    const pm: ParamMap = {
-        ...values,
-        has: (name: string): boolean => name in pm,
-        get: (name: string): string | null => (pm as any)[name] ?? null,
-        getAll: (name: string): string[] => [(pm as any)[name]],
-        get keys() {
-            return Object.keys(pm);
-        },
-    };
-    return pm;
-};
 
 export const provideMockConfiguration = () => ({provide: Configuration, useValue: new Configuration()});
 
@@ -151,7 +137,7 @@ export const provideMockViewFilterSortService = () => mockProvider(ViewFilterSor
     filterSignal: (_key: string, _form: any, sort: Sort<string>) => signal({sort}),
 });
 
-export const provideMockDialogService = () => mockProvider(DialogService, {confirm: new Promise(resolve => resolve(true))});
+export const provideMockDialogService = () => mockProvider(DialogService, {confirm: () => Promise.resolve(true)});
 
 export const provideMockPluginService = () => mockProvider(PluginService, {
     pluginConfig:       () => undefined,
@@ -180,13 +166,6 @@ export const provideMockApiGeneralService = () => mockProvider(ApiGeneralService
     configWebhookEventsGet:    () => of({eventTypes: []}),
     domainWebhookList:         () => of({webhooks: []}),
     domainWebhookDeliveryList: () => of({deliveries: []}),
-});
-
-export const provideMockActivatedRoute = (params: Record<string, string> = {}) => mockProvider(ActivatedRoute, {
-    snapshot: {
-        data: {plug: {componentTag: 'p'}},
-        queryParamMap: mockParamMap(params),
-    },
 });
 
 @Directive({

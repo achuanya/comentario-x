@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { EmailUpdateComponent } from './email-update.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockAuthService } from '../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockAuthService } from '../../../../_testing/_mocks';
 
 describe('EmailUpdateComponent', () => {
 
@@ -13,7 +14,7 @@ describe('EmailUpdateComponent', () => {
             providers: [
                 provideMockApiGeneralService(),
                 provideMockAuthService(),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();

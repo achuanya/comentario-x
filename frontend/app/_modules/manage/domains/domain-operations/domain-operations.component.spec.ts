@@ -1,10 +1,10 @@
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { DomainOperationsComponent } from './domain-operations.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockDomainEventService, provideMockDomainSelectorService, provideMockNoticeService } from '../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockDomainEventService, provideMockDomainSelectorService, provideMockNoticeService } from '../../../../_testing/_mocks';
 import { ApiGeneralService, Domain } from '../../../../../generated-api';
 import { DomainSelectorService } from '../../_services/domain-selector.service';
 import { DomainEventService } from '../../_services/domain-event.service';
@@ -23,7 +23,7 @@ describe('DomainOperationsComponent', () => {
                 provideMockNoticeService(),
                 provideMockDomainEventService(),
                 provideMockDomainSelectorService(),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();

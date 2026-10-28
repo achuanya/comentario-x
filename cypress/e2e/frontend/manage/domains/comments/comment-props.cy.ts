@@ -1,4 +1,4 @@
-import { DOMAINS, PATHS, REGEXES, USERS } from '../../../../../support/cy-utils';
+import { DOMAINS, PATHS, REGEXES, TEST_PATHS, USERS } from '../../../../../support/cy-utils';
 
 context('Comment Properties page', () => {
 
@@ -386,6 +386,103 @@ context('Comment Properties page', () => {
 
             // Check text
             checkCommentText(false);
+        });
+    });
+
+    context('moderation links in notification emails', () => {
+
+        /** Actions of the moderation links a pending comment's notification email carries. */
+        type ModAction = 'approve' | 'reject' | 'delete';
+
+        beforeEach(() => {
+            // Add an anonymous comment, which goes pending and gets the moderators notified
+            cy.commentAddViaApi(DOMAINS.localhost.id, TEST_PATHS.comments, undefined, 'Moderate me')
+                .its('body.comment.id').as('commentId');
+
+            // Collect the moderation links from the email the domain owner got
+            cy.backendGetSentEmails()
+                .then(mails => {
+                    const mail = mails.find(m => m.headers['To'] === USERS.ace.email);
+                    expect(mail, 'notification email to the owner').not.undefined;
+                    const links = Object.fromEntries(
+                        [...mail!.body.matchAll(/href="([^"]*\?action=(approve|reject|delete))"/g)].map(m => [m[2], m[1]]));
+                    expect(links).to.have.all.keys('approve', 'reject', 'delete');
+                    return links as Record<ModAction, string>;
+                })
+                .as('links');
+        });
+
+        /** Follow the moderation link for the given action, logged in as the owner. */
+        const follow = (action: ModAction) =>
+            cy.get<Record<ModAction, string>>('@links').then(links => {
+                cy.loginViaApi(USERS.ace, links[action]);
+                makeAliases(true, true, true);
+            });
+
+        /** Fetch the comment's status straight from the backend, so the UI isn't the only witness. */
+        const backendStatus = () =>
+            cy.get<string>('@commentId')
+                .then(id => cy.request(`/api/comments/${id}`))
+                .its('body.comment')
+                .then(c => c.isDeleted ? 'deleted' : c.isPending ? 'pending' : c.isApproved ? 'approved' : 'rejected');
+
+        it('points to the comment\'s properties page', () => {
+            cy.get<Record<ModAction, string>>('@links').then(links =>
+                cy.get<string>('@commentId').then(id =>
+                    Object.entries(links).forEach(([action, url]) =>
+                        expect(url).eq(`${Cypress.config().baseUrl}${PATHS.manage.domains.id(DOMAINS.localhost.id).comments}/${id}?action=${action}`))));
+        });
+
+        it('approves the comment', () => {
+            follow('approve');
+            cy.get('@commentDetails').ddItem('Status').should('have.text', 'Approved');
+            checkButtonsActive(true, false, false);
+            backendStatus().should('eq', 'approved');
+
+            // Coming back with the same link doesn't undo it
+            cy.reload();
+            makeAliases(true, true, true);
+            cy.get('@commentDetails').ddItem('Status').should('have.text', 'Approved');
+            backendStatus().should('eq', 'approved');
+        });
+
+        it('rejects the comment', () => {
+            follow('reject');
+            cy.get('@commentDetails').ddItem('Status').should('have.text', 'Rejected');
+            checkButtonsActive(false, true, false);
+            backendStatus().should('eq', 'rejected');
+
+            // Coming back with the same link doesn't undo it
+            cy.reload();
+            makeAliases(true, true, true);
+            cy.get('@commentDetails').ddItem('Status').should('have.text', 'Rejected');
+            backendStatus().should('eq', 'rejected');
+        });
+
+        it('deletes the comment once confirmed', () => {
+            follow('delete');
+            cy.confirmationDialog('Are you sure you want to delete this comment?').dlgButtonClick('Delete comment');
+            cy.get('@commentDetails').ddItem('Status').should('have.text', 'Deleted');
+            cy.get('@commentProps').contains('button', 'Delete').should('not.exist');
+            backendStatus().should('eq', 'deleted');
+        });
+
+        it('doesn\'t delete the comment when not confirmed', () => {
+            follow('delete');
+            cy.confirmationDialog('Are you sure you want to delete this comment?').dlgCancel();
+            cy.get('@commentDetails').ddItem('Status').should('have.text', 'Pending');
+            backendStatus().should('eq', 'pending');
+        });
+
+        it('applies the action after a logged-out moderator logs in', () => {
+            cy.get<Record<ModAction, string>>('@links').then(links => {
+                cy.visit(links.approve);
+                cy.isAt(PATHS.auth.login);
+                cy.login(USERS.ace, {goTo: false, redirectPath: links.approve.replace(Cypress.config().baseUrl!, '')});
+            });
+            makeAliases(true, true, true);
+            cy.get('@commentDetails').ddItem('Status').should('have.text', 'Approved');
+            backendStatus().should('eq', 'approved');
         });
     });
 });

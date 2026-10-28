@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { DomainUserEditComponent } from './domain-user-edit.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockConfigService, provideMockDomainSelectorService, provideMockNoticeService } from '../../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockConfigService, provideMockDomainSelectorService, provideMockNoticeService } from '../../../../../_testing/_mocks';
 
 describe('DomainUserEditComponent', () => {
 
@@ -15,7 +16,7 @@ describe('DomainUserEditComponent', () => {
                 provideMockApiGeneralService(),
                 provideMockNoticeService(),
                 provideMockDomainSelectorService(),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();

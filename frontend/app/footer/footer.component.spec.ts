@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { FooterComponent } from './footer.component';
-import { mockProvider, provideMockActivatedRoute, provideMockConfigService, provideMockDocsService, provideMockPrincipalService } from '../_testing/_mocks';
+import { mockProvider, provideMockConfigService, provideMockDocsService, provideMockPrincipalService } from '../_testing/_mocks';
 import { PluginService } from '../_modules/plugin/_services/plugin.service';
 import { UIPlug } from '../_modules/plugin/_models/plugs';
 
@@ -28,7 +29,7 @@ describe('FooterComponent', () => {
                 mockProvider(PluginService, {uiPlugsForLocation: (location: string) => location === 'footer.menu' ? plugs : undefined}),
                 provideMockPrincipalService(),
                 provideMockConfigService(),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();

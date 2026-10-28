@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { DomainImportComponent } from './domain-import.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockConfigService, provideMockDomainSelectorService } from '../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockConfigService, provideMockDomainSelectorService } from '../../../../_testing/_mocks';
 
 describe('DomainImportComponent', () => {
 
@@ -14,7 +15,7 @@ describe('DomainImportComponent', () => {
                 provideMockApiGeneralService(),
                 provideMockDomainSelectorService(),
                 provideMockConfigService(),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();

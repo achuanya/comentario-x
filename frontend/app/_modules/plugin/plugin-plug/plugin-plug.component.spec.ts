@@ -1,8 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, ParamMap } from '@angular/router';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Observable, of, throwError } from 'rxjs';
 import { PluginPlugComponent } from './plugin-plug.component';
-import { mockProvider, provideMockActivatedRoute, provideMockPluginService } from '../../../_testing/_mocks';
+import { mockProvider, provideMockPluginService } from '../../../_testing/_mocks';
 import { PluginService } from '../_services/plugin.service';
 import { PlugLayout, UIPlug } from '../_models/plugs';
 
@@ -15,7 +16,7 @@ describe('PluginPlugComponent', () => {
         await TestBed.configureTestingModule({
             imports: [PluginPlugComponent],
             providers: [
-                provideMockActivatedRoute(),
+                provideRouter([]),
                 provideMockPluginService(),
             ],
         })
@@ -50,7 +51,7 @@ describe('PluginPlugComponent with a context', () => {
         await TestBed.configureTestingModule({
             imports: [PluginPlugComponent],
             providers: [
-                provideMockActivatedRoute(),
+                provideRouter([]),
                 mockProvider(PluginService, {
                     pluginConfig:    () => ({id: 'foo'}),
                     pluginAvailable: () => available,
@@ -130,27 +131,16 @@ describe('PluginPlugComponent with a context', () => {
 
 describe('PluginPlugComponent routed as a page', () => {
 
-    /** Param map of the domain's route, which the page's route is a child of. */
-    let domainParams: BehaviorSubject<ParamMap>;
-
-    /** Param map of the page's own route, which a user's page has the user's ID in. */
-    let ownParams: BehaviorSubject<ParamMap>;
-
-    const setup = async (location: string) => {
-        domainParams = new BehaviorSubject(convertToParamMap({domainId: 'd1'}));
-        ownParams = new BehaviorSubject(convertToParamMap({id: 'u1'}));
+    const setup = async (location: string, url: string) => {
+        const data = {plugin: {id: 'foo'}, plug: {location, componentTag: 'foo-page', path: 'page'}};
         await TestBed.configureTestingModule({
-            imports: [PluginPlugComponent],
             providers: [
-                mockProvider(ActivatedRoute, {
-                    snapshot:     {data: {plugin: {id: 'foo'}, plug: {location, componentTag: 'foo-page', path: 'page'}}},
-                    // The root, the domain's route, the page's own
-                    pathFromRoot: [
-                        {paramMap: of(convertToParamMap({}))},
-                        {paramMap: domainParams},
-                        {paramMap: ownParams},
-                    ],
-                }),
+                provideRouter([
+                    // A domain's page is a child of the domain's route, a user's page has the user's ID in its own
+                    {path: 'domains/:domainId', children: [{path: 'page', component: PluginPlugComponent, data}]},
+                    {path: 'users/:id',         component: PluginPlugComponent, data},
+                    {path: 'page',              component: PluginPlugComponent, data},
+                ]),
                 mockProvider(PluginService, {
                     pluginConfig:    () => ({id: 'foo'}),
                     pluginAvailable: () => of(true),
@@ -165,44 +155,54 @@ describe('PluginPlugComponent routed as a page', () => {
         })
             .compileComponents();
 
-        const f = TestBed.createComponent(PluginPlugComponent);
-        f.detectChanges();
-        return f;
+        const harness = await RouterTestingHarness.create();
+        await harness.navigateByUrl(url, PluginPlugComponent);
+        return harness;
     };
 
-    const element = (f: ComponentFixture<PluginPlugComponent>) =>
-        (f.nativeElement as HTMLElement).querySelector('foo-page') as (HTMLElement & {domainId?: string, userId?: string}) | null;
+    const element = (h: RouterTestingHarness) =>
+        h.routeNativeElement?.querySelector('foo-page') as (HTMLElement & {domainId?: string, userId?: string}) | null;
 
     it('passes a domain page the domain in the route, following it in place', async () => {
-        const f = await setup('domain.page');
-        const el = element(f);
+        const h = await setup('domain.page', '/domains/d1/page');
+        const comp = h.routeDebugElement?.componentInstance;
+        const el = element(h);
         expect(el?.domainId).toBe('d1');
         expect(el?.userId).toBeUndefined();
 
-        // The same page of another domain keeps the element
-        domainParams.next(convertToParamMap({domainId: 'd2'}));
-        f.detectChanges();
-        expect(element(f)).toBe(el);
+        // The same page of another domain reuses the component and keeps the element
+        await h.navigateByUrl('/domains/d2/page');
+        expect(h.routeDebugElement?.componentInstance).toBe(comp);
+        expect(element(h)).toBe(el);
         expect(el?.domainId).toBe('d2');
     });
 
     it('passes a user page the user in the route, following it in place', async () => {
-        const f = await setup('user.page');
-        const el = element(f);
+        const h = await setup('user.page', '/users/u1');
+        const comp = h.routeDebugElement?.componentInstance;
+        const el = element(h);
         expect(el?.userId).toBe('u1');
         expect(el?.domainId).toBeUndefined();
 
-        // The same page of another user keeps the element
-        ownParams.next(convertToParamMap({id: 'u2'}));
-        f.detectChanges();
-        expect(element(f)).toBe(el);
+        // The same page of another user reuses the component and keeps the element
+        await h.navigateByUrl('/users/u2');
+        expect(h.routeDebugElement?.componentInstance).toBe(comp);
+        expect(element(h)).toBe(el);
         expect(el?.userId).toBe('u2');
     });
 
     it('passes any other page no context', async () => {
-        const f = await setup('sidebar.main');
-        expect(element(f)).not.toBeNull();
-        expect(element(f)?.domainId).toBeUndefined();
-        expect(element(f)?.userId).toBeUndefined();
+        const h = await setup('sidebar.main', '/page');
+        expect(element(h)).not.toBeNull();
+        expect(element(h)?.domainId).toBeUndefined();
+        expect(element(h)?.userId).toBeUndefined();
+    });
+
+    it('takes no context from a param of a location it doesn\'t belong to', async () => {
+        // A user page under a domain's route doesn't pick up the domain ID
+        const h = await setup('user.page', '/domains/d1/page');
+        expect(element(h)).not.toBeNull();
+        expect(element(h)?.domainId).toBeUndefined();
+        expect(element(h)?.userId).toBeUndefined();
     });
 });

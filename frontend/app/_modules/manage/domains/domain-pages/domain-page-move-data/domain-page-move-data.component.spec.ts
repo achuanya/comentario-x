@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { DomainPageMoveDataComponent } from './domain-page-move-data.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockDialogService, provideMockDomainSelectorService } from '../../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockDialogService, provideMockDomainSelectorService } from '../../../../../_testing/_mocks';
 
 describe('DomainPageMoveDataComponent', () => {
 
@@ -14,7 +15,7 @@ describe('DomainPageMoveDataComponent', () => {
                 provideMockApiGeneralService(),
                 provideMockDialogService(),
                 provideMockDomainSelectorService(),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();

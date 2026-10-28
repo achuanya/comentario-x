@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ControlCenterComponent } from './control-center.component';
-import { mockProvider, provideMockActivatedRoute, provideMockApiGeneralService, provideMockAuthService, provideMockCommentService, provideMockConfiguration, provideMockDomainSelectorService } from '../../../_testing/_mocks';
+import { mockProvider, provideMockApiGeneralService, provideMockAuthService, provideMockCommentService, provideMockConfiguration, provideMockDomainSelectorService } from '../../../_testing/_mocks';
 import { PluginService } from '../../plugin/_services/plugin.service';
 import { UIPlug } from '../../plugin/_models/plugs';
 
@@ -41,7 +41,6 @@ describe('ControlCenterComponent', () => {
                 provideMockDomainSelectorService(),
                 provideMockAuthService(),
                 provideMockCommentService(),
-                provideMockActivatedRoute(),
                 mockProvider(PluginService, {uiPlugsForLocation: (location: string) => plugs[location]}),
             ],
         })

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { UserEditComponent } from './user-edit.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockConfigService, provideMockPrincipalService } from '../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockConfigService, provideMockPrincipalService } from '../../../../_testing/_mocks';
 
 describe('UserEditComponent', () => {
 
@@ -14,7 +15,7 @@ describe('UserEditComponent', () => {
                 provideMockApiGeneralService(),
                 provideMockPrincipalService(),
                 provideMockConfigService(),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();

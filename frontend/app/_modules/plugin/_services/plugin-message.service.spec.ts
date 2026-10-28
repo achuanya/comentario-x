@@ -200,7 +200,7 @@ describe('PluginMessageService', () => {
             it.each<[string, Record<string, any>]>([
                 ['an unknown severity',          {severity: 'fatal'}],
                 ['an unknown lifetime',          {lifetime: 'forever'}],
-                ['an unknown dismissal policy',    {dismissal: 'never'}],
+                ['an unknown dismissal policy',  {dismissal: 'never'}],
                 ['a title that is no string',    {title: 42}],
                 ['a message that is no string',  {message: {html: 'x'}}],
                 ['a revision that is no string', {revision: 7}],

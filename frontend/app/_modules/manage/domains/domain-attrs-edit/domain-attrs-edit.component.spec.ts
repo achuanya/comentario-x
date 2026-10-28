@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { DomainAttrsEditComponent } from './domain-attrs-edit.component';
-import { provideMockActivatedRoute, provideMockApiGeneralService, provideMockDialogService, provideMockDomainEventService, provideMockDomainSelectorService } from '../../../../_testing/_mocks';
+import { provideMockApiGeneralService, provideMockDialogService, provideMockDomainEventService, provideMockDomainSelectorService } from '../../../../_testing/_mocks';
 
 describe('DomainAttrsEditComponent', () => {
 
@@ -15,7 +16,7 @@ describe('DomainAttrsEditComponent', () => {
                 provideMockDialogService(),
                 provideMockDomainEventService(),
                 provideMockDomainSelectorService(),
-                provideMockActivatedRoute(),
+                provideRouter([]),
             ],
         })
             .compileComponents();
