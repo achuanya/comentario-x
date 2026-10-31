@@ -5,8 +5,9 @@ export type NoticeSeverity = 'hint' | 'info' | 'success' | 'warning' | 'error';
  * Where a notice raised through NoticeService is shown:
  * - global: a band atop every Control Center page, for conditions about the user or the instance;
  * - page: the top of the current page, for outcomes of what the user just did;
- * - modal: a dialog over the whole app, for what the user must take in before going on (signed out, account deleted).
- *   One is shown at a time; it's always sticky, and leaves through its close button or one of its actions.
+ * - modal: a dialog over the whole app, for what the user must take in before going on (signed out, account deleted),
+ *   or must wait for (a `progress` notice, with no way to close it, until its owner retracts it). One is shown at a
+ *   time; it's always sticky, and leaves through its close button, one of its actions, or being retracted.
  * Inline notices are declared in a template (<app-notice>) and never go through the service.
  */
 export type NoticePlacement = 'global' | 'page' | 'modal';
@@ -73,6 +74,8 @@ export interface NoticeInit {
     readonly carryOver?: boolean;
     /** Optional documentation page path, shown as an info icon. */
     readonly docLink?: string;
+    /** Whether the notice is about something under way, which shows a spinner in place of the severity's icon. */
+    readonly progress?: boolean;
 }
 
 /** A notice as NoticeService keeps it. */

@@ -29,7 +29,7 @@ interface PortContext {
 }
 
 /** Placements a plugin's notice may have. */
-const PluginNoticePlacements: readonly PluginPortEventRaiseNoticeRequest['placement'][] = ['global', 'page'];
+const PluginNoticePlacements: readonly PluginPortEventRaiseNoticeRequest['placement'][] = ['global', 'page', 'modal'];
 
 /** Lifetimes a plugin's notice may have. */
 const PluginNoticeLifetimes: readonly PluginPortEventRaiseNoticeRequest['lifetime'][] = ['flash', 'route', 'sticky'];
@@ -59,6 +59,7 @@ const isValidNotice = (d: PluginPortEventRaiseNoticeRequest): boolean =>
     PluginNoticeLifetimes.includes(d.lifetime) &&
     PluginNoticeDismissals.includes(d.dismissal) &&
     [d.revision, d.title, d.message, d.messageId, d.details].every(isOptString) &&
+    (d.progress === undefined || typeof d.progress === 'boolean') &&
     (d.errorCode === undefined || Number.isFinite(d.errorCode)) &&
     (d.actions === undefined || Array.isArray(d.actions) && d.actions.every(isValidAction));
 
@@ -110,7 +111,8 @@ export class PluginMessageService {
      * Handle RaiseNoticeRequest port message. The notice's key is scoped with the plugin's ID, which keeps plugins' keys
      * from colliding; it's no security boundary, since a plugin runs in this very document and could reach any notice
      * by other means. The message is sanitised, since the notice renders it as HTML. A notice the host can't show is
-     * refused, and so is a modal one, which would block the whole app, and a new one beyond MaxNoticesPerPlugin.
+     * refused, and so is a new one beyond MaxNoticesPerPlugin. A modal one is the plugin's to retract: one that can't be
+     * closed blocks the app until it does, or until its port closes.
      */
     private readonly handlePE_RaiseNoticeRequest: PluginPortEventHandler<PluginPortEventRaiseNoticeRequest> = (data, respond, ctx) => {
         const key = this.scopedKey(ctx, data.key);
@@ -129,6 +131,7 @@ export class PluginMessageService {
                 errorCode:   data.errorCode,
                 details:     data.details,
                 error:       data.error,
+                progress:    data.progress,
                 // Pick the fields one by one: a plugin's action can only navigate
                 actions:     data.actions?.map(({label, route, primary}) => ({label, route, primary})),
             });

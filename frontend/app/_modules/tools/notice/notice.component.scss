@@ -52,6 +52,21 @@
     color: var(--notice-accent);
 }
 
+// A notice about something under way has the body centred against the spinner, which is taller than any icon
+.notice.notice-under-way {
+    align-items: center;
+}
+
+// The large spinner of a notice about something under way, in place of the icon. It needs room of its own to be drawn
+// in, and has nothing to veil: the backdrop the spinner lays over its host is left out
+.notice-progress {
+    flex: 0 0 3rem;
+
+    &::after {
+        display: none;
+    }
+}
+
 .notice-body {
     flex: 1;
     min-width: 0;

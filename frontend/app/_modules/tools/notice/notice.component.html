@@ -1,8 +1,12 @@
 @let s = sev();
 @let n = notice();
-<div class="notice notice-{{ s }}" [attr.role]="s === 'error' || s === 'warning' ? 'alert' : 'status'">
-    <!-- Icon -->
-    <fa-icon [icon]="Icons[s]" class="notice-icon" [fixedWidth]="true"/>
+<div class="notice notice-{{ s }}" [class.notice-under-way]="progress()" [attr.role]="s === 'error' || s === 'warning' ? 'alert' : 'status'">
+    <!-- Icon, or a spinner for something under way -->
+    @if (progress()) {
+        <div [appSpinner]="true" spinnerSize="lg" class="notice-progress"></div>
+    } @else {
+        <fa-icon [icon]="Icons[s]" class="notice-icon" [fixedWidth]="true"/>
+    }
 
     <div class="notice-body">
         <!-- Title -->

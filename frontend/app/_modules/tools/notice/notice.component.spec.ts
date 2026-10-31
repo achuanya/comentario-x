@@ -108,6 +108,28 @@ describe('NoticeComponent', () => {
             expect(el.querySelector('.notice-actions')).toBeNull();
         });
 
+        it('shows a spinner instead of the severity\'s icon for something under way', () => {
+            render(notice({severity: 'info'}));
+            expect(el.querySelectorAll('.notice-icon').length).toBe(1);
+            expect(el.querySelector('.notice-progress')).toBeNull();
+
+            // The spinner shows after the usual delay of the spinner directive
+            vi.useFakeTimers();
+            fixture.componentRef.setInput('notice', notice({severity: 'info', placement: 'modal', dismissal: 'none', progress: true}));
+            fixture.detectChanges();
+            expect(el.querySelector('.notice-icon')).toBeNull();
+            const spinner = el.querySelector('.notice-progress')!;
+            expect(spinner.classList).not.toContain('is-spinning-lg');
+            vi.advanceTimersByTime(500);
+            fixture.detectChanges();
+            expect(spinner.classList).toContain('is-spinning-lg');
+            expect(el.querySelector('.notice')!.classList).toContain('notice-under-way');
+            vi.useRealTimers();
+            // ...and, not to be closed, nothing to close it with
+            expect(el.querySelector('.notice-actions')).toBeNull();
+            expect(el.querySelector('.btn-close')).toBeNull();
+        });
+
         it('pauses and resumes the timer on hover', () => {
             render(notice({}));
             el.dispatchEvent(new MouseEvent('mouseenter'));

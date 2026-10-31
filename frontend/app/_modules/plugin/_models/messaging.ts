@@ -116,8 +116,9 @@ export type PluginPortEventReloadPrincipalRequest = PluginPortEventBase;
 /**
  * Payload for the RaiseNoticeRequest event. It needs no response, but gets one if it carries a request ID, so that a
  * plugin can tell whether the host took it: a host that doesn't know the kind fails it with 'unsupported', and so does
- * one that won't show the notice: a modal one, one with an unknown severity, lifetime or dismissal policy, a text field
- * that isn't a string, a malformed action, or a new key once the plugin has 10 notices up.
+ * one that won't show the notice: one with an unknown placement, severity, lifetime or dismissal policy, a text field
+ * that isn't a string, a progress flag that isn't a boolean, a malformed action, or a new key once the plugin has 10
+ * notices up.
  */
 export interface PluginPortEventRaiseNoticeRequest extends PluginPortEventBase {
     /** Optional request ID, see above. */
@@ -128,7 +129,7 @@ export interface PluginPortEventRaiseNoticeRequest extends PluginPortEventBase {
     readonly revision?: string;
     /** Notice severity. */
     readonly severity: 'hint' | 'info' | 'success' | 'warning' | 'error';
-    /** Where to show the notice. 'modal' is refused for plugins. */
+    /** Where to show the notice. A modal one is always sticky. */
     readonly placement: 'global' | 'page' | 'modal';
     /** How long the notice stays: until a timeout or the next navigation, until the next navigation, until retracted. */
     readonly lifetime: 'flash' | 'route' | 'sticky';
@@ -148,6 +149,8 @@ export interface PluginPortEventRaiseNoticeRequest extends PluginPortEventBase {
     readonly error?: any;
     /** Optional buttons, each navigating to a route. */
     readonly actions?: PluginNoticeAction[];
+    /** Whether the notice is about something under way, which shows a spinner in place of the severity's icon. */
+    readonly progress?: boolean;
 }
 
 /** A button on a plugin's notice. */

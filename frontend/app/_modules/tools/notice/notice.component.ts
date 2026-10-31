@@ -9,6 +9,7 @@ import { Notice, NoticeAction, NoticeDismissal, NoticeSeverity } from '../../../
 import { NoticeService } from '../../../_services/notice.service';
 import { ServerMessageComponent } from '../server-message/server-message.component';
 import { InfoIconComponent } from '../info-icon/info-icon.component';
+import { SpinnerDirective } from '../_directives/spinner.directive';
 
 /**
  * A notice, either raised through NoticeService and rendered by a notice outlet (the `notice` input), or declared
@@ -32,6 +33,7 @@ import { InfoIconComponent } from '../info-icon/info-icon.component';
         JsonPipe,
         NgbCollapse,
         ServerMessageComponent,
+        SpinnerDirective,
     ],
 })
 export class NoticeComponent {
@@ -69,6 +71,7 @@ export class NoticeComponent {
     readonly doc       = computed(() => this.notice() ? this.notice()!.docLink : this.docLink());
     readonly closeable = computed(() => (this.notice()?.dismissal ?? this.dismissal()) !== 'none');
     readonly modal     = computed(() => this.notice()?.placement === 'modal');
+    readonly progress  = computed(() => !!this.notice()?.progress);
 
     /** Whether an inline notice was closed by the user. */
     private readonly closed = signal(false);

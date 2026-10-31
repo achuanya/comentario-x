@@ -190,14 +190,21 @@ describe('PluginMessageService', () => {
                 expect(noticeSvc.raise).toHaveBeenCalledOnce();
             });
 
-            it('refuses a modal notice', async () => {
-                raise({placement: 'modal'});
+            it('raises a modal notice of something under way', async () => {
+                // One the user can't close: the plugin is trusted to retract it
+                raise({placement: 'modal', severity: 'info', progress: true, title: 'Working'});
                 await responded(1);
-                expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n1', error: 'unsupported'});
-                expect(noticeSvc.raise).not.toHaveBeenCalled();
+                expect(responses[0]).toEqual({kind: PluginEventKind.Response, requestId: 'n1'});
+                expect(noticeSvc.raise).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+                    key:       'plg:payment-failed',
+                    placement: 'modal',
+                    dismissal: 'none',
+                    progress:  true,
+                }));
             });
 
             it.each<[string, Record<string, any>]>([
+                ['an unknown placement',         {placement: 'popup'}],
                 ['an unknown severity',          {severity: 'fatal'}],
                 ['an unknown lifetime',          {lifetime: 'forever'}],
                 ['an unknown dismissal policy',  {dismissal: 'never'}],
@@ -205,6 +212,7 @@ describe('PluginMessageService', () => {
                 ['a message that is no string',  {message: {html: 'x'}}],
                 ['a revision that is no string', {revision: 7}],
                 ['a non-numeric error code',     {errorCode: '500'}],
+                ['a progress flag no boolean',   {progress: 'yes'}],
                 ['actions that are no array',    {actions: 'fix'}],
                 ['an action without a label',    {actions: [{label: '', route: '/fix'}]}],
                 ['an action without a route',    {actions: [{label: 'Fix'}]}],
