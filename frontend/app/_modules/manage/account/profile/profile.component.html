@@ -128,14 +128,6 @@
         </form>
     </section>
 
-    <!-- Security: the account's sign-ins and other changes -->
-    <section id="profile-security">
-        <!-- Heading -->
-        <h2 i18n>Security</h2>
-        <p class="text-dimmed" i18n>Recent sign-ins and changes to your account, including failed attempts to sign in.</p>
-        <app-audit-entry-list [source]="securitySource()"/>
-    </section>
-
     <!-- Plugin items -->
     @for (plug of plugs; track plug) {
         <section [id]="plug.id">
@@ -146,6 +138,14 @@
             <app-plugin-plug [plug]="plug"/>
         </section>
     }
+
+    <!-- Security: the account's sign-ins and other changes -->
+    <section id="profile-security">
+        <!-- Heading -->
+        <h2 i18n>Security</h2>
+        <p class="text-dimmed" i18n>Recent sign-ins and changes to your account, including failed attempts to sign in.</p>
+        <app-audit-entry-list [source]="securitySource()"/>
+    </section>
 
     <!-- Danger zone -->
     <section class="danger text-center p-4">
