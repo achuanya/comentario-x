@@ -51,8 +51,10 @@ type DomainService interface {
 	GenerateSSOSecret(domainID *uuid.UUID) (string, error)
 	// IncrementCounts increments (or decrements if the value is negative) the domain's comment/view counts
 	IncrementCounts(domainID *uuid.UUID, incComments, incViews int) error
-	// ListAll fetches and returns a list of all domains in the system
-	ListAll() ([]*data.Domain, error)
+	// ListIDs fetches and returns the IDs of up to limit domains in the system, in ascending order, starting after the
+	// given ID (nil means from the beginning). Paging by the last ID seen rather than by an offset keeps the pages
+	// consistent while domains are being added or deleted between them
+	ListIDs(after *uuid.UUID, limit int) ([]uuid.UUID, error)
 	// ListByDomainUser fetches and returns a list of domains the current user has any rights to, and a list of domain
 	// users in relation to the specified user.
 	//   - userID is the user to return domain users for.
@@ -320,17 +322,26 @@ func (svc *domainService) IncrementCounts(domainID *uuid.UUID, incComments, incV
 	return nil
 }
 
-func (svc *domainService) ListAll() ([]*data.Domain, error) {
-	logger.Debug("domainService.ListAll()")
+func (svc *domainService) ListIDs(after *uuid.UUID, limit int) ([]uuid.UUID, error) {
+	logger.Debugf("domainService.ListIDs(%v, %d)", after, limit)
 
-	// Query all domains
-	var dd []*data.Domain
-	if err := svc.dbx().From(goqu.T("cm_domains")).Order(goqu.I("id").Asc()).ScanStructs(&dd); err != nil {
-		return nil, err
+	// An empty page is all there is to a non-positive limit (goqu takes a zero limit for none at all)
+	if limit <= 0 {
+		return nil, nil
+	}
+
+	// Query the IDs following the given one
+	q := svc.dbx().From(goqu.T("cm_domains")).Select("id").Order(goqu.I("id").Asc()).Limit(uint(limit))
+	if after != nil {
+		q = q.Where(goqu.C("id").Gt(after))
+	}
+	var ids []uuid.UUID
+	if err := q.ScanVals(&ids); err != nil {
+		return nil, translateDBErrors("domainService.ListIDs/ScanVals", err)
 	}
 
 	// Succeeded
-	return dd, nil
+	return ids, nil
 }
 
 func (svc *domainService) ListByDomainUser(userID, curUserID *uuid.UUID, superuser, withDomainUserOnly bool, filter, sortBy string, dir data.SortDirection, pageIndex int) ([]*data.Domain, []*data.DomainUser, error) {

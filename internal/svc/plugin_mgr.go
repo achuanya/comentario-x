@@ -300,13 +300,8 @@ func (ds *domainStore) FindDomainByID(id *uuid.UUID) (*intf.Domain, error) {
 	}
 }
 
-func (ds *domainStore) ListAll() ([]*intf.Domain, error) {
-	// Collect all domains
-	if domains, err := Services.DomainService(ds.tx).ListAll(); err != nil {
-		return nil, err
-	} else {
-		return ds.convertSlice(domains), nil
-	}
+func (ds *domainStore) ListIDs(after *uuid.UUID, limit int) ([]uuid.UUID, error) {
+	return Services.DomainService(ds.tx).ListIDs(after, limit)
 }
 
 func (ds *domainStore) ListOwnerIDs(domainID *uuid.UUID) ([]uuid.UUID, error) {

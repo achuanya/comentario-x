@@ -119,8 +119,10 @@ type DomainStore interface {
 	FindDomainByHost(host string) (*Domain, error)
 	// FindDomainByID finds and returns a domain by the given ID. If no domain found, returns (nil, nil)
 	FindDomainByID(id *uuid.UUID) (*Domain, error)
-	// ListAll returns all existing domains
-	ListAll() ([]*Domain, error)
+	// ListIDs returns the IDs of up to limit existing domains, in ascending order, starting after the given ID (nil
+	// means from the beginning). A caller going through all domains passes the last ID of each page as after for the
+	// next, until a page comes back shorter than limit
+	ListIDs(after *uuid.UUID, limit int) ([]uuid.UUID, error)
 	// ListOwnerIDs finds and returns the IDs of all users owning the domain with the given ID (the reverse of
 	// FindAllByOwnerID)
 	ListOwnerIDs(domainID *uuid.UUID) ([]uuid.UUID, error)
