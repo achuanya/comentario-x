@@ -1,7 +1,7 @@
 {{ define "main" }}
 <main>
     <!-- Main content -->
-    {{ .Content }}
+    {{ partial "ext/content" . }}
 
     <!-- See also -->
     {{- partial "see-also" . }}

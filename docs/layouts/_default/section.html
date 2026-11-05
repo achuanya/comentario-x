@@ -1,7 +1,7 @@
 {{ define "main" }}
 <main>
     <!-- Main content -->
-    {{ .Content }}
+    {{ partial "ext/content" . }}
 
     <!-- If there are child pages, list them -->
     {{- range .Pages }}

@@ -36,7 +36,7 @@ yarn workspace comentario-embed run test        # Embed tests only
 yarn workspace comentario-frontend run test     # Frontend tests only
 ```
 
-The `docs` workspace requires Hugo.
+The `docs` workspace requires Hugo. Its `test` builds the site with the fixture in `docs/test/ext` laid over it (`--environment=test`) to exercise the extension slot: fragments under `content/_ext/<page path>/` are spliced into that page by `layouts/partials/ext/` (at the end, or with `after: <heading ID>` at the end of that heading's part), and `data/ext/seeAlso.yaml` extends a page's `seeAlso`. The slot is empty in the site itself.
 
 The frontend and the embed widget share one output directory: `ng build` recreates `build/frontend/`, wiping the widget's `comentario.js` that the embed workspace put there. Always rebuild with `yarn build` (all workspaces) before running Cypress; the single-workspace build is only good for a quick type check. Mass "Expected to find element: `.comentario-root`" failures mean exactly this — check `curl -sf -o /dev/null -w '%{http_code}' http://localhost:8080/comentario.js`.
 

@@ -1,10 +1,19 @@
-{{- with .Params.seeAlso }}
+{{- /* The page's own seeAlso, extended with the entries for its path in data/ext/seeAlso.yaml, if any */ -}}
+{{- $paths := .Params.seeAlso | default slice }}
+{{- with index hugo.Data "ext" "seeAlso" (strings.TrimPrefix "/" .Path) }}{{ $paths = $paths | append . }}{{ end }}
+{{- with $paths }}
     <h2 id="see-also">{{ T "seeAlso" }}</h2>
 
     <ul>
+        {{- $seen := slice }}
         {{- range . | sort }}
             {{- $page := $.Page.GetPage . }}
+            {{- if not $page }}
+                {{- errorf "%s: there's no page %q to see also" $.File.Path . }}
+            {{- else if not (in $seen $page.RelPermalink) }}
+                {{- $seen = $seen | append $page.RelPermalink }}
             <li><a href="{{ $page.RelPermalink }}" class="internal">{{ $page.Title }}</a></li>
+            {{- end }}
         {{- end }}
     </ul>
 {{- end }}

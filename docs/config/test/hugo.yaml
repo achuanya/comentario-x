@@ -1,0 +1,21 @@
+# Test configuration: lays the fixture in test/ext over the site, the way an extension would
+title: 'Comentario Documentation [test]'
+
+module:
+  mounts:
+    - source: ../node_modules
+      target: assets/node_modules
+    - source: assets
+      target: assets
+    - source: ../node_modules/@fortawesome/fontawesome-free/webfonts
+      target: static/webfonts
+    - source: static
+      target: static
+    - source: content
+      target: content
+    - source: test/ext/content
+      target: content
+    - source: data
+      target: data
+    - source: test/ext/data
+      target: data

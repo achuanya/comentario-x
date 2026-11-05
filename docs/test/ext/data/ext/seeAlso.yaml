@@ -1,0 +1,3 @@
+kb/audit-log:
+    - /kb/permissions/superuser
+    - /kb/domain

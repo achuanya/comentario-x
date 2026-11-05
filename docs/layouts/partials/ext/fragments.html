@@ -1,0 +1,15 @@
+{{- /*
+    Returns the extension fragments for the page given as the context, ordered by weight: the pages found in
+    content/_ext/<page path>/, e.g. content/_ext/kb/audit-log/*.md for kb/audit-log. Those are never rendered or listed
+    by themselves (see the cascade in config), and the slot is empty unless something lays fragments over the site.
+*/ -}}
+{{- $frags := slice }}
+{{- with site.GetPage "/_ext" }}
+    {{- $dir := path.Join "/_ext" $.Path }}
+    {{- range .RegularPagesRecursive.ByWeight }}
+        {{- if eq (path.Dir .Path) $dir }}
+            {{- $frags = $frags | append . }}
+        {{- end }}
+    {{- end }}
+{{- end }}
+{{- return $frags }}

@@ -2,7 +2,10 @@
 {{- range hugo.Sites }}
     {{- range where .Pages "Kind" "in" (slice "section" "page") }}
         {{- if ne .Params.searchable false }}
-            {{- $j = $j | append (dict "title" .Title "tags" .Params.tags "text" .Plain "link" .Permalink "kind" .Kind) }}
+            {{- /* Extension fragments are part of the page's text */ -}}
+            {{- $text := .Plain }}
+            {{- range partial "ext/fragments" . }}{{ $text = print $text " " .Plain }}{{ end }}
+            {{- $j = $j | append (dict "title" .Title "tags" .Params.tags "text" $text "link" .Permalink "kind" .Kind) }}
         {{- end }}
     {{- end }}
 {{- end }}

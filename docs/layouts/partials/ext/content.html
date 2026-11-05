@@ -1,0 +1,50 @@
+{{- /*
+    Renders the content of the page given as the context with its extension fragments (see ext/fragments) spliced in.
+    A fragment without an "after" param goes at the end of the content; one with "after: <anchor>" goes at the end of
+    the part of the page the heading with that ID opens, i.e. right before the next heading of the same or a higher
+    level, or at the end of the content if there's none. Fragments placed at the same spot keep their weight order. An
+    anchor that isn't a heading on the page fails the build, so that a renamed heading doesn't go unnoticed.
+*/ -}}
+{{- $content := string .Content }}
+{{- $frags := partial "ext/fragments" . }}
+
+{{- /* Collect the anchors in the order of their first fragment, and the unanchored fragments */ -}}
+{{- $anchors := slice }}
+{{- $tail := "" }}
+{{- range $frags }}
+    {{- with .Params.after }}
+        {{- if not (in $anchors .) }}{{ $anchors = $anchors | append . }}{{ end }}
+    {{- else }}
+        {{- $tail = print $tail .Content }}
+    {{- end }}
+{{- end }}
+
+{{- /* Splice in the anchored fragments, one block per anchor */ -}}
+{{- range $anchor := $anchors }}
+    {{- if not (findRE `^[\w-]+$` $anchor 1) }}
+        {{- errorf "%s: extension fragment anchor %q isn't a valid heading ID" $.File.Path $anchor }}
+    {{- end }}
+    {{- $html := "" }}
+    {{- range where $frags "Params.after" $anchor }}{{ $html = print $html .Content }}{{ end }}
+
+    {{- /* Locate the heading's opening tag */ -}}
+    {{- $m := findRESubmatch (printf `<h([1-6])\s[^>]*\bid="%s"[^>]*>` $anchor) $content 1 }}
+    {{- if not $m }}
+        {{- errorf "%s: there's no heading with ID %q to place extension fragments after" $.File.Path $anchor }}
+    {{- end }}
+    {{- $heading := index $m 0 0 }}
+    {{- $parts := split $content $heading }}
+    {{- $rest := delimit (after 1 $parts) $heading }}
+
+    {{- /* Insert before the next heading of the same or a higher level, if any */ -}}
+    {{- $next := printf `(<h[1-%s][\s>])` (index $m 0 1) }}
+    {{- if findRE $next $rest 1 }}
+        {{- $marker := "<!--ext-fragments-->" }}
+        {{- $rest = replace (replaceRE $next (print $marker "$1") $rest 1) $marker $html }}
+    {{- else }}
+        {{- $rest = print $rest $html }}
+    {{- end }}
+    {{- $content = print (index $parts 0) $heading $rest }}
+{{- end }}
+
+{{- print $content $tail | safeHTML }}

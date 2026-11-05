@@ -45,6 +45,15 @@ markup:
 
 sectionPagesMenu: sidebar
 
+# Extension slot: fragments under content/_ext/<page path>/ are spliced into that page (see layouts/partials/ext/) and
+# never rendered, listed or searched by themselves
+cascade:
+  - target:
+      path: '{/_ext,/_ext/**}'
+    build:
+      list: local
+      render: never
+
 params:
   description: 'Documentation for Comentario, the powerful commenting tool for web pages.'
   contactAction: 'https://formspree.io/f/mjvqwoaa'
