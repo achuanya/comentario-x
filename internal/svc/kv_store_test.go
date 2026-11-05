@@ -180,7 +180,7 @@ func TestKVStore_sql(t *testing.T) {
 			},
 			map[string][]string{
 				"postgres":  {`INSERT INTO "cm_plugin_store_data"`, "ON CONFLICT (store_id,key) DO UPDATE SET", `"value"=$`},
-				"sqlite3ex": {"INSERT OR IGNORE INTO", "(store_id,key) DO UPDATE SET", "`value`=?"},
+				"sqlite3ex": {"INSERT INTO `cm_plugin_store_data`", "(store_id,key) DO UPDATE SET", "`value`=?"},
 			},
 		},
 		{

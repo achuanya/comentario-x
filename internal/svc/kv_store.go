@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/doug-martin/goqu/v9"
+	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/data"
@@ -345,7 +346,7 @@ func (s *kvStore) stmtDeleteStore(storeID *uuid.UUID) *goqu.DeleteDataset {
 // stmtInsertEntry returns the statement storing an entry. If overwrite is true, an existing entry with the same key is
 // replaced, otherwise it's left untouched and the statement affects no rows
 func (s *kvStore) stmtInsertEntry(storeID *uuid.UUID, key, value string, now time.Time, expires sql.NullTime, overwrite bool) *goqu.InsertDataset {
-	var conflict = goqu.DoNothing()
+	var conflict exp.ConflictExpression = goqu.DoNothing()
 	if overwrite {
 		conflict = goqu.DoUpdate("store_id,key", goqu.Record{"value": value, "ts_updated": now, "ts_expires": expires})
 	}
