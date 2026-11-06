@@ -252,10 +252,11 @@ type ServerConfiguration struct {
 	// Dynamic config defaults
 	DynCfgDefaults map[string]any `no-flag:"true" yaml:"dynamicConfigDefaults,omitempty"`
 
-	parsedBaseURL *url.URL    // The parsed base URL
-	parsedCDNURL  *url.URL    // The parsed CDN URL
-	useHTTPS      bool        // Whether the base URL is an HTTPS one
-	socketMode    os.FileMode // The parsed SocketPerms
+	parsedBaseURL     *url.URL    // The parsed base URL
+	parsedBaseDocsURL *url.URL    // The parsed base docs URL
+	parsedCDNURL      *url.URL    // The parsed CDN URL
+	useHTTPS          bool        // Whether the base URL is an HTTPS one
+	socketMode        os.FileMode // The parsed SocketPerms
 }
 
 var (
@@ -269,6 +270,11 @@ var (
 // ParsedBaseURL returns the parsed base URL
 func (sc *ServerConfiguration) ParsedBaseURL() *url.URL {
 	return sc.parsedBaseURL
+}
+
+// ParsedBaseDocsURL returns the parsed base docs URL
+func (sc *ServerConfiguration) ParsedBaseDocsURL() *url.URL {
+	return sc.parsedBaseDocsURL
 }
 
 // ParsedCDNURL returns the parsed CDN URL
@@ -375,9 +381,9 @@ func (sc *ServerConfiguration) Validate() error {
 		return err
 	}
 
-	// Validate the base docs URL
-	if !util.IsValidURL(sc.BaseDocsURL, true) {
-		return fmt.Errorf("invalid Base Docs URL: %q", sc.BaseDocsURL)
+	// Parse the base docs URL
+	if sc.parsedBaseDocsURL, err = util.ParseAbsoluteURL(sc.BaseDocsURL, true, false); err != nil {
+		return fmt.Errorf("invalid Base Docs URL: %q: %w", sc.BaseDocsURL, err)
 	}
 
 	// Process ToS URL

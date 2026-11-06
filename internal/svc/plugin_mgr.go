@@ -130,6 +130,7 @@ func (c *pluginConnector) AuthenticateBySessionCookie(value string) (*intf.User,
 func (c *pluginConnector) Config() *cplugin.HostConfig {
 	return &cplugin.HostConfig{
 		BaseURL:       config.ServerConfig.ParsedBaseURL(),
+		BaseDocsURL:   config.ServerConfig.ParsedBaseDocsURL(),
 		DefaultLangID: util.DefaultLanguage.String(),
 		E2eMode:       config.ServerConfig.Dev.E2e,
 	}
