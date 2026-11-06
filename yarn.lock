@@ -6338,7 +6338,7 @@ __metadata:
     html-minifier: "npm:^4.0.0"
     jest: "npm:^30.5.2"
     jest-environment-jsdom: "npm:^30.5.2"
-    sass: "npm:^1.107.1"
+    sass-embedded: "npm:^1.107.1"
     ts-jest: "npm:^29.4.15"
     ts-loader: "npm:^9.6.2"
     ts-node: "npm:^10.9.2"
@@ -13477,7 +13477,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"sass@npm:1.107.1, sass@npm:^1.107.1":
+"sass@npm:1.107.1":
   version: 1.107.1
   resolution: "sass@npm:1.107.1"
   dependencies:

@@ -2,7 +2,7 @@
 
 import { pipeline } from 'node:stream/promises';
 import gulp from 'gulp';
-import * as dartSass from 'sass';
+import * as dartSass from 'sass-embedded';
 import gulpSass from 'gulp-sass';
 import gif from 'gulp-if';
 import jest from 'gulp-jest';
@@ -47,7 +47,7 @@ const run = (...streams) => {
 const compileCss = () => run(
     src(sources.scss),
     gif(!isProd, sourcemaps.init()),
-    sass({outputStyle: isProd ? 'compressed' : 'expanded'}, true),
+    sass({outputStyle: isProd ? 'compressed' : 'expanded'}),
     // Write out source maps in non-prod mode
     gif(!isProd, sourcemaps.write()),
     // Cleanup CSS in prod mode
