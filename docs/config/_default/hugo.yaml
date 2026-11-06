@@ -60,7 +60,8 @@ params:
 
 services:
   googleAnalytics:
-    id: 'G-03C68PL4NZ'
+    # Empty: no Google Analytics reporting. The builds that report set the ID in their environment's config
+    id: ''
 
 menu:
   # Will be lowercased in the template

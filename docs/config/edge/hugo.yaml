@@ -1,0 +1,5 @@
+# Edge configuration overrides
+
+services:
+  googleAnalytics:
+    id: 'G-03C68PL4NZ'
