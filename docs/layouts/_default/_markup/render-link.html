@@ -2,6 +2,17 @@
 {{/* If it begins with "modal://", add a data attribute */}}
 {{- if eq $url.Scheme "modal" -}}
 <a href="#{{ $url.Host }}" data-bs-toggle="modal">{{ .Text | safeHTML }}</a>
+{{/* If it begins with "app://", it's a page of the Comentario instance at site.Params.comentarioBaseUrl, given by its
+     path without the language, which is the page's: "app://manage/account/profile". With no instance set, it's text */}}
+{{- else if eq $url.Scheme "app" -}}
+    {{- with site.Params.comentarioBaseUrl -}}
+        {{- $href := urls.JoinPath . $.Page.Language.Lang $url.Host $url.Path -}}
+        {{- with $url.RawQuery }}{{ $href = printf "%s?%s" $href . }}{{ end -}}
+        {{- with $url.Fragment }}{{ $href = printf "%s#%s" $href . }}{{ end -}}
+        <a href="{{ $href }}" class="app-link" title="{{ i18n "openInComentario" }}" rel="noopener" target="_blank">{{ $.Text | safeHTML }}</a>
+    {{- else -}}
+        {{- $.Text | safeHTML -}}
+    {{- end -}}
 {{/* If there's "http(s)://" given, just use it as is, and no internal class added */}}
 {{- else if $url.Scheme -}}
     <a href="{{ .Destination | safeURL }}" rel="nofollow noopener noreferrer" target="_blank">{{ .Text | safeHTML }}</a>

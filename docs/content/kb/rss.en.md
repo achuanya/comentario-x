@@ -37,7 +37,7 @@ You can subscribe to a comment feed in two places: via the embedded Comentario o
 
 ### Administration UI
 
-You can also find an RSS feed link in the Administration UI once you've logged in:
+You can also find an RSS feed link in the Administration UI once you've [logged in](app://auth/login):
 
 * To subscribe to comments on a [domain](/kb/domain), navigate to its properties and choose options for the `Comment RSS feed`. You can choose between all comments, comments by you, or comments in reply to your comments.
 * Similarly, to subscribe to comments on a specific [domain page](/kb/domain-page), use the RSS link widget in that page properties.

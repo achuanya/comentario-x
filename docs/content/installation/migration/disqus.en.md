@@ -36,7 +36,7 @@ Download the data dump archive using the link from the previous step.
 
 ### 4. Import the data into Comentario
 
-1. Log into Comentario as a domain owner or a [superuser](/kb/permissions/superuser).
+1. [Log into Comentario](app://auth/login) as a domain owner or a [superuser](/kb/permissions/superuser).
 2. Create a new domain, or select an existing one using the [Domain selector](/configuration/frontend/domain).
 3. In the sidebar, click `Operations` and select `Import data`: you'll land on the Import data page.
 4. Select `Disqus` as the source format.

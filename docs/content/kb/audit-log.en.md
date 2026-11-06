@@ -146,7 +146,7 @@ Not every entry is meant for everyone. Each entry is recorded for an **audience*
 |----------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
 | [Superusers](/kb/permissions/superuser)      | Every entry of the instance, with all details, including the IP, the audience, and the correlation ID.                                                                  | **Audit log** in the sidebar; **Activity** in a domain's and in a user's properties |
 | [Domain owners](/kb/permissions/roles#owner) | Entries about their domain: its settings, pages, comment moderation, domain users, webhooks, import and export. The IP address of the requester is never shown to them. | **Activity** in the domain's properties                                             |
-| Every user                                   | Entries about their own account: sign-ins, sign-outs, failed attempts to sign in, password and email changes.                                                           | **Security** section of their **Profile**                                           |
+| Every user                                   | Entries about their own account: sign-ins, sign-outs, failed attempts to sign in, password and email changes.                                                           | **Security** section of their **[Profile](app://manage/account/profile)**           |
 {.table .table-striped}
 
 </div>
@@ -196,7 +196,7 @@ The domain's properties page shows its five most recent entries in the **Activit
 
 ### Your own account
 
-The **Security** section of your **Profile** lists recent sign-ins and changes to your account, including failed sign-in attempts. If you see a sign-in you don't recognise, change your password right away, and consider asking a superuser to expire all your sessions.
+The **Security** section of your **[Profile](app://manage/account/profile)** lists recent sign-ins and changes to your account, including failed sign-in attempts. If you see a sign-in you don't recognise, change your password right away, and consider asking a superuser to expire all your sessions.
 
 ## Bursts of failed attempts
 

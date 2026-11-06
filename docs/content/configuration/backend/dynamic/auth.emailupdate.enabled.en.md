@@ -15,7 +15,7 @@ This [dynamic configuration](/configuration/backend/dynamic) parameter defines w
 
 <!--more-->
 
-* If set to `On`, local users can request a change of email address in their profile:
+* If set to `On`, local users can request a change of email address in their [profile](app://manage/account/profile):
   * If your Comentario instance has an operational mailer configured, the user will receive an email at the new address, with a confirmation link to complete the change.
   * If no operational mailer is configured, the email will be updated right away, without intermediate confirmation.
 * If set to `Off`, users cannot change their emails themselves. Email can only be updated by a [superuser](/kb/permissions/superuser) (for example, at a user's request).

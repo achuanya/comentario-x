@@ -57,6 +57,9 @@ cascade:
 params:
   description: 'Documentation for Comentario, the powerful commenting tool for web pages.'
   contactAction: 'https://formspree.io/f/mjvqwoaa'
+  # Base URL of the Comentario instance the docs describe, which app:// links lead into. Empty by default: the docs
+  # describe no instance in particular, and those links render as their text
+  comentarioBaseUrl: ''
 
 services:
   googleAnalytics:

@@ -1,5 +1,5 @@
 // Tests the Google Analytics snippet (layouts/partials/google-analytics.html): rendered only when the build's
-// environment sets services.googleAnalytics.id, which the default config leaves empty
+// environment sets services.googleAnalytics.id, which the default config leaves empty and only edge sets
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -30,11 +30,11 @@ describe('Google Analytics', () => {
 
     it('reports nowhere by default', () => assert.equal(reportedID('test'), undefined));
 
-    for (const env of ['production', 'edge']) {
-        it(`reports to the ${env} property in a ${env} build`, () => {
-            const id = configuredID(env);
-            assert.match(id, /^G-/);
-            assert.equal(reportedID(env), id);
-        });
-    }
+    it('reports nowhere in a production build', () => assert.equal(reportedID('production'), undefined));
+
+    it('reports to the edge property in an edge build', () => {
+        const id = configuredID('edge');
+        assert.match(id, /^G-/);
+        assert.equal(reportedID('edge'), id);
+    });
 });

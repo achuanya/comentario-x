@@ -1,5 +1,9 @@
 # Edge configuration overrides
 
+params:
+  # The edge instance, which app:// links lead into
+  comentarioBaseUrl: https://edge.comentario.app/
+
 services:
   googleAnalytics:
     id: 'G-03C68PL4NZ'

@@ -1,9 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Volkhov:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 
-// Fonts
-$font-family-sans-serif: Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-$headings-font-family:   Volkhov, serif;
-
 // Theme palette
 $primary:   #4950d8;
 $secondary: adjust-color($primary, $saturation: -25%, $lightness: +16%);
@@ -31,11 +27,14 @@ $theme-colors: (
     "cta":       $cta
 );
 
-// Remove underlining from all links
-$link-decoration: none;
+// Bootstrap var overrides
+$font-family-sans-serif: Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+$headings-font-family:   Volkhov, serif;
+$border-radius:          0.15rem;  // Use smaller radius consistent with Comentario itself
+$border-radius-sm:       0.1rem;   // Idem
+$link-decoration:        none;     // Remove underlining from all links
+$mark-padding:           0;        // Remove <mark> padding
 
-// Remove <mark> padding
-$mark-padding: 0;
 
 // Configuration
 @import "bootstrap/scss/functions";
@@ -118,8 +117,27 @@ section {
 
 // Anchors
 a {
+    // A link leading into another docpage
     &.internal {
         border-bottom: 1px dashed adjust-color($primary, $alpha: -0.5);
+    }
+
+    // A link into the Comentario instance (app:// in Markdown) ends in a tiny Comentario balloon
+    &.app-link{
+
+        padding: 0.1em 0.25em;
+        border: $border-color 1px solid;
+        border-radius: $border-radius;
+
+        &:after {
+            content: "";
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            margin-left: 0.25em;
+            vertical-align: -0.125em;
+            background: url("/img/comentario.svg") center / contain no-repeat;
+        }
     }
 }
 
