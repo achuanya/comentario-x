@@ -1,4 +1,4 @@
-import { PATHS, USERS } from '../../support/cy-utils';
+import { BASE_DOCS_URL, HOME_CONTENT_URL, PATHS, USERS } from '../../support/cy-utils';
 
 context('Home', () => {
 
@@ -14,7 +14,7 @@ context('Home', () => {
         cy.get('#front-page')
             .should('have.class', 'unauthenticated').should('not.have.class', 'authenticated')
             // Under test, the front page is replaced with a placeholder
-            .should('have.text', '[https://edge.docs.comentario.app/en/embed/front-page/]');
+            .should('have.text', `[${HOME_CONTENT_URL}]`);
 
         // Not logged in initially
         cy.isLoggedIn(false);
@@ -22,7 +22,7 @@ context('Home', () => {
         // If logged in, the home class is changed to authenticated
         cy.loginViaApi(USERS.commenterOne, PATHS.home);
         cy.get('#front-page').should('not.have.class', 'unauthenticated').should('have.class', 'authenticated')
-            .should('have.text', '[https://edge.docs.comentario.app/en/embed/front-page/]');
+            .should('have.text', `[${HOME_CONTENT_URL}]`);
     });
 
     it('has navbar', () => {
@@ -30,11 +30,11 @@ context('Home', () => {
         cy.get('@navbar').find('#navbar-logo img').as('logo').should('have.attr', 'src', 'images/logo.svg');
         cy.get('@navbar').contains('a', 'Docs')
             .should('be.anchor',
-                'https://edge.docs.comentario.app/en/',
+                `${BASE_DOCS_URL}/en/`,
                 {newTab: true, noOpener: true, noReferrer: false, noFollow: false});
         cy.get('@navbar').contains('a', 'About')
             .should('be.anchor',
-                'https://edge.docs.comentario.app/en/about/',
+                `${BASE_DOCS_URL}/en/about/`,
                 {newTab: true, noOpener: true, noReferrer: false, noFollow: false});
 
         // Click on Sign in
@@ -88,13 +88,14 @@ context('Home', () => {
         cy.get('@footer').find('.footer-version').invoke('text').should('equal', 'Version 1.2.3');
 
         // Check doc links
+        const docsUrlRe = new RegExp('^' + `${BASE_DOCS_URL}/en/`.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'));
         ['Docs', 'About', 'Privacy Policy', 'Terms of Service']
             .forEach(s =>
                 cy.get('@footer').contains('a', s)
                     .should('be.visible')
                     .should(
                         'be.anchor',
-                        /^https:\/\/edge\.docs\.comentario\.app\/en\//,
+                        docsUrlRe,
                         {newTab: true, noOpener: true, noReferrer: false, noFollow: false}));
 
         // Check app links

@@ -1,4 +1,4 @@
-import { DomainConfigKey, DOMAINS, TEST_PATHS, USERS } from '../../support/cy-utils';
+import { BASE_DOCS_URL, DomainConfigKey, DOMAINS, TEST_PATHS, USERS } from '../../support/cy-utils';
 import { EmbedPage } from '../../support/page-objects/embed.page';
 
 context('Comment Editor', () => {
@@ -785,7 +785,7 @@ context('Comment Editor', () => {
             EmbedPage.editorToolbar().find('.comentario-btn[title="Editor help"]')
                 .should(
                     'be.anchor',
-                    'https://edge.docs.comentario.app/en/kb/comment-editor/',
+                    `${BASE_DOCS_URL}/en/kb/comment-editor/`,
                     {newTab: true, noOpener: true, noReferrer: false, noFollow: false});
         });
     });

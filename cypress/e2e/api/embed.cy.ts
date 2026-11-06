@@ -1,6 +1,6 @@
 // noinspection BadExpressionStatementJS
 
-import { DOMAIN_PAGES, DomainConfigKey, DOMAINS, REGEXES, TEST_PATHS, UI_LANGUAGES, USERS } from '../../support/cy-utils';
+import { BASE_DOCS_URL, DOMAIN_PAGES, DomainConfigKey, DOMAINS, REGEXES, TEST_PATHS, UI_LANGUAGES, USERS } from '../../support/cy-utils';
 
 /** ID of the domain most tests run against. */
 const DOMAIN_ID = DOMAINS.localhost.id;
@@ -589,7 +589,7 @@ context('API / Embed', () => {
                         authLocal:                   true
                         authSso:                     true
                         authUnregisteredRequireName: false
-                        baseDocsUrl:                 https://edge.docs.comentario.app
+                        baseDocsUrl:                 ${BASE_DOCS_URL}
                         commentCustomNameModerator:  false
                         commentDeletionAuthor:       true
                         commentDeletionModerator:    true
@@ -621,13 +621,13 @@ context('API / Embed', () => {
                         notifications:
                         notifyNewComments:           false
                         pageId:                      ${DOMAIN_PAGES.comments.id}
-                        privacyPolicyUrl:            https://edge.docs.comentario.app/en/legal/privacy/
+                        privacyPolicyUrl:            ${BASE_DOCS_URL}/en/legal/privacy/
                         showDeletedComments:         true
                         showLoginForUnauth:          true
                         ssoNonInteractive:           true
                         ssoSignupEnabled:            true
                         ssoUrl:                      http://localhost:8080/api/e2e/oauth/${DOMAIN_ID}/sso/noninteractive
-                        termsOfServiceUrl:           https://edge.docs.comentario.app/en/legal/tos/
+                        termsOfServiceUrl:           ${BASE_DOCS_URL}/en/legal/tos/
                         version:                     1.2.3
                         `);
                 }));

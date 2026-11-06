@@ -30,6 +30,16 @@ export const REGEXES = {
  */
 export const WEBHOOK_SINK_URL = `${Cypress.config('baseUrl')}/api/e2e/webhook-sink`;
 
+/**
+ * Base documentation URL the backend is started with, without a trailing slash. Defaults to the one scripts/e2e-backend
+ * passes; a plugin running this suite against a backend started with another one names it in the `expose` section of its
+ * Cypress config.
+ */
+export const BASE_DOCS_URL: string = Cypress.expose('baseDocsUrl') ?? 'https://edge.docs.comentario.app';
+
+/** Homepage content URL the backend is started with, overridable the same way as BASE_DOCS_URL. */
+export const HOME_CONTENT_URL: string = Cypress.expose('homeContentUrl') ?? `${BASE_DOCS_URL}/en/embed/front-page/`;
+
 /** Paths in the administration UI. */
 export const PATHS = {
     home: '/en/',

@@ -1,4 +1,4 @@
-import { InstanceConfigKey, PATHS, REGEXES, UI_LANGUAGES, USERS } from '../../../../support/cy-utils';
+import { BASE_DOCS_URL, HOME_CONTENT_URL, InstanceConfigKey, PATHS, REGEXES, UI_LANGUAGES, USERS } from '../../../../support/cy-utils';
 
 context('Config Manager', () => {
 
@@ -63,15 +63,15 @@ context('Config Manager', () => {
             // Check the items
             cy.get('app-static-config #staticConfigItems').as('cfgItems').dlTexts().should('matrixMatch', [
                 ['Base Comentario URL',                     Cypress.config().baseUrl + '/'],
-                ['Base documentation URL',                  'https://edge.docs.comentario.app'],
-                ['Terms of Service URL',                    'https://edge.docs.comentario.app/en/legal/tos/'],
-                ['Privacy Policy URL',                      'https://edge.docs.comentario.app/en/legal/privacy/'],
+                ['Base documentation URL',                  BASE_DOCS_URL],
+                ['Terms of Service URL',                    `${BASE_DOCS_URL}/en/legal/tos/`],
+                ['Privacy Policy URL',                      `${BASE_DOCS_URL}/en/legal/privacy/`],
                 ['Comentario version',                      ['1.2.3', 'No upgrade available.']],
                 ['Build date',                              REGEXES.datetime],
                 ['Current server time',                     REGEXES.datetime],
                 ['Database version',                        'Multigalactic DB v417'],
                 ['Default UI language ID',                  'en'],
-                ['Homepage content URL',                    'https://edge.docs.comentario.app/en/embed/front-page/'],
+                ['Homepage content URL',                    HOME_CONTENT_URL],
                 ['Configured federated identity providers', ['Apple', 'Facebook', 'GitHub', 'GitLab', 'Google', 'Twitter']],
                 ['Max. number of items per page',           '25'],
                 ['Live update enabled',                     'Yes'],
@@ -85,10 +85,10 @@ context('Config Manager', () => {
             // Check clickable links
             const anchorOpts = {newTab: true, noOpener: true, noReferrer: true, noFollow: false};
             cy.get('@cfgItems').ddItem('Base Comentario URL')   .find('a').should('be.anchor', Cypress.config().baseUrl + '/',                          anchorOpts);
-            cy.get('@cfgItems').ddItem('Base documentation URL').find('a').should('be.anchor', 'https://edge.docs.comentario.app/',                     anchorOpts);
-            cy.get('@cfgItems').ddItem('Terms of Service URL')  .find('a').should('be.anchor', 'https://edge.docs.comentario.app/en/legal/tos/',        anchorOpts);
-            cy.get('@cfgItems').ddItem('Privacy Policy URL')    .find('a').should('be.anchor', 'https://edge.docs.comentario.app/en/legal/privacy/',    anchorOpts);
-            cy.get('@cfgItems').ddItem('Homepage content URL')  .find('a').should('be.anchor', 'https://edge.docs.comentario.app/en/embed/front-page/', anchorOpts);
+            cy.get('@cfgItems').ddItem('Base documentation URL').find('a').should('be.anchor', `${BASE_DOCS_URL}/`,                                     anchorOpts);
+            cy.get('@cfgItems').ddItem('Terms of Service URL')  .find('a').should('be.anchor', `${BASE_DOCS_URL}/en/legal/tos/`,                        anchorOpts);
+            cy.get('@cfgItems').ddItem('Privacy Policy URL')    .find('a').should('be.anchor', `${BASE_DOCS_URL}/en/legal/privacy/`,                    anchorOpts);
+            cy.get('@cfgItems').ddItem('Homepage content URL')  .find('a').should('be.anchor', HOME_CONTENT_URL,                                        anchorOpts);
         });
 
         context('with page view stats disabled', () => {
