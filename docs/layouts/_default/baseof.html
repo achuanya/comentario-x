@@ -14,8 +14,10 @@
     <!-- Page title -->
     {{- partial "title" . }}
 
-    <!-- Stylesheets -->
-    <link href="{{ (resources.Get `main.scss` | toCSS | minify).Permalink }}" rel="stylesheet">
+    <!-- Stylesheets, compiled with Dart Sass. The deprecations silenced are the ones Bootstrap 5 can't be used without
+         (the @import rule, global and colour functions, which main.scss uses alongside it); any other still shows -->
+    {{- $sassOpts := dict "transpiler" "dartsass" "silenceDeprecations" (slice "import" "global-builtin" "color-functions" "if-function") }}
+    <link href="{{ (resources.Get `main.scss` | css.Sass $sassOpts | minify).Permalink }}" rel="stylesheet">
 </head>
 <body>
 
