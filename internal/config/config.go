@@ -211,33 +211,34 @@ func (c *DevConfiguration) Validate() error {
 // ServerConfiguration stores Comentario server configuration
 type ServerConfiguration struct {
 	// Flags
-	ConfigFile        string           `short:"c" long:"config"     yaml:"-"                    description:"Path to YAML configuration file"           env:"CONFIG_FILE"`
-	ConfigWriteTo     string           `long:"config-write-to"      yaml:"-"                    description:"Save current config to given YAML file and exit"`
-	SecretsFile       string           `long:"secrets"              yaml:"secrets"              description:"Path to YAML file with secrets"            env:"SECRETS_FILE"`
-	Verbose           []bool           `short:"v" long:"verbose"    yaml:"-"                    description:"Verbose logging (-vv for debug; see also log.level)"`
-	Scheme            string           `long:"scheme"               yaml:"scheme"               description:"Listener scheme"                           env:"SCHEME"               default:"http" choice:"http" choice:"https" choice:"unix"`
-	Host              string           `long:"host"                 yaml:"host"                 description:"IP to listen on"                           env:"HOST"                 default:"localhost"`
-	Port              int              `long:"port"                 yaml:"port"                 description:"Port to listen on"                         env:"PORT"                 default:"8080"`
-	SocketPath        string           `long:"socket-path"          yaml:"socketPath"           description:"Unix socket to listen on"                  env:"SOCKET_PATH"          default:"/var/run/comentario.sock"`
-	SocketPerms       string           `long:"socket-perms"         yaml:"socketPerms"          description:"Permission bits of the Unix socket"        env:"SOCKET_PERMS"         default:"0660"`
-	MaxListen         int              `long:"max-listen"           yaml:"maxListen,omitempty"  description:"Max. number of outstanding requests"       env:"MAX_LISTEN"`
-	CleanupTimeout    time.Duration    `long:"cleanup-timeout"      yaml:"cleanupTimeout"       description:"Grace period before killing an idle connection"                       default:"10s"`
-	GracefulTimeout   time.Duration    `long:"graceful-timeout"     yaml:"gracefulTimeout"      description:"Grace period before shutting down server"                             default:"15s"`
-	MaxHeaderSize     flagext.ByteSize `long:"max-header-size"      yaml:"maxHeaderSize"        description:"Max. request header size"                                             default:"1MiB"`
-	KeepAlive         time.Duration    `long:"keep-alive"           yaml:"keepAlive"            description:"TCP keepalive timeout on accepted connections"                        default:"3m"`
-	ReadTimeout       time.Duration    `long:"read-timeout"         yaml:"readTimeout"          description:"Max. duration before request read times out"                          default:"30s"`
-	WriteTimeout      time.Duration    `long:"write-timeout"        yaml:"writeTimeout"         description:"Max. duration before response write times out"                        default:"60s"`
-	BaseURL           string           `long:"base-url"             yaml:"baseUrl"              description:"Server's own base URL"                     env:"BASE_URL"             default:"http://localhost:8080"`
-	BaseDocsURL       string           `long:"base-docs-url"        yaml:"baseDocsUrl"          description:"Base documentation URL"                    env:"BASE_DOCS_URL"        default:"https://docs.comentario.app"`
-	TermsOfServiceURL string           `long:"tos-url"              yaml:"tosUrl"               description:"URL of the Terms of Service page"          env:"TOS_URL"`
-	PrivacyPolicyURL  string           `long:"privacy-policy-url"   yaml:"privacyPolicyUrl"     description:"URL of the Privacy Policy page"            env:"PRIVACY_POLICY_URL"`
-	CDNURL            string           `long:"cdn-url"              yaml:"cdnUrl,omitempty"     description:"Static file CDN URL (default: base URL)"   env:"CDN_URL"`
-	PluginPath        string           `long:"plugin-path"          yaml:"pluginPath,omitempty" description:"Path to plugins"                           env:"PLUGIN_PATH"`
-	StaticPath        string           `long:"static-path"          yaml:"staticPath"           description:"Path to static files"                      env:"STATIC_PATH"          default:"."`
-	Superuser         string           `long:"superuser"            yaml:"superuser,omitempty"  description:"ID or email of user to be made superuser"  env:"SUPERUSER"`
-	HomeContentURL    string           `long:"home-content-url"     yaml:"homeContentUrl"       description:"URL of a HTML page to display on homepage" env:"HOME_CONTENT_URL"`
-	MaxImportFileSize flagext.ByteSize `long:"max-import-file-size" yaml:"maxImportFileSize"    description:"Max. import file size"                     env:"MAX_IMPORT_FILE_SIZE" default:"10MiB"`
-	NoAudit           bool             `long:"no-audit"             yaml:"noAudit,omitempty"    description:"Disable the audit log"                     env:"NO_AUDIT"`
+	ConfigFile        string           `short:"c" long:"config"     yaml:"-"                        description:"Path to YAML configuration file"           env:"CONFIG_FILE"`
+	ConfigWriteTo     string           `long:"config-write-to"      yaml:"-"                        description:"Save current config to given YAML file and exit"`
+	SecretsFile       string           `long:"secrets"              yaml:"secrets"                  description:"Path to YAML file with secrets"            env:"SECRETS_FILE"`
+	Verbose           []bool           `short:"v" long:"verbose"    yaml:"-"                        description:"Verbose logging (-vv for debug; see also log.level)"`
+	Scheme            string           `long:"scheme"               yaml:"scheme"                   description:"Listener scheme"                           env:"SCHEME"               default:"http" choice:"http" choice:"https" choice:"unix"`
+	Host              string           `long:"host"                 yaml:"host"                     description:"IP to listen on"                           env:"HOST"                 default:"localhost"`
+	Port              int              `long:"port"                 yaml:"port"                     description:"Port to listen on"                         env:"PORT"                 default:"8080"`
+	SocketPath        string           `long:"socket-path"          yaml:"socketPath"               description:"Unix socket to listen on"                  env:"SOCKET_PATH"          default:"/var/run/comentario.sock"`
+	SocketPerms       string           `long:"socket-perms"         yaml:"socketPerms"              description:"Permission bits of the Unix socket"        env:"SOCKET_PERMS"         default:"0660"`
+	MaxListen         int              `long:"max-listen"           yaml:"maxListen,omitempty"      description:"Max. number of outstanding requests"       env:"MAX_LISTEN"`
+	CleanupTimeout    time.Duration    `long:"cleanup-timeout"      yaml:"cleanupTimeout"           description:"Grace period before killing an idle connection"                       default:"10s"`
+	GracefulTimeout   time.Duration    `long:"graceful-timeout"     yaml:"gracefulTimeout"          description:"Grace period before shutting down server"                             default:"15s"`
+	MaxHeaderSize     flagext.ByteSize `long:"max-header-size"      yaml:"maxHeaderSize"            description:"Max. request header size"                                             default:"1MiB"`
+	KeepAlive         time.Duration    `long:"keep-alive"           yaml:"keepAlive"                description:"TCP keepalive timeout on accepted connections"                        default:"3m"`
+	ReadTimeout       time.Duration    `long:"read-timeout"         yaml:"readTimeout"              description:"Max. duration before request read times out"                          default:"30s"`
+	WriteTimeout      time.Duration    `long:"write-timeout"        yaml:"writeTimeout"             description:"Max. duration before response write times out"                        default:"60s"`
+	BaseURL           string           `long:"base-url"             yaml:"baseUrl"                  description:"Server's own base URL"                     env:"BASE_URL"             default:"http://localhost:8080"`
+	BaseDocsURL       string           `long:"base-docs-url"        yaml:"baseDocsUrl"              description:"Base documentation URL"                    env:"BASE_DOCS_URL"        default:"https://docs.comentario.app"`
+	TermsOfServiceURL string           `long:"tos-url"              yaml:"tosUrl"                   description:"URL of the Terms of Service page"          env:"TOS_URL"`
+	PrivacyPolicyURL  string           `long:"privacy-policy-url"   yaml:"privacyPolicyUrl"         description:"URL of the Privacy Policy page"            env:"PRIVACY_POLICY_URL"`
+	CDNURL            string           `long:"cdn-url"              yaml:"cdnUrl,omitempty"         description:"Static file CDN URL (default: base URL)"   env:"CDN_URL"`
+	PluginPath        string           `long:"plugin-path"          yaml:"pluginPath,omitempty"     description:"Path to plugins"                           env:"PLUGIN_PATH"`
+	StaticPath        string           `long:"static-path"          yaml:"staticPath"               description:"Path to static files"                      env:"STATIC_PATH"          default:"."`
+	Superuser         string           `long:"superuser"            yaml:"superuser,omitempty"      description:"ID or email of user to be made superuser"  env:"SUPERUSER"`
+	HomeContentURL    string           `long:"home-content-url"     yaml:"homeContentUrl"           description:"URL of a HTML page to display on homepage" env:"HOME_CONTENT_URL"`
+	MaxImportFileSize flagext.ByteSize `long:"max-import-file-size" yaml:"maxImportFileSize"        description:"Max. import file size"                     env:"MAX_IMPORT_FILE_SIZE" default:"10MiB"`
+	NoAudit           bool             `long:"no-audit"             yaml:"noAudit,omitempty"        description:"Disable the audit log"                     env:"NO_AUDIT"`
+	PrivateAvatars    bool             `long:"private-avatars"      yaml:"privateAvatars,omitempty" description:"Allow fetching avatars from URLs resolving to private/loopback addresses" env:"PRIVATE_AVATARS"`
 
 	// Option groups
 	Logging    LoggingConfiguration    `group:"Logging Options"     namespace:"log"   env-namespace:"LOG"   yaml:"log"`

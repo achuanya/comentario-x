@@ -11,10 +11,12 @@ import (
 	"io"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/disintegration/imaging"
 	"github.com/doug-martin/goqu/v9"
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/persistence"
 	"gitlab.com/comentario/comentario/internal/util"
@@ -49,6 +51,39 @@ type AvatarProcessor[R any] interface {
 	Enqueue(req R)
 }
 
+const (
+	avatarFetchTimeout   = 10 * time.Second // Timeout of an avatar download, including the redirects it takes
+	avatarMaxRedirects   = 5                // Max. number of redirects an avatar download follows
+	avatarTargetWhat     = "avatar source"  // What an avatar URL is, in the errTargetBlocked errors of the guarded dialer
+	avatarMaxDownloadLen = 1024 * 1024      // Max. size of a downloaded avatar image
+)
+
+// avatarHTTPClient returns the guarded HTTP client used for downloading avatars from URLs, which come from import files
+// and identity providers. It only connects to public addresses, unless the operator allows private ones or it's an
+// end-to-end test, and follows a limited number of redirects: the dialer checks every connection, a redirected one too
+var avatarHTTPClient = sync.OnceValue(func() *http.Client {
+	dialer := newGuardedDialer(avatarFetchTimeout, avatarTargetWhat, func() bool {
+		return config.ServerConfig.PrivateAvatars || config.ServerConfig.Dev.E2e
+	})
+	return &http.Client{
+		Timeout: avatarFetchTimeout,
+		CheckRedirect: func(_ *http.Request, via []*http.Request) error {
+			if len(via) >= avatarMaxRedirects {
+				return fmt.Errorf("stopped after %d redirects", avatarMaxRedirects)
+			}
+			return nil
+		},
+		// No proxy: the dialer would only ever see the proxy's address, not the target's
+		Transport: &http.Transport{
+			DialContext:         dialer.DialContext,
+			ForceAttemptHTTP2:   true,
+			MaxIdleConns:        10,
+			IdleConnTimeout:     30 * time.Second,
+			TLSHandshakeTimeout: avatarFetchTimeout,
+		},
+	}
+})
+
 // avatarService is a blueprint AvatarService implementation
 type avatarService struct{ dbTxAware }
 
@@ -57,9 +92,9 @@ type avatarService struct{ dbTxAware }
 func (svc *avatarService) DownloadAndUpdateByUserID(userID *uuid.UUID, avatarURL string, isCustom bool) error {
 	logger.Debugf("avatarService.DownloadAndUpdateByUserID(%s, %q, %v)", userID, avatarURL, isCustom)
 
-	// Download the image
+	// Download the image. The URL comes from an import file or an identity provider, so the fetch is guarded
 	//goland:noinspection GoResourceLeak
-	resp, err := http.Get(avatarURL)
+	resp, err := avatarHTTPClient().Get(avatarURL)
 	if err != nil {
 		return ErrResourceFetch.WithError(fmt.Errorf("HTTP GET: %w", err))
 	}
@@ -70,8 +105,8 @@ func (svc *avatarService) DownloadAndUpdateByUserID(userID *uuid.UUID, avatarURL
 		return ErrResourceFetch.WithError(fmt.Errorf("HTTP status %d: %s", resp.StatusCode, resp.Status))
 	}
 
-	// Limit the size of the response to 1 MiB to prevent DoS attacks that exhaust memory
-	lr := &io.LimitedReader{R: resp.Body, N: 1024 * 1024}
+	// Limit the size of the response to prevent DoS attacks that exhaust memory
+	lr := &io.LimitedReader{R: resp.Body, N: avatarMaxDownloadLen}
 
 	// Update the avatar
 	return svc.SetFromReader(userID, lr, isCustom)

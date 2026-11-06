@@ -8,12 +8,10 @@ import (
 	"fmt"
 	"io"
 	"math/rand"
-	"net"
 	"net/http"
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/doug-martin/goqu/v9"
@@ -25,48 +23,12 @@ import (
 	"gitlab.com/comentario/comentario/internal/util"
 )
 
-// cgnatPrefix is the RFC 6598 shared address space, which net.IP has no predicate for
-var cgnatPrefix = net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
+// webhookTargetWhat names a webhook target in the errTargetBlocked errors of the guarded dialer
+const webhookTargetWhat = "webhook target"
 
-// errWebhookTargetBlocked is returned by the guarded dialer when the target address is out of bounds
-type errWebhookTargetBlocked struct {
-	reason string
-}
-
-func (e *errWebhookTargetBlocked) Error() string {
-	return "webhook target blocked: " + e.reason
-}
-
-// webhookCheckAddress verifies that the given resolved address may be connected to, returning a description of the
-// reason if it may not. This is the actual SSRF control: it sees the IP the connection is being made to, which is the
-// only thing that can't be swapped out from under us by re-pointing a DNS record
-func webhookCheckAddress(ip net.IP) string {
-	// Allow anything if the operator says so, e.g. because Comentario talks to an internal service on the same network
-	if config.ServerConfig.Webhooks.AllowPrivateTargets {
-		return ""
-	}
-
-	// Normalise IPv4-mapped IPv6 addresses (::ffff:127.0.0.1 and friends) down to their IPv4 form, otherwise the
-	// predicates below would happily pass them through
-	if v4 := ip.To4(); v4 != nil {
-		ip = v4
-	}
-
-	switch {
-	case ip.IsUnspecified():
-		return "unspecified address"
-	case ip.IsLoopback():
-		return "loopback address"
-	case ip.IsPrivate():
-		return "private address"
-	case ip.IsLinkLocalUnicast(), ip.IsLinkLocalMulticast():
-		return "link-local address"
-	case ip.IsInterfaceLocalMulticast(), ip.IsMulticast():
-		return "multicast address"
-	case cgnatPrefix.Contains(ip):
-		return "shared address space (CGNAT)"
-	}
-	return ""
+// webhookAllowPrivateTargets returns whether the operator allows webhook targets on non-public addresses
+func webhookAllowPrivateTargets() bool {
+	return config.ServerConfig.Webhooks.AllowPrivateTargets
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -151,7 +113,7 @@ func (d *webhookDispatcher) Attempt(w *data.DomainWebhook, eventType data.Webhoo
 	// No response received
 	if err != nil {
 		// A target blocked by the guard is never going to become legal by itself, so it isn't retried
-		if blocked, ok := errors.AsType[*errWebhookTargetBlocked](err); ok {
+		if blocked, ok := errors.AsType[*errTargetBlocked](err); ok {
 			return &WebhookAttemptResult{Dropped: true, Elapsed: elapsed, Error: blocked.Error()}
 		}
 
@@ -440,25 +402,7 @@ func (d *webhookDispatcher) checkAutoDisable(w *data.DomainWebhook, now time.Tim
 // httpClient returns the guarded HTTP client used for deliveries, initialising it on first use
 func (d *webhookDispatcher) httpClient() *http.Client {
 	d.clientOnce.Do(func() {
-		dialer := &net.Dialer{
-			Timeout:   config.ServerConfig.Webhooks.Timeout,
-			KeepAlive: 30 * time.Second,
-			// Control runs after the name resolution, with the address the connection is actually about to be made to
-			Control: func(_, address string, _ syscall.RawConn) error {
-				host, _, err := net.SplitHostPort(address)
-				if err != nil {
-					return &errWebhookTargetBlocked{reason: fmt.Sprintf("unparseable address %q", address)}
-				}
-				ip := net.ParseIP(host)
-				if ip == nil {
-					return &errWebhookTargetBlocked{reason: fmt.Sprintf("unparseable IP %q", host)}
-				}
-				if reason := webhookCheckAddress(ip); reason != "" {
-					return &errWebhookTargetBlocked{reason: fmt.Sprintf("%s (%s)", reason, ip)}
-				}
-				return nil
-			},
-		}
+		dialer := newGuardedDialer(config.ServerConfig.Webhooks.Timeout, webhookTargetWhat, webhookAllowPrivateTargets)
 		d.client = &http.Client{
 			Timeout: config.ServerConfig.Webhooks.Timeout,
 			// Never follow a redirect: it would let the endpoint hand us an address the dial-time check has already

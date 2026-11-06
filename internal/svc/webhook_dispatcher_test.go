@@ -3,7 +3,6 @@ package svc
 import (
 	"bytes"
 	"io"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -19,77 +18,6 @@ import (
 
 // testWebhookSecret is a fixed signing secret used throughout the webhook tests
 const testWebhookSecret = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
-
-func TestWebhookCheckAddress(t *testing.T) {
-	tests := []struct {
-		ip          string
-		wantBlocked bool
-	}{
-		// Loopback
-		{"127.0.0.1", true},
-		{"127.255.255.254", true},
-		{"::1", true},
-		{"::ffff:127.0.0.1", true},
-		// Unspecified
-		{"0.0.0.0", true},
-		{"::", true},
-		// RFC 1918
-		{"10.0.0.1", true},
-		{"172.16.0.1", true},
-		{"172.31.255.255", true},
-		{"192.168.1.1", true},
-		{"::ffff:192.168.1.1", true},
-		// IPv6 unique local
-		{"fc00::1", true},
-		{"fd12:3456:789a::1", true},
-		// Link-local
-		{"169.254.169.254", true},
-		{"fe80::1", true},
-		{"::ffff:169.254.169.254", true},
-		// Multicast
-		{"224.0.0.1", true},
-		{"239.255.255.250", true},
-		{"ff02::1", true},
-		{"ff01::1", true},
-		// CGNAT (RFC 6598)
-		{"100.64.0.1", true},
-		{"100.127.255.255", true},
-		{"::ffff:100.64.0.1", true},
-		// Public addresses, which are the whole point of the feature
-		{"1.1.1.1", false},
-		{"8.8.8.8", false},
-		{"93.184.216.34", false},
-		{"100.63.255.255", false}, // Just below the CGNAT range
-		{"100.128.0.0", false},    // Just above the CGNAT range
-		{"172.15.255.255", false}, // Just below the 172.16/12 range
-		{"172.32.0.0", false},     // Just above the 172.16/12 range
-		{"2606:4700:4700::1111", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.ip, func(t *testing.T) {
-			ip := net.ParseIP(tt.ip)
-			if ip == nil {
-				t.Fatalf("failed to parse IP %q", tt.ip)
-			}
-			if blocked := webhookCheckAddress(ip) != ""; blocked != tt.wantBlocked {
-				t.Errorf("webhookCheckAddress(%s) blocked = %v, want %v", tt.ip, blocked, tt.wantBlocked)
-			}
-		})
-	}
-}
-
-func TestWebhookCheckAddress_allowPrivateTargets(t *testing.T) {
-	// A self-hoster wiring Comentario to an internal service on the same network can switch the guard off
-	orig := config.ServerConfig.Webhooks.AllowPrivateTargets
-	defer func() { config.ServerConfig.Webhooks.AllowPrivateTargets = orig }()
-	config.ServerConfig.Webhooks.AllowPrivateTargets = true
-
-	for _, s := range []string{"127.0.0.1", "10.0.0.1", "169.254.169.254", "::1"} {
-		if r := webhookCheckAddress(net.ParseIP(s)); r != "" {
-			t.Errorf("webhookCheckAddress(%s) = %q, want it allowed", s, r)
-		}
-	}
-}
 
 func TestWebhookRetryDelay(t *testing.T) {
 	orig := config.ServerConfig.Webhooks.MaxAttempts
