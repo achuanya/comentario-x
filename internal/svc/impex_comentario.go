@@ -53,9 +53,33 @@ type CommenterV1 struct {
 	Email        string    `json:"email"`
 	IsModerator  bool      `json:"isModerator"`
 	JoinDate     time.Time `json:"joinDate"`
+	Link         string    `json:"link"` // Commento's name for WebsiteURL
 	Name         string    `json:"name"`
+	Photo        string    `json:"photo"` // Commento's name for AvatarURL
 	Provider     string    `json:"provider"`
 	WebsiteURL   string    `json:"websiteUrl"`
+}
+
+// avatarURL returns the commenter's avatar URL, from either Comentario's or Commento's field, or "" if neither holds a
+// valid HTTP(S) URL (Commento puts placeholders such as "undefined" there)
+func (c *CommenterV1) avatarURL() string {
+	return firstHTTPURL(c.AvatarURL, c.Photo)
+}
+
+// websiteURL returns the commenter's website URL, from either Comentario's or Commento's field, or "" if neither holds
+// a valid HTTP(S) URL
+func (c *CommenterV1) websiteURL() string {
+	return firstHTTPURL(c.WebsiteURL, c.Link)
+}
+
+// firstHTTPURL returns the first of the passed strings that is a valid absolute HTTP(S) URL, or "" if none is
+func firstHTTPURL(ss ...string) string {
+	for _, s := range ss {
+		if util.IsValidURL(s, true) {
+			return s
+		}
+	}
+	return ""
 }
 
 const AnonymousCommenterHexIDV1 = HexIDV1("0000000000000000000000000000000000000000000000000000000000000000")
@@ -187,8 +211,8 @@ func comentarioImportV1(curUser *data.User, domain *data.Domain, buf []byte) *Im
 			commenter.Email,
 			"", // Local auth only
 			commenter.Name,
-			commenter.WebsiteURL,
-			commenter.AvatarURL,
+			commenter.websiteURL(),
+			commenter.avatarURL(),
 			"Imported from Commento/Comentario",
 			true,
 			false, // No SSO flag support in the export

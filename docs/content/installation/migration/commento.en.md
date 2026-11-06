@@ -20,7 +20,7 @@ It is in fact a predecessor of Comentario, because Comentario 2.x started as a f
 
 <!--more-->
 
-The fact that Comentario 2.x database was 100% compatible with Commento made the [migration](comentario-2.x) very easy: it was basically a drop-in replacement, which only required adjusting some server parameters. It made also a reverse migration possible.
+The fact that Comentario 2.x database was 100% compatible with Commento made the [migration](comentario#upgrading-from-2x) very easy: it was basically a drop-in replacement, which only required adjusting some server parameters. It made also a reverse migration possible.
 
 {{< callout >}}
 Comentario only supports direct migration from the latest available Commento release: **1.8.0**. More specifically, it expects exactly 30 database migrations installed.
@@ -46,12 +46,19 @@ Since its database is very close to the original, it's also possible to directly
 Comentario only supports direct migration from the latest available Commento++ release: **1.8.7**. More specifically, it expects exactly 33 database migrations installed.
 {{< /callout >}}
 
-## Migration steps
+## Two ways to migrate
+
+There are two ways to bring your data over from Commento or Commento++:
+
+* [Migrating the database](#migrating-the-database): Comentario takes over the whole Commento database, with all its domains, users and settings.
+* [Importing a Commento export](#importing-a-commento-export): the comments and commenters of a single domain are imported from an export file into a domain in Comentario. It works with any database, but transfers less data.
+
+## Migrating the database
 
 {{< callout "warning" "IMPORTANT" >}}
 A direct database migration from Commento/Commento++ to Comentario is only possible if you're staying on the same database, i.e. PostgreSQL (the only option for Commento and Commento++).
 
-Migration from PostgreSQL to SQLite can only be done via export and a subsequent import. This path, however, will result in a data loss since not attributes get exported.
+Migration from PostgreSQL to SQLite can only be done by [importing a Commento export](#importing-a-commento-export). This path, however, will result in a data loss, since not everything gets exported.
 {{< /callout >}}
 
 ### 1. Back up your data
@@ -116,3 +123,38 @@ If you used [`data-*` attributes](/configuration/embedding#comments-tag), you'll
 * Secondly, the `data-` prefix should be removed.
 
 There's one exception to the data attributes: `data-hide-deleted`, which Commento used to hide deleted comments, isn't supported by Comentario on the page level. Instead, you can switch off the `Show deleted comments` [configuration parameter](/configuration/backend/dynamic). 
+
+## Importing a Commento export
+
+Instead of migrating the whole database, you can import the data of a single domain from a Commento or Commento++ export file. This works regardless of the database Comentario runs on, and leaves the original Commento installation intact.
+
+### 1. Export the data from Commento
+
+In the Commento dashboard, select the domain and start a data export in its `Export Data` section. Commento prepares the export in the background and emails you a link to download it once it's ready, so its email (SMTP) settings have to be configured. The downloaded file is a gzip-compressed JSON file.
+
+### 2. Import the data into Comentario
+
+1. [Log into Comentario](app://auth/login) as a domain owner or a [superuser](/kb/permissions/superuser).
+2. Create a new domain, or select an existing one using the [Domain selector](/configuration/frontend/domain).
+3. In the sidebar, click `Operations` and select `Import data`.
+4. Select `Commento/Comentario` as the source format.
+5. Select the file you downloaded in the previous step; there's no need to unpack it.
+6. Click `Import`.
+7. Once the import is complete, you'll get an overview with numbers of imported, skipped and failed items.
+
+It's recommended to import a file only once: importing it repeatedly may have unintended effects.
+
+### 3. Update your code snippet
+
+Replace the Commento snippet on your pages with Comentario's, as described in [Update your code snippet](#5-update-your-code-snippet) above.
+
+### What is and isn't transferred
+
+A Commento export contains the domain's comments and the commenters who wrote them. Pages are created in Comentario from the paths of the comments, without titles. The domain's settings aren't part of the export, so the target domain has to be configured separately.
+
+* **Comments** keep their text, their place in the thread, their creation time and their approval status: comments awaiting approval in Commento are pending in Comentario. Deleted comments are imported as deleted, without their text. The comment text is rendered anew from its Markdown, according to the domain's settings in Comentario, and is truncated to the domain's maximum comment length.
+* **Anonymous comments** remain anonymous.
+* **Votes**: each comment keeps its score, but the individual votes aren't transferred. As a result, users who voted for a comment in Commento can vote for it again in Comentario.
+* **Roles**: imported users are added to the domain as commenters only; moderators need to be appointed again. Users who already have a role on the target domain keep it.
+* **Users**: a commenter whose email address is already registered in Comentario is matched to that existing account. Otherwise a new *local* (password-based) account is created for them, without a password, so they will need to reset it (via the [`Forgot your password?`](app://auth/forgotPassword) link on the login page) before they can sign in. This includes commenters who signed in to Commento via a social provider: the export doesn't say which one, so they become local users.
+* **Avatars and websites**: a new user gets the website from the export. Their avatar is fetched in the background from the avatar URL in the export, if there's one, or otherwise from Gravatar, if the [Gravatar integration](/configuration/backend/dynamic/integrations.usegravatar) is enabled.

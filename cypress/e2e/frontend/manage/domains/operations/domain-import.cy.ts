@@ -116,8 +116,10 @@ context('Domain Import page', () => {
                     {file: 'comentario-ok-empty-v3.json.gz',  count: 0},
                     {file: 'comentario-ok-single-v1.json.gz', count: 1, remark: 'Imported from Commento/Comentario'},
                     {file: 'comentario-ok-single-v3.json.gz', count: 1, remark: 'Imported from Comentario V3'},
+                    // An export made by Commento itself, which names the website and avatar URLs "link" and "photo"
+                    {file: 'commento-ok-single-v1.json.gz',   count: 1, remark: 'Imported from Commento/Comentario', website: 'https://bugs.example.com/', avatar: true},
                 ]
-                    .forEach(({file, count, remark}) =>
+                    .forEach(({file, count, remark, website, avatar}: {file: string; count: number; remark?: string; website?: string; avatar?: boolean}) =>
                         it(`handles valid file ${file}`, () => {
                             cy.get('@importFileSelect').selectFile(`cypress/fixtures/import/${file}`);
                             cy.get('@btnSubmit').click();
@@ -153,10 +155,16 @@ context('Domain Import page', () => {
                                         ['Email',      'bugsy@bigsy'],
                                         ['Language',   'en'],
                                         ['Remarks',    remark],
+                                        ...(website ? [['Website URL', website]] : []),
                                         ['Confirmed',  REGEXES.checkDatetime],
                                         ['Created',    REGEXES.datetime],
                                         ['Last login', '(never)'],
                                     ]);
+
+                                    // The avatar is fetched in the background, from the URL in the export
+                                    if (avatar) {
+                                        cy.get('app-user-properties app-user-avatar img').should('be.visible');
+                                    }
                                 }
                             }
                         }));
