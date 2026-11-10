@@ -164,7 +164,7 @@ func Test_configureMailer(t *testing.T) {
 	}
 }
 
-func TestServerConfiguration_validateInstanceMark(t *testing.T) {
+func TestInstanceConfiguration_Validate(t *testing.T) {
 	tests := []struct {
 		name      string
 		label     string
@@ -182,13 +182,13 @@ func TestServerConfiguration_validateInstanceMark(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			sc := ServerConfiguration{InstanceLabel: tt.label, InstanceColour: tt.colour}
-			err := sc.validateInstanceMark()
+			c := InstanceConfiguration{Label: tt.label, Colour: tt.colour}
+			err := c.Validate()
 			if (err != nil) != tt.wantErr {
-				t.Errorf("validateInstanceMark() error = %v, wantErr %v", err, tt.wantErr)
+				t.Errorf("Validate() error = %v, wantErr %v", err, tt.wantErr)
 			}
-			if !tt.wantErr && sc.InstanceLabel != tt.wantLabel {
-				t.Errorf("validateInstanceMark() InstanceLabel = %q, want %q", sc.InstanceLabel, tt.wantLabel)
+			if !tt.wantErr && c.Label != tt.wantLabel {
+				t.Errorf("Validate() Label = %q, want %q", c.Label, tt.wantLabel)
 			}
 		})
 	}

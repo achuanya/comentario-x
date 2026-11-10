@@ -186,7 +186,7 @@ build:
     # Start the e2e backend
     - ./dist/comentario_linux_amd64/comentario 
           --log.level=debug
-          --log.no-color
+          --log.no-colour
           --dev.e2e
           --port=8080
           --static-path=build/frontend

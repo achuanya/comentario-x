@@ -67,13 +67,14 @@ comentario:
   # tosUrl: https://docs.comentario.app/en/legal/tos/
   # privacyPolicyUrl: https://docs.comentario.app/en/legal/privacy/
   homeContentUrl: 'https://docs.comentario.app/en/embed/front-page/'
-  #instanceLabel: edge
-  #instanceColour: amber  # One of red, amber, green, blue, purple, yellow
+  #instance:
+  #  label: edge
+  #  colour: amber  # One of red, amber, green, blue, purple, yellow
   #maxImportFileSize: 10000000  # In bytes: a size such as 10MiB only works as a CLI flag, not here
   #superuser: admin@example.com
   #log:
   #  level: debug
-  #  noColor: false
+  #  noColour: false
   #  fullIPs: false
   #db:
   #  maxIdleConns: 10

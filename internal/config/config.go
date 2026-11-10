@@ -32,9 +32,6 @@ const (
 	maxSocketPathLen = 107 // Max. length of a Unix socket path, in bytes
 )
 
-// Schemes contains all supported listener schemes
-var Schemes = []string{SchemeHTTP, SchemeHTTPS, SchemeUnix}
-
 // Validatable allows to validate the given instance
 type Validatable interface {
 	Validate() error
@@ -43,19 +40,39 @@ type Validatable interface {
 // MaxInstanceLabelLength is the maximum length of the instance label, in characters: it has to fit under the logo
 const MaxInstanceLabelLength = 16
 
-// InstanceColours lists the colour presets available for an instance
-var InstanceColours = []string{"red", "amber", "green", "blue", "purple", "yellow"}
+// InstanceConfiguration stores the settings making this instance distinguishable in the Admin UI
+type InstanceConfiguration struct {
+	Label  string `long:"label"  yaml:"label,omitempty"  description:"Label identifying this instance" env:"LABEL"`
+	Colour string `long:"colour" yaml:"colour,omitempty" description:"Colour preset of this instance"  env:"COLOUR" choice:"red" choice:"amber" choice:"green" choice:"blue" choice:"purple" choice:"yellow"`
+}
+
+// Validate the configuration
+func (c *InstanceConfiguration) Validate() error {
+	c.Label = strings.TrimSpace(c.Label)
+	if n := utf8.RuneCountInString(c.Label); n > MaxInstanceLabelLength {
+		return fmt.Errorf("instance label %q is too long: %d characters, the maximum is %d", c.Label, n, MaxInstanceLabelLength)
+	}
+
+	// Unlike the command line, a YAML config file bypasses the "choice" validation
+	colours := optionChoices(&InstanceConfiguration{}, "colour")
+	if c.Colour != "" && !slices.Contains(colours, c.Colour) {
+		return fmt.Errorf("invalid instance colour %q. Allowed values are: %v", c.Colour, colours)
+	}
+	return nil
+}
+
+//----------------------------------------------------------------------------------------------------------------------
 
 // LoggingConfiguration stores logging configuration
 type LoggingConfiguration struct {
-	Level    string `long:"level"    yaml:"level"   description:"Log verbosity level"      env:"LEVEL"    default:"warning" choice:"warning" choice:"info" choice:"debug"`
-	NoColour bool   `long:"no-color" yaml:"noColor" description:"Disable log colouring"    env:"NO_COLOR"`
-	FullIPs  bool   `long:"full-ips" yaml:"fullIPs" description:"Log IP addresses in full" env:"FULL_IPS"`
+	Level    string `long:"level"     yaml:"level"    description:"Log verbosity level"      env:"LEVEL"     default:"warning" choice:"warning" choice:"info" choice:"debug"`
+	NoColour bool   `long:"no-colour" yaml:"noColour" description:"Disable log colouring"    env:"NO_COLOUR"`
+	FullIPs  bool   `long:"full-ips"  yaml:"fullIPs"  description:"Log IP addresses in full" env:"FULL_IPS"`
 }
 
 // Validate the configuration
 func (c *LoggingConfiguration) Validate() error {
-	levels := []string{"warning", "info", "debug"}
+	levels := optionChoices(&LoggingConfiguration{}, "level")
 	if !slices.Contains(levels, c.Level) {
 		return fmt.Errorf("invalid log.level %q. Allowed values are: %v", c.Level, levels)
 	}
@@ -244,19 +261,18 @@ type ServerConfiguration struct {
 	Superuser         string           `long:"superuser"            yaml:"superuser,omitempty"      description:"ID or email of user to be made superuser"  env:"SUPERUSER"`
 	HomeContentURL    string           `long:"home-content-url"     yaml:"homeContentUrl"           description:"URL of a HTML page to display on homepage" env:"HOME_CONTENT_URL"`
 	MaxImportFileSize flagext.ByteSize `long:"max-import-file-size" yaml:"maxImportFileSize"        description:"Max. import file size"                     env:"MAX_IMPORT_FILE_SIZE" default:"10MiB"`
-	InstanceLabel     string           `long:"instance-label"       yaml:"instanceLabel,omitempty"  description:"Label identifying this instance"           env:"INSTANCE_LABEL"`
-	InstanceColour    string           `long:"instance-colour"      yaml:"instanceColour,omitempty" description:"Colour preset of this instance"            env:"INSTANCE_COLOUR" choice:"red" choice:"amber" choice:"green" choice:"blue" choice:"purple" choice:"yellow"`
 	NoAudit           bool             `long:"no-audit"             yaml:"noAudit,omitempty"        description:"Disable the audit log"                     env:"NO_AUDIT"`
 	PrivateAvatars    bool             `long:"private-avatars"      yaml:"privateAvatars,omitempty" description:"Allow fetching avatars from URLs resolving to private/loopback addresses" env:"PRIVATE_AVATARS"`
 
 	// Option groups
-	Logging    LoggingConfiguration    `group:"Logging Options"     namespace:"log"   env-namespace:"LOG"   yaml:"log"`
-	DB         DBConfiguration         `group:"Database Options"    namespace:"db"    env-namespace:"DB"    yaml:"db"`
-	TLS        TLSConfiguration        `group:"TLS Options"         namespace:"tls"   env-namespace:"TLS"   yaml:"tls,omitempty"`
-	Stats      StatsConfiguration      `group:"Statistics Options"  namespace:"stats" env-namespace:"STATS" yaml:"stats"`
-	LiveUpdate LiveUpdateConfiguration `group:"LiveUpdate Options"  namespace:"lu"                          yaml:"liveUpdate"`
-	Webhooks   WebhookConfiguration    `group:"Webhook Options"     namespace:"wh"    env-namespace:"WH"    yaml:"webhooks"`
-	Dev        DevConfiguration        `group:"Development Options" namespace:"dev"                         yaml:"dev,omitempty"`
+	Instance   InstanceConfiguration   `group:"Instance Options"    namespace:"instance" env-namespace:"INSTANCE" yaml:"instance,omitempty"`
+	Logging    LoggingConfiguration    `group:"Logging Options"     namespace:"log"      env-namespace:"LOG"      yaml:"log"`
+	DB         DBConfiguration         `group:"Database Options"    namespace:"db"       env-namespace:"DB"       yaml:"db"`
+	TLS        TLSConfiguration        `group:"TLS Options"         namespace:"tls"      env-namespace:"TLS"      yaml:"tls,omitempty"`
+	Stats      StatsConfiguration      `group:"Statistics Options"  namespace:"stats"    env-namespace:"STATS"    yaml:"stats"`
+	LiveUpdate LiveUpdateConfiguration `group:"LiveUpdate Options"  namespace:"lu"                                yaml:"liveUpdate"`
+	Webhooks   WebhookConfiguration    `group:"Webhook Options"     namespace:"wh"       env-namespace:"WH"       yaml:"webhooks"`
+	Dev        DevConfiguration        `group:"Development Options" namespace:"dev"                               yaml:"dev,omitempty"`
 
 	// Dynamic config defaults
 	DynCfgDefaults map[string]any `no-flag:"true" yaml:"dynamicConfigDefaults,omitempty"`
@@ -340,25 +356,12 @@ func (sc *ServerConfiguration) UseHTTPS() bool {
 	return sc.useHTTPS
 }
 
-// validateInstanceMark validates the settings making this instance distinguishable in the Admin UI
-func (sc *ServerConfiguration) validateInstanceMark() error {
-	sc.InstanceLabel = strings.TrimSpace(sc.InstanceLabel)
-	if n := utf8.RuneCountInString(sc.InstanceLabel); n > MaxInstanceLabelLength {
-		return fmt.Errorf("instance label %q is too long: %d characters, the maximum is %d", sc.InstanceLabel, n, MaxInstanceLabelLength)
-	}
-
-	// Unlike the command line, a YAML config file bypasses the "choice" validation
-	if sc.InstanceColour != "" && !slices.Contains(InstanceColours, sc.InstanceColour) {
-		return fmt.Errorf("invalid instance colour %q. Allowed values are: %v", sc.InstanceColour, InstanceColours)
-	}
-	return nil
-}
-
 // validateListener validates the listener scheme and the settings it requires
 func (sc *ServerConfiguration) validateListener() error {
 	// Verify the scheme is a known one: unlike the command line, a YAML config file bypasses the "choice" validation
-	if !slices.Contains(Schemes, sc.Scheme) {
-		return fmt.Errorf("invalid listener scheme %q. Allowed values are: %v", sc.Scheme, Schemes)
+	schemes := optionChoices(&ServerConfiguration{}, "scheme")
+	if !slices.Contains(schemes, sc.Scheme) {
+		return fmt.Errorf("invalid listener scheme %q. Allowed values are: %v", sc.Scheme, schemes)
 	}
 
 	// Verify the Unix socket settings
@@ -404,11 +407,6 @@ func (sc *ServerConfiguration) Validate() error {
 		return err
 	}
 
-	// Validate the instance label and colour
-	if err := sc.validateInstanceMark(); err != nil {
-		return err
-	}
-
 	// Parse the base docs URL
 	if sc.parsedBaseDocsURL, err = util.ParseAbsoluteURL(sc.BaseDocsURL, true, false); err != nil {
 		return fmt.Errorf("invalid Base Docs URL: %q: %w", sc.BaseDocsURL, err)
@@ -447,7 +445,7 @@ func (sc *ServerConfiguration) Validate() error {
 	}
 
 	// Validate nested configs
-	return validate(&sc.Logging, &sc.DB, &sc.TLS, &sc.Stats, &sc.LiveUpdate, &sc.Webhooks, &sc.Dev)
+	return validate(&sc.Instance, &sc.Logging, &sc.DB, &sc.TLS, &sc.Stats, &sc.LiveUpdate, &sc.Webhooks, &sc.Dev)
 }
 
 // setupLogging sets the correct logging level and format according to this configuration
@@ -611,6 +609,12 @@ func unmarshalFile(filename string, out any) error {
 
 	// Unmarshal the data
 	return yaml.Unmarshal(data, out)
+}
+
+// optionChoices returns the values the option with the given long name allows, as declared by its choice tags in the
+// given options struct
+func optionChoices(options any, longName string) []string {
+	return flags.NewParser(options, flags.None).FindOptionByLongName(longName).Choices
 }
 
 // validate every passed instance of Validatable, stopping at the first non-nil error
