@@ -255,6 +255,16 @@
                     "description": "URL of an HTML page to display on the homepage",
                     "type": "string"
                 },
+                "instanceLabel": {
+                    "description": "Short label identifying this instance in the Admin UI",
+                    "type": "string",
+                    "maxLength": 16
+                },
+                "instanceColour": {
+                    "description": "Colour preset tinting the Admin UI of this instance",
+                    "type": "string",
+                    "enum": ["red", "amber", "green", "blue", "purple", "yellow"]
+                },
                 "maxImportFileSize": {
                     "description": "Max. import file size, in bytes. NB: unlike the command-line flag, the config file only accepts a number, not a size such as '10MiB'",
                     "type": "integer",

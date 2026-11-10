@@ -4,6 +4,12 @@
     background-color: var(--app-navbar-bg-color);
 }
 
+// Anchor for the instance badge
+#navbar-logo {
+    position: relative;
+    display: inline-block;
+}
+
 .nav-row {
     display: flex;
 

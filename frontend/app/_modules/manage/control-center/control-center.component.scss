@@ -80,6 +80,11 @@ $sidebar-size-collapsed: 40px;
     position: relative;
 }
 
+// The badge is anchored to the container, which is larger than the logo by its padding
+.cc-logo app-instance-badge {
+    bottom: 3px;
+}
+
 .cc-logo-expanded {
     transition: all 0.3s linear;
 }

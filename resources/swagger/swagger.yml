@@ -1046,6 +1046,19 @@ definitions:
         description: >
           URL of a HTML page to display on the homepage. If not provided, the homepage will redirect to login (for 
           unauthenticated user) or dashboard (for authenticated)
+      instanceLabel:
+        type: string
+        description: Short label identifying this instance in the Admin UI. If not provided, no label is displayed
+      instanceColour:
+        type: string
+        enum:
+          - red
+          - amber
+          - green
+          - blue
+          - purple
+          - yellow
+        description: Colour preset tinting the Admin UI of this instance. If not provided, the UI isn't tinted
       federatedIdps:
         type: array
         items:

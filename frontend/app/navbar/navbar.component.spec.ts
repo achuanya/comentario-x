@@ -2,7 +2,7 @@ import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NavbarComponent } from './navbar.component';
-import { mockProvider, provideMockConfiguration, provideMockDocsService, provideMockNoticeService, provideMockPrincipalService } from '../_testing/_mocks';
+import { mockProvider, provideMockConfigService, provideMockConfiguration, provideMockDocsService, provideMockNoticeService, provideMockPrincipalService } from '../_testing/_mocks';
 import { PrincipalService } from '../_services/principal.service';
 import { NoticeService } from '../_services/notice.service';
 import { Notice, NoticeSeverity } from '../_models/notice';
@@ -34,6 +34,7 @@ describe('NavbarComponent', () => {
                 provideMockPrincipalService(),
                 provideMockNoticeService(),
                 provideMockConfiguration(),
+                provideMockConfigService(),
                 provideRouter([]),
             ],
         })

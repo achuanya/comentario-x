@@ -164,6 +164,36 @@ func Test_configureMailer(t *testing.T) {
 	}
 }
 
+func TestServerConfiguration_validateInstanceMark(t *testing.T) {
+	tests := []struct {
+		name      string
+		label     string
+		colour    string
+		wantLabel string
+		wantErr   bool
+	}{
+		{name: "nothing set"},
+		{name: "label and colour       ", label: "edge", colour: "amber", wantLabel: "edge"},
+		{name: "label gets trimmed     ", label: "  edge ", wantLabel: "edge"},
+		{name: "label of max length    ", label: "0123456789abcdef", wantLabel: "0123456789abcdef"},
+		{name: "length is in characters", label: "ГГГГГГГГГГГГГГГГ", wantLabel: "ГГГГГГГГГГГГГГГГ"},
+		{name: "label too long         ", label: "0123456789abcdefg", wantErr: true},
+		{name: "unknown colour         ", colour: "mauve", wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sc := ServerConfiguration{InstanceLabel: tt.label, InstanceColour: tt.colour}
+			err := sc.validateInstanceMark()
+			if (err != nil) != tt.wantErr {
+				t.Errorf("validateInstanceMark() error = %v, wantErr %v", err, tt.wantErr)
+			}
+			if !tt.wantErr && sc.InstanceLabel != tt.wantLabel {
+				t.Errorf("validateInstanceMark() InstanceLabel = %q, want %q", sc.InstanceLabel, tt.wantLabel)
+			}
+		})
+	}
+}
+
 func TestServerConfiguration_validateListener(t *testing.T) {
 	longPath := "/tmp/" + strings.Repeat("x", maxSocketPathLen)
 	tests := []struct {

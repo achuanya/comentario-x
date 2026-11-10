@@ -13,6 +13,7 @@ import { Utils } from './app/_utils/utils';
 import { provideLanguage } from './environments/languages';
 import { ConfigService } from './app/_services/config.service';
 import { PluginService } from './app/_modules/plugin/_services/plugin.service';
+import { InstanceMarkService } from './app/_services/instance-mark.service';
 import { provideRouting } from './app/provide-routing';
 import { AppComponent } from './app/app/app.component';
 
@@ -79,6 +80,7 @@ bootstrapApplication(AppComponent, {
         // Initialise the services
         provideAppInitializer(() => inject(ConfigService).init()),
         provideAppInitializer(() => inject(PluginService).init()),
+        provideAppInitializer(() => inject(InstanceMarkService).init()),
     ],
 })
     .catch(err => console.error(err));

@@ -162,6 +162,8 @@ func ConfigGet(params api_general.ConfigGetParams) middleware.Responder {
 				DefaultLangID:         util.DefaultLanguage.String(),
 				FederatedIdps:         idps,
 				HomeContentURL:        strfmt.URI(config.ServerConfig.HomeContentURL),
+				InstanceColour:        config.ServerConfig.InstanceColour,
+				InstanceLabel:         config.ServerConfig.InstanceLabel,
 				LiveUpdateEnabled:     svc.Services.WebSocketsService().Active(),
 				MaxImportFileSize:     uint64(config.ServerConfig.MaxImportFileSize),
 				PageViewStatsEnabled:  !config.ServerConfig.Stats.DisablePageViews,

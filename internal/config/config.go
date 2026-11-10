@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-openapi/runtime/flagext"
 	"github.com/jessevdk/go-flags"
@@ -38,6 +39,12 @@ var Schemes = []string{SchemeHTTP, SchemeHTTPS, SchemeUnix}
 type Validatable interface {
 	Validate() error
 }
+
+// MaxInstanceLabelLength is the maximum length of the instance label, in characters: it has to fit under the logo
+const MaxInstanceLabelLength = 16
+
+// InstanceColours lists the colour presets available for an instance
+var InstanceColours = []string{"red", "amber", "green", "blue", "purple", "yellow"}
 
 // LoggingConfiguration stores logging configuration
 type LoggingConfiguration struct {
@@ -237,6 +244,8 @@ type ServerConfiguration struct {
 	Superuser         string           `long:"superuser"            yaml:"superuser,omitempty"      description:"ID or email of user to be made superuser"  env:"SUPERUSER"`
 	HomeContentURL    string           `long:"home-content-url"     yaml:"homeContentUrl"           description:"URL of a HTML page to display on homepage" env:"HOME_CONTENT_URL"`
 	MaxImportFileSize flagext.ByteSize `long:"max-import-file-size" yaml:"maxImportFileSize"        description:"Max. import file size"                     env:"MAX_IMPORT_FILE_SIZE" default:"10MiB"`
+	InstanceLabel     string           `long:"instance-label"       yaml:"instanceLabel,omitempty"  description:"Label identifying this instance"           env:"INSTANCE_LABEL"`
+	InstanceColour    string           `long:"instance-colour"      yaml:"instanceColour,omitempty" description:"Colour preset of this instance"            env:"INSTANCE_COLOUR" choice:"red" choice:"amber" choice:"green" choice:"blue" choice:"purple" choice:"yellow"`
 	NoAudit           bool             `long:"no-audit"             yaml:"noAudit,omitempty"        description:"Disable the audit log"                     env:"NO_AUDIT"`
 	PrivateAvatars    bool             `long:"private-avatars"      yaml:"privateAvatars,omitempty" description:"Allow fetching avatars from URLs resolving to private/loopback addresses" env:"PRIVATE_AVATARS"`
 
@@ -331,6 +340,20 @@ func (sc *ServerConfiguration) UseHTTPS() bool {
 	return sc.useHTTPS
 }
 
+// validateInstanceMark validates the settings making this instance distinguishable in the Admin UI
+func (sc *ServerConfiguration) validateInstanceMark() error {
+	sc.InstanceLabel = strings.TrimSpace(sc.InstanceLabel)
+	if n := utf8.RuneCountInString(sc.InstanceLabel); n > MaxInstanceLabelLength {
+		return fmt.Errorf("instance label %q is too long: %d characters, the maximum is %d", sc.InstanceLabel, n, MaxInstanceLabelLength)
+	}
+
+	// Unlike the command line, a YAML config file bypasses the "choice" validation
+	if sc.InstanceColour != "" && !slices.Contains(InstanceColours, sc.InstanceColour) {
+		return fmt.Errorf("invalid instance colour %q. Allowed values are: %v", sc.InstanceColour, InstanceColours)
+	}
+	return nil
+}
+
 // validateListener validates the listener scheme and the settings it requires
 func (sc *ServerConfiguration) validateListener() error {
 	// Verify the scheme is a known one: unlike the command line, a YAML config file bypasses the "choice" validation
@@ -378,6 +401,11 @@ func (sc *ServerConfiguration) Validate() error {
 
 	// Validate the listener configuration
 	if err := sc.validateListener(); err != nil {
+		return err
+	}
+
+	// Validate the instance label and colour
+	if err := sc.validateInstanceMark(); err != nil {
 		return err
 	}
 

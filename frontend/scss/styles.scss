@@ -12,6 +12,28 @@
 // highlight.js theme
 @import 'highlight.js/styles/stackoverflow-light';
 
+// Instance colour presets, activated by the attribute set by InstanceMarkService. Keep the names in sync with the
+// instanceColour enum in swagger.yml
+$instance-colours: (
+    "red":    $danger,
+    "amber":  $warning,
+    "green":  #34d534,
+    "blue":   #0d8ecf,
+    "purple": #a333c8,
+    "yellow": #cccb44,
+);
+$instance-tint: 15%;
+
+@each $name, $colour in $instance-colours {
+    :root[data-instance-colour="#{$name}"] {
+        --app-instance-color:          #{$colour};
+        --app-instance-contrast-color: #{color-contrast($colour)};
+        --app-sidebar-bg-color:        #{color.mix($colour, $sidebar-bg-color, $instance-tint)};
+        --app-navbar-bg-color:         #{color.mix($colour, $navbar-bg-color, $instance-tint)};
+        --app-footer-bg-color:         #{color.mix($colour, $footer-bg-color, $instance-tint)};
+    }
+}
+
 // Give all root elements full height so that we can position the footer at the bottom of the screen
 html, body, app-root {
     height: 100%;

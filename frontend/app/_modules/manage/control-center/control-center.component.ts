@@ -14,6 +14,7 @@ import { ConfirmDirective } from '../../tools/_directives/confirm.directive';
 import { PrincipalService } from '../../../_services/principal.service';
 import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
 import { PluginService } from '../../plugin/_services/plugin.service';
+import { InstanceBadgeComponent } from '../../tools/instance-badge/instance-badge.component';
 
 @Component({
     selector: 'app-control-center',
@@ -30,6 +31,7 @@ import { PluginService } from '../../plugin/_services/plugin.service';
         NgOptimizedImage,
         NoticeOutletComponent,
         NgTemplateOutlet,
+        InstanceBadgeComponent,
     ],
 })
 export class ControlCenterComponent {

@@ -8,6 +8,7 @@ import { UserAvatarComponent } from '../_modules/tools/user-avatar/user-avatar.c
 import { PrincipalService } from '../_services/principal.service';
 import { NoticeService } from '../_services/notice.service';
 import { NoticeSeverity } from '../_models/notice';
+import { InstanceBadgeComponent } from '../_modules/tools/instance-badge/instance-badge.component';
 
 @Component({
     selector: 'app-navbar',
@@ -18,6 +19,7 @@ import { NoticeSeverity } from '../_models/notice';
         RouterLink,
         UserAvatarComponent,
         NgOptimizedImage,
+        InstanceBadgeComponent,
     ],
 })
 export class NavbarComponent {

@@ -1,0 +1,23 @@
+@import "/scss/vars";
+
+:host {
+    position: absolute;
+    left: 50%;
+    bottom: -10px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+// Without a colour preset, fall back to a neutral one
+.instance-badge {
+    display: block;
+    padding: 0.15em 0.6em;
+    border: $border-color;
+    border-radius: $border-radius;
+    background-color: var(--app-instance-color, #{$secondary});
+    color: var(--app-instance-contrast-color, #{color-contrast($secondary)});
+    font-size: 0.6875rem;
+    font-weight: $font-weight-bold;
+    line-height: 1.2;
+    white-space: nowrap;
+}
