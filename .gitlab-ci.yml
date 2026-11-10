@@ -472,6 +472,8 @@ deploy-dev:
         --set 'resources.limits.cpu=100m'
         --set 'resources.requests.memory=1Mi'
         --set 'resources.limits.memory=128Mi'
+        --set 'comentario.instance.label=demo'
+        --set 'comentario.instance.colour=green'
         --set 'comentario.baseDocsUrl=https://edge.docs.comentario.app/'
         --set 'comentario.homeContentUrl=https://edge.docs.comentario.app/en/embed/edge-front-page/'
         --set 'comentario.webhooks.disable=true'
