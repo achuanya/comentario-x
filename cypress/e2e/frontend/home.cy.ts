@@ -84,8 +84,8 @@ context('Home', () => {
         // Check copyright
         cy.get('@footer').find('.footer-copyright').invoke('text').should('match', /^Copyright ©\d{4}–\d{4} Comentario$/);
 
-        // Check version
-        cy.get('@footer').find('.footer-version').invoke('text').should('equal', 'Version 1.2.3');
+        // No version is disclosed: that's for a superuser only, on the Static configuration page
+        cy.get('@footer').should('not.contain.text', '1.2.3');
 
         // Check doc links
         const docsUrlRe = new RegExp('^' + `${BASE_DOCS_URL}/en/`.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'));

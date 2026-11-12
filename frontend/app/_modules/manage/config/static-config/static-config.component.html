@@ -23,12 +23,13 @@
         <dd><a [appExternalLink]="cfg.privacyPolicyUrl">{{ cfg.privacyPolicyUrl }}</a></dd>
     </div>
     <!-- Comentario version -->
+    @let ver = versions();
     <div>
         @let upg = isUpgradable();
         @let rel = latestRelease();
         <dt i18n>Comentario version</dt>
         <dd [class.bg-warning-subtle]="upg && rel" class="d-flex flex-wrap">
-            <div class="me-3">{{ cfg.version }}</div>
+            <div class="me-3">{{ ver?.current }}</div>
             @if (upg === false) {
                 <!-- No upgrade available -->
                 <div class="fst-italic" i18n>No upgrade available.</div>
@@ -46,7 +47,7 @@
     <!-- Build date -->
     <div>
         <dt i18n>Build date</dt>
-        <dd>{{ cfg.buildDate | datetime }}</dd>
+        <dd>{{ ver?.buildDate | datetime }}</dd>
     </div>
     <!-- Current server time -->
     <div>
@@ -56,8 +57,28 @@
     <!-- Database version -->
     <div>
         <dt i18n>Database version</dt>
-        <dd>{{ cfg.dbVersion }}</dd>
+        <dd>{{ ver?.dbVersion }}</dd>
     </div>
+    <!-- Plugins -->
+    @if (ver?.plugins?.length) {
+        <div>
+            <dt i18n>Plugins</dt>
+            <dd>
+                <ul class="list-unstyled">
+                    @for (p of ver!.plugins; track p.id) {
+                        <li>
+                            <span>{{ p.id }}</span>&ngsp;
+                            @if (p.version) {
+                                <span>{{ p.version }}</span>
+                            } @else {
+                                <i i18n>(version unknown)</i>
+                            }
+                        </li>
+                    }
+                </ul>
+            </dd>
+        </div>
+    }
     <!-- Default UI language ID -->
     <div>
         <dt i18n>Default UI language ID</dt>

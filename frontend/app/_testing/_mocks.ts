@@ -61,10 +61,7 @@ export const provideMockConfigService = () => mockProvider(ConfigService, {
         baseDocsUrl:          'https://docs.base.url',
         termsOfServiceUrl:    '',
         privacyPolicyUrl:     '',
-        version:              '',
-        buildDate:            '',
         serverTime:           '',
-        dbVersion:            '',
         defaultLangId:        '',
         homeContentUrl:       '',
         federatedIdps:        [],
@@ -87,6 +84,7 @@ export const provideMockConfigService = () => mockProvider(ConfigService, {
 });
 
 export const provideMockVersionService = (props?: Record<string, any>) => mockProvider(VersionService, {
+    versions:      signal(undefined),
     current:       signal(undefined),
     latestRelease: signal(undefined),
     isUpgradable:  signal(undefined),

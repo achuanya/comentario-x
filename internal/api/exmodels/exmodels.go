@@ -117,7 +117,6 @@ type PageInfo struct {
 	BaseDocsURL                 string                       `json:"baseDocsUrl"`                 // Base Documentation URL
 	TermsOfServiceURL           string                       `json:"termsOfServiceUrl"`           // Terms of Service page URL
 	PrivacyPolicyURL            string                       `json:"privacyPolicyUrl"`            // Privacy Policy page URL
-	Version                     string                       `json:"version"`                     // Comentario version
 	DefaultLangID               string                       `json:"defaultLangId"`               // Default interface language ID
 	LiveUpdateEnabled           bool                         `json:"liveUpdateEnabled"`           // Whether the Live update is enabled globally
 	DomainID                    uuid.UUID                    `json:"domainId"`                    // Domain ID

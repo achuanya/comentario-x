@@ -215,7 +215,6 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		SsoSignupEnabled:            dc.GetBool(data.DomainConfigKeySsoSignupEnabled),
 		SsoURL:                      domain.SSOURL,
 		TermsOfServiceURL:           config.ServerConfig.TermsOfServiceURL,
-		Version:                     svc.Services.VersionService().CurrentVersion(),
 	}
 
 	// Fetch the domain's identity providers

@@ -121,4 +121,35 @@ context('API', () => {
                 .its('status').should('eq', 404);
         });
     });
+
+    context('version disclosure', () => {
+
+        const get = (url: string) => cy.request({url, failOnStatusCode: false});
+
+        it('discloses no versions in the instance config', () =>
+            get('/api/config').then(r => {
+                expect(r.status).eq(200);
+                expect(r.body.staticConfig).not.to.have.any.keys('version', 'buildDate', 'dbVersion');
+            }));
+
+        it('refuses versions to an anonymous caller', () =>
+            get('/api/config/versions').its('status').should('eq', 401));
+
+        it('refuses versions to a non-superuser', () => {
+            cy.loginViaApi(USERS.ace);
+            get('/api/config/versions').its('status').should('eq', 403);
+        });
+
+        it('returns versions to a superuser', () => {
+            cy.loginViaApi(USERS.root);
+            get('/api/config/versions').then(r => {
+                expect(r.status)           .eq(200);
+                expect(r.body.current)     .eq('1.2.3');
+                expect(r.body.dbVersion)   .eq('Multigalactic DB v417');
+                expect(r.body.buildDate)   .to.be.a('string').and.not.empty;
+                expect(r.body.isUpgradable).eq(false);
+                expect(r.body.plugins)     .to.be.an('array');
+            });
+        });
+    });
 });

@@ -628,7 +628,6 @@ context('API / Embed', () => {
                         ssoSignupEnabled:            true
                         ssoUrl:                      http://localhost:8080/api/e2e/oauth/${DOMAIN_ID}/sso/noninteractive
                         termsOfServiceUrl:           ${BASE_DOCS_URL}/en/legal/tos/
-                        version:                     1.2.3
                         `);
                 }));
 

@@ -3,7 +3,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { of } from 'rxjs';
 import { afterEach, Mock, vi } from 'vitest';
 import { VersionService } from './version.service';
-import { ApiGeneralService, ConfigVersionsGet200Response, ReleaseMetadata } from '../../../../generated-api';
+import { ApiGeneralService, InstanceVersions, ReleaseMetadata } from '../../../../generated-api';
 import { PrincipalService } from '../../../_services/principal.service';
 import { NoticeService } from '../../../_services/notice.service';
 import { NoticeInit } from '../../../_models/notice';
@@ -17,14 +17,17 @@ describe('VersionService', () => {
 
     const release: ReleaseMetadata = {name: 'v2.89 BooBuster', version: 'v2.89', pageUrl: 'https://example.com/v2.89'};
 
+    /** Version data not related to upgrades. */
+    const base = {buildDate: '2026-01-01T00:00:00Z', dbVersion: 'DB 1', plugins: []};
+
     let service: VersionService;
     let principal: WritableSignal<{id: string, isSuperuser?: boolean} | undefined>;
-    let versions: ConfigVersionsGet200Response;
+    let versions: InstanceVersions;
     let configVersionsGet: Mock;
     let info: Mock;
     let retract: Mock;
 
-    const setup = (isSuperuser?: boolean, v: ConfigVersionsGet200Response = {current: '1.2.3', latestRelease: release, isUpgradable: true}) => {
+    const setup = (isSuperuser?: boolean, v: InstanceVersions = {...base, current: '1.2.3', latestRelease: release, isUpgradable: true}) => {
         vi.useFakeTimers();
         principal = signal(isSuperuser === undefined ? undefined : {id: 'u1', isSuperuser});
         versions = v;
@@ -99,7 +102,7 @@ describe('VersionService', () => {
         });
 
         it('escapes the versions in the message', () => {
-            setup(true, {current: '1.2.3 <i>dev</i>', latestRelease: {...release, name: '<img src=x onerror="alert(1)"> & Co'}, isUpgradable: true});
+            setup(true, {...base, current: '1.2.3 <i>dev</i>', latestRelease: {...release, name: '<img src=x onerror="alert(1)"> & Co'}, isUpgradable: true});
             expect(lastNotice().messageHtml).toBe(
                 'A new Comentario release <strong>&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; Co</strong> is available ' +
                 '(you have 1.2.3 &lt;i&gt;dev&lt;/i&gt;).');
@@ -120,13 +123,13 @@ describe('VersionService', () => {
         });
 
         it('announces nothing when no upgrade is available', () => {
-            setup(true, {current: '1.2.3', latestRelease: release, isUpgradable: false});
+            setup(true, {...base, current: '1.2.3', latestRelease: release, isUpgradable: false});
             expect(info).not.toHaveBeenCalled();
             expect(retract).toHaveBeenCalledWith(KEY);
         });
 
         it('announces nothing when there is no release data', () => {
-            setup(true, {current: '1.2.3', isUpgradable: true});
+            setup(true, {...base, current: '1.2.3', isUpgradable: true});
             expect(info).not.toHaveBeenCalled();
             expect(retract).toHaveBeenCalledWith(KEY);
         });
@@ -148,7 +151,7 @@ describe('VersionService', () => {
 
         it('picks up a newer release on a refetch', () => {
             setup(true);
-            versions = {current: '1.2.3', latestRelease: {...release, name: 'v3.0', version: 'v3.0'}, isUpgradable: true};
+            versions = {...base, current: '1.2.3', latestRelease: {...release, name: 'v3.0', version: 'v3.0'}, isUpgradable: true};
             vi.advanceTimersByTime(HOUR);
             flush();
             expect(info).toHaveBeenCalledTimes(2);
@@ -158,7 +161,7 @@ describe('VersionService', () => {
         it('retracts the notice once no upgrade is available anymore', () => {
             setup(true);
             retract.mockClear();
-            versions = {current: '2.89', latestRelease: release, isUpgradable: false};
+            versions = {...base, current: '2.89', latestRelease: release, isUpgradable: false};
             vi.advanceTimersByTime(HOUR);
             flush();
             expect(retract).toHaveBeenCalledWith(KEY);

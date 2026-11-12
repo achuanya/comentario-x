@@ -79,8 +79,6 @@ export interface PageInfo {
     readonly termsOfServiceUrl: string;
     /** Privacy Policy page URL */
     readonly privacyPolicyUrl: string;
-    /** Comentario version */
-    readonly version: string;
     /** Default interface language ID */
     readonly defaultLangId: string;
     /** Whether the Live update is enabled globally */

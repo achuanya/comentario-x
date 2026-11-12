@@ -8,7 +8,8 @@ import { Paths } from '../../../_utils/consts';
 import { Utils } from '../../../_utils/utils';
 
 /**
- * Service that keeps track of available instance version updates.
+ * Service that provides the versions of the instance's components (only disclosed to a superuser), and keeps track of
+ * available instance version updates.
  */
 @Service()
 export class VersionService {
@@ -29,14 +30,17 @@ export class VersionService {
         stream: () => this.api.configVersionsGet(),
     });
 
+    /** Versions of the server, its database and plugins, if available. Only available for a superuser. */
+    readonly versions = computed(() => resValue(this.rsVersion));
+
     /** Current version, if available. Only available for a superuser. */
-    readonly current = computed(() => resValue(this.rsVersion)?.current);
+    readonly current = computed(() => this.versions()?.current);
 
     /** Latest release metadata, if available. Only available for a superuser. */
-    readonly latestRelease = computed(() => resValue(this.rsVersion)?.latestRelease);
+    readonly latestRelease = computed(() => this.versions()?.latestRelease);
 
     /** Whether an upgrade is available for the current Comentario version. Only available for a superuser. */
-    readonly isUpgradable = computed(() => resValue(this.rsVersion)?.isUpgradable);
+    readonly isUpgradable = computed(() => this.versions()?.isUpgradable);
 
     constructor() {
         // Monitor principal changes

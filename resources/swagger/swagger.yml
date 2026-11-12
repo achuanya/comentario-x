@@ -988,10 +988,7 @@ definitions:
       - baseDocsUrl
       - termsOfServiceUrl
       - privacyPolicyUrl
-      - version
-      - buildDate
       - serverTime
-      - dbVersion
       - defaultLangId
       - resultPageSize
       - liveUpdateEnabled
@@ -1018,24 +1015,11 @@ definitions:
         type: string
         x-isnullable: false
         description: Privacy Policy page URL
-      version:
-        type: string
-        x-isnullable: false
-        description: Comentario version
-      buildDate:
-        type: string
-        format: date-time
-        x-isnullable: false
-        description: Server build date
       serverTime:
         type: string
         format: date-time
         x-isnullable: false
         description: Current server date and time
-      dbVersion:
-        type: string
-        x-isnullable: false
-        description: Database version
       defaultLangId:
         type: string
         x-isnullable: false
@@ -1145,7 +1129,6 @@ definitions:
       - baseDocsUrl
       - termsOfServiceUrl
       - privacyPolicyUrl
-      - version
       - defaultLangId
       - liveUpdateEnabled
       - domainId
@@ -1190,10 +1173,6 @@ definitions:
       privacyPolicyUrl:
         type: string
         description: Privacy Policy page URL
-        x-isnullable: false
-      version:
-        type: string
-        description: Comentario version
         x-isnullable: false
       defaultLangId:
         type: string
@@ -1589,6 +1568,64 @@ definitions:
       attributes:
         $ref: "#/definitions/keyValueMap"
         description: The principal's attributes
+
+  instanceVersions:
+    description: >
+      Versions of the instance's components, along with the latest release info. These are only disclosed to a
+      superuser
+    type: object
+    readOnly: true
+    required:
+      - current
+      - buildDate
+      - dbVersion
+      - isUpgradable
+      - plugins
+    properties:
+      current:
+        type: string
+        description: Current Comentario version
+        x-isnullable: false
+      buildDate:
+        type: string
+        format: date-time
+        description: Server build date
+        x-isnullable: false
+      dbVersion:
+        type: string
+        description: Database version
+        x-isnullable: false
+      latestRelease:
+        $ref: "#/definitions/releaseMetadata"
+        description: Latest stable Comentario release, if any
+      isUpgradable:
+        type: boolean
+        description: Whether the latestStable > current
+        x-isnullable: false
+        x-omitempty: false
+      plugins:
+        type: array
+        items:
+          $ref: "#/definitions/pluginVersion"
+        description: Versions of the loaded plugins, ordered by plugin ID
+        x-omitempty: false
+
+  pluginVersion:
+    description: Version of a loaded plugin
+    type: object
+    readOnly: true
+    required:
+      - id
+      - version
+    properties:
+      id:
+        type: string
+        description: Unique plugin ID
+        x-isnullable: false
+      version:
+        type: string
+        description: Plugin version, as reported by the plugin; empty if it reports none
+        x-isnullable: false
 
   releaseMetadata:
     description: Release information
@@ -5049,25 +5086,15 @@ paths:
     get:
       operationId: ConfigVersionsGet
       summary: >
-        Get the current and the latest version info. Minimal access level: superuser
+        Get the versions of the server, its database and plugins, and the latest release info. Minimal access level:
+        superuser
       tags:
         - ApiGeneral
       responses:
         200:
           description: Version info
           schema:
-            type: object
-            properties:
-              current:
-                type: string
-                description: Current Comentario version
-              latestRelease:
-                $ref: "#/definitions/releaseMetadata"
-                description: Latest stable Comentario release, if any
-              isUpgradable:
-                type: boolean
-                description: Whether the latestStable > current
-                x-omitempty: false
+            $ref: "#/definitions/instanceVersions"
 
   /config/extensions:
     get:

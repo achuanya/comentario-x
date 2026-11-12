@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/go-openapi/runtime/middleware"
@@ -149,7 +150,6 @@ func ConfigGet(params api_general.ConfigGetParams) middleware.Responder {
 	}
 
 	// Succeeded
-	ver := svc.Services.VersionService()
 	return api_general.NewConfigGetOK().
 		WithPayload(&models.InstanceConfig{
 			DynamicConfig: dynConfig.ToDTO(),
@@ -157,8 +157,6 @@ func ConfigGet(params api_general.ConfigGetParams) middleware.Responder {
 			StaticConfig: &models.InstanceStaticConfig{
 				BaseDocsURL:           config.ServerConfig.BaseDocsURL,
 				BaseURL:               config.ServerConfig.ParsedBaseURL().String(),
-				BuildDate:             strfmt.DateTime(ver.BuildDate()),
-				DbVersion:             ver.DBVersion(),
 				DefaultLangID:         util.DefaultLanguage.String(),
 				FederatedIdps:         idps,
 				HomeContentURL:        strfmt.URI(config.ServerConfig.HomeContentURL),
@@ -173,7 +171,6 @@ func ConfigGet(params api_general.ConfigGetParams) middleware.Responder {
 				ServerTime:            strfmt.DateTime(time.Now().UTC()),
 				TermsOfServiceURL:     config.ServerConfig.TermsOfServiceURL,
 				UILanguages:           langs,
-				Version:               ver.CurrentVersion(),
 				WebhooksAllowInsecure: config.ServerConfig.Webhooks.AllowInsecure,
 				WebhooksEnabled:       !config.ServerConfig.Webhooks.Disable,
 				WebhooksMaxPerDomain:  uint64(config.ServerConfig.Webhooks.MaxPerDomain),
@@ -197,11 +194,21 @@ func ConfigVersionsGet(_ api_general.ConfigVersionsGetParams, user *data.User) m
 		}
 	}
 
+	// Collect plugin versions
+	plugins := []*models.PluginVersion{}
+	for id, cfg := range svc.Services.PluginManager().PluginConfigs() {
+		plugins = append(plugins, &models.PluginVersion{ID: id, Version: cfg.Version})
+	}
+	slices.SortFunc(plugins, func(a, b *models.PluginVersion) int { return strings.Compare(a.ID, b.ID) })
+
 	// Succeeded
-	return api_general.NewConfigVersionsGetOK().WithPayload(&api_general.ConfigVersionsGetOKBody{
+	return api_general.NewConfigVersionsGetOK().WithPayload(&models.InstanceVersions{
+		BuildDate:     strfmt.DateTime(ver.BuildDate()),
 		Current:       ver.CurrentVersion(),
+		DbVersion:     ver.DBVersion(),
 		IsUpgradable:  ver.IsUpgradable(),
 		LatestRelease: rm,
+		Plugins:       plugins,
 	})
 }
 

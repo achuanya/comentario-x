@@ -334,7 +334,7 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
         this.startLiveUpdate();
 
         // Initialisation is finished at this point
-        console.info(`Initialised Comentario ${this.pageInfo?.version || '(?)'}`);
+        console.info('Initialised Comentario');
 
         // Initiate non-interactive SSO, if necessary, but only if not logged in yet
         if (this.autoNonIntSso) {

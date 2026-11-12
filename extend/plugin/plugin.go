@@ -142,6 +142,7 @@ type MessageEntry struct {
 // Config describes plugin configuration
 // Warning: Unstable API
 type Config struct {
+	Version       string         // Plugin version, only disclosed to superusers. Optional
 	Path          string         // Path the plugin's handlers are invoked on
 	UIResources   []UIResource   // UI resources to be loaded for the plugin
 	UIPlugs       []UIPlug       // UI plugs
