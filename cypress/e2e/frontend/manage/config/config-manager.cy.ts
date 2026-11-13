@@ -61,7 +61,8 @@ context('Config Manager', () => {
             cy.loginViaApi(USERS.root, pagePathStatic);
 
             // Plugins are whatever the backend has loaded, and the row is only there if there are any
-            cy.request('/api/config/versions').its('body.plugins').then((plugins?: {id: string; version: string}[]) =>
+            cy.request('/api/config/versions').its('body').then(versions => {
+                const plugins: {id: string; version: string}[] | undefined = versions.plugins;
                 cy.get('app-static-config #staticConfigItems').as('cfgItems').dlTexts().should('matrixMatch', [
                     ['Base Comentario URL',                     Cypress.config().baseUrl + '/'],
                     ['Base documentation URL',                  BASE_DOCS_URL],
@@ -82,7 +83,8 @@ context('Config Manager', () => {
                     ['Outbound webhooks enabled',               'Yes'],
                     ['Available UI languages',                  Object.entries(UI_LANGUAGES).map(([k, v]) => k+v)],
                     ['Enabled extensions',                      ['Akismet', 'APILayer SpamChecker', 'Perspective']],
-                ]));
+                ]);
+            });
 
             // Check clickable links
             const anchorOpts = {newTab: true, noOpener: true, noReferrer: true, noFollow: false};
