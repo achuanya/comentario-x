@@ -8,6 +8,7 @@ import { Paths } from '../_utils/consts';
 import { ConfigService } from '../_services/config.service';
 import { PluginService } from '../_modules/plugin/_services/plugin.service';
 import { PrincipalService } from '../_services/principal.service';
+import { VersionService } from '../_modules/manage/_services/version.service';
 
 @Component({
     selector: 'app-footer',
@@ -27,6 +28,9 @@ export class FooterComponent {
 
     /** Authenticated principal, if any. */
     readonly principal = inject(PrincipalService).principal;
+
+    /** Current Comentario version, only available for a superuser or domain owner. */
+    readonly version = inject(VersionService).current;
 
     readonly Paths = Paths;
     readonly year = new Date().getFullYear();

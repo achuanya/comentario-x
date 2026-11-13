@@ -513,6 +513,11 @@ func (pm *pluginManager) initPlugin(p cplugin.ComentarioPlugin, secrets intf.Dec
 	// Fetch (a copy of) the config
 	cfg := p.Config()
 
+	// Make sure the plugin reports its version
+	if cfg.Version = strings.TrimSpace(cfg.Version); cfg.Version == "" {
+		return nil, errors.New("plugin config provides no version")
+	}
+
 	// Correct the path by removing any leading and trailing slash
 	cfg.Path = strings.Trim(cfg.Path, "/")
 	return &cfg, nil

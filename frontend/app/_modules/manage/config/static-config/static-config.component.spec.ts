@@ -95,12 +95,12 @@ describe('StaticConfigComponent', () => {
                 buildDate:    '2026-01-01T00:00:00Z',
                 dbVersion:    'DB 17',
                 isUpgradable: false,
-                plugins:      [{id: 'acme', version: '0.4.2'}, {id: 'zeta', version: ''}],
+                plugins:      [{id: 'acme', version: '0.4.2'}, {id: 'zeta', version: 'v2'}],
             });
             fixture.detectChanges();
             const items = Array.from<HTMLElement>(dd('Plugins')!.querySelectorAll('li'))
                 .map(li => li.textContent?.replace(/\s+/g, ' ').trim());
-            expect(items).toEqual(['acme 0.4.2', 'zeta (version unknown)']);
+            expect(items).toEqual(['acme 0.4.2', 'zeta v2']);
         });
     });
 });

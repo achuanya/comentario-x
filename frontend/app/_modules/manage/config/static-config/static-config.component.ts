@@ -27,10 +27,9 @@ export class StaticConfigComponent {
     private readonly configSvc  = inject(ConfigService);
     private readonly versionSvc = inject(VersionService);
 
+    readonly cfg = this.configSvc.staticConfig;
     readonly rsExtensions = this.configSvc.rsExtensions;
     readonly versions = this.versionSvc.versions;
     readonly isUpgradable = this.versionSvc.isUpgradable;
     readonly latestRelease = this.versionSvc.latestRelease;
-
-    readonly cfg = this.configSvc.staticConfig;
 }

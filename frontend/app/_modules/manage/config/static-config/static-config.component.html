@@ -66,14 +66,7 @@
             <dd>
                 <ul class="list-unstyled">
                     @for (p of ver!.plugins; track p.id) {
-                        <li>
-                            <span>{{ p.id }}</span>&ngsp;
-                            @if (p.version) {
-                                <span>{{ p.version }}</span>
-                            } @else {
-                                <i i18n>(version unknown)</i>
-                            }
-                        </li>
+                        <li><span>{{ p.id }}</span>&ngsp;<span>{{ p.version }}</span></li>
                     }
                 </ul>
             </dd>

@@ -8,8 +8,8 @@ import { Paths } from '../../../_utils/consts';
 import { Utils } from '../../../_utils/utils';
 
 /**
- * Service that provides the versions of the instance's components (only disclosed to a superuser), and keeps track of
- * available instance version updates.
+ * Service that provides the versions of the instance's components (the server version is disclosed to a domain owner
+ * and a superuser, everything else only to a superuser), and keeps track of available instance version updates.
  */
 @Service()
 export class VersionService {
@@ -24,16 +24,28 @@ export class VersionService {
     /** Upgrade notice key. */
     private static readonly UPGRADE_NOTICE_KEY = 'server-upgrade-available';
 
-    /** Latest Comentario versions resource, periodically updated, and only for a superuser. */
+    /** Whether the current user is a superuser. */
+    private readonly isSuperuser = computed(() => !!this.principalSvc.principal()?.isSuperuser);
+
+    /** Whether the versions are disclosed to the current user, i.e. they're a superuser or own a domain. */
+    private readonly canSeeVersions = computed(() => {
+        const p = this.principalSvc.principal();
+        return !!p?.isSuperuser || !!p?.countDomainsOwned;
+    });
+
+    /** Latest Comentario versions resource, only for a superuser or domain owner, and periodically updated for a superuser. */
     private readonly rsVersion = rxResource({
-        params: () => this.principalSvc.principal()?.isSuperuser ? {} : undefined,
+        params: () => this.canSeeVersions() ? {} : undefined,
         stream: () => this.api.configVersionsGet(),
     });
 
-    /** Versions of the server, its database and plugins, if available. Only available for a superuser. */
+    /**
+     * Versions of the server, its database and plugins, if available. The server version and build date are only
+     * available for a superuser or domain owner, the rest only for a superuser.
+     */
     readonly versions = computed(() => resValue(this.rsVersion));
 
-    /** Current version, if available. Only available for a superuser. */
+    /** Current version, if available. Only available for a superuser or domain owner. */
     readonly current = computed(() => this.versions()?.current);
 
     /** Latest release metadata, if available. Only available for a superuser. */
@@ -47,7 +59,7 @@ export class VersionService {
         let t: ReturnType<typeof setInterval>;
         effect(onCleanup => {
             // Set up periodic updates for a superuser
-            if (this.principalSvc.principal()?.isSuperuser) {
+            if (this.isSuperuser()) {
                 t = setInterval(() => this.rsVersion.reload(), VersionService.UPDATE_INTERVAL);
             }
             onCleanup(() => clearInterval(t));

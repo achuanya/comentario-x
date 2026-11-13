@@ -21,15 +21,19 @@ describe('VersionService', () => {
     const base = {buildDate: '2026-01-01T00:00:00Z', dbVersion: 'DB 1', plugins: []};
 
     let service: VersionService;
-    let principal: WritableSignal<{id: string, isSuperuser?: boolean} | undefined>;
+    let principal: WritableSignal<{id: string, isSuperuser?: boolean, countDomainsOwned?: number} | undefined>;
     let versions: InstanceVersions;
     let configVersionsGet: Mock;
     let info: Mock;
     let retract: Mock;
 
-    const setup = (isSuperuser?: boolean, v: InstanceVersions = {...base, current: '1.2.3', latestRelease: release, isUpgradable: true}) => {
+    const setup = (
+        isSuperuser?: boolean,
+        v: InstanceVersions = {...base, current: '1.2.3', latestRelease: release, isUpgradable: true},
+        countDomainsOwned = 0,
+    ) => {
         vi.useFakeTimers();
-        principal = signal(isSuperuser === undefined ? undefined : {id: 'u1', isSuperuser});
+        principal = signal(isSuperuser === undefined ? undefined : {id: 'u1', isSuperuser, countDomainsOwned});
         versions = v;
         configVersionsGet = vi.fn(() => of(versions));
         info = vi.fn();
@@ -74,6 +78,36 @@ describe('VersionService', () => {
             expect(configVersionsGet).not.toHaveBeenCalled();
             expect(info).not.toHaveBeenCalled();
             expect(vi.getTimerCount()).toBe(0);
+        });
+    });
+
+    describe('with a domain owner', () => {
+
+        /** What the server discloses to a domain owner. */
+        const ownerVersions: InstanceVersions = {current: '1.2.3', buildDate: '2026-01-01T00:00:00Z'};
+
+        it('fetches and exposes the server version once', () => {
+            setup(false, ownerVersions, 2);
+            vi.advanceTimersByTime(2 * HOUR);
+            flush();
+            expect(configVersionsGet).toHaveBeenCalledTimes(1);
+            expect(service.current()).toBe('1.2.3');
+            expect(service.versions()).toEqual(ownerVersions);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it('announces no upgrade', () => {
+            setup(false, ownerVersions, 1);
+            expect(service.isUpgradable()).toBeUndefined();
+            expect(service.latestRelease()).toBeUndefined();
+            expect(info).not.toHaveBeenCalled();
+        });
+
+        it('fetches nothing once the user owns no domains anymore', () => {
+            setup(false, ownerVersions, 1);
+            principal.set({id: 'u1', isSuperuser: false, countDomainsOwned: 0});
+            flush();
+            expect(service.versions()).toBeUndefined();
         });
     });
 

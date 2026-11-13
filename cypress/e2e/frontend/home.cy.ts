@@ -84,7 +84,7 @@ context('Home', () => {
         // Check copyright
         cy.get('@footer').find('.footer-copyright').invoke('text').should('match', /^Copyright ©\d{4}–\d{4} Comentario$/);
 
-        // No version is disclosed: that's for a superuser only, on the Static configuration page
+        // No version is disclosed to an anonymous user
         cy.get('@footer').should('not.contain.text', '1.2.3');
 
         // Check doc links
@@ -126,5 +126,36 @@ context('Home', () => {
         cy.contains('app-footer a', 'Dashboard').should('not.exist');
         cy.contains('app-footer a', 'Domains')  .should('not.exist');
         cy.contains('app-footer a', 'Profile')  .should('not.exist');
+    });
+
+    it('discloses the version in the footer to a domain owner or superuser only', () => {
+        const check = (user: typeof USERS.root | undefined, visible: boolean) => {
+            if (user) {
+                cy.loginViaApi(user, PATHS.manage.dashboard);
+            } else {
+                cy.logout();
+                cy.visit('/');
+            }
+            if (visible) {
+                cy.get('app-footer .footer-version').should('have.text', 'Version 1.2.3');
+            } else {
+                // Wait for the auth status to settle before checking
+                cy.isLoggedIn(!!user);
+                cy.get('app-footer .footer-version').should('not.exist');
+                cy.get('app-footer').should('not.contain.text', '1.2.3');
+            }
+        };
+
+        // Not to a user owning no domains
+        check(USERS.commenterOne, false);
+
+        // To a domain owner
+        check(USERS.ace, true);
+
+        // To a superuser
+        check(USERS.root, true);
+
+        // Not once logged out
+        check(undefined, false);
     });
 });

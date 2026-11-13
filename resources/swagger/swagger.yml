@@ -1570,17 +1570,12 @@ definitions:
         description: The principal's attributes
 
   instanceVersions:
-    description: >
-      Versions of the instance's components, along with the latest release info. These are only disclosed to a
-      superuser
+    description: Versions of the instance's components, along with the latest release info
     type: object
     readOnly: true
     required:
       - current
       - buildDate
-      - dbVersion
-      - isUpgradable
-      - plugins
     properties:
       current:
         type: string
@@ -1593,22 +1588,21 @@ definitions:
         x-isnullable: false
       dbVersion:
         type: string
-        description: Database version
-        x-isnullable: false
+        description: Database version. Only disclosed to a superuser
       latestRelease:
         $ref: "#/definitions/releaseMetadata"
-        description: Latest stable Comentario release, if any
+        description: Latest stable Comentario release, if any. Only disclosed to a superuser
       isUpgradable:
         type: boolean
-        description: Whether the latestStable > current
-        x-isnullable: false
-        x-omitempty: false
+        description: Whether the latestStable > current. Only disclosed to a superuser
+        x-isnullable: true
       plugins:
         type: array
         items:
           $ref: "#/definitions/pluginVersion"
-        description: Versions of the loaded plugins, ordered by plugin ID
-        x-omitempty: false
+        description: >
+          Versions of the loaded plugins, ordered by plugin ID; omitted if there are none. Only disclosed to a superuser
+        x-omitempty: true
 
   pluginVersion:
     description: Version of a loaded plugin
@@ -1624,7 +1618,7 @@ definitions:
         x-isnullable: false
       version:
         type: string
-        description: Plugin version, as reported by the plugin; empty if it reports none
+        description: Plugin version
         x-isnullable: false
 
   releaseMetadata:
@@ -5087,7 +5081,7 @@ paths:
       operationId: ConfigVersionsGet
       summary: >
         Get the versions of the server, its database and plugins, and the latest release info. Minimal access level:
-        superuser
+        domain owner, who only gets the server version and build date; everything else is only disclosed to a superuser
       tags:
         - ApiGeneral
       responses:

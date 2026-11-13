@@ -135,9 +135,19 @@ context('API', () => {
         it('refuses versions to an anonymous caller', () =>
             get('/api/config/versions').its('status').should('eq', 401));
 
-        it('refuses versions to a non-superuser', () => {
-            cy.loginViaApi(USERS.ace);
+        it('refuses versions to a user owning no domains', () => {
+            cy.loginViaApi(USERS.commenterOne);
             get('/api/config/versions').its('status').should('eq', 403);
+        });
+
+        it('returns the server version only to a domain owner', () => {
+            cy.loginViaApi(USERS.ace);
+            get('/api/config/versions').then(r => {
+                expect(r.status)        .eq(200);
+                expect(r.body.current)  .eq('1.2.3');
+                expect(r.body.buildDate).to.be.a('string').and.not.empty;
+                expect(r.body).not.to.have.any.keys('dbVersion', 'latestRelease', 'isUpgradable', 'plugins');
+            });
         });
 
         it('returns versions to a superuser', () => {
@@ -148,7 +158,7 @@ context('API', () => {
                 expect(r.body.dbVersion)   .eq('Multigalactic DB v417');
                 expect(r.body.buildDate)   .to.be.a('string').and.not.empty;
                 expect(r.body.isUpgradable).eq(false);
-                expect(r.body.plugins)     .to.be.an('array');
+                expect(r.body.plugins ?? []).to.be.an('array'); // Omitted when no plugins are loaded
             });
         });
     });

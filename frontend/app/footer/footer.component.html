@@ -27,6 +27,10 @@
             </div>
             <!-- Copyright -->
             <div class="footer-copyright" i18n>Copyright ©2022–{{ year }} Comentario</div>
+            <!-- Version, only disclosed to a superuser or domain owner -->
+            @if (version(); as ver) {
+                <div class="footer-version small"><ng-container i18n>Version</ng-container> {{ ver }}</div>
+            }
         </div>
 
         <div class="col-md">

@@ -179,37 +179,45 @@ func ConfigGet(params api_general.ConfigGetParams) middleware.Responder {
 }
 
 func ConfigVersionsGet(_ api_general.ConfigVersionsGetParams, user *data.User) middleware.Responder {
-	// Verify the user is a superuser
-	if errm := Verifier.UserIsSuperuser(user); errm != nil {
-		return errm
-	}
-
-	var rm *models.ReleaseMetadata
-	ver := svc.Services.VersionService()
-	if d := ver.LatestRelease(); d != nil {
-		rm = &models.ReleaseMetadata{
-			Name:    d.Name(),
-			PageURL: d.PageURL(),
-			Version: d.Version(),
+	// Verify the user is a superuser or owns at least one domain
+	if !user.IsSuperuser {
+		if cnt, err := svc.Services.DomainService(nil).CountForUser(&user.ID, true, false); err != nil {
+			return newError(err)
+		} else if cnt == 0 {
+			return exmodels.ErrorNotDomainOwner
 		}
 	}
 
-	// Collect plugin versions
-	plugins := []*models.PluginVersion{}
-	for id, cfg := range svc.Services.PluginManager().PluginConfigs() {
-		plugins = append(plugins, &models.PluginVersion{ID: id, Version: cfg.Version})
+	// A domain owner only gets the server version
+	ver := svc.Services.VersionService()
+	res := &models.InstanceVersions{
+		BuildDate: strfmt.DateTime(ver.BuildDate()),
+		Current:   ver.CurrentVersion(),
 	}
-	slices.SortFunc(plugins, func(a, b *models.PluginVersion) int { return strings.Compare(a.ID, b.ID) })
+
+	// Anything else is only disclosed to a superuser
+	if user.IsSuperuser {
+		if d := ver.LatestRelease(); d != nil {
+			res.LatestRelease = &models.ReleaseMetadata{
+				Name:    d.Name(),
+				PageURL: d.PageURL(),
+				Version: d.Version(),
+			}
+		}
+
+		// Collect plugin versions
+		res.Plugins = []*models.PluginVersion{}
+		for id, cfg := range svc.Services.PluginManager().PluginConfigs() {
+			res.Plugins = append(res.Plugins, &models.PluginVersion{ID: id, Version: cfg.Version})
+		}
+		slices.SortFunc(res.Plugins, func(a, b *models.PluginVersion) int { return strings.Compare(a.ID, b.ID) })
+
+		res.DbVersion = ver.DBVersion()
+		res.IsUpgradable = new(ver.IsUpgradable())
+	}
 
 	// Succeeded
-	return api_general.NewConfigVersionsGetOK().WithPayload(&models.InstanceVersions{
-		BuildDate:     strfmt.DateTime(ver.BuildDate()),
-		Current:       ver.CurrentVersion(),
-		DbVersion:     ver.DBVersion(),
-		IsUpgradable:  ver.IsUpgradable(),
-		LatestRelease: rm,
-		Plugins:       plugins,
-	})
+	return api_general.NewConfigVersionsGetOK().WithPayload(res)
 }
 
 // pluginConfigToDTO converts the given plugin config into a DTO model, in the given user interface language: all

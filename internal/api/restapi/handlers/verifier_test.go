@@ -171,7 +171,7 @@ func (m *mockGothProvider) RefreshTokenAvailable() bool                   { retu
 
 // setupServices replaces the global service manager with the given stub, restoring the original manager once the test
 // is finished
-func setupServices(t *testing.T, m *mockServiceManager) {
+func setupServices(t *testing.T, m svc.ServiceManager) {
 	t.Helper()
 	orig := svc.Services
 	t.Cleanup(func() { svc.Services = orig })
