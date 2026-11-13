@@ -4,8 +4,8 @@ workflow:
       variables:
         VERSION: "$CI_COMMIT_TAG"
         PUSH_IMAGE: "true"
-        ENV_HOST: comentario.app
         HELM_CHANNEL: stable
+        # Doesn't get deployed, only built, tested, and released
 
     - if: $CI_COMMIT_BRANCH == "dev"
       variables:
@@ -13,10 +13,23 @@ workflow:
         PUSH_IMAGE: "true"
         ENV_HOST: edge.comentario.app
         HELM_CHANNEL: edge
+        CHART_RELEASE: comentario-edge
+        CHART_ARGS: >
+          --set resources.requests.cpu=1m
+          --set resources.limits.cpu=100m
+          --set resources.requests.memory=1Mi
+          --set resources.limits.memory=128Mi
+          --set comentario.instance.label=demo
+          --set comentario.instance.colour=green
+          --set comentario.baseDocsUrl=https://edge.docs.comentario.app/
+          --set comentario.homeContentUrl=https://edge.docs.comentario.app/en/embed/edge-front-page/
+          --set comentario.webhooks.disable=true
+          --set secret.name=comentario-edge-secrets
 
     - if: $CI_COMMIT_SHORT_SHA
       variables:
         VERSION: "$CI_COMMIT_SHORT_SHA"
+        # Doesn't get deployed, only built and tested
 
 stages:
   - build
@@ -448,14 +461,14 @@ release:
           --description release-text \
           --assets-link "$assets"
 
-# Deploy the dev branch to edge.comentario.app
-deploy-dev:
+# Deploy the built Comentario
+deploy:
   stage: deploy
   rules:
     - if: $SKIP_DEPLOY == 'true'
       when: never
-    # Only run if the context name is given (via CI/CD vars) and the branch is 'dev'
-    - if: $CV_K8S_CONTEXT && $CI_COMMIT_BRANCH == "dev"
+    # Only run if the context name is given (via CI/CD vars) and there's an ENV_HOST (only the dev branch has one)
+    - if: $CV_K8S_CONTEXT && $ENV_HOST
   image: $DEPLOYER_IMAGE
   environment:
     name: $ENV_HOST
@@ -470,20 +483,11 @@ deploy-dev:
         --set 'clusterIssuer=letsencrypt-prod'
         --set "image.repository=$CI_REGISTRY_IMAGE"
         --set "image.tag=$VERSION"
-        --set 'resources.requests.cpu=1m'
-        --set 'resources.limits.cpu=100m'
-        --set 'resources.requests.memory=1Mi'
-        --set 'resources.limits.memory=128Mi'
-        --set 'comentario.instance.label=demo'
-        --set 'comentario.instance.colour=green'
-        --set 'comentario.baseDocsUrl=https://edge.docs.comentario.app/'
-        --set 'comentario.homeContentUrl=https://edge.docs.comentario.app/en/embed/edge-front-page/'
-        --set 'comentario.webhooks.disable=true'
-        --set 'secret.name=comentario-edge-secrets'
         --set "ingress.host=$ENV_HOST"
+        $CHART_ARGS
         --wait
         --timeout 2m
-        comentario-edge
+        $CHART_RELEASE
         resources/helm/comentario
 
     # Deploy the recreate demo DB cronjob
@@ -502,47 +506,16 @@ deploy-dev:
         --from=cronjob/comentario-demo-recreate-db-cronjob
         comentario-demo-recreate-db-cronjob-$(date +%s)
 
-# Allow manual deployment of any tag to production
-deploy-tag:
-  stage: deploy
+smoke-test:
+  stage: post-deploy
+  # Same rules as deploy's: a job that needs one absent from the pipeline makes GitLab refuse to create the pipeline
   rules:
     - if: $SKIP_DEPLOY == 'true'
       when: never
-    # Only run if the context name is given (via CI/CD vars) and it's a tag build (manual deployment only)
-    - if: $CV_K8S_CONTEXT && $CI_COMMIT_TAG
-      when: manual
-  image: $DEPLOYER_IMAGE
-  environment:
-    name: $ENV_HOST
-  script:
-    # Use the Kubernetes context from GitLab agent
-    - kubectl config use-context $CV_K8S_CONTEXT
-
-    # Perform chart installation/upgrade, waiting for it to complete (up to two minutes)
-    - helm upgrade
-        --namespace $NAMESPACE
-        --install
-        --set 'clusterIssuer=letsencrypt-prod'
-        --set "image.repository=$CI_REGISTRY_IMAGE"
-        --set "image.tag=$VERSION"
-        --set 'resources.requests.cpu=10m'
-        --set 'resources.limits.cpu=250m'
-        --set 'resources.requests.memory=16Mi'
-        --set 'resources.limits.memory=256Mi'
-        --set 'secret.name=comentario-app-secrets'
-        --set "ingress.host=$ENV_HOST"
-        --set 'comentario.db.maxIdleConns=50'
-        --wait
-        --timeout 2m
-        comentario-app
-        resources/helm/comentario
-
-smoke-test:
-  stage: post-deploy
-  rules:
+    - if: $CV_K8S_CONTEXT && $ENV_HOST
+  needs:
     # Only makes sense if deploy has run
-    - if: $CV_K8S_CONTEXT && $CI_COMMIT_BRANCH == "dev"
-    - if: $CV_K8S_CONTEXT && $CI_COMMIT_TAG
+    - deploy
   image: curlimages/curl:latest
   dependencies: []  # Do not download any artifacts
   script:
