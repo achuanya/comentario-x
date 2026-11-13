@@ -60,27 +60,29 @@ context('Config Manager', () => {
         it('shows config items', () => {
             cy.loginViaApi(USERS.root, pagePathStatic);
 
-            // Check the items
-            cy.get('app-static-config #staticConfigItems').as('cfgItems').dlTexts().should('matrixMatch', [
-                ['Base Comentario URL',                     Cypress.config().baseUrl + '/'],
-                ['Base documentation URL',                  BASE_DOCS_URL],
-                ['Terms of Service URL',                    `${BASE_DOCS_URL}/en/legal/tos/`],
-                ['Privacy Policy URL',                      `${BASE_DOCS_URL}/en/legal/privacy/`],
-                ['Comentario version',                      ['1.2.3', 'No upgrade available.']],
-                ['Build date',                              REGEXES.datetime],
-                ['Current server time',                     REGEXES.datetime],
-                ['Database version',                        'Multigalactic DB v417'],
-                ['Default UI language ID',                  'en'],
-                ['Homepage content URL',                    HOME_CONTENT_URL],
-                ['Configured federated identity providers', ['Apple', 'Facebook', 'GitHub', 'GitLab', 'Google', 'Twitter']],
-                ['Max. number of items per page',           '25'],
-                ['Live update enabled',                     'Yes'],
-                ['Page view statistics enabled',            'Yes'],
-                ['Max. number of days in statistics',       '30'],
-                ['Outbound webhooks enabled',               'Yes'],
-                ['Available UI languages',                  Object.entries(UI_LANGUAGES).map(([k, v]) => k+v)],
-                ['Enabled extensions',                      ['Akismet', 'APILayer SpamChecker', 'Perspective']],
-            ]);
+            // Plugins are whatever the backend has loaded, and the row is only there if there are any
+            cy.request('/api/config/versions').its('body.plugins').then((plugins?: {id: string; version: string}[]) =>
+                cy.get('app-static-config #staticConfigItems').as('cfgItems').dlTexts().should('matrixMatch', [
+                    ['Base Comentario URL',                     Cypress.config().baseUrl + '/'],
+                    ['Base documentation URL',                  BASE_DOCS_URL],
+                    ['Terms of Service URL',                    `${BASE_DOCS_URL}/en/legal/tos/`],
+                    ['Privacy Policy URL',                      `${BASE_DOCS_URL}/en/legal/privacy/`],
+                    ['Comentario version',                      ['1.2.3', 'No upgrade available.']],
+                    ['Build date',                              REGEXES.datetime],
+                    ['Current server time',                     REGEXES.datetime],
+                    ['Database version',                        'Multigalactic DB v417'],
+                    ...(plugins?.length ? [['Plugins', plugins.map(p => `${p.id} ${p.version}`)]] : []),
+                    ['Default UI language ID',                  'en'],
+                    ['Homepage content URL',                    HOME_CONTENT_URL],
+                    ['Configured federated identity providers', ['Apple', 'Facebook', 'GitHub', 'GitLab', 'Google', 'Twitter']],
+                    ['Max. number of items per page',           '25'],
+                    ['Live update enabled',                     'Yes'],
+                    ['Page view statistics enabled',            'Yes'],
+                    ['Max. number of days in statistics',       '30'],
+                    ['Outbound webhooks enabled',               'Yes'],
+                    ['Available UI languages',                  Object.entries(UI_LANGUAGES).map(([k, v]) => k+v)],
+                    ['Enabled extensions',                      ['Akismet', 'APILayer SpamChecker', 'Perspective']],
+                ]));
 
             // Check clickable links
             const anchorOpts = {newTab: true, noOpener: true, noReferrer: true, noFollow: false};

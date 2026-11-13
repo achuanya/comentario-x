@@ -136,6 +136,7 @@ describe('VersionService', () => {
         });
 
         it('escapes the versions in the message', () => {
+            // noinspection HtmlRequiredAltAttribute,HtmlDeprecatedAttribute
             setup(true, {...base, current: '1.2.3 <i>dev</i>', latestRelease: {...release, name: '<img src=x onerror="alert(1)"> & Co'}, isUpgradable: true});
             expect(lastNotice().messageHtml).toBe(
                 'A new Comentario release <strong>&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; Co</strong> is available ' +
