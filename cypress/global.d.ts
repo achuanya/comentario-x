@@ -294,7 +294,8 @@ declare namespace Cypress {
         isAt(expected: string | RegExp | IsAtObjectWithUnderscore, options?: IsAtOptions): Chainable<string>;
 
         /**
-         * Assert the document title is the given page title followed by the product name, such as "Log in - Comentario".
+         * Assert the document title is the given page title followed by the product name, prefixed with the instance
+         * label the backend is started with, such as "[e2e] Log in - Comentario".
          * @param expected Page title. If omitted, the title must be just the product name.
          */
         hasTitle(expected?: string): Chainable<string>;

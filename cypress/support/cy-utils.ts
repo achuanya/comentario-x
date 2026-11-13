@@ -40,6 +40,9 @@ export const BASE_DOCS_URL: string = Cypress.expose('baseDocsUrl') ?? 'https://e
 /** Homepage content URL the backend is started with, overridable the same way as BASE_DOCS_URL. */
 export const HOME_CONTENT_URL: string = Cypress.expose('homeContentUrl') ?? `${BASE_DOCS_URL}/en/embed/front-page/`;
 
+/** Instance label the backend is started with, which prefixes page titles. Overridable like BASE_DOCS_URL. */
+export const INSTANCE_LABEL: string = Cypress.expose('instanceLabel') ?? 'e2e';
+
 /** Paths in the administration UI. */
 export const PATHS = {
     home: '/en/',

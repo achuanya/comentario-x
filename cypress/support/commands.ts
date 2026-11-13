@@ -2,7 +2,7 @@
 
 import JQueryWithSelector = Cypress.JQueryWithSelector;
 import CommentButton = Cypress.CommentButton;
-import { COOKIES, DOMAINS, PATHS, WEBHOOK_SINK_URL } from './cy-utils';
+import { COOKIES, DOMAINS, INSTANCE_LABEL, PATHS, WEBHOOK_SINK_URL } from './cy-utils';
 import { EmbedPage } from './page-objects/embed.page';
 
 const { config, $ } = Cypress;
@@ -79,7 +79,7 @@ Cypress.Commands.add('isAt', (expected: string | RegExp | Cypress.IsAtObjectWith
 }));
 
 Cypress.Commands.add('hasTitle', (expected?: string) =>
-    cy.title().should('eq', expected ? `${expected} - Comentario` : 'Comentario'));
+    cy.title().should('eq', `[${INSTANCE_LABEL}] ` + (expected ? `${expected} - Comentario` : 'Comentario')));
 
 Cypress.Commands.add(
     'isLoggedIn',
