@@ -64,6 +64,10 @@ Some messages have a blank in them that the application fills in — a user's na
 
 The name says what goes there, so a translation is free to put it wherever the language needs it, and to use it more than once. A name that doesn't exist (e.g. a typo, or one invented for the translation) isn't an error the build catches: it shows up in the message as `<no value>`, so it's worth copying rather than retyping.
 
+## Missing translations
+
+A message missing from a translation falls back to its English (`en.yaml`) version. To see which messages a translation lacks, start the server with the `--log.missing-i18n` [option](/configuration/backend/static) and at least the `info` log level (e.g. `-v`): it lists the IDs of the missing messages for every language on startup. Without that option, only their count per language is logged, at the `debug` level.
+
 ## Process
 
 If you'd like to contribute your own translation for a language that is missing, follow these steps:

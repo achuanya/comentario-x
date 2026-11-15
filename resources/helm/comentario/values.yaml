@@ -76,6 +76,7 @@ comentario:
   #  level: debug
   #  noColour: false
   #  fullIPs: false
+  #  missingI18n: false
   #db:
   #  maxIdleConns: 10
   #stats:

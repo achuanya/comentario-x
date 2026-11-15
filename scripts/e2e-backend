@@ -100,6 +100,7 @@ echo "Using secrets file: $secrets"
 echo "Starting $build_dir/comentario"
 "$build_dir/comentario" $comentario_args \
     --log.level=debug \
+    --log.missing-i18n \
     --port=8080 \
     --static-path="$build_dir/frontend" \
     --secrets="$secrets" \

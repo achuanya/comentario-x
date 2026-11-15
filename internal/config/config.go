@@ -65,9 +65,10 @@ func (c *InstanceConfiguration) Validate() error {
 
 // LoggingConfiguration stores logging configuration
 type LoggingConfiguration struct {
-	Level    string `long:"level"     yaml:"level"    description:"Log verbosity level"      env:"LEVEL"     default:"warning" choice:"warning" choice:"info" choice:"debug"`
-	NoColour bool   `long:"no-colour" yaml:"noColour" description:"Disable log colouring"    env:"NO_COLOUR"`
-	FullIPs  bool   `long:"full-ips"  yaml:"fullIPs"  description:"Log IP addresses in full" env:"FULL_IPS"`
+	Level       string `long:"level"        yaml:"level"                 description:"Log verbosity level"             env:"LEVEL"        default:"warning" choice:"warning" choice:"info" choice:"debug"`
+	NoColour    bool   `long:"no-colour"    yaml:"noColour"              description:"Disable log colouring"           env:"NO_COLOUR"`
+	FullIPs     bool   `long:"full-ips"     yaml:"fullIPs"               description:"Log IP addresses in full"        env:"FULL_IPS"`
+	MissingI18n bool   `long:"missing-i18n" yaml:"missingI18n,omitempty" description:"Log IDs of missing translations" env:"MISSING_I18N"`
 }
 
 // Validate the configuration

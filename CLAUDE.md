@@ -2,9 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Ground rules
+## Conventions
 
-**Never commit.** Committing is the user's job alone: do not run `git commit`, `git push`, `git tag`, `git merge`, `git rebase`, or anything else that writes to the repository history or the remote — not on your own initiative, and not as a "finishing touch" after a change. Make the changes in the working tree, report what you did, and leave staging and committing to the user. The only exception is an explicit, in-the-moment instruction from the user to commit something specific.
+* **Never commit.** Committing is the user's job alone: do not run `git commit`, `git push`, `git tag`, `git merge`, `git rebase`, or anything else that writes to the repository history or the remote — not on your own initiative, and not as a "finishing touch" after a change. Make the changes in the working tree, report what you did, and leave staging and committing to the user; also propose a commit message. The only exception is an explicit, in-the-moment instruction from the user to commit something specific.
+* Commit messages are prefixed by area: `be:`, `fe:`, `e2e:`, `i18n:` etc.
+* Don't specify Co-Authored-By, Claude-Session or a similar header.
 
 ## What this is
 

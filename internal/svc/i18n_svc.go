@@ -202,18 +202,25 @@ func (svc *i18nService) Init() error {
 			}
 		}
 
-		// Log an info message for missing translations
-		if len(missingIDs) > 0 && logger.IsEnabledFor(logging.INFO) {
-			slices.Sort(missingIDs)
-			logger.Infof("Language %q is missing messages with following IDs:", lang)
-			for _, id := range missingIDs {
-				logger.Infof(" • %s", id)
+		// Log missing translations: list their IDs if requested, otherwise only their count
+		switch {
+		case len(missingIDs) == 0:
+			// Nothing's missing
+		case config.ServerConfig.Logging.MissingI18n:
+			if logger.IsEnabledFor(logging.INFO) {
+				slices.Sort(missingIDs)
+				logger.Infof("Language %q is missing messages with following IDs:", lang)
+				for _, id := range missingIDs {
+					logger.Infof(" • %s", id)
+				}
 			}
+		default:
+			logger.Debugf("Language %q is missing %d message(s)", lang, len(missingIDs))
 		}
 	}
 
-	// Add a doc link in case there was any missing translation
-	if missing {
+	// Add a doc link in case there was any missing translation listed
+	if missing && config.ServerConfig.Logging.MissingI18n {
 		logger.Infof(
 			"💡 If you're willing to improve a translation, please refer to %s/en/contributing/i18n/backend/",
 			strings.TrimSuffix(config.ServerConfig.BaseDocsURL, "/"))
