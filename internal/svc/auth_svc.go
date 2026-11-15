@@ -9,13 +9,16 @@ import (
 
 	oaerrors "github.com/go-openapi/errors"
 	"github.com/google/uuid"
+	"github.com/op/go-logging"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/util"
 )
 
 var (
-	ErrSessionHeaderMissing = errors.New("session auth header missing in request")
+	ErrSessionHeaderMissing   = errors.New("session auth header missing in request")
+	ErrSessionCookieInvalid   = errors.New("malformed session cookie")
+	ErrUserCannotAuthenticate = errors.New("user isn't allowed to authenticate")
 
 	ErrUnauthorised  = oaerrors.New(http.StatusUnauthorized, "Unauthorized")
 	ErrInternalError = oaerrors.New(http.StatusInternalServerError, "Internal Server Error")
@@ -95,12 +98,44 @@ func (svc *authService) AuthenticateUserByCookieHeader(headerValue string) (*dat
 	u, err := svc.GetUserBySessionCookie(r)
 	if err != nil {
 		// Authentication failed
-		logger.Warningf("Failed to authenticate user: %v", err)
+		if lvl, ok := cookieAuthFailureLevel(err); ok {
+			const msg = "Failed to authenticate user by session cookie: %v"
+			switch lvl {
+			case logging.DEBUG:
+				logger.Debugf(msg, err)
+			case logging.INFO:
+				logger.Infof(msg, err)
+			default:
+				logger.Warningf(msg, err)
+			}
+		}
 		return nil, ErrUnauthorised
 	}
 
 	// Succeeded
 	return u, nil
+}
+
+// cookieAuthFailureLevel returns the level to log the given cookie authentication failure at, and whether to log it at
+// all. Requests without a valid session are routine (the Cookie header is there whenever any cookie is, the language
+// one included), so only a user denied despite a valid session, or a server-side failure, is worth more than Debug
+func cookieAuthFailureLevel(err error) (logging.Level, bool) {
+	switch {
+	// No session cookie at all: not logged in
+	case errors.Is(err, http.ErrNoCookie):
+		return 0, false
+
+	// Malformed cookie, or a session that's expired or unknown
+	case errors.Is(err, ErrSessionCookieInvalid), errors.Is(err, ErrNotFound):
+		return logging.DEBUG, true
+
+	// Valid session, but the user is locked, banned, or similar
+	case errors.Is(err, ErrUserCannotAuthenticate):
+		return logging.INFO, true
+	}
+
+	// Anything else is a server-side failure
+	return logging.WARNING, true
 }
 
 // AuthenticateUserBySessionHeader tries to fetch the user owning the session contained in the X-User-Session header
@@ -173,7 +208,11 @@ func (svc *authService) FetchUserSessionIDFromCookie(r *http.Request) (*uuid.UUI
 	}
 
 	// Decode and parse the value
-	return svc.ExtractUserSessionIDs(cookie.Value)
+	userID, sessionID, err := svc.ExtractUserSessionIDs(cookie.Value)
+	if err != nil {
+		return nil, nil, fmt.Errorf("%w: %w", ErrSessionCookieInvalid, err)
+	}
+	return userID, sessionID, nil
 }
 
 // GetUserBySessionCookie parses the session cookie contained in the given request and returns the corresponding user
@@ -192,7 +231,7 @@ func (svc *authService) GetUserBySessionCookie(r *http.Request) (*data.User, err
 
 	// Verify the user is allowed to authenticate
 	if errm := svc.UserCanAuthenticate(user, true); errm != nil {
-		return nil, errm.Error()
+		return nil, fmt.Errorf("%w: user %s: %w", ErrUserCannotAuthenticate, &user.ID, errm.Error())
 	}
 
 	// Succeeded
