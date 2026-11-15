@@ -145,11 +145,18 @@ func parseUUIDPtr(pid *strfmt.UUID) (*uuid.UUID, *exmodels.Error) {
 	return u, nil
 }
 
-// newError logs the provided error and returns an Error made from it
+// newError logs the provided error and returns an Error made from it. Only a server-side (5xx) failure is logged as an
+// error: a 4xx one, such as a missing object or an overly long comment, is the client's doing and only worth a debug
+// entry
 func newError(err error) *exmodels.Error {
 	if err == nil {
 		panic("newError(): err cannot be nil")
 	}
-	logger.Errorf("Error response: %v", err)
-	return exmodels.ErrorFrom(err)
+	e := exmodels.ErrorFrom(err)
+	if code := e.StatusCode(); code >= http.StatusInternalServerError {
+		logger.Errorf("Error response (%d): %v", code, err)
+	} else {
+		logger.Debugf("Error response (%d): %v", code, err)
+	}
+	return e
 }

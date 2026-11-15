@@ -29,6 +29,14 @@ func (e *Error) Error() error {
 	return errors.New(e.String())
 }
 
+// StatusCode returns the HTTP status code the error is responded with, blaming it on the client unless set otherwise
+func (e *Error) StatusCode() int {
+	if e.Status == 0 {
+		return http.StatusBadRequest
+	}
+	return e.Status
+}
+
 // String returns a user-friendly error description
 func (e *Error) String() string {
 	s := e.Message
@@ -58,14 +66,8 @@ func (e *Error) WithStatus(status int) *Error {
 }
 
 func (e *Error) WriteResponse(writer http.ResponseWriter, producer runtime.Producer) {
-	// Blame it on the client by default
-	code := e.Status
-	if code == 0 {
-		code = http.StatusBadRequest
-	}
-
 	// Write out header
-	writer.WriteHeader(code)
+	writer.WriteHeader(e.StatusCode())
 
 	// Write out the error content
 	if err := producer.Produce(writer, e); err != nil {
