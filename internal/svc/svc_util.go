@@ -60,16 +60,17 @@ func translateDBErrors(op string, errs ...error) error {
 		return nil
 	}
 
-	// Log the operation and the error
-	logger.Errorf("%s: DB error: %v", op, err)
-
 	// Translate the DB error into a functional one
 	switch {
-	// Not found
+	// Not found: a missing row is a functional outcome (typically a stale ID, or a race with a concurrent deletion)
+	// rather than a database failure, so it's only worth a debug entry
 	case errors.Is(err, sql.ErrNoRows):
+		logger.Debugf("%s: no rows: %v", op, err)
 		return ErrNotFound
+
 	// Any other database error
 	default:
+		logger.Errorf("%s: DB error: %v", op, err)
 		return err
 	}
 }

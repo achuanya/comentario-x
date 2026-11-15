@@ -15,6 +15,7 @@ import (
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"github.com/markbates/goth"
+	"github.com/op/go-logging"
 	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
@@ -138,9 +139,9 @@ func authOauthCallback(req *http.Request, reqParams url.Values, providerID strin
 		} else if signature, err := hex.DecodeString(s); err != nil {
 			return att.fail(nonIntSSO, "hmac: invalid hex encoding", err)
 		} else if secBytes, err := domain.SSOSecretBytes(); err != nil {
-			return att.fail(nonIntSSO, "domain SSO secret: invalid hex encoding", err)
+			return att.fail(nonIntSSO, "domain SSO secret: invalid hex encoding", oauthMisconfigured(err))
 		} else if secBytes == nil {
-			return att.fail(nonIntSSO, "domain SSO secret not set", nil)
+			return att.fail(nonIntSSO, "domain SSO secret not set", oauthMisconfigured(nil))
 		} else if !hmac.Equal(signature, util.HMACSign(payloadBytes, secBytes)) {
 			return att.fail(nonIntSSO, "hmac: signature verification failed", nil)
 		}
@@ -426,8 +427,10 @@ func AuthOauthInit(params api_general.AuthOauthInitParams) middleware.Responder 
 	if dID := conv.Value(params.Domain); dID != "" {
 		var errm *exmodels.Error
 		domain, errm = domainGet(dID)
-		if errm != nil {
+		if errm != nil && errm.StatusCode() >= http.StatusInternalServerError {
 			return oauthFailureInternal(false, errm.Error())
+		} else if errm != nil {
+			return oauthFailure(false, "internal error", errm.Error())
 		}
 		host = domain.Host
 	}
@@ -475,7 +478,7 @@ func AuthOauthInit(params api_general.AuthOauthInitParams) middleware.Responder 
 		// Parse the SSO URL
 		ssoURL, err := util.ParseAbsoluteURL(domain.SSOURL, true, false)
 		if err != nil {
-			return oauthFailure(nonIntSSO, "failed to parse SSO URL", err)
+			return oauthFailure(nonIntSSO, "failed to parse SSO URL", oauthMisconfigured(err))
 		}
 
 		// Add the token and its HMAC signature to the SSO URL
@@ -484,9 +487,9 @@ func AuthOauthInit(params api_general.AuthOauthInitParams) middleware.Responder 
 		if tokenBytes, err := token.ValueBytes(); err != nil {
 			return oauthFailure(false, "failed to parse token value", err)
 		} else if secBytes, err := domain.SSOSecretBytes(); err != nil {
-			return oauthFailure(false, "failed to parse domain SSO secret", err)
+			return oauthFailure(false, "failed to parse domain SSO secret", oauthMisconfigured(err))
 		} else if secBytes == nil {
-			return oauthFailure(false, "domain SSO secret not set", nil)
+			return oauthFailure(false, "domain SSO secret not set", oauthMisconfigured(nil))
 		} else {
 			q.Set("hmac", hex.EncodeToString(util.HMACSign(tokenBytes, secBytes)))
 		}
@@ -594,8 +597,42 @@ func (a *oauthAttempt) record(outcome intf.AuditOutcome, reason string) {
 	auditThrottled(nil, a.req, e, outcome)
 }
 
+// errOAuthMisconfigured marks an OAuth failure caused by the domain's or server's configuration
+var errOAuthMisconfigured = errors.New("misconfiguration")
+
+// oauthInternalError marks an OAuth failure as internal, leaving the wrapped error's message as is
+type oauthInternalError struct{ error }
+
+func (e oauthInternalError) Unwrap() error { return e.error }
+
+// oauthMisconfigured marks the given error (which can be nil) as an OAuth failure caused by the domain's or server's
+// configuration, rather than by the user, and hence worth an operator's attention
+func oauthMisconfigured(err error) error {
+	if err == nil {
+		return errOAuthMisconfigured
+	}
+	return fmt.Errorf("%w: %w", errOAuthMisconfigured, err)
+}
+
+// oauthFailureLevel returns the level to log the given OAuth failure at. A failure is normally the user's doing (a
+// cancelled login, an expired auth session, a bad token), so it's only logged as info; for a non-interactive login,
+// which is expected to fail when the user isn't logged in at the provider, as debug. A misconfiguration is worth a
+// warning, and an internal failure an error
+func oauthFailureLevel(nonInteractive bool, err error) logging.Level {
+	switch {
+	case errors.As(err, new(oauthInternalError)):
+		return logging.ERROR
+	case errors.Is(err, errOAuthMisconfigured):
+		return logging.WARNING
+	case nonInteractive:
+		return logging.DEBUG
+	}
+	return logging.INFO
+}
+
 // oauthFailure returns either a generic "Unauthorized" responder (in case of interactive authentication), with the
-// given message in the details, or a postMessage responder (for non-interactive auth), and logs the passed error.
+// given message in the details, or a postMessage responder (for non-interactive auth), and logs the passed error at the
+// level oauthFailureLevel() picks for it.
 // The reason it's handled this way is that logging may expose actual (confidential) error details, whereas the response
 // is kept generic. If err == nil, a new error is constructed using the message; this use case assumes there are no
 // additional details available to be logged.
@@ -604,7 +641,18 @@ func oauthFailure(nonInteractive bool, message string, err error) middleware.Res
 	if err == nil {
 		err = errors.New(message)
 	}
-	logger.Warningf("%s OAuth failed: %s: %v", util.If(nonInteractive, "Non-interactive", "Interactive"), message, err)
+	const format = "%s OAuth failed: %s: %v"
+	mode := util.If(nonInteractive, "Non-interactive", "Interactive")
+	switch oauthFailureLevel(nonInteractive, err) {
+	case logging.ERROR:
+		logger.Errorf(format, mode, message, err)
+	case logging.WARNING:
+		logger.Warningf(format, mode, message, err)
+	case logging.INFO:
+		logger.Infof(format, mode, message, err)
+	default:
+		logger.Debugf(format, mode, message, err)
+	}
 	var resp middleware.Responder
 	if nonInteractive {
 		resp = postNonInteractiveLoginResponse(message)
@@ -629,7 +677,7 @@ func oauthFailure(nonInteractive bool, message string, err error) middleware.Res
 
 // oauthFailureInternal calls oauthFailure for an internal error
 func oauthFailureInternal(nonInteractive bool, err error) middleware.Responder {
-	return oauthFailure(nonInteractive, "internal error", err)
+	return oauthFailure(nonInteractive, "internal error", oauthInternalError{err})
 }
 
 // validateAuthSessionState verifies the session token initially submitted, if any, is matching the one returned with

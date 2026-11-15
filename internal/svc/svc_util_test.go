@@ -3,6 +3,7 @@ package svc
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"testing"
 )
 
@@ -17,6 +18,7 @@ func Test_translateDBErrors(t *testing.T) {
 		{"Empty errors", []error{}, nil},
 		{"Multiple nils", []error{nil, nil, nil, nil, nil, nil, nil}, nil},
 		{"NotFound error", []error{sql.ErrNoRows}, ErrNotFound},
+		{"Wrapped NotFound error", []error{fmt.Errorf("ExecOne: %w", sql.ErrNoRows)}, ErrNotFound},
 		{"Other DB error", []error{sql.ErrConnDone}, sql.ErrConnDone},
 		{"Custom error", []error{ouch}, ouch},
 		{"Multiple errors", []error{ouch, sql.ErrNoRows, sql.ErrConnDone}, ouch},

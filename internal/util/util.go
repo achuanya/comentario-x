@@ -134,7 +134,9 @@ func DecompressGzip(data []byte) ([]byte, error) {
 	if r, err := gzip.NewReader(bytes.NewReader(data)); err != nil {
 		return nil, err
 	} else {
-		defer LogError(r.Close, "DecompressGzip, r.Close()")
+		// Close() only reports the decompression error ReadAll() returns anyway (and the reader holds no resources), so
+		// logging it would only log the input being corrupt twice
+		defer func() { _ = r.Close() }()
 		if b, err := io.ReadAll(r); err != nil {
 			return nil, err
 		} else {

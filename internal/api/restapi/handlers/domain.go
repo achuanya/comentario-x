@@ -228,7 +228,7 @@ func DomainImport(params api_general.DomainImportParams, user *data.User) middle
 		return exmodels.ErrorInvalidInputData.WithDetails("unsupported binary data format")
 	}
 	if err != nil {
-		logger.Warningf("DomainImport(): failed to decompress data: %v", err)
+		logger.Debugf("DomainImport(): failed to decompress data: %v", err)
 		return exmodels.ErrorInvalidInputData.WithDetails("decompression failed")
 	}
 

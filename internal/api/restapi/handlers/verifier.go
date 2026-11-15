@@ -172,7 +172,7 @@ func (v *verifier) DomainPageCanUpdatePathTo(page *data.DomainPage, newPath stri
 func (v *verifier) DomainHostCanBeAdded(host string) *exmodels.Error {
 	// Validate the host
 	if ok, _, _ := util.IsValidHostPort(host); !ok {
-		logger.Warningf("DomainNew(): %q is not a valid host[:port]", host)
+		logger.Debugf("DomainNew(): %q is not a valid host[:port]", host)
 		return exmodels.ErrorInvalidPropertyValue.WithDetails(host)
 	}
 

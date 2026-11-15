@@ -162,6 +162,9 @@ func TestDecompressGzip(t *testing.T) {
 	}{
 		{"nil", nil, nil, true},
 		{"faulty", []byte{0xff, 0xff, 0x00}, nil, true},
+		// Valid header, but the compressed stream is broken: the failure surfaces while reading, not on opening
+		{"corrupt body", mustHexDecode("1f8b08000000000000ffffffffffffffff"), nil, true},
+		{"truncated", mustHexDecode("1f8b08000000000000ffaa562a4b2d2acecccf53b232"), nil, true},
 		{
 			"empty",
 			mustHexDecode("1f8b08000000000000ff010000ffff0000000000000000"),
