@@ -173,10 +173,13 @@ func DomainGet(params api_general.DomainGetParams, user *data.User) middleware.R
 		return newError(err)
 	}
 
-	// Prepare a list of extensions
+	// Prepare a list of extensions, stripping their configuration according to the user's authorisation level
 	exts, err := svc.Services.DomainService(nil).ListDomainExtensions(&d.ID)
 	if err != nil {
 		return newError(err)
+	}
+	for i, ex := range exts {
+		exts[i] = ex.CloneWithClearance(user.IsSuperuser, du.IsAnOwner())
 	}
 
 	// If the user is a superuser, fetch domain attributes

@@ -1456,6 +1456,16 @@ func (de *DomainExtension) ConfigParams() map[string]string {
 	return params
 }
 
+// CloneWithClearance returns a clone of the extension with a limited set of properties, depending on the specified
+// authorisations. The configuration may hold API keys and other secrets, so only a superuser or a domain owner gets it
+func (de *DomainExtension) CloneWithClearance(isSuperuser, isOwner bool) *DomainExtension {
+	c := *de
+	if !isSuperuser && !isOwner {
+		c.Config = ""
+	}
+	return &c
+}
+
 // HasDefaultConfig returns whether the extension has a configuration matching the default
 func (de *DomainExtension) HasDefaultConfig() bool {
 	if ex, ok := DomainExtensions[de.ID]; ok && strings.TrimSpace(de.Config) == ex.Config {

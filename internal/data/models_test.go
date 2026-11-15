@@ -379,6 +379,44 @@ func TestDomain_CloneWithClearance(t *testing.T) {
 	}
 }
 
+func TestDomainExtension_CloneWithClearance(t *testing.T) {
+	de := DomainExtension{
+		ID:          "akismet",
+		Name:        "Akismet",
+		Config:      "apiKey=s3cret",
+		KeyRequired: true,
+		KeyProvided: true,
+		Enabled:     true,
+	}
+	stripped := de
+	stripped.Config = ""
+	tests := []struct {
+		name  string
+		super bool
+		owner bool
+		want  *DomainExtension
+	}{
+		{"regular user", false, false, &stripped},
+		{"superuser   ", true, false, &de},
+		{"owner       ", false, true, &de},
+		{"super&owner ", true, true, &de},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := de.CloneWithClearance(tt.super, tt.owner)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("CloneWithClearance() = %v, want %v", got, tt.want)
+			}
+			if got == &de {
+				t.Error("CloneWithClearance() returned the original instead of a clone")
+			}
+		})
+	}
+	if de.Config != "apiKey=s3cret" {
+		t.Errorf("CloneWithClearance() modified the original: Config = %q", de.Config)
+	}
+}
+
 func TestDomainPage_DisplayTitle(t *testing.T) {
 	tests := []struct {
 		name  string

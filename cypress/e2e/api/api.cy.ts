@@ -162,4 +162,53 @@ context('API', () => {
             });
         });
     });
+
+    context('domain extension config', () => {
+
+        const url = `/api/domains/${DOMAINS.localhost.id}`;
+
+        before(() => {
+            // Configure an extension, holding an API key, as the domain owner
+            cy.loginViaApi(USERS.ace);
+            cy.request(url).then(r => {
+                // Send the domain back, minus its read-only properties
+                const domain = {...r.body.domain};
+                ['id', 'createdTime', 'isReadonly', 'ssoSecretConfigured', 'countComments', 'countViews', 'rootUrl']
+                    .forEach(k => delete domain[k]);
+                cy.request('PUT', url, {
+                    domain,
+                    configuration:   r.body.configuration.map(({key, value}: {key: string; value: string}) => ({key, value})),
+                    federatedIdpIds: r.body.federatedIdpIds,
+                    extensions:      [{id: 'akismet', config: 'apiKey=s3cret'}],
+                }).its('status').should('eq', 200);
+            });
+        });
+
+        /** Fetch the domain as the given user and return its extensions. */
+        const getExtensions = (user: typeof USERS.ace) => {
+            cy.loginViaApi(user);
+            return cy.request(url).then(r => {
+                expect(r.status).eq(200);
+                return r.body.extensions;
+            });
+        };
+
+        [
+            {name: 'moderator',           user: USERS.king},
+            {name: 'commenter',           user: USERS.commenterTwo},
+            {name: 'read-only commenter', user: USERS.commenterThree},
+        ]
+            .forEach(({name, user}) =>
+                it(`hides it from a ${name}`, () =>
+                    getExtensions(user).then(exts => {
+                        expect(exts.map((e: any) => e.id)).deep.eq(['akismet']);
+                        expect(exts[0]).not.to.have.property('config');
+                    })));
+
+        it('returns it to the owner', () =>
+            getExtensions(USERS.ace).its('0.config').should('eq', 'apiKey=s3cret'));
+
+        it('returns it to a superuser', () =>
+            getExtensions(USERS.root).its('0.config').should('eq', 'apiKey=s3cret'));
+    });
 });
