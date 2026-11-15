@@ -19,7 +19,21 @@ const (
 	wsPongWait       = 60 * time.Second      // Time allowed to read the next pong message from the peer
 	wsPingInterval   = (wsPongWait * 9) / 10 // Interval for pinging the peer. Must be shorter than wsPongWait
 	wsMaxMessageSize = 2999                  // Maximum allowed incoming/outgoing message size. Must accommodate a complete wsMsgPayload
+	wsLimitWarnEvery = time.Minute           // Minimum interval between two warnings about the client limit being reached
 )
+
+var (
+	ErrWSInactive     = errors.New("websockets service isn't active")
+	ErrWSLimitReached = errors.New("maximum number of websocket clients is reached")
+)
+
+// wsExpectedCloseCodes lists the close codes that signify a regular disconnection of the peer, which isn't worth logging
+var wsExpectedCloseCodes = []int{
+	websocket.CloseNormalClosure,    // The peer closed the connection deliberately
+	websocket.CloseGoingAway,        // The peer navigated away or is shutting down
+	websocket.CloseNoStatusReceived, // The peer closed the connection without a code, as in a bare WebSocket.close()
+	websocket.CloseAbnormalClosure,  // The connection dropped without a close frame
+}
 
 // WebSocketsService is a service interface for managing WebSocket subscriptions
 type WebSocketsService interface {
@@ -50,8 +64,10 @@ type wsMsgPayload struct {
 
 // webSocketsService is a blueprint WebSocketsService implementation
 type webSocketsService struct {
-	active     bool               // Whether the service has been started
+	active     atomic.Bool        // Whether the service has been started
 	numClients atomic.Int64       // Number of connected clients
+	numRefused atomic.Int64       // Number of clients refused due to the client limit since the last warning about it
+	lastWarned atomic.Int64       // Time (Unix nanoseconds) of the last warning about the client limit
 	clients    map[*wsClient]bool // Map of all registered clients
 	send       chan *wsMsgPayload // Channel accepting messages for the clients
 	register   chan *wsClient     // Register requests from the clients
@@ -71,22 +87,23 @@ func newWebSocketsService() *webSocketsService {
 }
 
 func (svc *webSocketsService) Active() bool {
-	return svc.active
+	return svc.active.Load()
 }
 
 func (svc *webSocketsService) Add(w http.ResponseWriter, r *http.Request) error {
 	logger.Debug("webSocketsService.Add()")
 
 	// Make sure the service is running
-	if !svc.active {
+	if !svc.active.Load() {
 		svc.error(w, http.StatusForbidden)
-		return errors.New("cannot Add: service isn't active")
+		return ErrWSInactive
 	}
 
 	// Make sure the maximum number of clients hasn't been exceeded
 	if i := config.ServerConfig.LiveUpdate.MaxClients; svc.numClients.Load() >= i {
 		svc.error(w, http.StatusTooManyRequests)
-		return fmt.Errorf("cannot Add: maximum number of clients (%d) is reached", i)
+		svc.warnLimitReached(i)
+		return fmt.Errorf("%w (%d)", ErrWSLimitReached, i)
 	}
 
 	// Upgrade the request to a websocket
@@ -94,8 +111,7 @@ func (svc *webSocketsService) Add(w http.ResponseWriter, r *http.Request) error 
 	var upgrader = websocket.Upgrader{
 		ReadBufferSize:  1024,
 		WriteBufferSize: 1024,
-		// We have to allow any origin so that webpages can initiate a websocket subscriptions
-		CheckOrigin: func(*http.Request) bool { return true },
+		CheckOrigin:     func(*http.Request) bool { return true }, // Allow any origin to let webpages initiate a websocket subscription
 	}
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
@@ -123,7 +139,7 @@ func (svc *webSocketsService) Run() error {
 	logger.Debug("webSocketsService.Run()")
 
 	// Run the worker routine in the background
-	svc.active = true
+	svc.active.Store(true)
 	go svc.run()
 	return nil
 }
@@ -132,7 +148,7 @@ func (svc *webSocketsService) Send(domainID, commentID, parentCommentID *uuid.UU
 	logger.Debugf("webSocketsService.Send(%s, %s, %s, %q, %q)", domainID, commentID, parentCommentID, path, action)
 
 	// Make sure the service is running
-	if !svc.active {
+	if !svc.active.Load() {
 		logger.Error("cannot Send: webSocketsService isn't active")
 		return
 	}
@@ -149,15 +165,14 @@ func (svc *webSocketsService) Send(domainID, commentID, parentCommentID *uuid.UU
 
 func (svc *webSocketsService) Shutdown() {
 	logger.Debugf("webSocketsService.Shutdown()")
-	if svc.active {
-		svc.active = false
+	if svc.active.CompareAndSwap(true, false) {
 		close(svc.quit)
 	}
 }
 
 // addClient adds a new client
 func (svc *webSocketsService) addClient(c *wsClient) {
-	logger.Debug("webSocketsService.addClient(?)") // Makes no sense to log client data as it's still pristine and hence indistinguishable
+	logger.Debug("webSocketsService.addClient(?)") // Useless to log client data as it's still pristine and hence indistinguishable
 	svc.clients[c] = true
 }
 
@@ -168,8 +183,12 @@ func (svc *webSocketsService) error(w http.ResponseWriter, code int) {
 	http.Error(w, http.StatusText(code), code)
 }
 
-// removeClient removes a registered client
+// removeClient removes a registered client. A client can get here twice: once evicted by sendMessage, and once more
+// when its read loop ends, so a client that's no longer registered is ignored
 func (svc *webSocketsService) removeClient(c *wsClient) {
+	if !svc.clients[c] {
+		return
+	}
 	logger.Debugf("webSocketsService.removeClient(%s)", c)
 
 	// Close the client's connection channel
@@ -211,11 +230,26 @@ func (svc *webSocketsService) sendMessage(m *wsMsgPayload) {
 		select {
 		// Send the message
 		case c.send <- m:
-		// Failed to send (channel closed)
+		// The client's buffer is full, meaning it doesn't keep up: drop it
 		default:
 			svc.removeClient(c)
 		}
 	}
+}
+
+// warnLimitReached logs a warning about the client limit being reached, at most once per wsLimitWarnEvery, reporting
+// the number of clients refused since the previous warning
+func (svc *webSocketsService) warnLimitReached(maxClients int64) {
+	svc.numRefused.Add(1)
+	now := time.Now().UnixNano()
+	last := svc.lastWarned.Load()
+	if now-last < int64(wsLimitWarnEvery) || !svc.lastWarned.CompareAndSwap(last, now) {
+		return
+	}
+	logger.Warningf(
+		"Maximum number of websocket clients (%d) is reached, %d connection(s) refused since the last warning",
+		maxClients,
+		svc.numRefused.Swap(0))
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -245,7 +279,7 @@ func (c *wsClient) handleIncoming(data []byte) {
 	// Try to unmarshal the JSON payload. Ignore the message if this fails
 	var msg wsMsgPayload
 	if err := json.Unmarshal(data, &msg); err != nil {
-		logger.Errorf("wsClient.handleIncoming/Unmarshal: %v", err)
+		logger.Debugf("%s.handleIncoming: ignoring malformed message: %v", c, err)
 		return
 	}
 
@@ -301,9 +335,9 @@ func (c *wsClient) readMessages() {
 		// Read the next message
 		_, m, err := c.conn.ReadMessage()
 		if err != nil {
-			// Log if it's an unexpected error
-			if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
-				logger.Warningf("%s.readMessages: unexpected error from ReadMessage(): %v", c, err)
+			// Anything but a regular disconnection is the peer's or the network's doing, so only worth a debug entry
+			if !websocket.IsCloseError(err, wsExpectedCloseCodes...) {
+				logger.Debugf("%s.readMessages: ReadMessage() failed: %v", c, err)
 			}
 			return
 		}
@@ -351,9 +385,9 @@ func (c *wsClient) writeMessages() {
 				return
 			}
 
-			// Send the message
+			// Send the message. A failure here is normally a dead connection (a marshalling error is logged as such)
 			if err := c.handleOutgoing(msg); err != nil {
-				logger.Warningf("%s.writeMessages/handleOutgoing: %v", c, err)
+				logger.Debugf("%s.writeMessages/handleOutgoing: %v", c, err)
 				return
 			}
 

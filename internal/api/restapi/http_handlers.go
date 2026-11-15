@@ -309,9 +309,10 @@ func webSocketsHandler(next http.Handler) http.Handler {
 
 			// For now, we only support websockets subscription on the comment list
 			if strings.HasPrefix(p, util.WebSocketsPath+"comments") {
-				// Hand over to the websockets service
+				// Hand over to the websockets service. A failure is the client's doing (e.g. not a websocket request,
+				// service disabled), or the client limit reported by the service itself
 				if err := svc.Services.WebSocketsService().Add(w, r); err != nil {
-					logger.Warningf("Failed to accept websocket connection: %v", err)
+					logger.Debugf("Failed to accept websocket connection: %v", err)
 				}
 				return
 			}
