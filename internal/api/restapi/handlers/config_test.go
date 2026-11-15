@@ -280,26 +280,57 @@ func TestConfigDynamicUpdate(t *testing.T) {
 	}
 }
 
-func TestConfigExtensionsGet(t *testing.T) {
-	orig := data.DomainExtensions
-	t.Cleanup(func() { data.DomainExtensions = orig })
-	data.DomainExtensions = map[models.DomainExtensionID]*data.DomainExtension{
-		"zeta":  {ID: "zeta", Name: "Zeta", Enabled: true, KeyRequired: true},
-		"alpha": {ID: "alpha", Name: "Alpha", Config: "a=1", Enabled: true, KeyRequired: true, KeyProvided: true},
-		"off":   {ID: "off", Name: "Off"},
-		"mid":   {ID: "mid", Name: "Mid", Enabled: true},
+// mockDomainExtensionRegistry is a svc.DomainExtensionRegistry stub serving the given extensions as available
+type mockDomainExtensionRegistry struct {
+	exts []*data.DomainExtension // Available extensions, in the order List() returns them
+}
+
+func (m *mockDomainExtensionRegistry) Find(id models.DomainExtensionID) *data.DomainExtension {
+	for _, de := range m.exts {
+		if de.ID == id {
+			c := *de
+			c.Config = de.DefaultConfig()
+			return &c
+		}
 	}
+	return nil
+}
+
+func (m *mockDomainExtensionRegistry) List() []*data.DomainExtension {
+	res := make([]*data.DomainExtension, len(m.exts))
+	for i, de := range m.exts {
+		res[i] = m.Find(de.ID)
+	}
+	return res
+}
+
+func (m *mockDomainExtensionRegistry) Register(models.DomainExtensionID, bool) error {
+	panic("not implemented")
+}
+
+func TestConfigExtensionsGet(t *testing.T) {
+	param := data.DomainExtensionParam{Name: "a", Type: models.DomainExtensionParamTypeNumber, Default: "1", Min: new(0.0)}
+	setupServices(t, &mockServiceManager{domainExtReg: &mockDomainExtensionRegistry{exts: []*data.DomainExtension{
+		{ID: "alpha", Name: "Alpha", Kind: models.DomainExtensionKindCommentScanner, KeyRequired: true, KeyProvided: true, Params: []data.DomainExtensionParam{param}},
+		{ID: "mid", Name: "Mid", Kind: models.DomainExtensionKindCaptcha},
+		{ID: "zeta", Name: "Zeta", Kind: models.DomainExtensionKindCommentScanner, KeyRequired: true},
+	}}})
 
 	r, ok := ConfigExtensionsGet(api_general.ConfigExtensionsGetParams{}, regularUser).(*api_general.ConfigExtensionsGetOK)
 	if !ok {
 		t.Fatalf("got response %T, want OK", r)
 	}
 
-	// Only enabled extensions are listed, by ID, and an extension only requires a key when none is provided globally
+	// The available extensions are listed as the registry returns them, with their default config, kind and params, and
+	// an extension only requires a key when none is provided globally
 	want := []*models.DomainExtension{
-		{ID: "alpha", Name: "Alpha", Config: "a=1", RequiresKey: new(false)},
-		{ID: "mid", Name: "Mid", RequiresKey: new(false)},
-		{ID: "zeta", Name: "Zeta", RequiresKey: new(true)},
+		{
+			ID: "alpha", Name: "Alpha", Kind: models.DomainExtensionKindCommentScanner, Exclusive: new(false), Config: "a=1",
+			RequiresKey: new(false),
+			Params:      []*models.DomainExtensionParam{{Name: new("a"), Type: models.DomainExtensionParamTypeNumber, Default: "1", Min: new(0.0)}},
+		},
+		{ID: "mid", Name: "Mid", Kind: models.DomainExtensionKindCaptcha, Exclusive: new(true), RequiresKey: new(false), Params: []*models.DomainExtensionParam{}},
+		{ID: "zeta", Name: "Zeta", Kind: models.DomainExtensionKindCommentScanner, Exclusive: new(false), RequiresKey: new(true), Params: []*models.DomainExtensionParam{}},
 	}
 	if got := r.Payload.Extensions; !reflect.DeepEqual(got, want) {
 		t.Errorf("extensions = %v, want %v", got, want)

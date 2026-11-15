@@ -21,9 +21,9 @@ The extension allows to specify a threshold for marking a comment as spam.
 
 <div class="table-responsive">
 
-| Key         | Description                       | Default value  |
-|-------------|-----------------------------------|:--------------:|
-| `apiKey`    | APILayer API key                  |                |
-| `threshold` | Minimum score to consider as spam |       5        |
+| Key         | Description                                     | Default value  |
+|-------------|-------------------------------------------------|:--------------:|
+| `apiKey`    | APILayer API key                                |                |
+| `threshold` | Minimum score to consider as spam, from 1 to 10 |       5        |
 {.table .table-striped}
 </div>

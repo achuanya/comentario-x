@@ -42,8 +42,8 @@ type CommentScanner interface {
 // PerlustrationService is a collection of CommentScanners that allows to scan comments against those of them enabled
 // for the given domain
 type PerlustrationService interface {
-	// Init the service
-	Init()
+	// Init the service, registering the comment scanner extensions with the given registry
+	Init(reg DomainExtensionRegistry) error
 	// NeedsModeration returns whether the given comment needs to be moderated, and if so, the reason for that
 	NeedsModeration(
 		req *http.Request, comment *data.Comment, domain *data.Domain, page *data.DomainPage, user *data.User,
@@ -57,7 +57,7 @@ type perlustrationService struct {
 	scanners []CommentScanner
 }
 
-func (svc *perlustrationService) Init() {
+func (svc *perlustrationService) Init(reg DomainExtensionRegistry) error {
 	// Akismet
 	ak := config.SecretsConfig.Extensions.Akismet
 	if !ak.Disable {
@@ -79,12 +79,13 @@ func (svc *perlustrationService) Init() {
 		svc.scanners = append(svc.scanners, &apiLayerSpamCheckerScanner{apiScanner{apiKey: asck.Key}})
 	}
 
-	// Enable/update corresponding extensions in the config
+	// Make the corresponding extensions available
 	for _, scanner := range svc.scanners {
-		x := data.DomainExtensions[scanner.ID()]
-		x.Enabled = true
-		x.KeyProvided = scanner.KeyProvided()
+		if err := reg.Register(scanner.ID(), scanner.KeyProvided()); err != nil {
+			return err
+		}
 	}
+	return nil
 }
 
 func (svc *perlustrationService) NeedsModeration(
@@ -444,7 +445,7 @@ func (s *apiLayerSpamCheckerScanner) Scan(config map[string]string, ctx *comment
 	client := &http.Client{}
 	rq, err := http.NewRequest(
 		"POST",
-		fmt.Sprintf("https://api.apilayer.com/spamchecker?threshold=%s", config["threshold"]),
+		"https://api.apilayer.com/spamchecker?threshold="+url.QueryEscape(config["threshold"]),
 		strings.NewReader(ctx.Comment.Markdown))
 	if err != nil {
 		return false, "", err

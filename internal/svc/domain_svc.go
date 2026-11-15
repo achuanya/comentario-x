@@ -457,18 +457,16 @@ func (svc *domainService) ListDomainExtensions(domainID *uuid.UUID) ([]*data.Dom
 		return nil, translateDBErrors("domainService.ListDomainExtensions/ScanStructs", err)
 	}
 
-	// Filter extensions by only keeping those known and enabled globally
+	// Filter extensions by only keeping those available on this instance
+	reg := Services.DomainExtensionRegistry()
 	var res []*data.DomainExtension
 	for _, r := range dbRecs {
-		if ext, ok := data.DomainExtensions[r.ID]; ok && ext.Enabled {
-			res = append(res, &data.DomainExtension{
-				ID:          r.ID,
-				Name:        ext.Name,
-				Config:      util.If(r.Config == "", ext.Config, r.Config), // Empty config means default config
-				KeyRequired: ext.KeyRequired,
-				KeyProvided: ext.KeyProvided,
-				Enabled:     true,
-			})
+		if ext := reg.Find(r.ID); ext != nil {
+			// Empty config means default config, which the found extension already carries
+			if r.Config != "" {
+				ext.Config = r.Config
+			}
+			res = append(res, ext)
 		}
 	}
 

@@ -538,6 +538,71 @@ definitions:
         readOnly: true
         description: Whether the extension requires an API key at domain level
         x-omitempty: false
+      kind:
+        $ref: "#/definitions/domainExtensionKind"
+        readOnly: true
+        description: Extension kind
+      exclusive:
+        type: boolean
+        readOnly: true
+        description: Whether at most one extension of this kind can be enabled for a domain
+        x-omitempty: false
+      params:
+        type: array
+        readOnly: true
+        description: Parameters the extension's configuration accepts
+        items:
+          $ref: "#/definitions/domainExtensionParam"
+
+  domainExtensionKind:
+    description: Domain extension kind
+    type: string
+    enum:
+      - commentScanner
+      - captcha
+    x-isnullable: false
+
+  domainExtensionParam:
+    description: Parameter accepted by a domain extension configuration
+    type: object
+    required:
+      - name
+      - type
+    properties:
+      name:
+        type: string
+        description: Parameter name, i.e. the key in a key=value line
+        example: apiKey
+      type:
+        $ref: "#/definitions/domainExtensionParamType"
+        description: Parameter value type
+      default:
+        type: string
+        description: Default value, if any
+      secret:
+        type: boolean
+        description: Whether the value is a secret, which is masked whenever the configuration is returned
+        x-omitempty: false
+      public:
+        type: boolean
+        description: Whether the value may be disclosed to the embedded comments
+        x-omitempty: false
+      min:
+        type: number
+        description: Minimum value of a number parameter, if limited
+        x-nullable: true
+      max:
+        type: number
+        description: Maximum value of a number parameter, if limited
+        x-nullable: true
+
+  domainExtensionParamType:
+    description: Domain extension parameter value type
+    type: string
+    enum:
+      - string
+      - number
+    x-isnullable: false
 
   domainExtensionId:
     description: Domain extension ID

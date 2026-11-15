@@ -12,7 +12,7 @@ import { SpinnerDirective } from '../../../tools/_directives/spinner.directive';
 import { DomainEditGeneralComponent } from './domain-edit-general/domain-edit-general.component';
 import { DomainEditAuthComponent } from './domain-edit-auth/domain-edit-auth.component';
 import { DomainEventService } from '../../_services/domain-event.service';
-import { ConfiguredDomainExtension, DEFAULT_DOMAIN_EDIT_AUTH_MODEL, DEFAULT_DOMAIN_EDIT_GENERAL_MODEL, DEFAULT_DOMAIN_EDIT_MODERATION_MODEL, DomainEditModel } from './domain-edit-model';
+import { clearExtensionSecrets, ConfiguredDomainExtension, DEFAULT_DOMAIN_EDIT_AUTH_MODEL, DEFAULT_DOMAIN_EDIT_GENERAL_MODEL, DEFAULT_DOMAIN_EDIT_MODERATION_MODEL, DomainEditModel } from './domain-edit-model';
 import { SubmitFormDirective } from '../../../tools/_directives/submit-form.directive';
 import { Schemas } from '../../../../_utils/schemas';
 import { DomainEditModerationComponent } from './domain-edit-moderation/domain-edit-moderation.component';
@@ -101,8 +101,16 @@ export class DomainEditComponent {
         // Disable federated IdPs that are turned off on the domain
         Object.keys(federatedIdps).filter(id => !meta.federatedIdpIds?.includes(id)).forEach(id => federatedIdps[id] = false);
 
-        // Enable and reconfigure extensions configured for the domain
-        meta.extensions?.forEach(ex => extensions[ex.id] = {enabled: true, config: ex.config ?? ''});
+        // Enable and reconfigure extensions configured for the domain. A clone has no stored secrets to keep, so clear
+        // the (masked) secret values
+        const available = resValue(this.rsExtensions, []);
+        meta.extensions?.forEach(ex => {
+            const config = ex.config ?? '';
+            extensions[ex.id] = {
+                enabled: true,
+                config:  this.isNew ? clearExtensionSecrets(config, available.find(a => a.id === ex.id)?.params) : config,
+            };
+        });
 
         // Initialise the data model from the current domain
         return {

@@ -61,6 +61,8 @@ type ServiceManager interface {
 	DomainAttrStore(tx *persistence.DatabaseTx) xintf.AttrStore
 	// DomainConfigService returns an instance of DomainConfigService
 	DomainConfigService(tx *persistence.DatabaseTx) DomainConfigService
+	// DomainExtensionRegistry returns the DomainExtensionRegistry singleton
+	DomainExtensionRegistry() DomainExtensionRegistry
 	// DomainService returns an instance of DomainService
 	DomainService(tx *persistence.DatabaseTx) DomainService
 	// DynConfigService returns an instance of DynConfigService
@@ -146,6 +148,7 @@ type serviceManager struct {
 	ptfMu         sync.Mutex                         // Mutex for ptf
 	cleanSvc      CleanupService                     // Cleanup service singleton
 	domCfgCache   *domainConfigCache                 // Domain config cache singleton
+	domExtReg     *domainExtensionRegistry           // Domain extension registry singleton
 	dynCfgSvc     DynConfigService                   // Dynamic config service singleton
 	i18nSvc       I18nService                        // I18n service singleton
 	mailSvc       MailService                        // Mail service singleton
@@ -161,6 +164,7 @@ type serviceManager struct {
 func newServiceManager() *serviceManager {
 	sm := &serviceManager{
 		domCfgCache: newDomainConfigCache(),
+		domExtReg:   newDomainExtensionRegistry(),
 		i18nSvc:     newI18nService(),
 		mailSvc:     newMailService(),
 		perlSvc:     &perlustrationService{},
@@ -219,6 +223,10 @@ func (m *serviceManager) DomainAttrStore(tx *persistence.DatabaseTx) xintf.AttrS
 
 func (m *serviceManager) DomainConfigService(tx *persistence.DatabaseTx) DomainConfigService {
 	return newDomainConfigService(m.domCfgCache, tx, m.db)
+}
+
+func (m *serviceManager) DomainExtensionRegistry() DomainExtensionRegistry {
+	return m.domExtReg
 }
 
 func (m *serviceManager) DomainService(tx *persistence.DatabaseTx) DomainService {
@@ -313,7 +321,9 @@ func (m *serviceManager) Initialise() {
 	}
 
 	// Init content scanners
-	m.perlSvc.Init()
+	if err = m.perlSvc.Init(m.domExtReg); err != nil {
+		logger.Fatalf("Failed to initialise comment scanners: %v", err)
+	}
 
 	// Initiate a DB connection
 	if m.db, err = persistence.InitDB(); err != nil {

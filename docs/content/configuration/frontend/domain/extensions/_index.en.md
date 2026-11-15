@@ -26,6 +26,8 @@ The `Extensions` tab of the `Edit domain` page provides configuration for domain
 * Extension configuration is provided per-domain, in the form of linebreak-separated `key=value` pairs.
 * Empty lines and lines starting with a `#` are ignored.
 * An extension can be enabled for the domain unless it's explicitly disabled in the [static system configuration](/configuration/backend/secrets).
+* The configuration is checked when you save the domain: every key must be one the extension supports, given at most once, and a number must lie within the range the extension allows. A key with an empty value (such as `apiKey=`) is left unset.
+* Only the domain's owners and superusers can see the configuration. Secret values, such as API keys, are always shown hidden as `********`. Leave a hidden value as it is to keep it, or replace it to set a new one. When you clone a domain, its hidden values are cleared, so enter them again for the new domain.
 
 Also, an extension typically needs an API key registered on the corresponding service. The API key can be provided in two ways:
 

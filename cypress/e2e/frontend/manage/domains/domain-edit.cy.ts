@@ -518,11 +518,11 @@ context('Domain Edit page', () => {
                 cy.get('@tabExtensions').click();
                 makeExtensionsAliases();
                 cy.get('@extAkismetEnabled')                                    .clickLabel();
-                cy.get('app-domain-edit #extension-akismet-config')             .setValue('name=akismet\nfoo=bar');
+                cy.get('app-domain-edit #extension-akismet-config')             .setValue('apiKey=s3cret');
                 cy.get('@extApiLayerEnabled')                                   .clickLabel();
-                cy.get('app-domain-edit #extension-apiLayer-spamChecker-config').setValue('name=apiLayer-spamChecker\nbaz=42');
+                cy.get('app-domain-edit #extension-apiLayer-spamChecker-config').setValue('# Stricter\nthreshold=3');
                 cy.get('@extPerspectiveEnabled')                                .clickLabel();
-                cy.get('app-domain-edit #extension-perspective-config')         .setValue('name=perspective\nabc=xyz');
+                cy.get('app-domain-edit #extension-perspective-config')         .setValue('toxicity=0.3\nthreat=0.9');
 
                 // Save the new domain
                 cy.get('app-domain-edit button[type=submit]').click().buttonDone('data-saved');
@@ -787,11 +787,11 @@ context('Domain Edit page', () => {
                 cy.get('@tabExtensions').click();
                 makeExtensionsAliases();
                 cy.get('@extAkismetEnabled')                                    .clickLabel();
-                cy.get('app-domain-edit #extension-akismet-config')             .setValue('name=akismet\nfoo=bar');
+                cy.get('app-domain-edit #extension-akismet-config')             .setValue('apiKey=s3cret');
                 cy.get('@extApiLayerEnabled')                                   .clickLabel();
-                cy.get('app-domain-edit #extension-apiLayer-spamChecker-config').setValue('name=apiLayer-spamChecker\nbaz=42');
+                cy.get('app-domain-edit #extension-apiLayer-spamChecker-config').setValue('# Stricter\nthreshold=3');
                 cy.get('@extPerspectiveEnabled')                                .clickLabel();
-                cy.get('app-domain-edit #extension-perspective-config')         .setValue('name=perspective\nabc=xyz');
+                cy.get('app-domain-edit #extension-perspective-config')         .setValue('toxicity=0.3\nthreat=0.9');
                 cy.get('app-domain-edit button[type=submit]').click().buttonDone('data-saved');
                 cy.isAt(PATHS.manage.domains.id(DOMAINS.localhost.id).props);
 
@@ -909,11 +909,14 @@ context('Domain Edit page', () => {
                 cy.contains('app-domain-edit li[ngbnavitem]', 'Extensions').click();
                 makeExtensionsAliases();
                 cy.get('@extAkismetEnabled')                                    .should('be.checked');
-                cy.get('app-domain-edit #extension-akismet-config')             .should('have.value', 'name=akismet\nfoo=bar');
+                cy.get('app-domain-edit #extension-akismet-config')             .should('have.value', 'apiKey=********'); // Secret is masked
                 cy.get('@extApiLayerEnabled')                                   .should('be.checked');
-                cy.get('app-domain-edit #extension-apiLayer-spamChecker-config').should('have.value', 'name=apiLayer-spamChecker\nbaz=42');
+                cy.get('app-domain-edit #extension-apiLayer-spamChecker-config').should('have.value', '# Stricter\nthreshold=3');
                 cy.get('@extPerspectiveEnabled')                                .should('be.checked');
-                cy.get('app-domain-edit #extension-perspective-config')         .should('have.value', 'name=perspective\nabc=xyz');
+                cy.get('app-domain-edit #extension-perspective-config')         .should('have.value', 'toxicity=0.3\nthreat=0.9');
+
+                // Saving again with the masked secret as is keeps the stored value
+                cy.get('app-domain-edit button[type=submit]').click().buttonDone('data-saved');
 
                 // Go to the domain list and verify the domain is updated
                 cy.sidebarClick('Domains', PATHS.manage.domains);
@@ -921,6 +924,46 @@ context('Domain Edit page', () => {
                 cy.texts('#domain-list .domain-name')              .should('arrayMatch', ['Big Time']);
                 cy.texts('#domain-list app-domain-user-role-badge').should('arrayMatch', ['Owner']);
             });
+        });
+    });
+    context('for cloning existing domain', () => {
+
+        const domainUrl = `/api/domains/${DOMAINS.localhost.id}`;
+
+        beforeEach(() => {
+            // Configure two extensions for the source domain, one of them holding an API key
+            cy.loginViaApi(USERS.ace);
+            cy.request(domainUrl).then(r => {
+                const domain = {...r.body.domain};
+                ['id', 'createdTime', 'isReadonly', 'ssoSecretConfigured', 'countComments', 'countViews', 'rootUrl']
+                    .forEach(k => delete domain[k]);
+                cy.request('PUT', domainUrl, {
+                    domain,
+                    configuration:   r.body.configuration.map(({key, value}: {key: string; value: string}) => ({key, value})),
+                    federatedIdpIds: r.body.federatedIdpIds,
+                    extensions:      [{id: 'akismet', config: 'apiKey=s3cret'}, {id: 'perspective', config: 'toxicity=0.3'}],
+                }).its('status').should('eq', 200);
+            });
+        });
+
+        it('clears the secrets of extensions, which aren\'t copied over', () => {
+            cy.intercept('POST', '/api/domains').as('postDomain');
+            cy.loginViaApi(USERS.ace, PATHS.manage.domains.id(DOMAINS.localhost.id).clone);
+            makeAliases(false);
+            makeGeneralAliases();
+            cy.get('@host').setValue('clone.example.com');
+
+            // The secret is cleared, everything else is kept
+            cy.get('@tabExtensions').click();
+            makeExtensionsAliases();
+            cy.get('@extAkismetEnabled')                            .should('be.checked');
+            cy.get('app-domain-edit #extension-akismet-config')     .should('have.value', 'apiKey=');
+            cy.get('@extPerspectiveEnabled')                        .should('be.checked');
+            cy.get('app-domain-edit #extension-perspective-config') .should('have.value', 'toxicity=0.3');
+
+            // The clone saves fine
+            cy.get('@btnSubmit').click().buttonDone('data-saved');
+            cy.wait('@postDomain').its('response.statusCode').should('eq', 200);
         });
     });
 });
