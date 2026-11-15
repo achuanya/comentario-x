@@ -123,9 +123,16 @@ func (svc *webSocketsService) Add(w http.ResponseWriter, r *http.Request) error 
 	// occur in a while)
 	svc.numClients.Add(1)
 
-	// Register a new client
+	// Register a new client, unless the service has shut down in the meantime
 	c := &wsClient{wss: svc, conn: conn, send: make(chan *wsMsgPayload, 100)}
-	svc.register <- c
+	select {
+	case svc.register <- c:
+		// Proceed
+	case <-svc.quit:
+		svc.numClients.Add(-1)
+		_ = conn.Close()
+		return ErrWSInactive
+	}
 
 	// Start the client's reader and writer loops in the background
 	go c.readMessages()
@@ -153,13 +160,17 @@ func (svc *webSocketsService) Send(domainID, commentID, parentCommentID *uuid.UU
 		return
 	}
 
-	// Push a new message to the send channel
-	svc.send <- &wsMsgPayload{
+	// Push a new message to the send channel, dropping it if the service shuts down in the meantime
+	select {
+	case svc.send <- &wsMsgPayload{
 		DomainID:        *domainID,
 		CommentID:       commentID,
 		ParentCommentID: parentCommentID,
 		Path:            path,
 		Action:          action,
+	}:
+	case <-svc.quit:
+		// The service's been shut down, ignore the message
 	}
 }
 
@@ -215,9 +226,13 @@ func (svc *webSocketsService) run() {
 		case m := <-svc.send:
 			svc.sendMessage(m)
 
-		// Shutting down
+		// Shutting down: disconnect all clients. Closing a client's send channel makes its writer send a close frame
+		// and close the connection, which in turn ends its reader
 		case <-svc.quit:
 			logger.Debugf("webSocketsService: shutting down")
+			for c := range svc.clients {
+				svc.removeClient(c)
+			}
 			return
 		}
 	}
@@ -347,9 +362,13 @@ func (c *wsClient) readMessages() {
 	}
 }
 
-// shutdown closes the websocket connection and deregisters the client
+// shutdown closes the websocket connection and deregisters the client. Once the service has shut down, nothing reads
+// the unregister channel anymore, and there's nothing to deregister from either
 func (c *wsClient) shutdown() {
-	c.wss.unregister <- c
+	select {
+	case c.wss.unregister <- c:
+	case <-c.wss.quit:
+	}
 	_ = c.conn.Close()
 }
 

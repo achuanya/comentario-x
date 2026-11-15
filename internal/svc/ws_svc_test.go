@@ -1,8 +1,15 @@
 package svc
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"runtime"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/gorilla/websocket"
+	"gitlab.com/comentario/comentario/internal/config"
 )
 
 func Test_webSocketsService_removeClient_twice(t *testing.T) {
@@ -73,5 +80,57 @@ func Test_webSocketsService_warnLimitReached(t *testing.T) {
 	}
 	if svc.lastWarned.Load() < time.Now().Add(-time.Second).UnixNano() {
 		t.Error("lastWarned isn't updated after the interval")
+	}
+}
+
+func Test_webSocketsService_Shutdown_disconnectsClients(t *testing.T) {
+	defer func(n int64) { config.ServerConfig.LiveUpdate.MaxClients = n }(config.ServerConfig.LiveUpdate.MaxClients)
+	config.ServerConfig.LiveUpdate.MaxClients = 10
+
+	svc := newWebSocketsService()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := svc.Add(w, r); err != nil {
+			t.Errorf("Add() failed: %v", err)
+		}
+	}))
+	defer srv.Close()
+
+	// Take the goroutine baseline before the service's worker starts, as that one also has to exit on shutdown
+	baseline := runtime.NumGoroutine()
+	if err := svc.Run(); err != nil {
+		t.Fatalf("Run() failed: %v", err)
+	}
+
+	// Connect a client and wait until it's registered
+	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+	if err != nil {
+		t.Fatalf("Dial() failed: %v", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
+	waitFor(t, "client registration", func() bool { return svc.numClients.Load() == 1 })
+
+	// On shutdown, the client must get disconnected
+	svc.Shutdown()
+	_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if _, _, err := conn.ReadMessage(); !websocket.IsCloseError(err, websocket.CloseNoStatusReceived) {
+		t.Errorf("ReadMessage() after Shutdown() = %v, want a close", err)
+	}
+	if n := svc.numClients.Load(); n != 0 {
+		t.Errorf("numClients after Shutdown() = %d, want 0", n)
+	}
+
+	// The worker and the client's server-side reader and writer must all exit rather than hang on the unregister channel
+	waitFor(t, "client goroutines to exit", func() bool { return runtime.NumGoroutine() <= baseline })
+}
+
+// waitFor polls cond until it holds, failing the test if it doesn't within 2 seconds
+func waitFor(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(2 * time.Second); !cond(); {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
