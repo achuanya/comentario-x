@@ -38,6 +38,8 @@
 - {id: auditAuthLoginFailed,        translation: 'Failed to sign in'}
 - {id: auditAuthLoginFailedSummary, translation: '{{ .count }} more failed sign-in attempts not recorded individually'}
 - {id: auditAuthLogout,             translation: 'Signed out'}
+- {id: auditCaptchaFailed,          translation: 'Failed CAPTCHA verification'}
+- {id: auditCaptchaFailedSummary,   translation: '{{ .count }} more failed CAPTCHA verifications not recorded individually'}
 - {id: auditCommentApprove,         translation: 'Approved comment'}
 - {id: auditCommentDelete,          translation: 'Deleted comment'}
 - {id: auditCommentEdit,            translation: 'Edited comment'}
@@ -121,6 +123,7 @@
 - {id: dlgTitleUserSettings,        translation: 'User settings'}
 - {id: domainAuthUnconfigured,      translation: 'This domain has no authentication method available. You cannot add new comments.'}
 - {id: error,                       translation: 'Error'}
+- {id: errorCaptchaFailed,          translation: 'Could not verify you are not a bot. Please try again.'}
 - {id: errorUnknown,                translation: 'Unknown error'}
 - {id: errorUnknownHost,            translation: 'This domain is not registered in Comentario'}
 - {id: fieldComment,                translation: 'Comment'}

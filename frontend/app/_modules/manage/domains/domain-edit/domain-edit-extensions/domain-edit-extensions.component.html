@@ -1,6 +1,6 @@
 <!-- Info -->
 <app-notice key="domain-edit.extensions" dismissal="persist" docLink="configuration/frontend/domain/extensions/"
-            class="my-2" i18n>Extensions allow to engage external services for spam and toxicity checking in comments.</app-notice>
+            class="my-2" i18n>Extensions check comments for spam and toxicity, and protect the domain from bots with a CAPTCHA.</app-notice>
 
 <!-- Iterate extensions enabled globally, grouped by kind -->
 @for (group of groups(); track group.kind) {
@@ -29,8 +29,8 @@
                            (change)="enabledChanged(e, $any($event.target).checked)">
                     <label class="form-check-label" [for]="htmlId + '-enabled'">{{ e.name }}</label>
                 </div>
-                <!-- Extension config, only when enabled -->
-                @if (!exTree.config().hidden()) {
+                <!-- Extension config, only when enabled and there's anything to configure -->
+                @if (!exTree.config().hidden() && e.params?.length) {
                     <div class="mb-3 ps-4">
                         <label class="form-check-label colon" [for]="htmlId + '-config'" i18n>Configuration</label>
                         <textarea [formField]="exTree.config" [id]="htmlId + '-config'" class="form-control font-monospace"

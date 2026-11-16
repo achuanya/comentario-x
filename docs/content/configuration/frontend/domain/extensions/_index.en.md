@@ -11,15 +11,21 @@ tags:
     - spam
     - toxicity
     - moderation
+    - CAPTCHA
 seeAlso:
     - /configuration/frontend/domain
     - /configuration/frontend/domain/moderation
     - /configuration/backend/secrets
 ---
 
-The `Extensions` tab of the `Edit domain` page provides configuration for domain extensions. **Extensions** are external services that can be used for inspecting comments for spam or toxic content (such as insults or threats).
+The `Extensions` tab of the `Edit domain` page provides configuration for domain extensions. **Extensions** are services that protect the domain from unwanted content and bots.
 
 <!--more-->
+
+There are two kinds of extensions:
+
+* **Spam and toxicity checking** extensions inspect comments for spam or toxic content (such as insults or threats), using an external service. Any number of them can be enabled at a time.
+* **CAPTCHA** extensions make a visitor solve a challenge before performing an action a bot could perform without an account, such as commenting without registration. Only one CAPTCHA extension can be enabled at a time: turning one on turns the others off. Which actions require a CAPTCHA is set in the domain's [configuration](/configuration/backend/dynamic/domain.defaults.captcha.unregistered).
 
 ## Configuration
 
@@ -29,7 +35,7 @@ The `Extensions` tab of the `Edit domain` page provides configuration for domain
 * The configuration is checked when you save the domain: every key must be one the extension supports, given at most once, and a number must lie within the range the extension allows. A key with an empty value (such as `apiKey=`) is left unset.
 * Only the domain's owners and superusers can see the configuration. Secret values, such as API keys, are always shown hidden as `********`. Leave a hidden value as it is to keep it, or replace it to set a new one. When you clone a domain, its hidden values are cleared, so enter them again for the new domain.
 
-Also, an extension typically needs an API key registered on the corresponding service. The API key can be provided in two ways:
+Also, an extension relying on an external service typically needs an API key registered on that service. The API key can be provided in two ways:
 
 * Globally, in the [secrets config](/configuration/backend/secrets).
 * Locally (per-domain), in the extension configuration field as the `apiKey` value.

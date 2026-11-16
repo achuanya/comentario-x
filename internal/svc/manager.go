@@ -55,6 +55,8 @@ type ServiceManager interface {
 	AuthSessionService(tx *persistence.DatabaseTx) AuthSessionService
 	// AvatarService returns an instance of AvatarService
 	AvatarService(tx *persistence.DatabaseTx) AvatarService
+	// CaptchaService returns the CaptchaService singleton
+	CaptchaService() CaptchaService
 	// CommentService returns an instance of CommentService
 	CommentService(tx *persistence.DatabaseTx) CommentService
 	// DomainAttrStore returns an instance of a generic domain AttrStore
@@ -142,6 +144,7 @@ type serviceManager struct {
 	inited        bool
 	db            *persistence.Database              // Connected database instance
 	audThrottle   *auditThrottle                     // Audit throttle singleton
+	captchaSvc    *captchaService                    // CAPTCHA service singleton
 	webAvatarProc AvatarProcessor[*WebAvatarRequest] // Instance of a web avatar processor
 	gravatarProc  AvatarProcessor[*GravatarRequest]  // Instance of a Gravatar processor
 	ptf           PageTitleFetcher                   // Instance of a PageTitleFetcher (lazy-inited)
@@ -163,6 +166,7 @@ type serviceManager struct {
 
 func newServiceManager() *serviceManager {
 	sm := &serviceManager{
+		captchaSvc:  newCaptchaService(),
 		domCfgCache: newDomainConfigCache(),
 		domExtReg:   newDomainExtensionRegistry(),
 		i18nSvc:     newI18nService(),
@@ -203,6 +207,10 @@ func (m *serviceManager) AuthSessionService(tx *persistence.DatabaseTx) AuthSess
 
 func (m *serviceManager) AvatarService(tx *persistence.DatabaseTx) AvatarService {
 	return &avatarService{tx: tx, db: m.db}
+}
+
+func (m *serviceManager) CaptchaService() CaptchaService {
+	return m.captchaSvc
 }
 
 func (m *serviceManager) CommentService(tx *persistence.DatabaseTx) CommentService {
@@ -323,6 +331,11 @@ func (m *serviceManager) Initialise() {
 	// Init content scanners
 	if err = m.perlSvc.Init(m.domExtReg); err != nil {
 		logger.Fatalf("Failed to initialise comment scanners: %v", err)
+	}
+
+	// Init CAPTCHA providers
+	if err = m.captchaSvc.Init(m.domExtReg); err != nil {
+		logger.Fatalf("Failed to initialise CAPTCHA providers: %v", err)
 	}
 
 	// Initiate a DB connection

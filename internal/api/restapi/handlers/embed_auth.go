@@ -157,14 +157,19 @@ func EmbedAuthLogout(params api_embed.EmbedAuthLogoutParams, user *data.User) mi
 }
 
 func EmbedAuthSignup(params api_embed.EmbedAuthSignupParams) middleware.Responder {
-	// Extract domain ID
-	domainID, errm := parseUUID(params.Body.DomainID)
+	// Find the domain
+	domain, errm := domainGet(params.Body.DomainID)
 	if errm != nil {
 		return errm
 	}
 
 	// Verify new users are allowed
-	if errm := Verifier.LocalSignupEnabled(domainID); errm != nil {
+	if errm := Verifier.LocalSignupEnabled(&domain.ID); errm != nil {
+		return errm
+	}
+
+	// Verify the CAPTCHA, if required, before anything that could tell whether the email is registered
+	if errm := Verifier.CaptchaPassed(params.HTTPRequest, domain, svc.CaptchaActionSignup); errm != nil {
 		return errm
 	}
 

@@ -111,6 +111,16 @@ type EmbedNotification struct {
 
 //----------------------------------------------------------------------------------------------------------------------
 
+// CaptchaInfo describes the CAPTCHA in effect on a domain
+type CaptchaInfo struct {
+	validationStub
+	Provider string   `json:"provider"`          // CAPTCHA provider
+	SiteKey  string   `json:"siteKey,omitempty"` // Site key of the provider, if it needs one
+	Actions  []string `json:"actions"`           // Actions that require solving a CAPTCHA challenge
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
 // PageInfo contains information about a page displaying comments
 type PageInfo struct {
 	validationStub
@@ -151,6 +161,7 @@ type PageInfo struct {
 	MarkdownTablesEnabled       bool                         `json:"markdownTablesEnabled"`       // Whether tables are enabled in Markdown
 	NotifyNewComments           bool                         `json:"notifyNewComments"`           // Whether the current user is to be notified about new comments on the page
 	Notifications               []*EmbedNotification         `json:"notifications"`               // List of notifications to be displayed above the comments
+	Captcha                     *CaptchaInfo                 `json:"captcha,omitempty"`           // CAPTCHA in effect on the domain, nil when no action requires one
 }
 
 // AddNotification adds a notification to be displayed above the embedded comment list. The message ID is a bare one for

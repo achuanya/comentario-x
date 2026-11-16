@@ -57,6 +57,11 @@ var DomainExtensions = map[models.DomainExtensionID]*DomainExtension{
 			{Name: "threshold", Type: models.DomainExtensionParamTypeNumber, Default: "5", Min: new(1.0), Max: new(10.0)},
 		},
 	},
+	models.DomainExtensionIDComentarioDotPow: {
+		ID:   models.DomainExtensionIDComentarioDotPow,
+		Name: "Proof of work",
+		Kind: models.DomainExtensionKindCaptcha,
+	},
 }
 
 // paramAPIKey is the domain-level API key parameter, which takes precedence over the instance-level key

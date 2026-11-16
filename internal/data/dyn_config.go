@@ -197,6 +197,8 @@ const (
 	DomainConfigKeyFederatedSignupEnabled     DynConfigItemKey = "signup.enableFederated"
 	DomainConfigKeySsoSignupEnabled           DynConfigItemKey = "signup.enableSso"
 	DomainConfigKeyEmbedOriginsAllowed        DynConfigItemKey = "embed.origins.allowed"
+	DomainConfigKeyCaptchaUnregistered        DynConfigItemKey = "captcha.unregistered"
+	DomainConfigKeyCaptchaSignup              DynConfigItemKey = "captcha.signup"
 )
 
 // ConfigKeyDomainDefaultsPrefix is a prefix given to domain setting keys that turn them into global domain defaults keys
@@ -231,4 +233,6 @@ var DefaultDynInstanceConfig = DynConfigMap{
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyFederatedSignupEnabled:     {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeySsoSignupEnabled:           {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyEmbedOriginsAllowed:        {DefaultValue: "$", Datatype: ConfigDatatypeString, Section: DynConfigItemSectionMisc},
+	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCaptchaUnregistered:        {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
+	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCaptchaSignup:              {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 }

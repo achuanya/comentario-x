@@ -241,6 +241,71 @@ definitions:
       - denied
       - failed
 
+  captchaAction:
+    description: Action protected by a CAPTCHA challenge
+    type: string
+    enum:
+      - unregisteredComment
+      - signup
+    x-isnullable: false
+
+  captchaChallenge:
+    description: >
+      Proof-of-work challenge in the ALTCHA format. The client has to find the number from 0 to maxNumber for which
+      SHA-256(salt + number) equals challenge, and send the result back in the X-Comentario-Captcha header
+    type: object
+    readOnly: true
+    required:
+      - algorithm
+      - challenge
+      - maxNumber
+      - salt
+      - signature
+    properties:
+      algorithm:
+        type: string
+        description: Hash algorithm
+        example: SHA-256
+      challenge:
+        type: string
+        description: Hex-encoded hash to find the number for
+      maxNumber:
+        type: integer
+        description: Upper bound of the number to find, which sets the difficulty
+        x-omitempty: false
+      salt:
+        type: string
+        description: Salt, which also carries the challenge's expiry, action and domain
+      signature:
+        type: string
+        description: Server's signature of the challenge
+
+  captchaInfo:
+    description: CAPTCHA in effect on a domain
+    type: object
+    readOnly: true
+    required:
+      - provider
+      - actions
+    properties:
+      provider:
+        type: string
+        description: CAPTCHA provider
+        enum:
+          - pow
+      siteKey:
+        type: string
+        description: Site key of the provider, if it needs one
+      actions:
+        type: array
+        description: Actions that require solving a CAPTCHA challenge
+        items:
+          $ref: "#/definitions/captchaAction"
+    x-go-type:
+      import:
+        package: "gitlab.com/comentario/comentario/internal/api/exmodels"
+      type: "CaptchaInfo"
+
   comment:
     description: Comment residing on a page
     type: object
@@ -611,6 +676,7 @@ definitions:
       - akismet
       - perspective
       - apiLayer.spamChecker
+      - comentario.pow
     x-isnullable: false
 
   domainModNotifyPolicy:
@@ -1404,6 +1470,9 @@ definitions:
         items:
           $ref: "#/definitions/embedNotification"
         description: List of notifications to be displayed above the comments
+      captcha:
+        $ref: "#/definitions/captchaInfo"
+        description: CAPTCHA in effect on the domain, absent when no action requires one
     x-go-type:
       import:
         package: "gitlab.com/comentario/comentario/internal/api/exmodels"
@@ -2305,6 +2374,17 @@ definitions:
 
 parameters:
 
+  captchaHeader:
+    in: header
+    name: X-Comentario-Captcha
+    required: false
+    description: >
+      Solution of a CAPTCHA challenge, for an action that requires one. When the action requires a solution and the
+      header is missing, the request fails with the error captcha-required; when the solution is wrong, expired, or
+      already used, with captcha-failed. Either error carries the provider ID in its details
+    type: string
+    maxLength: 4096
+
   federatedIdpId:
     in: path
     name: provider
@@ -3145,6 +3225,7 @@ paths:
         - ApiEmbed
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -3251,6 +3332,31 @@ paths:
 
   # Comments
 
+  /embed/captcha/challenge:
+    get:
+      operationId: EmbedCaptchaChallenge
+      summary: Issue a proof-of-work CAPTCHA challenge for the given action on the given domain
+      tags:
+        - ApiEmbed
+      security: []
+      parameters:
+        - $ref: "#/parameters/queryDomainId"
+        - name: action
+          in: query
+          required: true
+          description: Action to issue the challenge for
+          type: string
+          enum:
+            - unregisteredComment
+            - signup
+      responses:
+        200:
+          description: Challenge issued
+          schema:
+            $ref: "#/definitions/captchaChallenge"
+        403:
+          $ref: "#/responses/Forbidden"
+
   /embed/comments:
     post:
       operationId: EmbedCommentList
@@ -3306,6 +3412,7 @@ paths:
       # Security will be enforced directly on the endpoint
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -5384,6 +5491,27 @@ paths:
         204:
           description: Domain's IdP list has been updated
 
+  /e2e/domains/{uuid}/extensions:
+    put:
+      operationId: E2eDomainUpdateExtensions
+      summary: Replace the extensions enabled for specified domain, without validating them
+      tags:
+        - ApiE2e
+      security: []
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+        - in: body
+          name: body
+          required: true
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/domainExtension"
+            description: Extensions enabled for the domain
+      responses:
+        204:
+          description: Domain's extensions have been updated
+
   /e2e/config/static/webhooks:
     put:
       operationId: E2eConfigStaticWebhooksUpdate
@@ -5426,6 +5554,33 @@ paths:
       responses:
         204:
           description: Webhook settings have been updated
+
+  /e2e/config/static/captcha:
+    put:
+      operationId: E2eConfigStaticCaptchaUpdate
+      summary: Override the CAPTCHA settings on-the-fly
+      tags:
+        - ApiE2e
+      security: []
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            type: object
+            description: Settings to override. Any property that isn't provided is left unchanged
+            properties:
+              maxNumber:
+                type: integer
+                x-nullable: true
+                description: Difficulty of the proof-of-work challenges issued from now on
+              passToken:
+                type: string
+                x-nullable: true
+                description: Token accepted as a solution of any challenge; empty to accept none
+      responses:
+        204:
+          description: CAPTCHA settings have been updated
 
   /e2e/webhook-sink:
     post:

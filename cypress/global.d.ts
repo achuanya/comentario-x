@@ -66,6 +66,14 @@ declare namespace Cypress {
         signatureValid: boolean;
     }
 
+    /** CAPTCHA settings that can be overridden on-the-fly. */
+    interface CaptchaConfig {
+        /** Difficulty of the proof-of-work challenges issued from now on. */
+        maxNumber?: number;
+        /** Token accepted as a solution of any challenge; empty to accept none. */
+        passToken?: string;
+    }
+
     /** Static webhook settings that can be overridden on-the-fly. */
     interface WebhookConfig {
         /** Max. number of deliveries per domain per minute. */
@@ -821,6 +829,20 @@ declare namespace Cypress {
          * @param values Settings to override. Settings not provided will be left unchanged.
          */
         backendUpdateWebhookConfig(values: WebhookConfig): Chainable<void>;
+
+        /**
+         * Override the backend's CAPTCHA settings. The settings are restored to their e2e defaults (proof-of-work
+         * challenges solved in no time, and a pass token "pass") by backendReset().
+         * @param values Settings to override. Settings not provided will be left unchanged.
+         */
+        backendUpdateCaptchaConfig(values: CaptchaConfig): Chainable<void>;
+
+        /**
+         * Replace the extensions enabled for the specified domain, without validating them.
+         * @param id ID of the domain.
+         * @param extensions Extensions to enable, with optional configuration.
+         */
+        backendUpdateDomainExtensions(id: string, extensions: {id: string; config?: string}[]): Chainable<void>;
 
         /**
          * Patch properties of the specified domain.

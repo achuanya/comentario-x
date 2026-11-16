@@ -1,6 +1,7 @@
 import { Comment, Commenter, PageInfo, Principal, UserSettings, UUID } from './models';
-import { HttpClient, HttpHeaders } from './http-client';
+import { HttpClient, HttpClientError, HttpHeaders } from './http-client';
 import { Utils } from './utils';
+import { CaptchaAction, CaptchaInfo, PowChallenge, PowSolver } from './captcha';
 
 export interface ApiErrorResponse {
     readonly id?:      string;
@@ -76,6 +77,12 @@ export class ApiService {
     /** Session token cookie name. */
     static readonly SessionTokenCookieName = 'comentario_commenter_session';
 
+    /** Name of the header carrying the solution of a CAPTCHA challenge. */
+    static readonly CaptchaHeaderName = 'X-Comentario-Captcha';
+
+    /** CAPTCHA in effect on the current domain, if any. */
+    captcha?: CaptchaInfo;
+
     /** Authenticated principal, undefined if unknown, null if unauthenticated. */
     private _principal: Principal | null | undefined;
 
@@ -91,11 +98,37 @@ export class ApiService {
     /** Callback that gets invoked when an API error occurs. */
     private _onError?: (error: any) => void;
 
+    /** Whether a CAPTCHA error is going to be handled by solving a challenge and retrying, so it's not to be reported. */
+    private captchaRetryPending = false;
+
     constructor(
         private readonly baseUrl: string,
 
     ) {
-        this.httpClient = new HttpClient(baseUrl, () => this._onBeforeRequest?.(), err => this._onError?.(err));
+        this.httpClient = new HttpClient(
+            baseUrl,
+            () => this._onBeforeRequest?.(),
+            err => {
+                if (!this.captchaRetryPending || !ApiService.isCaptchaError(err)) {
+                    this._onError?.(err);
+                }
+            });
+    }
+
+    /**
+     * Return whether the given error is one returned by the server for a missing or wrong CAPTCHA solution.
+     * @param err Error to check.
+     */
+    static isCaptchaError(err: any): boolean {
+        if (err instanceof HttpClientError && typeof err.response === 'string') {
+            try {
+                const id = JSON.parse(err.response)?.id;
+                return id === 'captcha-required' || id === 'captcha-failed';
+            } catch {
+                // Not a JSON response
+            }
+        }
+        return false;
     }
 
     set onBeforeRequest(v: typeof this._onBeforeRequest | undefined) {
@@ -235,8 +268,20 @@ export class ApiService {
      * @param url URL the user signed up on.
      */
     async authSignup(domainId: UUID, email: string, name: string, password: string, websiteUrl: string | undefined, url: string): Promise<boolean> {
-        const r = await this.httpClient.post<ApiAuthSignupResponse>('embed/auth/signup', {domainId, email, name, password, websiteUrl, url});
+        const r = await this.withCaptcha(
+            domainId,
+            'signup',
+            headers => this.httpClient.post<ApiAuthSignupResponse>('embed/auth/signup', {domainId, email, name, password, websiteUrl, url}, headers));
         return r.isConfirmed;
+    }
+
+    /**
+     * Obtain a proof-of-work CAPTCHA challenge.
+     * @param domainId ID of the current domain.
+     * @param action Action to obtain the challenge for.
+     */
+    async captchaChallenge(domainId: UUID, action: CaptchaAction): Promise<PowChallenge> {
+        return this.httpClient.get<PowChallenge>('embed/captcha/challenge?' + new URLSearchParams({domain: domainId, action}).toString());
     }
 
     /**
@@ -294,10 +339,13 @@ export class ApiService {
      * @param markdown Comment text in the Markdown format.
      */
     async commentNew(domainId: UUID, path: string, unregistered: boolean, authorName: string | undefined, parentId: UUID | undefined, markdown: string): Promise<ApiCommentNewResponse> {
-        return this.httpClient.put<ApiCommentNewResponse>(
+        const submit = (headers?: HttpHeaders) => this.httpClient.put<ApiCommentNewResponse>(
             'embed/comments',
             {domainId, path, unregistered, authorName, parentId, markdown},
-            this.addAuth());
+            this.addAuth(headers));
+
+        // Only an unregistered comment may require a CAPTCHA
+        return unregistered ? this.withCaptcha(domainId, 'unregisteredComment', submit) : submit();
     }
 
     /**
@@ -366,6 +414,47 @@ export class ApiService {
             h['X-User-Session'] = this.userSessionToken;
         }
         return h;
+    }
+
+    /**
+     * Run the given request for an action that may require solving a CAPTCHA challenge. If the action is known to
+     * require one, the challenge is solved upfront. If the server still asks for a solution, or refuses the one sent,
+     * a challenge is solved and the request is run once more.
+     * @param domainId ID of the current domain.
+     * @param action Action the request performs.
+     * @param run Function running the request with the given additional headers.
+     * @private
+     */
+    private async withCaptcha<T>(domainId: UUID, action: CaptchaAction, run: (headers: HttpHeaders) => Promise<T>): Promise<T> {
+        // Solve a challenge upfront if the action is known to require one
+        let headers: HttpHeaders = {};
+        if (this.captcha?.actions.includes(action)) {
+            headers = await this.solveCaptcha(domainId, action);
+        }
+
+        // Run the request, holding back a CAPTCHA error: it gets another chance below
+        this.captchaRetryPending = true;
+        try {
+            return await run(headers);
+        } catch (e) {
+            if (!ApiService.isCaptchaError(e)) {
+                throw e;
+            }
+        } finally {
+            this.captchaRetryPending = false;
+        }
+
+        // The server wants a (new) solution: solve a challenge and retry once
+        return run(await this.solveCaptcha(domainId, action));
+    }
+
+    /**
+     * Obtain and solve a CAPTCHA challenge for the given action, and return the header carrying the solution.
+     * @private
+     */
+    private async solveCaptcha(domainId: UUID, action: CaptchaAction): Promise<HttpHeaders> {
+        const token = await PowSolver.solve(await this.captchaChallenge(domainId, action));
+        return {[ApiService.CaptchaHeaderName]: token};
     }
 
     /**

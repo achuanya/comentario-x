@@ -1099,9 +1099,13 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
             // Configure the page in the profile bar
             this.profileBar!.pageInfo = this.pageInfo;
 
+            // Let the API know which actions require a CAPTCHA
+            this.apiService.captcha = this.pageInfo.captcha;
+
         } catch (err) {
             // Remove the page from the profile bar on error: this will disable login
             this.profileBar!.pageInfo = undefined;
+            this.apiService.captcha = undefined;
             throw err;
         }
 

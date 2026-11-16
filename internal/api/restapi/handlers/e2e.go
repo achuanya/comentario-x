@@ -135,12 +135,14 @@ func E2eConfigure(api *operations.ComentarioAPI) error {
 	// Configure API endpoints
 	e2eHandler = *hPtr
 	api.APIE2eE2eConfigDynamicUpdateHandler = api_e2e.E2eConfigDynamicUpdateHandlerFunc(E2eConfigDynamicUpdate)
+	api.APIE2eE2eConfigStaticCaptchaUpdateHandler = api_e2e.E2eConfigStaticCaptchaUpdateHandlerFunc(E2eConfigStaticCaptchaUpdate)
 	api.APIE2eE2eConfigStaticPageViewStatsUpdateHandler = api_e2e.E2eConfigStaticPageViewStatsUpdateHandlerFunc(E2eConfigStaticPageViewStatsUpdate)
 	api.APIE2eE2eConfigVersionLatestReleaseUpdateHandler = api_e2e.E2eConfigVersionLatestReleaseUpdateHandlerFunc(E2eConfigVersionLatestReleaseUpdate)
 	api.APIE2eE2eDomainPatchHandler = api_e2e.E2eDomainPatchHandlerFunc(E2eDomainPatch)
 	api.APIE2eE2eDomainConfigUpdateHandler = api_e2e.E2eDomainConfigUpdateHandlerFunc(E2eDomainConfigUpdate)
 	api.APIE2eE2eDomainUpdateAttrsHandler = api_e2e.E2eDomainUpdateAttrsHandlerFunc(E2eDomainUpdateAttrs)
 	api.APIE2eE2eDomainUpdateIdpsHandler = api_e2e.E2eDomainUpdateIdpsHandlerFunc(E2eDomainUpdateIdps)
+	api.APIE2eE2eDomainUpdateExtensionsHandler = api_e2e.E2eDomainUpdateExtensionsHandlerFunc(E2eDomainUpdateExtensions)
 	api.APIE2eE2eMailsGetHandler = api_e2e.E2eMailsGetHandlerFunc(E2eMailsGet)
 	api.APIE2eE2eOAuthFederatedLoginHandler = api_e2e.E2eOAuthFederatedLoginHandlerFunc(E2eOAuthFederatedLogin)
 	api.APIE2eE2eOAuthSSONonInteractiveHandler = api_e2e.E2eOAuthSSONonInteractiveHandlerFunc(E2eOAuthSSONonInteractive)
@@ -163,6 +165,10 @@ func E2eConfigure(api *operations.ComentarioAPI) error {
 
 // E2eInit initialises the e2e plugin
 func E2eInit() error {
+	// Make CAPTCHA challenges cheap to solve, and accept the pass token. It's only possible once the services are
+	// initialised
+	e2eCaptchaConfigReset()
+
 	return e2eHandler.Init(&e2eApp{logger: logging.MustGetLogger("e2e")})
 }
 
@@ -174,6 +180,18 @@ func E2eConfigDynamicUpdate(params api_e2e.E2eConfigDynamicUpdateParams) middlew
 
 	// Succeeded
 	return api_e2e.NewE2eConfigDynamicUpdateNoContent()
+}
+
+func E2eConfigStaticCaptchaUpdate(params api_e2e.E2eConfigStaticCaptchaUpdateParams) middleware.Responder {
+	// Override the settings, leaving out the ones the request doesn't mention
+	var maxNumber *int
+	if v := params.Body.MaxNumber; v != nil {
+		maxNumber = new(int(*v))
+	}
+	svc.Services.CaptchaService().E2eSetup(maxNumber, params.Body.PassToken)
+
+	// Succeeded
+	return api_e2e.NewE2eConfigStaticCaptchaUpdateNoContent()
 }
 
 func E2eConfigStaticPageViewStatsUpdate(params api_e2e.E2eConfigStaticPageViewStatsUpdateParams) middleware.Responder {
@@ -280,6 +298,26 @@ func E2eDomainUpdateAttrs(params api_e2e.E2eDomainUpdateAttrsParams) middleware.
 
 	// Succeeded
 	return api_e2e.NewE2eDomainUpdateAttrsNoContent()
+}
+
+func E2eDomainUpdateExtensions(params api_e2e.E2eDomainUpdateExtensionsParams) middleware.Responder {
+	// Parse domain ID
+	domainID, errm := parseUUID(params.UUID)
+	if errm != nil {
+		return errm
+	}
+
+	// Replace the extensions
+	exts := make([]*data.DomainExtension, len(params.Body))
+	for i, e := range params.Body {
+		exts[i] = &data.DomainExtension{ID: e.ID, Config: e.Config}
+	}
+	if err := svc.Services.DomainService(nil).SaveExtensions(domainID, exts); err != nil {
+		return newError(err)
+	}
+
+	// Succeeded
+	return api_e2e.NewE2eDomainUpdateExtensionsNoContent()
 }
 
 func E2eDomainUpdateIdps(params api_e2e.E2eDomainUpdateIdpsParams) middleware.Responder {
@@ -463,6 +501,7 @@ func E2eReset(api_e2e.E2eResetParams) middleware.Responder {
 	// Undo any on-the-fly static config overrides (page views are always enabled in the e2e mode)
 	config.ServerConfig.Stats.DisablePageViews = false
 	e2eWebhookConfigReset()
+	e2eCaptchaConfigReset()
 
 	// Discard the deliveries recorded by the webhook sink, and the dispatcher's rate limiting counters
 	e2eSink.clear()
@@ -476,6 +515,12 @@ func E2eReset(api_e2e.E2eResetParams) middleware.Responder {
 		return exmodels.ErrorUnknown
 	}
 	return api_e2e.NewE2eResetNoContent()
+}
+
+// e2eCaptchaConfigReset restores the CAPTCHA settings to their e2e defaults: proof-of-work challenges that take next
+// to no time to solve, and a token, "pass", that is accepted as a solution of any challenge
+func e2eCaptchaConfigReset() {
+	svc.Services.CaptchaService().E2eSetup(new(1000), new("pass"))
 }
 
 // e2eWebhookConfigReset restores the webhook settings to their e2e defaults, which differ from the production ones in

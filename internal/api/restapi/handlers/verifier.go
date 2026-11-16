@@ -10,6 +10,7 @@ import (
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"github.com/markbates/goth"
+	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
 	"gitlab.com/comentario/comentario/internal/config"
@@ -26,6 +27,9 @@ type VerifierService interface {
 	// AbsoluteURL verifies the provided string represents a valid absoluteURL. If allowHTTP is false, it must also be a
 	// secure one
 	AbsoluteURL(s string, allowHTTP bool) *exmodels.Error
+	// CaptchaPassed verifies the request carries a valid solution of a CAPTCHA challenge, if the given action on the
+	// given domain requires one
+	CaptchaPassed(r *http.Request, domain *data.Domain, action svc.CaptchaAction) *exmodels.Error
 	// DomainConfigItems verifies the passed config items are valid
 	DomainConfigItems(items []*models.DynamicConfigItem) *exmodels.Error
 	// DomainHostCanBeAdded verifies the given host is valid and not existing yet
@@ -89,6 +93,28 @@ func (v *verifier) AbsoluteURL(s string, allowHTTP bool) *exmodels.Error {
 
 	// Succeeded
 	return nil
+}
+
+func (v *verifier) CaptchaPassed(r *http.Request, domain *data.Domain, action svc.CaptchaAction) *exmodels.Error {
+	p, err := svc.Services.CaptchaService().Verify(r, &domain.ID, action)
+	var failed *svc.CaptchaFailedError
+	switch {
+	case err == nil:
+		return nil
+
+	case errors.Is(err, svc.ErrCaptchaRequired):
+		return exmodels.ErrorCaptchaRequired.WithDetails(p.Provider)
+
+	case errors.As(err, &failed):
+		// Record the failure, throttled, since anyone can cause it over and over
+		auditThrottled(
+			nil,
+			r,
+			svc.AuditDomainEvent("captcha.failed", domain, data.AuditDetails{"action": string(action), "reason": failed.Reason}),
+			intf.AuditOutcomeFailed)
+		return exmodels.ErrorCaptchaFailed.WithDetails(p.Provider)
+	}
+	return newError(err)
 }
 
 func (v *verifier) DomainConfigItems(items []*models.DynamicConfigItem) *exmodels.Error {

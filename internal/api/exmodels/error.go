@@ -77,6 +77,8 @@ func (e *Error) WriteResponse(writer http.ResponseWriter, producer runtime.Produ
 
 var (
 	ErrorBadToken              = &Error{ID: "bad-token", Message: "Token is missing or invalid", Status: http.StatusUnauthorized}
+	ErrorCaptchaFailed         = &Error{ID: "captcha-failed", Message: "CAPTCHA verification failed", Status: http.StatusForbidden}
+	ErrorCaptchaRequired       = &Error{ID: "captcha-required", Message: "CAPTCHA solution is required", Status: http.StatusForbidden}
 	ErrorDeletingLastSuperuser = &Error{ID: "deleting-last-superuser", Message: "Can't delete the last superuser in the system"}
 	ErrorDeletingLastOwner     = &Error{ID: "deleting-last-owner", Message: "Can't delete the last owner in domain(s)"}
 	ErrorDomainReadonly        = &Error{ID: "domain-readonly", Message: "This domain is read-only", Status: http.StatusForbidden}

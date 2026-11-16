@@ -217,6 +217,11 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		TermsOfServiceURL:           config.ServerConfig.TermsOfServiceURL,
 	}
 
+	// Tell the client which actions require solving a CAPTCHA, if any
+	if pageInfo.Captcha, err = svc.Services.CaptchaService().Info(&domain.ID); err != nil {
+		return newError(err)
+	}
+
 	// Fetch the domain's identity providers
 	if idpIDs, err := svc.Services.DomainService(nil).ListDomainFederatedIdPs(&domain.ID); err != nil {
 		return newError(err)
@@ -387,6 +392,14 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 		// Moderators+ can have a custom name if it's allowed in domain config
 	} else if domainUser.CustomName != "" && (user.IsSuperuser || domainUser.CanModerate()) && dcs.GetBool(&domain.ID, data.DomainConfigKeyCommentCustomNameModerator) {
 		comment.AuthorName = domainUser.CustomName
+	}
+
+	// A comment by an unregistered user may require solving a CAPTCHA. The check comes after the validations above, so
+	// that a request that would get refused anyway doesn't spend a solution, and before anything costly or lasting
+	if user.IsAnonymous() {
+		if errm := Verifier.CaptchaPassed(params.HTTPRequest, domain, svc.CaptchaActionUnregisteredComment); errm != nil {
+			return errm
+		}
 	}
 
 	// Process the markdown into HTML

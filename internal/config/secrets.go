@@ -356,9 +356,10 @@ func (c *FederatedIdPConfig) Validate() error {
 
 // ExtensionsConfig describes Comentario extensions settings
 type ExtensionsConfig struct {
-	Akismet             APIKey `yaml:"akismet"`
-	Perspective         APIKey `yaml:"perspective"`
-	APILayerSpamChecker APIKey `yaml:"apiLayerSpamChecker"`
+	Akismet             APIKey      `yaml:"akismet"`
+	Perspective         APIKey      `yaml:"perspective"`
+	APILayerSpamChecker APIKey      `yaml:"apiLayerSpamChecker"`
+	Pow                 Disableable `yaml:"pow"`
 }
 
 // SecretsConfiguration accumulates the entire configuration provided in a secrets file

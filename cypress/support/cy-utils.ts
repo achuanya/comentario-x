@@ -221,6 +221,8 @@ export enum DomainConfigKey {
     federatedSignupEnabled     = 'signup.enableFederated',
     ssoSignupEnabled           = 'signup.enableSso',
     embedOriginsAllowed        = 'embed.origins.allowed',
+    captchaUnregistered        = 'captcha.unregistered',
+    captchaSignup              = 'captcha.signup',
 }
 
 export const DomainConfigItemDatatypes: Record<DomainConfigKey, 'bool' | 'int' | 'string'> = {
@@ -243,6 +245,8 @@ export const DomainConfigItemDatatypes: Record<DomainConfigKey, 'bool' | 'int' |
     [DomainConfigKey.federatedSignupEnabled]:     'bool',
     [DomainConfigKey.ssoSignupEnabled]:           'bool',
     [DomainConfigKey.embedOriginsAllowed]:        'string',
+    [DomainConfigKey.captchaUnregistered]:        'bool',
+    [DomainConfigKey.captchaSignup]:              'bool',
 };
 
 /** Instance dynamic config item keys. */
@@ -275,6 +279,8 @@ export enum InstanceConfigKey {
     domainDefaultsFederatedSignupEnabled     = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.federatedSignupEnabled,
     domainDefaultsSsoSignupEnabled           = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.ssoSignupEnabled,
     domainDefaultsEmbedOriginsAllowed        = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.embedOriginsAllowed,
+    domainDefaultsCaptchaUnregistered        = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.captchaUnregistered,
+    domainDefaultsCaptchaSignup              = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.captchaSignup,
 }
 
 /** Predefined domains, declared in "creation order", i.e. ordered by ts_created. */

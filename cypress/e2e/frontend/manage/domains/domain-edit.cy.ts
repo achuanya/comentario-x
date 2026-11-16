@@ -83,6 +83,7 @@ context('Domain Edit page', () => {
         cy.get('@domainEdit').find('#extension-akismet-enabled')             .as('extAkismetEnabled');
         cy.get('@domainEdit').find('#extension-apiLayer-spamChecker-enabled').as('extApiLayerEnabled');
         cy.get('@domainEdit').find('#extension-perspective-enabled')         .as('extPerspectiveEnabled');
+        cy.get('@domainEdit').find('#extension-comentario-pow-enabled')      .as('extPowEnabled');
     };
 
     /** Check the activity state of all tabs. */
@@ -193,8 +194,8 @@ context('Domain Edit page', () => {
             /** All known domain params. */
             const params = Object.values(DomainConfigKey);
 
-            /** Auth tab params (whose key starts with 'signup' / 'login'). */
-            const paramsAuth = params.filter(k => k.startsWith('signup.') || k.startsWith('login.'));
+            /** Auth tab params (whose key starts with 'signup' / 'login' / 'captcha'). */
+            const paramsAuth = params.filter(k => k.startsWith('signup.') || k.startsWith('login.') || k.startsWith('captcha.'));
 
             /** General tab params (those not in the Auth list). */
             const paramsGeneral = params.filter(k => !paramsAuth.includes(k));
@@ -394,6 +395,8 @@ context('Domain Edit page', () => {
                         ['Read-only',                                               'No'],
                         ['Default comment sort',                                    'Newest first'],
                         ['Authentication'],
+                            ['Require a CAPTCHA for commenter registration',        'Yes'],
+                            ['Require a CAPTCHA for unregistered comments',         'Yes'],
                             ['Show login dialog for unauthenticated users',         'Yes'],
                             ['Require a name for unregistered commenters',          'No'],
                             ['Enable commenter registration via external provider', 'Yes'],
@@ -542,6 +545,8 @@ context('Domain Edit page', () => {
                         ['Read-only',                                               'No'],
                         ['Default comment sort',                                    'Most upvoted first'],
                         ['Authentication'],
+                            ['Require a CAPTCHA for commenter registration',        'Yes'],
+                            ['Require a CAPTCHA for unregistered comments',         'Yes'],
                             ['Show login dialog for unauthenticated users',         'No'],
                             ['Require a name for unregistered commenters',          'Yes'],
                             ['Enable commenter registration via external provider', 'No'],
@@ -720,6 +725,24 @@ context('Domain Edit page', () => {
                 checkValidations(false, true);
             });
 
+            it('allows to enable the proof-of-work CAPTCHA', () => {
+                cy.get('@tabExtensions').click();
+                makeExtensionsAliases();
+
+                // Extensions are grouped by kind
+                cy.get('@domainEdit').texts('app-domain-edit-extensions h6')
+                    .should('arrayMatch', ['Spam and toxicity checking', 'CAPTCHA']);
+
+                // Proof of work has nothing to configure
+                cy.get('@extPowEnabled').should('not.be.checked').clickLabel().should('be.checked');
+                cy.get('@domainEdit').find('#extension-comentario-pow-config').should('not.exist');
+
+                // Save and verify the extension is enabled
+                cy.get('app-domain-edit button[type=submit]').click().buttonDone('data-saved');
+                cy.isAt(PATHS.manage.domains.id(DOMAINS.localhost.id).props);
+                cy.contains('#domainDetailTable dt', 'Extensions').next().should('contain.text', 'Proof of work');
+            });
+
             it('allows to edit domain', () => {
                 // General
                 cy.get('@name').setValue('Big Time');
@@ -803,6 +826,8 @@ context('Domain Edit page', () => {
                     ['Read-only',                                               'No'],
                     ['Default comment sort',                                    'Least upvoted first'],
                     ['Authentication'],
+                        ['Require a CAPTCHA for commenter registration',        'Yes'],
+                        ['Require a CAPTCHA for unregistered comments',         'Yes'],
                         ['Show login dialog for unauthenticated users',         'No'],
                         ['Require a name for unregistered commenters',          'Yes'],
                         ['Enable commenter registration via external provider', 'No'],

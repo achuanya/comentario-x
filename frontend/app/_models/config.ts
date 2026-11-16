@@ -26,6 +26,8 @@ export enum DomainConfigItemKey {
     federatedSignupEnabled     = 'signup.enableFederated',
     ssoSignupEnabled           = 'signup.enableSso',
     embedOriginsAllowed        = 'embed.origins.allowed',
+    captchaUnregistered        = 'captcha.unregistered',
+    captchaSignup              = 'captcha.signup',
 }
 
 /** Instance dynamic config item keys. */
@@ -58,6 +60,8 @@ export enum InstanceConfigItemKey {
     domainDefaultsFederatedSignupEnabled     = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.federatedSignupEnabled,
     domainDefaultsSsoSignupEnabled           = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.ssoSignupEnabled,
     domainDefaultsEmbedOriginsAllowed        = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.embedOriginsAllowed,
+    domainDefaultsCaptchaUnregistered        = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.captchaUnregistered,
+    domainDefaultsCaptchaSignup              = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.captchaSignup,
 }
 
 /**

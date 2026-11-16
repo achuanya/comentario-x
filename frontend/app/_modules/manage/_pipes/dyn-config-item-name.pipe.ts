@@ -35,6 +35,8 @@ export class DynConfigItemNamePipe implements PipeTransform {
         [InstanceConfigItemKey.domainDefaultsFederatedSignupEnabled]:     $localize`Enable commenter registration via external provider`,
         [InstanceConfigItemKey.domainDefaultsSsoSignupEnabled]:           $localize`Enable commenter registration via SSO`,
         [InstanceConfigItemKey.domainDefaultsEmbedOriginsAllowed]:        $localize`Allowed origins for embedded Comentario`,
+        [InstanceConfigItemKey.domainDefaultsCaptchaUnregistered]:        $localize`Require a CAPTCHA for unregistered comments`,
+        [InstanceConfigItemKey.domainDefaultsCaptchaSignup]:              $localize`Require a CAPTCHA for commenter registration`,
     };
 
     transform(key: string | null | undefined): string {
