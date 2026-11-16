@@ -44,7 +44,7 @@ func spendPowChallenge(challenge string, ttl time.Duration) (bool, error) {
 	err := Services.WithTx(func(tx *persistence.DatabaseTx) error {
 		var err error
 		// Key-value store is owned by Comentario itself, hence the empty plugin ID (no real plugin can have an empty ID)
-		added, err = newKVStore(tx, "", powSpentStoreName, 0).AddTTL(challenge, "", ttl)
+		added, err = Services.KVStore(tx, "", powSpentStoreName, 0).AddTTL(challenge, "", ttl)
 		return err
 	})
 	return added, err

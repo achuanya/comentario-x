@@ -9,7 +9,37 @@ import (
 
 	"github.com/doug-martin/goqu/v9"
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/internal/persistence"
 )
+
+// TestServiceManager_KVStore_executor checks the store runs its statements in the transaction when there's one, and on
+// the database itself otherwise. The latter is the case with SQLite, where WithTx() hands its function a nil
+// transaction: passed on as is, that becomes a non-nil DBX holding a nil pointer, and the store's first statement
+// panics
+func TestServiceManager_KVStore_executor(t *testing.T) {
+	db := &persistence.Database{}
+	tx := &persistence.DatabaseTx{}
+	tests := []struct {
+		name string
+		tx   *persistence.DatabaseTx
+		want persistence.DBX
+	}{
+		{"in a transaction", tx, tx},
+		{"no transaction  ", nil, db},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := &serviceManager{db: db}
+			s, ok := m.KVStore(tt.tx, "acme", "events", 0).(*kvStore)
+			if !ok {
+				t.Fatalf("KVStore() returned %T, want *kvStore", s)
+			}
+			if s.dbx != tt.want {
+				t.Errorf("KVStore().dbx = %#v, want %#v", s.dbx, tt.want)
+			}
+		})
+	}
+}
 
 func Test_newKVStore_nameValidation(t *testing.T) {
 	tests := []struct {

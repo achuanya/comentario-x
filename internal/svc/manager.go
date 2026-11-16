@@ -75,6 +75,11 @@ type ServiceManager interface {
 	I18nService() I18nService
 	// ImportExportService returns an instance of ImportExportService
 	ImportExportService(tx *persistence.DatabaseTx) ImportExportService
+	// KVStore returns the named key-value store, optionally scoped to a plugin with the given ID; if no store by that
+	// name exists yet, it will be created on first write. tx is the transaction the store's operations run in, nil if
+	// the database doesn't support transactions, in which case they run on the database itself. defaultTTL is the
+	// store's default lifetime
+	KVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore
 	// MailService returns an instance of MailService
 	MailService() MailService
 	// PageService returns an instance of PageService
@@ -86,10 +91,6 @@ type ServiceManager interface {
 	// PluginAuditLog returns the audit log recording entries on behalf of the plugin with the given ID, in the given
 	// optional transaction (nil when there's none)
 	PluginAuditLog(tx *persistence.DatabaseTx, pluginID string) xintf.AuditLog
-	// PluginKVStore returns the named key-value store belonging to the plugin with the given ID; if no store by that
-	// name exists yet, it will be created on first write. tx is the transaction the store's operations run in, and is
-	// required. defaultTTL is the store's default lifetime
-	PluginKVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore
 	// PluginManager returns an instance of PluginManager
 	PluginManager() PluginManager
 	// StartOfDay returns an expression for truncating the given datetime database table column to the start of day
@@ -361,6 +362,12 @@ func (m *serviceManager) Initialise() {
 	}
 }
 
+func (m *serviceManager) KVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore {
+	// Don't pass the transaction straight on: it's nil when the database doesn't support transactions (SQLite), and
+	// would end up a non-nil DBX holding a nil pointer
+	return newKVStore((&dbTxAware{tx: tx, db: m.db}).dbx(), pluginID, name, defaultTTL)
+}
+
 func (m *serviceManager) MailService() MailService {
 	return m.mailSvc
 }
@@ -384,10 +391,6 @@ func (m *serviceManager) PerlustrationService() PerlustrationService {
 
 func (m *serviceManager) PluginAuditLog(tx *persistence.DatabaseTx, pluginID string) xintf.AuditLog {
 	return newPluginAuditLog(&auditService{tx: tx, db: m.db, pluginID: pluginID})
-}
-
-func (m *serviceManager) PluginKVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore {
-	return newKVStore(tx, pluginID, name, defaultTTL)
 }
 
 func (m *serviceManager) PluginManager() PluginManager {

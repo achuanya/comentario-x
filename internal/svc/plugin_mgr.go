@@ -149,7 +149,7 @@ func (c *pluginConnector) DomainStore(tx intf.Tx) intf.DomainStore {
 }
 
 func (c *pluginConnector) KVStore(tx intf.Tx, name string, defaultTTL time.Duration) intf.KVStore {
-	return Services.PluginKVStore(castTx(tx), c.id, name, defaultTTL)
+	return Services.KVStore(castTx(tx), c.id, name, defaultTTL)
 }
 
 func (c *pluginConnector) Mailer() intf.Mailer {
