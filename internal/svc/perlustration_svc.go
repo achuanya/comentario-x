@@ -33,6 +33,8 @@ type commentScanningContext struct {
 type CommentScanner interface {
 	// ID returns the domain extension ID that corresponds to this scanner
 	ID() models.DomainExtensionID
+	// Name returns the scanner's human-readable name
+	Name() string
 	// KeyProvided returns whether an API key was globally provided for this domain extension
 	KeyProvided() bool
 	// Scan scans the provided comment for inappropriate content and returns whether it was found, and a reason for that
@@ -58,40 +60,29 @@ type perlustrationService struct {
 }
 
 func (svc *perlustrationService) Init(reg DomainExtensionRegistry) error {
+	ext := &config.SecretsConfig.Extensions
+
 	// Akismet
-	ak := config.SecretsConfig.Extensions.Akismet
-	if !ak.Disable {
-		logger.Info("Registering Akismet extension")
-		svc.scanners = append(svc.scanners, &akismetScanner{apiScanner{apiKey: ak.Key}})
+	if err := svc.registerScanner(reg, &ext.Akismet, func(key string) CommentScanner { return &akismetScanner{apiKey: key} }); err != nil {
+		return err
 	}
 
 	// Perspective
-	pk := config.SecretsConfig.Extensions.Perspective
-	if !pk.Disable {
-		logger.Info("Registering Perspective extension")
-		svc.scanners = append(svc.scanners, &perspectiveScanner{apiScanner{apiKey: pk.Key}})
+	if err := svc.registerScanner(reg, &ext.Perspective, func(key string) CommentScanner { return &perspectiveScanner{apiKey: key} }); err != nil {
+		return err
 	}
 
 	// APILayer SpamChecker
-	asck := config.SecretsConfig.Extensions.APILayerSpamChecker
-	if !asck.Disable {
-		logger.Info("Registering APILayer SpamChecker extension")
-		svc.scanners = append(svc.scanners, &apiLayerSpamCheckerScanner{apiScanner{apiKey: asck.Key}})
-	}
-
-	// Make the corresponding extensions available
-	for _, scanner := range svc.scanners {
-		if err := reg.Register(scanner.ID(), scanner.KeyProvided()); err != nil {
-			return err
-		}
+	if err := svc.registerScanner(reg, &ext.APILayerSpamChecker, func(key string) CommentScanner { return &apiLayerSpamCheckerScanner{apiKey: key} }); err != nil {
+		return err
 	}
 	return nil
 }
 
 func (svc *perlustrationService) NeedsModeration(
 	req *http.Request, comment *data.Comment, domain *data.Domain, page *data.DomainPage, user *data.User,
-	domainUser *data.DomainUser, isEdit bool) (bool, string, error) {
-
+	domainUser *data.DomainUser, isEdit bool,
+) (bool, string, error) {
 	// Comments by superusers, owners, and moderators are always pre-approved
 	if user.IsSuperuser || domainUser.CanModerate() {
 		return false, "", nil
@@ -157,6 +148,24 @@ func (svc *perlustrationService) NeedsModeration(
 	return false, "", nil
 }
 
+// registerScanner creates a comment scanner using the given factory function, unless it's disabled in the provided
+// config, adds it to the service's scanners, and registers the corresponding extension with the given registry
+func (svc *perlustrationService) registerScanner(reg DomainExtensionRegistry, cfg *config.APIKey, factory func(apiKey string) CommentScanner) error {
+	// Skip if the extension is disabled
+	if cfg.Disable {
+		return nil
+	}
+
+	// Instantiate and register the scanner
+	scanner := factory(cfg.Key)
+	logger.Infof("Registering %s extension", scanner.Name())
+	if err := reg.Register(scanner.ID(), scanner.KeyProvided()); err != nil {
+		return err
+	}
+	svc.scanners = append(svc.scanners, scanner)
+	return nil
+}
+
 // Scan scans the provided comment for inappropriate content and returns whether it was found
 func (svc *perlustrationService) scan(ctx *commentScanningContext) (bool, string, error) {
 	// Fetch domain extensions
@@ -196,7 +205,7 @@ func (svc *perlustrationService) scan(ctx *commentScanningContext) (bool, string
 
 // apiScanner is a base generic CommentScanner that requires an API key
 type apiScanner struct {
-	apiKey string
+	apiKey string // Globally configured API key
 }
 
 func (s *apiScanner) KeyProvided() bool {
@@ -212,6 +221,10 @@ type akismetScanner struct {
 
 func (s *akismetScanner) ID() models.DomainExtensionID {
 	return models.DomainExtensionIDAkismet
+}
+
+func (s *akismetScanner) Name() string {
+	return "Akismet"
 }
 
 func (s *akismetScanner) Scan(config map[string]string, ctx *commentScanningContext) (bool, string, error) {
@@ -304,6 +317,10 @@ type perspectiveResponse struct {
 
 func (s *perspectiveScanner) ID() models.DomainExtensionID {
 	return models.DomainExtensionIDPerspective
+}
+
+func (s *perspectiveScanner) Name() string {
+	return "Perspective"
 }
 
 func (s *perspectiveScanner) Scan(config map[string]string, ctx *commentScanningContext) (bool, string, error) {
@@ -429,6 +446,10 @@ type apiLayerSpamCheckerResponse struct {
 
 func (s *apiLayerSpamCheckerScanner) ID() models.DomainExtensionID {
 	return models.DomainExtensionIDAPILayerDotSpamChecker
+}
+
+func (s *apiLayerSpamCheckerScanner) Name() string {
+	return "APILayer SpamChecker"
 }
 
 func (s *apiLayerSpamCheckerScanner) Scan(config map[string]string, ctx *commentScanningContext) (bool, string, error) {
