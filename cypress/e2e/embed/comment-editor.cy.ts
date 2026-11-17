@@ -175,7 +175,7 @@ context('Comment Editor', () => {
                 cy.wait('@apiComments');
 
                 // There's an error notice
-                cy.testSiteCheckMessage('Error: Unknown error.', false);
+                cy.testSiteCheckMessage('Error: Unknown error', false);
 
                 // The editor's still there and all controls re-enabled
                 EmbedPage.editorToolbar()   .should('not.have.class', 'comentario-disabled');

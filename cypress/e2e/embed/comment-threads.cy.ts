@@ -596,7 +596,7 @@ context('Comment threads', () => {
                     // Verify there's an error message
                     EmbedPage.messageBox()
                         .should('have.class', 'comentario-error')
-                        .and('contain.text', 'Error: Domain verification failed (failed check for origin host "127.0.0.1:8000").');
+                        .and('contain.text', 'Error: Domain verification failed (failed check for origin host "127.0.0.1:8000")');
                 }));
 
         [

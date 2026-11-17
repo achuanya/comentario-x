@@ -659,7 +659,7 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
                 // Message body
                 .append(
                     UIToolkit.div('message-box-body')
-                        .inner(err && this.i18n.initialised ? `${this.i18n.t('error')}: ${message.text}.` : message.text)));
+                        .inner(err && this.i18n.initialised ? `${this.i18n.t('error')}: ${message.text}` : message.text)));
 
         // If there are details
         if (message.details) {

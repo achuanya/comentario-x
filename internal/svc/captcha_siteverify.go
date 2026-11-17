@@ -170,7 +170,7 @@ func (p *siteverifyProvider) post(form url.Values) (*siteverifyResponse, error) 
 	if err != nil {
 		return nil, err
 	}
-	defer rs.Body.Close()
+	defer func() { _ = rs.Body.Close() }()
 	if rs.StatusCode != http.StatusOK {
 		return nil, &httpStatusError{status: rs.StatusCode}
 	}

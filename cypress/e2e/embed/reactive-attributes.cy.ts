@@ -272,7 +272,7 @@ context('Reactive attributes', () => {
             // The Frozen domain doesn't allow being embedded on the test site, so the reload fails
             setAttr('domain-id', DOMAINS.frozen.id);
             cy.testSiteCheckMessage(
-                'Error: Domain verification failed (failed check for origin host "localhost:8000").',
+                'Error: Domain verification failed (failed check for origin host "localhost:8000")',
                 false);
 
             // Removing the attribute again restores the comments
