@@ -52,7 +52,8 @@ While using our Service we may collect information that identifies, relates to, 
 * **Leaving a comment**\
   When you as a User write a comment on a website embedding Comentario, Comentario collects and stores user session information. This applies to both authenticated and unregistered Users.
 * **Misuse and abuse prevention**\
-  We are required to take certain measures in order to prevent malicious users (such as spammers and bots) from excessively creating new accounts. This is to prevent an unfair degradation of service to non-malicious users, which might arise from a consistent attack from bots or human users. The Service may use CAPTCHA and email verification to mitigate such issues, record your IP address at any point for blacklisting if found to be in violation of our terms, as well as other techniques.
+  We are required to take certain measures in order to prevent malicious users (such as spammers and bots) from excessively creating new accounts. This is to prevent an unfair degradation of service to non-malicious users, which might arise from a consistent attack from bots or human users. The Service may use CAPTCHA and email verification to mitigate such issues, record your IP address at any point for blacklisting if found to be in violation of our terms, as well as other techniques.\
+  A CAPTCHA may be provided by a third party: Cloudflare Turnstile, hCaptcha, or Google reCAPTCHA, as chosen by the operator of the website or of the Service. In that case, when you perform a protected action, such as commenting without registration or creating an account, your browser loads the provider's code, and the provider receives your IP address and information about your browser, which it processes under its own privacy policy. Merely viewing comments doesn't involve the provider.
 
 ### 2.2. Data collected automatically
 

@@ -228,6 +228,11 @@ func AuthPwdResetSendEmail(params api_general.AuthPwdResetSendEmailParams) middl
 	email := data.EmailPtrToString(params.Body.Email)
 	const action = "auth.forgotPwd"
 
+	// Verify the CAPTCHA, if required, before anything else: every request may cost an email
+	if errm := Verifier.InstanceCaptchaPassed(r, svc.CaptchaActionPasswordReset, email); errm != nil {
+		return errm
+	}
+
 	// Find the user with that email
 	user, err := svc.Services.UserService(nil).FindUserByEmail(email)
 	if errors.Is(err, svc.ErrNotFound) {
@@ -287,8 +292,13 @@ func AuthSignup(params api_general.AuthSignupParams) middleware.Responder {
 		return errm
 	}
 
-	// Verify no such email is registered yet
+	// Verify the CAPTCHA, if required, before anything that could tell whether the email is registered
 	email := data.EmailPtrToString(params.Body.Email)
+	if errm := Verifier.InstanceCaptchaPassed(params.HTTPRequest, svc.CaptchaActionSignup, email); errm != nil {
+		return errm
+	}
+
+	// Verify no such email is registered yet
 	if errm := Verifier.UserCanSignupWithEmail(email); errm != nil {
 		return errm
 	}

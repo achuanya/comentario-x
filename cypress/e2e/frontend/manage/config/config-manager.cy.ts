@@ -82,7 +82,7 @@ context('Config Manager', () => {
                     ['Max. number of days in statistics',       '30'],
                     ['Outbound webhooks enabled',               'Yes'],
                     ['Available UI languages',                  Object.entries(UI_LANGUAGES).map(([k, v]) => k+v)],
-                    ['Enabled extensions',                      ['Akismet', 'APILayer SpamChecker', 'Proof of work', 'Perspective']],
+                    ['Enabled extensions',                      ['Akismet', 'APILayer SpamChecker', 'Cloudflare Turnstile', 'Proof of work', 'Google reCAPTCHA v3', 'hCaptcha', 'Perspective']],
                 ]);
             });
 
@@ -168,6 +168,9 @@ context('Config Manager', () => {
             // Check the items
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch', [
                 ['Authentication'],
+                    ['Require a CAPTCHA for password reset requests',       'Yes'],
+                    ['CAPTCHA provider for Administration UI',              'None'],
+                    ['Require a CAPTCHA for user registration',             'Yes'],
                     ['Allow users to update their emails',                  'No'],
                     ['Max. failed login attempts',                          '5'],
                     ['New commenters must confirm their email',             'No'],
@@ -214,6 +217,11 @@ context('Config Manager', () => {
             // Edit again and toggle config items
             cy.contains('app-dynamic-config a', 'Edit').click();
             cy.get('app-config-edit').as('configEdit');
+            cy.get('@configEdit').find('#auth_captcha_passwordReset')                    .should('be.checked')    .clickLabel().should('not.be.checked');
+            cy.get('@configEdit').find('#auth_captcha_provider')                         .should('have.value', 'none')
+                .find('option').then(opts => expect(Cypress.$.map(opts, o => o.innerText)).deep.eq(
+                    ['None', 'Proof of work (built in)', 'Cloudflare Turnstile', 'hCaptcha', 'Google reCAPTCHA v3']));
+            cy.get('@configEdit').find('#auth_captcha_provider')                         .select('Proof of work (built in)').should('have.value', 'pow');
             cy.get('@configEdit').find('#auth_emailUpdate_enabled')                      .should('not.be.checked').clickLabel().should('be.checked');
             cy.get('@configEdit').find('#auth_login_local_maxAttempts')                  .should('have.value', '5').setValue('42');
             cy.get('@configEdit').find('#auth_signup_confirm_commenter')                 .should('not.be.checked').clickLabel().should('be.checked');
@@ -255,6 +263,9 @@ context('Config Manager', () => {
             // Verify the updated config
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch', [
                 ['Authentication'],
+                    ['Require a CAPTCHA for password reset requests',       'No'],
+                    ['CAPTCHA provider for Administration UI',              'Proof of work (built in)'],
+                    ['Require a CAPTCHA for user registration',             'Yes'],
                     ['Allow users to update their emails',                  'Yes'],
                     ['Max. failed login attempts',                          '42'],
                     ['New commenters must confirm their email',             'Yes'],
@@ -296,6 +307,9 @@ context('Config Manager', () => {
             cy.contains('app-dynamic-config button', 'Reset to defaults').buttonDone('data-updated');
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch',  [
                 ['Authentication'],
+                    ['Require a CAPTCHA for password reset requests',       'Yes'],
+                    ['CAPTCHA provider for Administration UI',              'None'],
+                    ['Require a CAPTCHA for user registration',             'Yes'],
                     ['Allow users to update their emails',                  'No'],
                     ['Max. failed login attempts',                          '10'],
                     ['New commenters must confirm their email',             'Yes'],
@@ -366,6 +380,9 @@ context('Config Manager', () => {
             cy.reload();
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch',  [
                 ['Authentication'],
+                    ['Require a CAPTCHA for password reset requests',       'Yes'],
+                    ['CAPTCHA provider for Administration UI',              'None'],
+                    ['Require a CAPTCHA for user registration',             'Yes'],
                     ['Allow users to update their emails',                  'Yes'],
                     ['Max. failed login attempts',                          '3'],
                     ['New commenters must confirm their email',             'No'],

@@ -80,6 +80,7 @@ export const provideMockConfigService = () => mockProvider(ConfigService, {
     },
     rsExtensions:   {hasValue: () => false, destroy: () => undefined} as ResourceRef<any>,
     dynamicConfig:  signal(new DynamicConfig()),
+    captcha:        signal(undefined),
     canLoadMore:    () => false,
 });
 

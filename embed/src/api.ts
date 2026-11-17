@@ -1,7 +1,8 @@
 import { Comment, Commenter, PageInfo, Principal, UserSettings, UUID } from './models';
 import { HttpClient, HttpClientError, HttpHeaders } from './http-client';
 import { Utils } from './utils';
-import { CaptchaAction, CaptchaInfo, PowChallenge, PowSolver } from './captcha';
+import { CaptchaAction, CaptchaInfo, PowSolver } from './captcha';
+import { PowChallenge } from '../../shared/pow';
 
 export interface ApiErrorResponse {
     readonly id?:      string;
@@ -82,6 +83,12 @@ export class ApiService {
 
     /** CAPTCHA in effect on the current domain, if any. */
     captcha?: CaptchaInfo;
+
+    /**
+     * Function solving a challenge of a third-party CAPTCHA provider, which needs a UI. Proof-of-work challenges are
+     * solved by the service itself.
+     */
+    captchaWidgetSolver?: (info: CaptchaInfo, action: CaptchaAction) => Promise<string>;
 
     /** Authenticated principal, undefined if unknown, null if unauthenticated. */
     private _principal: Principal | null | undefined;
@@ -453,7 +460,16 @@ export class ApiService {
      * @private
      */
     private async solveCaptcha(domainId: UUID, action: CaptchaAction): Promise<HttpHeaders> {
-        const token = await PowSolver.solve(await this.captchaChallenge(domainId, action));
+        // Without any info at hand, it can only be proof of work, which needs no site key
+        const info = this.captcha;
+        let token: string;
+        if (!info || info.provider === 'pow') {
+            token = await PowSolver.solve(await this.captchaChallenge(domainId, action));
+        } else if (this.captchaWidgetSolver) {
+            token = await this.captchaWidgetSolver(info, action);
+        } else {
+            throw new Error(`No solver for ${info.provider} CAPTCHA`);
+        }
         return {[ApiService.CaptchaHeaderName]: token};
     }
 

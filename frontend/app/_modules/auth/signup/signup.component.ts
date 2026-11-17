@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FieldTree, form, FormField, FormRoot } from '@angular/forms/signals';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -6,7 +6,7 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { processingStatus } from '../../../_utils/processing-status';
 import { Paths } from '../../../_utils/consts';
 import { ConfigService } from '../../../_services/config.service';
-import { ApiGeneralService } from '../../../../generated-api';
+import { ApiGeneralService, Principal } from '../../../../generated-api';
 import { NoticeService } from '../../../_services/notice.service';
 import { InstanceConfigItemKey } from '../../../_models/config';
 import { SpinnerDirective } from '../../tools/_directives/spinner.directive';
@@ -17,6 +17,7 @@ import { PasswordInputDirective } from '../../tools/password-input/password-inpu
 import { SubmitFormDirective } from '../../tools/_directives/submit-form.directive';
 import { NoticeComponent } from '../../tools/notice/notice.component';
 import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
+import { CaptchaComponent, CaptchaNotSolvedError } from '../captcha/captcha.component';
 
 @Component({
     selector: 'app-signup',
@@ -33,6 +34,7 @@ import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.c
         SubmitFormDirective,
         NoticeComponent,
         NoticeOutletComponent,
+        CaptchaComponent,
     ],
 })
 export class SignupComponent {
@@ -60,6 +62,9 @@ export class SignupComponent {
         {submission: {action: f => this.submit(f)}},
     );
 
+    /** CAPTCHA protecting the sign-up, if required. */
+    readonly captcha = viewChild.required(CaptchaComponent);
+
     readonly tosUrl     = this.cfgSvc.staticConfig.termsOfServiceUrl;
     readonly privacyUrl = this.cfgSvc.staticConfig.privacyPolicyUrl;
 
@@ -73,8 +78,17 @@ export class SignupComponent {
         // Remove any page notices
         this.noticeSvc.clear();
 
-        // Submit the form
-        const r = await this.submitting.run(this.api.authSignup(form().value()));
+        // Submit the form, solving a CAPTCHA if required
+        let r: Principal;
+        try {
+            r = await this.submitting.run(this.captcha().run(captcha => this.api.authSignup(form().value(), captcha)));
+        } catch (e) {
+            // The user has to solve the challenge first, which the CAPTCHA component tells them
+            if (e instanceof CaptchaNotSolvedError) {
+                return;
+            }
+            throw e;
+        }
 
         // If there's no confirmation email expected, redirect the user to login at once
         if (r.isConfirmed) {

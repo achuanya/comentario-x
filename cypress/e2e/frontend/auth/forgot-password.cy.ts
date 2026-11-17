@@ -1,4 +1,4 @@
-import { PATHS, USERS } from '../../../support/cy-utils';
+import { InstanceConfigKey, PATHS, USERS } from '../../../support/cy-utils';
 
 context('Forgot password', () => {
 
@@ -102,5 +102,28 @@ context('Forgot password', () => {
 
         // But there's no email
         cy.backendHasNoEmail();
+    });
+
+    it('solves a CAPTCHA when required', () => {
+        // Require a proof-of-work CAPTCHA, with no shortcut, and reload the page to pick up the config
+        cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaProvider]: 'pow'});
+        cy.backendUpdateCaptchaConfig({passToken: ''});
+        cy.intercept('GET', '/api/auth/captcha/challenge*').as('challenge');
+        cy.intercept('POST', '/api/auth/password-reset').as('pwdReset');
+        cy.reload();
+
+        // Proof of work shows nothing on the page
+        cy.get('app-captcha').should('be.empty');
+
+        // Submit the form
+        cy.get('#email').setValue(USERS.commenterOne.email);
+        cy.get('button[type=submit]').click();
+        cy.wait('@challenge').its('request.url').should('contain', 'action=passwordReset');
+        cy.wait('@pwdReset').then(({request, response}) => {
+            expect(JSON.parse(atob(request.headers['x-comentario-captcha'] as string))).to.have.keys('algorithm', 'challenge', 'number', 'salt', 'signature');
+            expect(response.statusCode).eq(204);
+        });
+        cy.isAt(PATHS.home);
+        cy.dismissNotice('pwd-reset-email-sent');
     });
 });

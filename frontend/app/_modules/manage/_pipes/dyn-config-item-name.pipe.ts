@@ -7,6 +7,9 @@ import { ConfigKeyDomainDefaultsPrefix, InstanceConfigItemKey } from '../../../_
 export class DynConfigItemNamePipe implements PipeTransform {
 
     private static ITEM_NAMES: Record<InstanceConfigItemKey, string> = {
+        [InstanceConfigItemKey.authCaptchaPasswordReset]:                 $localize`Require a CAPTCHA for password reset requests`,
+        [InstanceConfigItemKey.authCaptchaProvider]:                      $localize`CAPTCHA provider for Administration UI`,
+        [InstanceConfigItemKey.authCaptchaSignup]:                        $localize`Require a CAPTCHA for user registration`,
         [InstanceConfigItemKey.authEmailUpdateEnabled]:                   $localize`Allow users to update their emails`,
         [InstanceConfigItemKey.authLoginLocalMaxAttempts]:                $localize`Max. failed login attempts`,
         [InstanceConfigItemKey.authSignupConfirmCommenter]:               $localize`New commenters must confirm their email`,

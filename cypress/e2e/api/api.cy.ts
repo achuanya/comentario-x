@@ -231,13 +231,25 @@ context('API', () => {
         it('lists kind and params of available extensions', () => {
             cy.loginViaApi(USERS.ace);
             cy.request('/api/config/extensions').its('body.extensions').then(exts => {
-                expect(exts.map((e: any) => e.id)).deep.eq(['akismet', 'apiLayer.spamChecker', 'comentario.pow', 'perspective']);
-                expect(exts.map((e: any) => e.kind)).deep.eq(['commentScanner', 'commentScanner', 'captcha', 'commentScanner']);
-                expect(exts.map((e: any) => e.exclusive)).deep.eq([false, false, true, false]);
+                expect(exts.map((e: any) => e.id)).deep.eq([
+                    'akismet', 'apiLayer.spamChecker', 'cloudflare.turnstile', 'comentario.pow', 'google.recaptcha', 'hcaptcha',
+                    'perspective']);
+                expect(exts.map((e: any) => e.kind)).deep.eq([
+                    'commentScanner', 'commentScanner', 'captcha', 'captcha', 'captcha', 'captcha', 'commentScanner']);
+                expect(exts.map((e: any) => e.exclusive)).deep.eq([false, false, true, true, true, true, false]);
                 expect(exts[1].config).eq('#apiKey=...\nthreshold=5');
-                expect(exts[2].config ?? '').eq('');
-                expect(exts[2].requiresKey).eq(false);
                 expect(exts[1].params[1]).deep.eq({name: 'threshold', type: 'number', default: '5', min: 1, max: 10, secret: false, public: false});
+                // Proof of work needs no key
+                expect(exts[3].config ?? '').eq('');
+                expect(exts[3].requiresKey).eq(false);
+                // The third-party CAPTCHAs need a key, none of which is configured globally in e2e
+                expect(exts[2].config).eq('#siteKey=...\n#secret=...');
+                expect(exts[2].requiresKey).eq(true);
+                expect(exts[2].params).deep.eq([
+                    {name: 'siteKey', type: 'string', secret: false, public: true},
+                    {name: 'secret',  type: 'string', secret: true,  public: false},
+                ]);
+                expect(exts[4].config).eq('#siteKey=...\n#secret=...\nminScore=0.5');
             });
         });
 

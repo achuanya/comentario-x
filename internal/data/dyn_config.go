@@ -2,7 +2,9 @@ package data
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-openapi/strfmt"
@@ -30,6 +32,7 @@ type DynConfigItem struct {
 	Section      DynConfigItemSectionKey // Key of the section the item belongs to
 	Min          int                     // Minimum allowed value of the setting
 	Max          int                     // Maximum allowed value of the setting
+	Options      []string                // Values the setting can take, if it's limited to a fixed set
 }
 
 // AsBool returns the value converted to a boolean
@@ -70,6 +73,7 @@ func (ci *DynConfigItem) ToDTO(key DynConfigItemKey) *models.DynamicConfigItem {
 		Value:        &ci.Value,
 		Min:          int64(ci.Min),
 		Max:          int64(ci.Max),
+		Options:      ci.Options,
 	}
 }
 
@@ -78,6 +82,11 @@ func (ci *DynConfigItem) ValidateValue(value string) error {
 	// Validate value length
 	if len(value) > 255 {
 		return fmt.Errorf("value too long (%d chars, 255 allowed): %q", len(value), value)
+	}
+
+	// Validate against the fixed set of values, if any
+	if len(ci.Options) > 0 && !slices.Contains(ci.Options, value) {
+		return fmt.Errorf("invalid item value (%q), must be one of: %s", value, strings.Join(ci.Options, ", "))
 	}
 
 	// Validate according to the datatype
@@ -166,6 +175,9 @@ const (
 
 // Instance (global) settings
 const (
+	ConfigKeyAuthCaptchaPasswordReset    DynConfigItemKey = "auth.captcha.passwordReset"
+	ConfigKeyAuthCaptchaProvider         DynConfigItemKey = "auth.captcha.provider"
+	ConfigKeyAuthCaptchaSignup           DynConfigItemKey = "auth.captcha.signup"
 	ConfigKeyAuthEmailUpdateEnabled      DynConfigItemKey = "auth.emailUpdate.enabled"
 	ConfigKeyAuthLoginLocalMaxAttempts   DynConfigItemKey = "auth.login.local.maxAttempts"
 	ConfigKeyAuthSignupConfirmCommenter  DynConfigItemKey = "auth.signup.confirm.commenter"
@@ -201,11 +213,20 @@ const (
 	DomainConfigKeyCaptchaSignup              DynConfigItemKey = "captcha.signup"
 )
 
+// CaptchaProviderNone is the value of ConfigKeyAuthCaptchaProvider that disables CAPTCHA in the Administration UI
+const CaptchaProviderNone = "none"
+
+// CaptchaProviderIDs lists the values ConfigKeyAuthCaptchaProvider can take: none, or the ID of a CAPTCHA provider
+var CaptchaProviderIDs = []string{CaptchaProviderNone, "pow", "turnstile", "hcaptcha", "recaptcha"}
+
 // ConfigKeyDomainDefaultsPrefix is a prefix given to domain setting keys that turn them into global domain defaults keys
 const ConfigKeyDomainDefaultsPrefix = "domain.defaults."
 
 // DefaultDynInstanceConfig is the default dynamic instance configuration
 var DefaultDynInstanceConfig = DynConfigMap{
+	ConfigKeyAuthCaptchaPasswordReset:                                         {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
+	ConfigKeyAuthCaptchaProvider:                                              {DefaultValue: CaptchaProviderNone, Datatype: ConfigDatatypeString, Section: DynConfigItemSectionAuth, Options: CaptchaProviderIDs},
+	ConfigKeyAuthCaptchaSignup:                                                {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyAuthEmailUpdateEnabled:                                           {DefaultValue: "false", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyAuthLoginLocalMaxAttempts:                                        {DefaultValue: "10", Datatype: ConfigDatatypeInt, Section: DynConfigItemSectionAuth, Min: 0, Max: 1<<31 - 1},
 	ConfigKeyAuthSignupConfirmCommenter:                                       {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},

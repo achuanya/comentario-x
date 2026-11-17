@@ -38,10 +38,10 @@ There are two kinds of extensions:
 Also, an extension relying on an external service typically needs an API key registered on that service. The API key can be provided in two ways:
 
 * Globally, in the [secrets config](/configuration/backend/secrets).
-* Locally (per-domain), in the extension configuration field as the `apiKey` value.
+* Locally (per-domain), in the extension configuration field: as the `apiKey` value for a spam checking extension, or as the `siteKey` and `secret` values for a CAPTCHA one.
 
 {{< warning >}}
-The extension won't be used if neither global nor local API key is provided.
+A spam checking extension won't be used if neither global nor local API key is provided. A CAPTCHA extension can't be enabled without a key: the domain can't be saved until both `siteKey` and `secret` are provided.
 {{< /warning >}}
 
 All other parameters are extension-specific, read the corresponding extensions documentation for details.

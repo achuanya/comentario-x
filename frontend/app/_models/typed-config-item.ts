@@ -26,6 +26,7 @@ export class TypedConfigItem implements DynamicConfigItem {
     readonly defaultValue?: string;
     readonly min?: number;
     readonly max?: number;
+    readonly options?: string[];
 
     /**
      * Name of a form control for this item.

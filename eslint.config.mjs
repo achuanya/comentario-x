@@ -21,7 +21,7 @@ export default tsESLint.config(
     // no-unresolved, which needs a resolver TS already makes redundant, and import/order churns every import block
     // for no benefit
     {
-        files: ['frontend/**/*.ts', 'embed/**/*.ts', 'cypress/**/*.ts'],
+        files: ['frontend/**/*.ts', 'embed/**/*.ts', 'shared/**/*.ts', 'cypress/**/*.ts'],
         plugins: {
             'import': pluginImport,
         },
@@ -79,9 +79,9 @@ export default tsESLint.config(
         ],
     },
 
-    // Embed typescript
+    // Embed typescript, and the framework-free code it shares with the frontend
     {
-        files: ['embed/**/*.ts'],
+        files: ['embed/**/*.ts', 'shared/**/*.ts'],
         extends: [
             eslint.configs.recommended,
             ...tsESLint.configs.recommended,

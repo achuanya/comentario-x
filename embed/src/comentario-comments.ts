@@ -14,6 +14,9 @@ import { I18nService } from './i18n';
 import { PopupBlockedDialog } from './popup-blocked-dialog';
 import { RssDialog } from './rss-dialog';
 import { CssLoader } from './css-loader';
+import { CaptchaDialog } from './captcha-dialog';
+import { CaptchaAction, CaptchaInfo } from './captcha';
+import { DialogPositioning } from './dialog';
 
 /**
  * Kind of update required to reflect an attribute change, in the ascending order of impact: a change requiring a
@@ -1099,8 +1102,9 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
             // Configure the page in the profile bar
             this.profileBar!.pageInfo = this.pageInfo;
 
-            // Let the API know which actions require a CAPTCHA
+            // Let the API know which actions require a CAPTCHA, and how to show the challenge of a third-party provider
             this.apiService.captcha = this.pageInfo.captcha;
+            this.apiService.captchaWidgetSolver = (info, action) => this.solveWidgetCaptcha(info, action);
 
         } catch (err) {
             // Remove the page from the profile bar on error: this will disable login
@@ -1520,6 +1524,25 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
             if (!await PopupBlockedDialog.run(this.i18n.t, this.root, {ref: this.profileBar!.btnSettings!, placement: 'bottom-end'})) {
                 return this.reject('Failed to open Admin UI popup');
             }
+        }
+    }
+
+    /**
+     * Solve a challenge of a third-party CAPTCHA provider, reporting a failure to the user.
+     * @param info CAPTCHA in effect.
+     * @param action Action the challenge is solved for.
+     */
+    private async solveWidgetCaptcha(info: CaptchaInfo, action: CaptchaAction): Promise<string> {
+        // Show the challenge next to the editor, if there's one, otherwise next to the profile bar, where sign-up starts
+        const pos: DialogPositioning | undefined = this.editor?.ok ?
+            {ref: this.editor, placement: 'top'} :
+            this.profileBar?.ok ? {ref: this.profileBar, placement: 'bottom'} : undefined;
+        try {
+            return await CaptchaDialog.solve(this.i18n.t, this.root, pos, info, action);
+        } catch (e) {
+            console.error(e);
+            this.setMessage(new ErrorMessage(this.i18n.t('errorCaptchaFailed')));
+            throw e;
         }
     }
 

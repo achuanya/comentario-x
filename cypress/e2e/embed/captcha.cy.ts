@@ -101,4 +101,87 @@ context('CAPTCHA', () => {
             expectSolved('@signup');
         });
     });
+    context('third-party providers', () => {
+
+        /** Stand-in for the Turnstile script: the challenge is a button that solves it for the action rendered with. */
+        const fakeTurnstile = `
+            window.turnstile = {
+                render: function (el, opts) {
+                    var b = document.createElement('button');
+                    b.id = 'fake-turnstile';
+                    b.type = 'button';
+                    b.textContent = 'I am human (' + opts.sitekey + ')';
+                    b.onclick = function () { opts.callback('pass;action=' + opts.action); };
+                    el.appendChild(b);
+                    return 'w1';
+                },
+                reset:  function () {},
+                remove: function () {},
+            };`;
+
+        /** Stand-in for the reCAPTCHA script, which solves invisibly for the given action. */
+        const fakeRecaptcha = `
+            window.grecaptcha = {
+                ready:   function (cb) { cb(); },
+                execute: function (siteKey, opts) { return Promise.resolve('pass;action=' + opts.action + ';score=0.9'); },
+            };`;
+
+        beforeEach(() => {
+            cy.intercept('GET', 'https://challenges.cloudflare.com/turnstile/v0/api.js*', {body: fakeTurnstile, headers: {'content-type': 'text/javascript'}})
+                .as('turnstileScript');
+            cy.intercept('GET', 'https://www.google.com/recaptcha/api.js*', {body: fakeRecaptcha, headers: {'content-type': 'text/javascript'}})
+                .as('recaptchaScript');
+            cy.intercept('PUT', '/api/embed/comments').as('commentNew');
+        });
+
+        it('loads nothing from Turnstile until a protected action', () => {
+            cy.backendUpdateDomainExtensions(domainId, [{id: 'cloudflare.turnstile', config: 'siteKey=site-key\nsecret=secret-key'}]);
+            cy.testSiteVisit(TEST_PATHS.comments);
+            cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
+            cy.get('@turnstileScript.all').should('have.length', 0);
+
+            // Submitting shows the challenge in a dialog
+            EmbedPage.addComment(undefined, 'Human, honest', true);
+            cy.wait('@turnstileScript');
+            EmbedPage.dialog().as('captchaDialog').contains('.comentario-dialog-header', 'Verification');
+            cy.get('@captchaDialog').find('#fake-turnstile').should('have.text', 'I am human (site-key)').click();
+
+            // The dialog closes, and the comment goes through with the solution
+            EmbedPage.dialog().should('not.exist');
+            cy.wait('@commentNew').then(({request, response}) => {
+                expect(request.headers['x-comentario-captcha']).eq('pass;action=unregisteredComment');
+                expect(response.statusCode).eq(200);
+            });
+            cy.testSiteVerifyNumComments(2);
+            cy.get('@challenge.all').should('have.length', 0);
+        });
+
+        it('submits nothing when the Turnstile challenge is dismissed', () => {
+            cy.backendUpdateDomainExtensions(domainId, [{id: 'cloudflare.turnstile', config: 'siteKey=site-key\nsecret=secret-key'}]);
+            cy.testSiteVisit(TEST_PATHS.comments);
+            cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
+
+            EmbedPage.addComment(undefined, 'Changed my mind', true);
+            EmbedPage.dialog().find('#fake-turnstile').should('be.visible');
+            EmbedPage.dialog().find('.comentario-dialog-btn-close').click();
+            EmbedPage.dialog().should('not.exist');
+            EmbedPage.messageBox().should('contain.text', 'Could not verify you are not a bot');
+            cy.get('@commentNew.all').should('have.length', 0);
+        });
+
+        it('solves reCAPTCHA without a dialog', () => {
+            cy.backendUpdateDomainExtensions(domainId, [{id: 'google.recaptcha', config: 'siteKey=site-key\nsecret=secret-key'}]);
+            cy.testSiteVisit(TEST_PATHS.comments);
+            cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
+
+            EmbedPage.addComment(undefined, 'Scored high', true);
+            cy.wait('@recaptchaScript').its('request.url').should('contain', 'render=site-key');
+            cy.wait('@commentNew').then(({request, response}) => {
+                expect(request.headers['x-comentario-captcha']).eq('pass;action=unregisteredComment;score=0.9');
+                expect(response.statusCode).eq(200);
+            });
+            EmbedPage.dialog().should('not.exist');
+            cy.testSiteVerifyNumComments(2);
+        });
+    });
 });

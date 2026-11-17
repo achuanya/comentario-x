@@ -2,7 +2,7 @@ import { computed, effect, inject, Injector, Service } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 import { NgbConfig } from '@ng-bootstrap/ng-bootstrap';
-import { ApiGeneralService, InstancePluginConfig, InstanceStaticConfig } from '../../generated-api';
+import { ApiGeneralService, CaptchaInfo, InstancePluginConfig, InstanceStaticConfig } from '../../generated-api';
 import { DynamicConfig } from '../_models/config';
 import { PrincipalService } from './principal.service';
 
@@ -34,6 +34,12 @@ export class ConfigService {
      * always available (after that), but it will error if config fetching failed.
      */
     readonly dynamicConfig = computed<DynamicConfig>(() => new DynamicConfig(this.rsConfig.value()?.dynamicConfig));
+
+    /**
+     * CAPTCHA in effect on the Administration UI, undefined if no action requires one. Unlike the rest of the static
+     * config, it follows the dynamic config, which decides it.
+     */
+    readonly captcha = computed<CaptchaInfo | undefined>(() => this.rsConfig.value()?.staticConfig?.captcha);
 
     /** Enabled extensions resource. */
     readonly rsExtensions = rxResource({

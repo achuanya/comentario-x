@@ -70,8 +70,14 @@ declare namespace Cypress {
     interface CaptchaConfig {
         /** Difficulty of the proof-of-work challenges issued from now on. */
         maxNumber?: number;
-        /** Token accepted as a solution of any challenge; empty to accept none. */
+        /** Token accepted as a solution of any proof-of-work challenge; empty to accept none. */
         passToken?: string;
+        /**
+         * URL Turnstile, hCaptcha, and reCAPTCHA solutions are verified at; empty for the providers' own. Defaults to
+         * the backend's stand-in, which judges a solution by its content: "pass", optionally followed by
+         * ";action=...", ";hostname=..." (default "localhost"), ";score=..." (default 0.9), succeeds.
+         */
+        verifyUrl?: string;
     }
 
     /** Static webhook settings that can be overridden on-the-fly. */

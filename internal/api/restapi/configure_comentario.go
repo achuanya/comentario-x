@@ -69,6 +69,7 @@ func configureAPI(api *operations.ComentarioAPI) http.Handler {
 	//------------------------------------------------------------------------------------------------------------------
 
 	// Auth
+	api.APIGeneralAuthCaptchaChallengeHandler = api_general.AuthCaptchaChallengeHandlerFunc(handlers.AuthCaptchaChallenge)
 	api.APIGeneralAuthConfirmHandler = api_general.AuthConfirmHandlerFunc(handlers.AuthConfirm)
 	api.APIGeneralAuthDeleteProfileHandler = api_general.AuthDeleteProfileHandlerFunc(handlers.AuthDeleteProfile)
 	api.APIGeneralAuthLoginHandler = api_general.AuthLoginHandlerFunc(handlers.AuthLogin)

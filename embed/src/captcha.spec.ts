@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
-import { PowChallenge, PowSolver, powSolveRange } from './captcha';
+import { PowSolver, WidgetCaptcha } from './captcha';
+import { PowChallenge, powSolveRange } from '../../shared/pow';
 import { ApiService } from './api';
 import { HttpClientError } from './http-client';
 
@@ -124,10 +125,107 @@ describe('ApiService CAPTCHA handling', () => {
         expect(onError).toHaveBeenCalledTimes(1);
     });
 
+    it('uses the widget solver for a third-party provider', async () => {
+        const {api, puts, get} = setup([{comment: {}, commenter: {}}]);
+        api.captcha = {provider: 'turnstile', siteKey: 'site', actions: ['unregisteredComment']};
+        const solver = jest.fn().mockResolvedValue('tok');
+        api.captchaWidgetSolver = solver;
+        await api.commentNew(domainId, '/', true, undefined, undefined, 'Hi');
+        expect(get).not.toHaveBeenCalled();
+        expect(solver).toHaveBeenCalledWith(api.captcha, 'unregisteredComment');
+        expect(puts[0]['X-Comentario-Captcha']).toBe('tok');
+    });
+
+    it('fails without a widget solver for a third-party provider', async () => {
+        const {api, puts} = setup([{comment: {}, commenter: {}}]);
+        api.captcha = {provider: 'hcaptcha', siteKey: 'site', actions: ['unregisteredComment']};
+        await expect(api.commentNew(domainId, '/', true, undefined, undefined, 'Hi')).rejects.toThrow('No solver');
+        expect(puts.length).toBe(0);
+    });
+
     it('reports other errors without retrying', async () => {
         const {api, onError, puts} = setup([captchaError('not-found')]);
         await expect(api.commentNew(domainId, '/', true, undefined, undefined, 'Hi')).rejects.toBeInstanceOf(HttpClientError);
         expect(puts.length).toBe(1);
         expect(onError).toHaveBeenCalledTimes(1);
     });
+});
+
+describe('WidgetCaptcha', () => {
+
+    // Make every script "load" as soon as it's added, installing the given globals
+    let loaded: string[];
+    beforeEach(() => {
+        loaded = [];
+        jest.spyOn(document.head, 'appendChild').mockImplementation(<T extends Node>(el: T): T => {
+            const s = el as unknown as HTMLScriptElement;
+            loaded.push(s.src);
+            setTimeout(() => s.onload?.(new Event('load')));
+            return el;
+        });
+    });
+    afterEach(() => {
+        jest.restoreAllMocks();
+        delete (window as any).turnstile;
+        delete (window as any).hcaptcha;
+        delete (window as any).grecaptcha;
+    });
+
+    it('tells visible providers apart', () => {
+        expect(WidgetCaptcha.isVisible('turnstile')).toBe(true);
+        expect(WidgetCaptcha.isVisible('hcaptcha')).toBe(true);
+        expect(WidgetCaptcha.isVisible('recaptcha')).toBe(false);
+        expect(WidgetCaptcha.isVisible('pow')).toBe(false);
+    });
+
+    it('loads a script once', async () => {
+        await Promise.all([WidgetCaptcha.loadScript('https://x.test/a.js'), WidgetCaptcha.loadScript('https://x.test/a.js')]);
+        await WidgetCaptcha.loadScript('https://x.test/a.js');
+        expect(loaded).toEqual(['https://x.test/a.js']);
+    });
+
+    it('renders Turnstile with the action and resolves with the solution', async () => {
+        const render = jest.fn((_el: HTMLElement, opts: any) => {
+            setTimeout(() => opts.callback(`tok-${opts.action}`));
+            return 'w1';
+        });
+        const remove = jest.fn();
+        (window as any).turnstile = {render, remove};
+        const container = document.createElement('div');
+        const w = await WidgetCaptcha.render({provider: 'turnstile', siteKey: 'site', actions: []}, 'signup', container);
+        await expect(w.token).resolves.toBe('tok-signup');
+        expect(render.mock.calls[0][0]).toBe(container);
+        expect(render.mock.calls[0][1]).toMatchObject({sitekey: 'site', action: 'signup'});
+        w.remove();
+        expect(remove).toHaveBeenCalledWith('w1');
+        expect(loaded).toContain('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit');
+    });
+
+    it('renders hCaptcha without an action and rejects on an error', async () => {
+        const render = jest.fn((_el: HTMLElement, opts: any) => {
+            setTimeout(() => opts['error-callback']('network-error'));
+            return 'h1';
+        });
+        (window as any).hcaptcha = {render, remove: jest.fn()};
+        const w = await WidgetCaptcha.render({provider: 'hcaptcha', siteKey: 'site', actions: []}, 'signup', document.createElement('div'));
+        await expect(w.token).rejects.toThrow('hcaptcha challenge failed: network-error');
+        expect(render.mock.calls[0][1].action).toBeUndefined();
+    });
+
+    it('requires a container for a visible provider', async () => {
+        (window as any).turnstile = {render: jest.fn(), remove: jest.fn()};
+        await expect(WidgetCaptcha.render({provider: 'turnstile', siteKey: 'site', actions: []}, 'signup')).rejects.toThrow('container');
+    });
+
+    it('executes reCAPTCHA with the site key and the action', async () => {
+        const execute = jest.fn().mockResolvedValue('rtok');
+        (window as any).grecaptcha = {ready: (cb: () => void) => cb(), execute};
+        const w = await WidgetCaptcha.render({provider: 'recaptcha', siteKey: 'a b', actions: []}, 'unregisteredComment');
+        await expect(w.token).resolves.toBe('rtok');
+        expect(execute).toHaveBeenCalledWith('a b', {action: 'unregisteredComment'});
+        expect(loaded).toContain('https://www.google.com/recaptcha/api.js?render=a%20b');
+    });
+
+    it('refuses proof of work', async () =>
+        await expect(WidgetCaptcha.render({provider: 'pow', actions: []}, 'signup')).rejects.toThrow('Not a third-party'));
 });

@@ -242,11 +242,14 @@ definitions:
       - failed
 
   captchaAction:
-    description: Action protected by a CAPTCHA challenge
+    description: >
+      Action protected by a CAPTCHA challenge. unregisteredComment only applies to a domain, passwordReset only to the
+      Administration UI
     type: string
     enum:
       - unregisteredComment
       - signup
+      - passwordReset
     x-isnullable: false
 
   captchaChallenge:
@@ -281,7 +284,7 @@ definitions:
         description: Server's signature of the challenge
 
   captchaInfo:
-    description: CAPTCHA in effect on a domain
+    description: CAPTCHA in effect on a domain, or on the Administration UI
     type: object
     readOnly: true
     required:
@@ -293,6 +296,9 @@ definitions:
         description: CAPTCHA provider
         enum:
           - pow
+          - turnstile
+          - hcaptcha
+          - recaptcha
       siteKey:
         type: string
         description: Site key of the provider, if it needs one
@@ -677,6 +683,9 @@ definitions:
       - perspective
       - apiLayer.spamChecker
       - comentario.pow
+      - cloudflare.turnstile
+      - hcaptcha
+      - google.recaptcha
     x-isnullable: false
 
   domainModNotifyPolicy:
@@ -952,6 +961,12 @@ definitions:
         readOnly: true
         description: Maximum allowed value of the setting
         x-omitempty: false
+      options:
+        type: array
+        readOnly: true
+        description: Values the setting can take, if it's limited to a fixed set
+        items:
+          type: string
 
   dynamicConfigItemDatatype:
     description: Dynamic configuration item datatype
@@ -1229,6 +1244,9 @@ definitions:
         x-omitempty: false
         x-isnullable: false
         description: Maximum number of webhooks that can be registered on a domain
+      captcha:
+        $ref: "#/definitions/captchaInfo"
+        description: CAPTCHA in effect on the Administration UI, absent when no action requires one
 
   keyValueMap:
     description: Map of key-value strings
@@ -2381,7 +2399,9 @@ parameters:
     description: >
       Solution of a CAPTCHA challenge, for an action that requires one. When the action requires a solution and the
       header is missing, the request fails with the error captcha-required; when the solution is wrong, expired, or
-      already used, with captcha-failed. Either error carries the provider ID in its details
+      already used, with captcha-failed. Either error carries the provider ID in its details. When the provider can't
+      be reached, the request fails with captcha-unavailable, except for an unregistered comment, which is accepted
+      and held for moderation
     type: string
     maxLength: 4096
 
@@ -2653,6 +2673,30 @@ paths:
             Location:
               type: string
 
+  /auth/captcha/challenge:
+    get:
+      operationId: AuthCaptchaChallenge
+      summary: Issue a proof-of-work CAPTCHA challenge for the given action in the Administration UI
+      tags:
+        - ApiGeneral
+      security: []
+      parameters:
+        - name: action
+          in: query
+          required: true
+          description: Action to issue the challenge for
+          type: string
+          enum:
+            - signup
+            - passwordReset
+      responses:
+        200:
+          description: Challenge issued
+          schema:
+            $ref: "#/definitions/captchaChallenge"
+        403:
+          $ref: "#/responses/Forbidden"
+
   /auth/login:
     post:
       operationId: AuthLogin
@@ -2731,6 +2775,7 @@ paths:
         - ApiGeneral
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -2795,6 +2840,7 @@ paths:
         - ApiGeneral
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -5577,10 +5623,68 @@ paths:
               passToken:
                 type: string
                 x-nullable: true
-                description: Token accepted as a solution of any challenge; empty to accept none
+                description: Token accepted as a solution of any proof-of-work challenge; empty to accept none
+              verifyUrl:
+                type: string
+                x-nullable: true
+                description: >
+                  URL Turnstile, hCaptcha, and reCAPTCHA solutions are verified at, instead of the providers' own;
+                  empty to use the providers'
       responses:
         204:
           description: CAPTCHA settings have been updated
+
+  /e2e/captcha/siteverify:
+    post:
+      operationId: E2eCaptchaSiteverify
+      summary: >
+        Stand-in for the siteverify endpoints of Turnstile, hCaptcha, and reCAPTCHA. The verdict is dictated by the
+        solution (response), which is a verdict optionally followed by semicolon-separated key=value pairs:
+        "pass" succeeds, "fail" fails, "down" answers with HTTP 500, "badsecret" fails with invalid-input-secret. The
+        pairs set the hostname (default "localhost"), action (default none), and score (default 0.9) in the response
+      tags:
+        - ApiE2e
+      security: []
+      consumes:
+        - application/x-www-form-urlencoded
+      parameters:
+        - in: formData
+          name: secret
+          type: string
+          required: false
+        - in: formData
+          name: response
+          type: string
+          required: false
+        - in: formData
+          name: remoteip
+          type: string
+          required: false
+        - in: formData
+          name: sitekey
+          type: string
+          required: false
+      responses:
+        200:
+          description: Verification result
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                x-omitempty: false
+              hostname:
+                type: string
+              action:
+                type: string
+              score:
+                type: number
+              error-codes:
+                type: array
+                items:
+                  type: string
+        500:
+          description: Simulated provider outage
 
   /e2e/webhook-sink:
     post:

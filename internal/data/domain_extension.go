@@ -62,10 +62,42 @@ var DomainExtensions = map[models.DomainExtensionID]*DomainExtension{
 		Name: "Proof of work",
 		Kind: models.DomainExtensionKindCaptcha,
 	},
+	models.DomainExtensionIDCloudflareDotTurnstile: {
+		ID:          models.DomainExtensionIDCloudflareDotTurnstile,
+		Name:        "Cloudflare Turnstile",
+		Kind:        models.DomainExtensionKindCaptcha,
+		KeyRequired: true,
+		Params:      []DomainExtensionParam{paramSiteKey, paramSecret},
+	},
+	models.DomainExtensionIDHcaptcha: {
+		ID:          models.DomainExtensionIDHcaptcha,
+		Name:        "hCaptcha",
+		Kind:        models.DomainExtensionKindCaptcha,
+		KeyRequired: true,
+		Params:      []DomainExtensionParam{paramSiteKey, paramSecret},
+	},
+	models.DomainExtensionIDGoogleDotRecaptcha: {
+		ID:          models.DomainExtensionIDGoogleDotRecaptcha,
+		Name:        "Google reCAPTCHA v3",
+		Kind:        models.DomainExtensionKindCaptcha,
+		KeyRequired: true,
+		Params: []DomainExtensionParam{
+			paramSiteKey,
+			paramSecret,
+			{Name: "minScore", Type: models.DomainExtensionParamTypeNumber, Default: "0.5", Min: new(0.0), Max: new(1.0)},
+		},
+	},
 }
 
 // paramAPIKey is the domain-level API key parameter, which takes precedence over the instance-level key
 var paramAPIKey = DomainExtensionParam{Name: "apiKey", Type: models.DomainExtensionParamTypeString, Secret: true}
+
+// paramSiteKey is the domain-level site key of a CAPTCHA provider, which, together with paramSecret, takes precedence
+// over the instance-level key and secret. The embedded comments need it to render the challenge
+var paramSiteKey = DomainExtensionParam{Name: "siteKey", Type: models.DomainExtensionParamTypeString, Public: true, KeyPart: true}
+
+// paramSecret is the domain-level secret of a CAPTCHA provider, used to verify the solutions
+var paramSecret = DomainExtensionParam{Name: "secret", Type: models.DomainExtensionParamTypeString, Secret: true, KeyPart: true}
 
 // perspectiveThreshold returns a Perspective attribute threshold parameter with the given name
 func perspectiveThreshold(name string) DomainExtensionParam {
@@ -81,6 +113,7 @@ type DomainExtensionParam struct {
 	Default string                          // Default value. Empty means none: the parameter is commented out in the default configuration
 	Secret  bool                            // Whether the value is a secret, masked whenever the configuration is returned
 	Public  bool                            // Whether the value may be disclosed to the embedded comments
+	KeyPart bool                            // Whether the value is part of the key overriding the instance-level one: all key parts must be set together, and can only be omitted if the instance provides a key
 	Min     *float64                        // Optional minimum value of a number parameter
 	Max     *float64                        // Optional maximum value of a number parameter
 }
@@ -298,6 +331,31 @@ func (de *DomainExtension) ValidateConfig() error {
 				return err
 			}
 		}
+	}
+	return de.validateKeyParts()
+}
+
+// validateKeyParts checks the parameters making up the extension's key are either all set, or, if the instance
+// provides a key, all unset
+func (de *DomainExtension) validateKeyParts() error {
+	params := de.ConfigParams()
+	var set, unset []string
+	for _, p := range de.Params {
+		if p.KeyPart {
+			if params[p.Name] != "" {
+				set = append(set, p.Name)
+			} else {
+				unset = append(unset, p.Name)
+			}
+		}
+	}
+	switch {
+	case len(unset) == 0:
+		return nil
+	case len(set) > 0:
+		return fmt.Errorf("%s: must be set together with %s", strings.Join(unset, ", "), strings.Join(set, ", "))
+	case de.KeyRequired && !de.KeyProvided:
+		return fmt.Errorf("%s: must be set, as no key is configured for the extension on this instance", strings.Join(unset, ", "))
 	}
 	return nil
 }

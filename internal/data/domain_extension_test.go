@@ -33,6 +33,10 @@ func TestDomainExtensions_DefaultConfig(t *testing.T) {
 		{models.DomainExtensionIDAkismet, "#apiKey=..."},
 		{models.DomainExtensionIDPerspective, "#apiKey=...\ntoxicity=0.5\nsevereToxicity=0.5\nidentityAttack=0.5\ninsult=0.5\nprofanity=0.5\nthreat=0.5"},
 		{models.DomainExtensionIDAPILayerDotSpamChecker, "#apiKey=...\nthreshold=5"},
+		{models.DomainExtensionIDComentarioDotPow, ""},
+		{models.DomainExtensionIDCloudflareDotTurnstile, "#siteKey=...\n#secret=..."},
+		{models.DomainExtensionIDHcaptcha, "#siteKey=...\n#secret=..."},
+		{models.DomainExtensionIDGoogleDotRecaptcha, "#siteKey=...\n#secret=...\nminScore=0.5"},
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.id), func(t *testing.T) {
@@ -40,9 +44,10 @@ func TestDomainExtensions_DefaultConfig(t *testing.T) {
 			if got := de.DefaultConfig(); got != tt.want {
 				t.Errorf("DefaultConfig() = %q, want %q", got, tt.want)
 			}
-			// The default config must also be valid
+			// The default config must also be valid, given the instance provides a key
 			c := *de
 			c.Config = c.DefaultConfig()
+			c.KeyProvided = true
 			if err := c.ValidateConfig(); err != nil {
 				t.Errorf("ValidateConfig() on the default config = %v", err)
 			}
@@ -218,6 +223,40 @@ func TestDomainExtension_ValidateConfig(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			err := testExtension(tt.config).ValidateConfig()
+			if tt.wantErr == "" && err != nil {
+				t.Errorf("ValidateConfig() = %v, want no error", err)
+			} else if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Errorf("ValidateConfig() = %v, want an error containing %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestDomainExtension_ValidateConfig_KeyParts(t *testing.T) {
+	tests := []struct {
+		name        string
+		keyRequired bool
+		keyProvided bool
+		config      string
+		wantErr     string
+	}{
+		{"no key, not required    ", false, false, "", ""},
+		{"no key, instance key    ", true, true, "", ""},
+		{"no key, no instance key ", true, false, "minScore=0.5", "siteKey, secret: must be set, as no key is configured"},
+		{"commented out, no inst. ", true, false, "#siteKey=a\n#secret=b", "siteKey, secret: must be set"},
+		{"empty values, no inst.  ", true, false, "siteKey=\nsecret=", "siteKey, secret: must be set"},
+		{"full key, no inst. key  ", true, false, "siteKey=a\nsecret=b", ""},
+		{"full key, instance key  ", true, true, "siteKey=a\nsecret=b", ""},
+		{"site key only           ", true, true, "siteKey=a", "secret: must be set together with siteKey"},
+		{"secret only             ", true, false, "secret=b", "siteKey: must be set together with secret"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			de := *DomainExtensions[models.DomainExtensionIDGoogleDotRecaptcha]
+			de.KeyRequired = tt.keyRequired
+			de.KeyProvided = tt.keyProvided
+			de.Config = tt.config
+			err := de.ValidateConfig()
 			if tt.wantErr == "" && err != nil {
 				t.Errorf("ValidateConfig() = %v, want no error", err)
 			} else if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {

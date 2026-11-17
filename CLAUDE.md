@@ -77,6 +77,10 @@ After any change to `swagger.yml`, run both. Never hand-edit generated directori
 - The codebase is using exclusively Angular signal forms; reusable signal-form validation schemas live in `frontend/app/_utils/schemas.ts`.
 - The frontend is built with `@angular/localize` i18n (one build per language under `build/frontend/<lang>/`) and served statically by the Go backend — hence no dev server; use the watch build plus a running backend.
 
+## Shared code
+
+`shared/` holds framework-free TypeScript used by both `embed` and `frontend`, such as the proof-of-work CAPTCHA solver (`shared/pow.ts`). It's not a workspace: both import it by relative path, which is why the frontend's `rootDir` is the repo root. It's linted with the embed's rules and tested by the embed's Jest specs.
+
 ## Embed widget architecture
 
 `embed/src` is the embeddable `comentario.js` widget: plain TypeScript custom elements (no framework), built by gulp+webpack, tested with jest. `comentario-comments.ts` is the main web component; dialogs, comment cards, and the editor are hand-rolled on top of `element-wrap.ts`/`ui-toolkit.ts`. It talks to the backend via `api.ts` (HTTP) and `ws-client.ts` (live updates).

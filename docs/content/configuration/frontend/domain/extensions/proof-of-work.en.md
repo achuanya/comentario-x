@@ -46,6 +46,8 @@ The extension has no parameters.
 
 It can be disabled for the whole instance with `extensions.pow.disable` in the [secrets](/configuration/backend/secrets).
 
+Proof of work can also protect the Administration UI's registration and password reset pages, see [CAPTCHA provider for Administration UI](/configuration/backend/dynamic/auth.captcha.provider).
+
 If you run several Comentario instances serving the same website, set the [server signing key](/configuration/backend/secrets#server-signing-key): challenges are signed with a key derived from it, and one issued by an instance is otherwise refused by another.
 
 ## Content Security Policy

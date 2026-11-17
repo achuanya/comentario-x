@@ -98,6 +98,10 @@ export class DomainPropertiesComponent {
         return resValue(this.configSvc.rsExtensions)?.filter(ex => domainExts?.some(me => me.id === ex.id));
     });
 
+    /** Enabled CAPTCHA extension, if any. undefined until the extensions are known, null if there's none. */
+    readonly captchaExtension = computed<DomainExtension | null | undefined>(() =>
+        this.extensions()?.find(ex => ex.kind === 'captcha') ?? (this.extensions() ? null : undefined));
+
     /** Plugin plugs to render below the title. */
     readonly headerPlugs = this.pluginSvc.uiPlugsForLocation('domain.details.header');
 

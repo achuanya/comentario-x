@@ -251,6 +251,9 @@ export const DomainConfigItemDatatypes: Record<DomainConfigKey, 'bool' | 'int' |
 
 /** Instance dynamic config item keys. */
 export enum InstanceConfigKey {
+    authCaptchaPasswordReset                 = 'auth.captcha.passwordReset',
+    authCaptchaProvider                      = 'auth.captcha.provider',
+    authCaptchaSignup                        = 'auth.captcha.signup',
     authEmailUpdateEnabled                   = 'auth.emailUpdate.enabled',
     authLoginLocalMaxAttempts                = 'auth.login.local.maxAttempts',
     authSignupConfirmCommenter               = 'auth.signup.confirm.commenter',

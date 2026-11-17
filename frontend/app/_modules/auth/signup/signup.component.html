@@ -45,6 +45,9 @@
                                autocomplete="name" placeholder="John Doe" i18n-placeholder appValidationErrors>
                     </div>
 
+                    <!-- CAPTCHA, if required -->
+                    <app-captcha action="signup"/>
+
                     <!-- Legal clause -->
                     <p class="small" i18n>By signing up, you agree to our <a [href]="tosUrl" target="_blank" rel="noopener">Terms of Service</a> and <a [href]="privacyUrl" target="_blank" rel="noopener">Privacy Policy</a>.</p>
 

@@ -1,11 +1,13 @@
 package handlers
 
 import (
+	"errors"
 	"iter"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -131,6 +133,7 @@ func (m *mockWebSocketsService) Active() bool { return m.active }
 type mockConfigServiceManager struct {
 	*mockServiceManager
 	audit     *mockAuditService
+	captcha   *mockCaptchaService
 	dynConfig *mockConfigDynConfigService
 	plugins   *mockPluginManager
 	version   *mockVersionService
@@ -140,10 +143,31 @@ type mockConfigServiceManager struct {
 func (m *mockConfigServiceManager) AuditService(*persistence.DatabaseTx) svc.AuditService {
 	return m.audit
 }
+func (m *mockConfigServiceManager) CaptchaService() svc.CaptchaService       { return m.captcha }
 func (m *mockConfigServiceManager) DynConfigService() svc.DynConfigService   { return m.dynConfig }
 func (m *mockConfigServiceManager) PluginManager() svc.PluginManager         { return m.plugins }
 func (m *mockConfigServiceManager) VersionService() iintf.VersionService     { return m.version }
 func (m *mockConfigServiceManager) WebSocketsService() svc.WebSocketsService { return m.ws }
+
+// mockCaptchaService is a svc.CaptchaService stub serving a fixed Administration UI CAPTCHA, and accepting the given
+// providers only
+type mockCaptchaService struct {
+	svc.CaptchaService
+	info      *exmodels.CaptchaInfo // What Info returns
+	infoErr   error                 // Error Info returns
+	providers []string              // Providers ValidateInstanceProvider accepts, besides "none"
+}
+
+func (m *mockCaptchaService) Info(*data.Domain) (*exmodels.CaptchaInfo, error) {
+	return m.info, m.infoErr
+}
+
+func (m *mockCaptchaService) ValidateInstanceProvider(id string) error {
+	if id == data.CaptchaProviderNone || slices.Contains(m.providers, id) {
+		return nil
+	}
+	return errors.New("unavailable")
+}
 
 //----------------------------------------------------------------------------------------------------------------------
 // Test helpers
@@ -246,12 +270,18 @@ func TestConfigDynamicUpdate(t *testing.T) {
 		{"known & new keys", superuser, []*models.DynamicConfigItem{item(keyB, "x"), item(keyA, "true")}, nil, nil, nil,
 			map[data.DynConfigItemKey]string{keyA: "true", keyB: "x"},
 			data.AuditChanges{}.Add(string(keyB), "", "x").Add(string(keyA), "false", "true").Details()},
+		{"CAPTCHA unusable", superuser, []*models.DynamicConfigItem{item(keyA, "true"), item(data.ConfigKeyAuthCaptchaProvider, "turnstile")}, nil, nil,
+			exmodels.ErrorInvalidPropertyValue, nil, nil},
+		{"CAPTCHA usable  ", superuser, []*models.DynamicConfigItem{item(data.ConfigKeyAuthCaptchaProvider, "pow")}, nil, nil, nil,
+			map[data.DynConfigItemKey]string{data.ConfigKeyAuthCaptchaProvider: "pow"},
+			data.AuditChanges{}.Add(string(data.ConfigKeyAuthCaptchaProvider), "", "pow").Details()},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := &mockConfigServiceManager{
 				mockServiceManager: &mockServiceManager{},
 				audit:              &mockAuditService{},
+				captcha:            &mockCaptchaService{providers: []string{"pow"}},
 				dynConfig:          &mockConfigDynConfigService{all: current, getAllErr: tt.getAllErr, updateErr: tt.updateErr},
 			}
 			setupServices(t, m)
@@ -401,9 +431,21 @@ func TestConfigGet(t *testing.T) {
 		checkError(t, asError(r), exmodels.ErrorUnknown, "")
 	})
 
-	t.Run("succeeds", func(t *testing.T) {
+	t.Run("CAPTCHA info fails", func(t *testing.T) {
 		setupServices(t, &mockConfigServiceManager{
 			mockServiceManager: &mockServiceManager{i18n: &mockConfigI18nService{userLang: "en"}},
+			captcha:            &mockCaptchaService{infoErr: errDB},
+			dynConfig:          &mockConfigDynConfigService{},
+		})
+		r := ConfigGet(api_general.ConfigGetParams{HTTPRequest: httptest.NewRequest("GET", "/", nil)})
+		checkError(t, asError(r), exmodels.ErrorUnknown, "")
+	})
+
+	t.Run("succeeds", func(t *testing.T) {
+		captcha := &exmodels.CaptchaInfo{Provider: "turnstile", SiteKey: "site", Actions: []string{"signup"}}
+		setupServices(t, &mockConfigServiceManager{
+			mockServiceManager: &mockServiceManager{i18n: &mockConfigI18nService{userLang: "en"}},
+			captcha:            &mockCaptchaService{info: captcha},
 			dynConfig:          &mockConfigDynConfigService{all: data.DynConfigMap{data.ConfigKeyOperationNewOwnerEnabled: {Value: "true"}}},
 			plugins:            &mockPluginManager{cfgs: map[string]*plugin.Config{"acme": {Version: "1.0", Path: "acme"}}},
 			ws:                 &mockWebSocketsService{active: true},
@@ -434,6 +476,7 @@ func TestConfigGet(t *testing.T) {
 			{"WebhooksEnabled      ", sc.WebhooksEnabled, true},
 			{"WebhooksAllowInsecure", sc.WebhooksAllowInsecure, false},
 			{"WebhooksMaxPerDomain ", sc.WebhooksMaxPerDomain, uint64(7)},
+			{"Captcha              ", sc.Captcha, captcha},
 		} {
 			if !reflect.DeepEqual(c.got, c.want) {
 				t.Errorf("%s = %#v, want %#v", c.name, c.got, c.want)

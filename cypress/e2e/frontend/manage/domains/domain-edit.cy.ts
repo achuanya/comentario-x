@@ -430,6 +430,7 @@ context('Domain Edit page', () => {
                                 'Twitter',
                             ],
                         ],
+                        ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
                         ['Require moderator approval on comment, if',
                             [
                                 'Author is unregistered',
@@ -576,6 +577,7 @@ context('Domain Edit page', () => {
                                     'via https://sso.facebook.com',
                             ],
                         ],
+                        ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
                         ['Require moderator approval on comment, if',
                             [
                                 'Author is authenticated',
@@ -741,6 +743,7 @@ context('Domain Edit page', () => {
                 cy.get('app-domain-edit button[type=submit]').click().buttonDone('data-saved');
                 cy.isAt(PATHS.manage.domains.id(DOMAINS.localhost.id).props);
                 cy.contains('#domainDetailTable dt', 'Extensions').next().should('contain.text', 'Proof of work');
+                cy.get('#domain-captcha').should('contain.text', 'Proof of work');
             });
 
             it('allows to edit domain', () => {
@@ -851,6 +854,7 @@ context('Domain Edit page', () => {
                     ['Miscellaneous'],
                         ['Allowed origins for embedded Comentario',             'bar,$'],
                     ['Authentication methods',                                  'Local (password-based)'],
+                    ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
                     ['Require moderator approval on comment, if',
                         [
                             'Author is authenticated',

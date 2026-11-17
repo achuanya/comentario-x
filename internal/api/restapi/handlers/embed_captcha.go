@@ -22,8 +22,8 @@ func EmbedCaptchaChallenge(params api_embed.EmbedCaptchaChallengeParams) middlew
 	}
 
 	// Issue a challenge
-	ch, err := svc.Services.CaptchaService().Challenge(&domain.ID, svc.CaptchaAction(params.Action))
-	if errors.Is(err, svc.ErrCaptchaUnavailable) {
+	ch, err := svc.Services.CaptchaService().Challenge(domain, svc.CaptchaAction(params.Action))
+	if errors.Is(err, svc.ErrCaptchaNoChallenge) {
 		return exmodels.ErrorFeatureDisabled.WithDetails("no proof-of-work CAPTCHA is required for this action")
 	} else if err != nil {
 		return newError(err)

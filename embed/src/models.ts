@@ -321,6 +321,10 @@ export class ErrorMessage implements Message {
                     text = t?.('errorCaptchaFailed') || resp.message || resp.id;
                     break;
 
+                case 'captcha-unavailable':
+                    text = t?.('errorCaptchaUnavailable') || resp.message || resp.id;
+                    break;
+
                 // Not a known error ID
                 default:
                     text = resp?.message || err.message || text;

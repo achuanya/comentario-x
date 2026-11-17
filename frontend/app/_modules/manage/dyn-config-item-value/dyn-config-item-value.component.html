@@ -7,7 +7,7 @@
             <span>{{ $any(item.val) | number }}</span>
         }
         @default {
-            <span>{{ item.val }}</span>
+            <span>{{ item.options?.length ? (item.val | dynConfigItemOption:item.key) : item.val }}</span>
         }
     }
 }

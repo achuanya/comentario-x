@@ -36,7 +36,7 @@ Comentario records actions that change something of consequence, as well as auth
 | `auth.loginFailed`     | A sign-in attempt fails or is refused. Details tell the reason, for instance `unknownUser` or `wrongPassword` (along with the number of failed attempts so far).     |
 | `auth.logout`          | A user signs out.                                                                                                                                                    |
 | `auth.forgotPwd`       | Someone requests a password reset, whether or not an account with that email exists.                                                                                 |
-| `captcha.failed`       | A CAPTCHA solution sent with an action on a domain is refused. Details tell the action and the reason, for instance an expired or already used challenge.            |
+| `captcha.failed`       | A CAPTCHA solution sent with an action on a domain, or in the Administration UI, is refused. Details tell the action and the reason, for instance an expired or already used challenge. An Administration UI entry is recorded under the email the action was for, and only superusers can see it. |
 | `user.create`          | A new account is registered, locally or via a federated identity provider or SSO.                                                                                    |
 | `user.confirm`         | A user confirms their email address.                                                                                                                                 |
 | `user.lock`            | An account gets locked after too many failed sign-in attempts (see [](/configuration/backend/dynamic/auth.login.local.maxattempts)).                                 |

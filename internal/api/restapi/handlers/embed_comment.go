@@ -218,7 +218,7 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 	}
 
 	// Tell the client which actions require solving a CAPTCHA, if any
-	if pageInfo.Captcha, err = svc.Services.CaptchaService().Info(&domain.ID); err != nil {
+	if pageInfo.Captcha, err = svc.Services.CaptchaService().Info(domain); err != nil {
 		return newError(err)
 	}
 
@@ -395,9 +395,12 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 	}
 
 	// A comment by an unregistered user may require solving a CAPTCHA. The check comes after the validations above, so
-	// that a request that would get refused anyway doesn't spend a solution, and before anything costly or lasting
+	// that a request that would get refused anyway doesn't spend a solution, and before anything costly or lasting. If
+	// the provider is unavailable, the comment is accepted, but held for moderation: an outage shouldn't silence a site
+	captchaUnverified := false
 	if user.IsAnonymous() {
-		if errm := Verifier.CaptchaPassed(params.HTTPRequest, domain, svc.CaptchaActionUnregisteredComment); errm != nil {
+		var errm *exmodels.Error
+		if captchaUnverified, errm = Verifier.CaptchaPassed(params.HTTPRequest, domain, svc.CaptchaActionUnregisteredComment, true); errm != nil {
 			return errm
 		}
 	}
@@ -411,7 +414,9 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 	comment.AuthorIP, comment.AuthorCountry = util.UserIPCountry(params.HTTPRequest, !config.ServerConfig.Logging.FullIPs)
 
 	// Determine comment state
-	if b, reason, err := svc.Services.PerlustrationService().NeedsModeration(params.HTTPRequest, comment, domain, page, user, domainUser, false); err != nil {
+	if captchaUnverified {
+		comment.WithModerated(nil, true, false, "CAPTCHA could not be verified")
+	} else if b, reason, err := svc.Services.PerlustrationService().NeedsModeration(params.HTTPRequest, comment, domain, page, user, domainUser, false); err != nil {
 		return newError(err)
 	} else if b {
 		// Comment needs to be approved

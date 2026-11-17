@@ -42,14 +42,23 @@
             </div>
         }
 
-        <!-- Presumably a string value -->
+        <!-- Presumably a string value, either limited to a fixed set or free-form -->
         @default {
             <div class="mb-3">
                 <label [for]="item.controlName" class="form-label colon">{{ item.key | dynConfigItemName }}</label>
                 <ng-container [ngTemplateOutlet]="nonDefault"></ng-container>
                 @if (docsBasePath()) {<span [ngTemplateOutlet]="infoIcon"></span>}
-                <input [formField]="asStringField(item.key)" [id]="item.controlName" type="text" class="form-control"
-                       appValidationErrors>
+                @if (item.options?.length) {
+                    <select [formField]="asStringField(item.key)" [id]="item.controlName" class="form-select"
+                            appValidationErrors>
+                        @for (opt of item.options; track opt) {
+                            <option [value]="opt">{{ opt | dynConfigItemOption:item.key }}</option>
+                        }
+                    </select>
+                } @else {
+                    <input [formField]="asStringField(item.key)" [id]="item.controlName" type="text" class="form-control"
+                           appValidationErrors>
+                }
             </div>
         }
     }

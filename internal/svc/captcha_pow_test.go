@@ -117,51 +117,63 @@ func Test_powProvider_Verify(t *testing.T) {
 
 	// A correct solution passes once
 	token := issue(CaptchaActionUnregisteredComment)
-	if err := p.Verify(token, &domainID, CaptchaActionUnregisteredComment); err != nil {
+	if err := p.verify(token, &domainID, CaptchaActionUnregisteredComment); err != nil {
 		t.Errorf("correct solution: got error %v", err)
 	}
-	wantCaptchaFailed(t, "replay", p.Verify(token, &domainID, CaptchaActionUnregisteredComment))
+	wantCaptchaFailed(t, "replay", p.verify(token, &domainID, CaptchaActionUnregisteredComment))
 
 	// Bound to the action and the domain
-	wantCaptchaFailed(t, "wrong action", p.Verify(issue(CaptchaActionSignup), &domainID, CaptchaActionUnregisteredComment))
+	wantCaptchaFailed(t, "wrong action", p.verify(issue(CaptchaActionSignup), &domainID, CaptchaActionUnregisteredComment))
 	otherID := uuid.New()
-	wantCaptchaFailed(t, "wrong domain", p.Verify(issue(CaptchaActionSignup), &otherID, CaptchaActionSignup))
+	wantCaptchaFailed(t, "wrong domain", p.verify(issue(CaptchaActionSignup), &otherID, CaptchaActionSignup))
+
+	// The Administration UI (no domain) is a scope of its own
+	wantCaptchaFailed(t, "domain's used in Admin UI", p.verify(issue(CaptchaActionSignup), nil, CaptchaActionSignup))
+	ch, err := p.Challenge(nil, CaptchaActionPasswordReset)
+	if err != nil {
+		t.Fatalf("Challenge(nil) errored: %v", err)
+	}
+	adminToken := solvePow(t, ch)
+	wantCaptchaFailed(t, "Admin UI's used on domain", p.verify(adminToken, &domainID, CaptchaActionPasswordReset))
+	if err := p.Verify(&captchaVerification{Token: adminToken, Action: CaptchaActionPasswordReset}); err != nil {
+		t.Errorf("Admin UI solution: got error %v", err)
+	}
 
 	// Expires
 	token = issue(CaptchaActionSignup)
 	*now = now.Add(powChallengeTTL + time.Second)
-	wantCaptchaFailed(t, "expired", p.Verify(token, &domainID, CaptchaActionSignup))
+	wantCaptchaFailed(t, "expired", p.verify(token, &domainID, CaptchaActionSignup))
 	*now = now.Add(-powChallengeTTL - time.Second)
 
 	// Tampered with
 	sol := decodePowSolution(t, issue(CaptchaActionSignup))
 	wrongNumber := *sol
 	wrongNumber.Number = (sol.Number + 1) % 51
-	wantCaptchaFailed(t, "wrong number", p.Verify(encodePowSolution(t, &wrongNumber), &domainID, CaptchaActionSignup))
+	wantCaptchaFailed(t, "wrong number", p.verify(encodePowSolution(t, &wrongNumber), &domainID, CaptchaActionSignup))
 	badSig := *sol
 	badSig.Signature = p.sign("something else")
-	wantCaptchaFailed(t, "bad signature", p.Verify(encodePowSolution(t, &badSig), &domainID, CaptchaActionSignup))
+	wantCaptchaFailed(t, "bad signature", p.verify(encodePowSolution(t, &badSig), &domainID, CaptchaActionSignup))
 	badAlg := *sol
 	badAlg.Algorithm = "SHA-1"
-	wantCaptchaFailed(t, "bad algorithm", p.Verify(encodePowSolution(t, &badAlg), &domainID, CaptchaActionSignup))
+	wantCaptchaFailed(t, "bad algorithm", p.verify(encodePowSolution(t, &badAlg), &domainID, CaptchaActionSignup))
 
 	// A salt re-signed with another key, e.g. issued by an instance with a different signing key
 	other, _ := newTestPowProvider(t)
 	other.key = powKey([]byte("another key"))
-	ch, _ := other.Challenge(&domainID, CaptchaActionSignup)
-	wantCaptchaFailed(t, "foreign key", p.Verify(solvePow(t, ch), &domainID, CaptchaActionSignup))
+	ch, _ = other.Challenge(&domainID, CaptchaActionSignup)
+	wantCaptchaFailed(t, "foreign key", p.verify(solvePow(t, ch), &domainID, CaptchaActionSignup))
 
 	// Garbage
-	wantCaptchaFailed(t, "not base64", p.Verify("!!!", &domainID, CaptchaActionSignup))
-	wantCaptchaFailed(t, "not JSON", p.Verify(base64.StdEncoding.EncodeToString([]byte("nope")), &domainID, CaptchaActionSignup))
+	wantCaptchaFailed(t, "not base64", p.verify("!!!", &domainID, CaptchaActionSignup))
+	wantCaptchaFailed(t, "not JSON", p.verify(base64.StdEncoding.EncodeToString([]byte("nope")), &domainID, CaptchaActionSignup))
 
 	// The pass token is only accepted once set
-	wantCaptchaFailed(t, "pass token unset", p.Verify("pass", &domainID, CaptchaActionSignup))
+	wantCaptchaFailed(t, "pass token unset", p.verify("pass", &domainID, CaptchaActionSignup))
 	p.setup(nil, new("pass"))
-	if err := p.Verify("pass", &domainID, CaptchaActionSignup); err != nil {
+	if err := p.verify("pass", &domainID, CaptchaActionSignup); err != nil {
 		t.Errorf("pass token: got error %v", err)
 	}
-	if err := p.Verify("pass", &domainID, CaptchaActionSignup); err != nil {
+	if err := p.verify("pass", &domainID, CaptchaActionSignup); err != nil {
 		t.Errorf("pass token, again: got error %v", err)
 	}
 }
@@ -191,10 +203,10 @@ func Test_powProvider_Verify_saltSplicing(t *testing.T) {
 		}
 
 		// Refused, even while the challenge is valid, and more so once it has expired
-		wantCaptchaFailed(t, "spliced", p.Verify(encodePowSolution(t, &spliced), &domainID, CaptchaActionSignup))
+		wantCaptchaFailed(t, "spliced", p.verify(encodePowSolution(t, &spliced), &domainID, CaptchaActionSignup))
 		*now = now.Add(powChallengeTTL + time.Second)
-		wantCaptchaFailed(t, "spliced, expired", p.Verify(encodePowSolution(t, &spliced), &domainID, CaptchaActionSignup))
-		wantCaptchaFailed(t, "expired", p.Verify(encodePowSolution(t, sol), &domainID, CaptchaActionSignup))
+		wantCaptchaFailed(t, "spliced, expired", p.verify(encodePowSolution(t, &spliced), &domainID, CaptchaActionSignup))
+		wantCaptchaFailed(t, "expired", p.verify(encodePowSolution(t, sol), &domainID, CaptchaActionSignup))
 		return
 	}
 }
@@ -207,7 +219,7 @@ func Test_powProvider_Verify_spendTTL(t *testing.T) {
 	domainID := uuid.New()
 	ch, _ := p.Challenge(&domainID, CaptchaActionSignup)
 	*now = now.Add(time.Minute)
-	if err := p.Verify(solvePow(t, ch), &domainID, CaptchaActionSignup); err != nil {
+	if err := p.verify(solvePow(t, ch), &domainID, CaptchaActionSignup); err != nil {
 		t.Fatalf("Verify() errored: %v", err)
 	}
 	if want := powChallengeTTL; gotTTL < want-time.Second || gotTTL > want {
@@ -221,7 +233,7 @@ func Test_powProvider_Verify_spendError(t *testing.T) {
 	p.spend = func(string, time.Duration) (bool, error) { return false, wantErr }
 	domainID := uuid.New()
 	ch, _ := p.Challenge(&domainID, CaptchaActionSignup)
-	if err := p.Verify(solvePow(t, ch), &domainID, CaptchaActionSignup); !errors.Is(err, wantErr) {
+	if err := p.verify(solvePow(t, ch), &domainID, CaptchaActionSignup); !errors.Is(err, wantErr) {
 		t.Errorf("got error %v, want %v", err, wantErr)
 	}
 }

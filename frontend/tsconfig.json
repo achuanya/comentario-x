@@ -1,7 +1,7 @@
 {
     "extends": "../tsconfig.json",
     "compilerOptions": {
-        "rootDir": ".",
+        "rootDir": "..",
         "esModuleInterop": true,
         "experimentalDecorators": true,
         "module": "preserve",

@@ -130,6 +130,15 @@ Below is a summary of the values in the secrets file, with their environment equ
 | `extensions.apiLayerSpamChecker.disable`                | boolean | Whether to globally disable APILayer SpamChecker API                                        |                                |                                    |
 | `extensions.apiLayerSpamChecker.key`                    | string  | APILayer SpamChecker API key                                                                |                                |                                    |
 | `extensions.pow.disable`                                | boolean | Whether to globally disable the proof-of-work CAPTCHA                                       |                                |                                    |
+| `extensions.turnstile.disable`                          | boolean | Whether to globally disable Cloudflare Turnstile                                            |                                |                                    |
+| `extensions.turnstile.key`                              | string  | Cloudflare Turnstile site key                                                               |                                |                                    |
+| `extensions.turnstile.secret`                           | string  | Cloudflare Turnstile secret key                                                             |                                |                                    |
+| `extensions.hcaptcha.disable`                           | boolean | Whether to globally disable hCaptcha                                                        |                                |                                    |
+| `extensions.hcaptcha.key`                               | string  | hCaptcha site key                                                                           |                                |                                    |
+| `extensions.hcaptcha.secret`                            | string  | hCaptcha secret key                                                                         |                                |                                    |
+| `extensions.recaptcha.disable`                          | boolean | Whether to globally disable Google reCAPTCHA v3                                             |                                |                                    |
+| `extensions.recaptcha.key`                              | string  | Google reCAPTCHA v3 site key                                                                |                                |                                    |
+| `extensions.recaptcha.secret`                           | string  | Google reCAPTCHA v3 secret key                                                              |                                |                                    |
 | **Other**                                               |         |                                                                                             |                                |                                    |
 | `serverSigningKey`                                      | string  | Random string to generate the server signing key from (30 or more chars recommended)        |          Random value          | `COMENTARIO_SERVER_SIGNING_KEY`    |
 {.table .table-striped}
@@ -215,6 +224,7 @@ You can also configure one or more [OpenID Connect](/configuration/idps/oidc) (O
 Comentario supports external comment-checking services called [extensions](/configuration/frontend/domain/extensions).
 
 * If no extension (Akismet, Perspective, etc.) API key is provided, this extension will *still be available for users*, but they will need to [configure](/configuration/frontend/domain/extensions) the key at the domain level in order to activate it.
+* The CAPTCHA extensions (Turnstile, hCaptcha, reCAPTCHA) take a site key (`key`) and a secret (`secret`). A key provided here also lets the [Administration UI](/configuration/backend/dynamic/auth.captcha.provider) use the provider. It's bound to the hostnames registered with the provider, so it suits an installation serving a single website; with many websites, have each domain provide its own.
 * To disable an extension altogether, set its `disable` flag to `true`.
 
 ## Server signing key

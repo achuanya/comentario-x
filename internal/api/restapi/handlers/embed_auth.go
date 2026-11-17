@@ -169,7 +169,7 @@ func EmbedAuthSignup(params api_embed.EmbedAuthSignupParams) middleware.Responde
 	}
 
 	// Verify the CAPTCHA, if required, before anything that could tell whether the email is registered
-	if errm := Verifier.CaptchaPassed(params.HTTPRequest, domain, svc.CaptchaActionSignup); errm != nil {
+	if _, errm := Verifier.CaptchaPassed(params.HTTPRequest, domain, svc.CaptchaActionSignup, false); errm != nil {
 		return errm
 	}
 

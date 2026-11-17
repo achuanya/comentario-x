@@ -17,7 +17,6 @@ import (
 
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/api/models"
-	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/persistence"
 )
 
@@ -88,11 +87,12 @@ func (p *powProvider) ID() string {
 	return "pow"
 }
 
-func (p *powProvider) SiteKey(*data.DomainExtension) string {
-	return ""
+func (p *powProvider) InstanceKey() (string, string, bool) {
+	// Proof of work needs no key
+	return "", "", true
 }
 
-// Challenge issues a new challenge for the given action on the given domain
+// Challenge issues a new challenge for the given action on the given domain, nil for the Administration UI
 func (p *powProvider) Challenge(domainID *uuid.UUID, action CaptchaAction) (*models.CaptchaChallenge, error) {
 	p.mu.RLock()
 	maxNumber := p.maxNumber
@@ -109,7 +109,7 @@ func (p *powProvider) Challenge(domainID *uuid.UUID, action CaptchaAction) (*mod
 		"?" +
 		url.Values{
 			"action":  {string(action)},
-			"d":       {domainID.String()},
+			"d":       {powDomainParam(domainID)},
 			"expires": {strconv.FormatInt(p.now().Add(powChallengeTTL).Unix(), 10)},
 		}.Encode() +
 		powSaltTerminator
@@ -131,7 +131,12 @@ func (p *powProvider) Challenge(domainID *uuid.UUID, action CaptchaAction) (*mod
 	}, nil
 }
 
-func (p *powProvider) Verify(token string, domainID *uuid.UUID, action CaptchaAction) error {
+func (p *powProvider) Verify(v *captchaVerification) error {
+	return p.verify(v.Token, v.DomainID, v.Action)
+}
+
+// verify checks the given solution for the given action on the given domain (nil for the Administration UI)
+func (p *powProvider) verify(token string, domainID *uuid.UUID, action CaptchaAction) error {
 	// Accept the pass token, if any
 	p.mu.RLock()
 	passToken := p.passToken
@@ -178,7 +183,7 @@ func (p *powProvider) Verify(token string, domainID *uuid.UUID, action CaptchaAc
 		return captchaFailed("challenge has expired")
 	case params.Get("action") != string(action):
 		return captchaFailed("challenge was issued for action %q", params.Get("action"))
-	case params.Get("d") != domainID.String():
+	case params.Get("d") != powDomainParam(domainID):
 		return captchaFailed("challenge was issued for another domain")
 	}
 
@@ -209,6 +214,15 @@ func (p *powProvider) sign(challenge string) string {
 	h := hmac.New(sha256.New, p.key)
 	h.Write([]byte(challenge))
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// powDomainParam returns the value of the salt parameter binding a challenge to the given domain, which is empty for the
+// Administration UI (domainID == nil)
+func powDomainParam(domainID *uuid.UUID) string {
+	if domainID == nil {
+		return ""
+	}
+	return domainID.String()
 }
 
 // powHash returns the hex-encoded hash of the given salt followed by the given number

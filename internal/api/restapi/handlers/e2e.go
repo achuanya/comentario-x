@@ -12,10 +12,12 @@ import (
 	"plugin"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/go-openapi/runtime"
 	"github.com/go-openapi/runtime/middleware"
+	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"github.com/op/go-logging"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
@@ -150,6 +152,7 @@ func E2eConfigure(api *operations.ComentarioAPI) error {
 	api.APIE2eE2eUserUpdateAttrsHandler = api_e2e.E2eUserUpdateAttrsHandlerFunc(E2eUserUpdateAttrs)
 	api.APIE2eE2eConfigStaticWebhooksUpdateHandler = api_e2e.E2eConfigStaticWebhooksUpdateHandlerFunc(E2eConfigStaticWebhooksUpdate)
 	api.APIE2eE2eWebhookSinkHandler = api_e2e.E2eWebhookSinkHandlerFunc(E2eWebhookSink)
+	api.APIE2eE2eCaptchaSiteverifyHandler = api_e2e.E2eCaptchaSiteverifyHandlerFunc(E2eCaptchaSiteverify)
 	api.APIE2eE2eWebhooksGetHandler = api_e2e.E2eWebhooksGetHandlerFunc(E2eWebhooksGet)
 
 	// Reduce delays during end-2-end tests
@@ -172,6 +175,38 @@ func E2eInit() error {
 	return e2eHandler.Init(&e2eApp{logger: logging.MustGetLogger("e2e")})
 }
 
+func E2eCaptchaSiteverify(params api_e2e.E2eCaptchaSiteverifyParams) middleware.Responder {
+	// The solution consists of a verdict, optionally followed by key=value pairs: "pass;hostname=example.com;score=0.1"
+	verdict, rest, _ := strings.Cut(conv.Value(params.Response), ";")
+	r := &api_e2e.E2eCaptchaSiteverifyOKBody{Hostname: "localhost", Score: 0.9}
+	for kv := range strings.SplitSeq(rest, ";") {
+		k, v, _ := strings.Cut(kv, "=")
+		switch k {
+		case "hostname":
+			r.Hostname = v
+		case "action":
+			r.Action = v
+		case "score":
+			r.Score, _ = strconv.ParseFloat(v, 64)
+		}
+	}
+
+	// Pronounce the verdict
+	switch {
+	case conv.Value(params.Secret) == "":
+		r.ErrorCodes = []string{"missing-input-secret"}
+	case verdict == "pass":
+		r.Success = true
+	case verdict == "down":
+		return api_e2e.NewE2eCaptchaSiteverifyInternalServerError()
+	case verdict == "badsecret":
+		r.ErrorCodes = []string{"invalid-input-secret"}
+	default:
+		r.ErrorCodes = []string{"invalid-input-response"}
+	}
+	return api_e2e.NewE2eCaptchaSiteverifyOK().WithPayload(r)
+}
+
 func E2eConfigDynamicUpdate(params api_e2e.E2eConfigDynamicUpdateParams) middleware.Responder {
 	// Update the config
 	if err := svc.Services.DynConfigService().Update(nil, data.DynConfigDTOsToMap(params.Body)); err != nil {
@@ -188,7 +223,7 @@ func E2eConfigStaticCaptchaUpdate(params api_e2e.E2eConfigStaticCaptchaUpdatePar
 	if v := params.Body.MaxNumber; v != nil {
 		maxNumber = new(int(*v))
 	}
-	svc.Services.CaptchaService().E2eSetup(maxNumber, params.Body.PassToken)
+	svc.Services.CaptchaService().E2eSetup(maxNumber, params.Body.PassToken, params.Body.VerifyURL)
 
 	// Succeeded
 	return api_e2e.NewE2eConfigStaticCaptchaUpdateNoContent()
@@ -518,9 +553,10 @@ func E2eReset(api_e2e.E2eResetParams) middleware.Responder {
 }
 
 // e2eCaptchaConfigReset restores the CAPTCHA settings to their e2e defaults: proof-of-work challenges that take next
-// to no time to solve, and a token, "pass", that is accepted as a solution of any challenge
+// to no time to solve, a token, "pass", that is accepted as a solution of any of them, and the solutions of the other
+// providers verified by the stand-in siteverify endpoint
 func e2eCaptchaConfigReset() {
-	svc.Services.CaptchaService().E2eSetup(new(1000), new("pass"))
+	svc.Services.CaptchaService().E2eSetup(new(1000), new("pass"), new(config.ServerConfig.URLForAPI("e2e/captcha/siteverify", nil)))
 }
 
 // e2eWebhookConfigReset restores the webhook settings to their e2e defaults, which differ from the production ones in

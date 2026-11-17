@@ -98,6 +98,7 @@
 - {id: btnStrikethrough,            translation: 'Strikethrough'}
 - {id: btnTable,                    translation: 'Table'}
 - {id: btnUnlock,                   translation: 'Unlock'}
+- {id: captchaPrompt,               translation: 'Please confirm you are not a robot.'}
 - {id: clickButtonBelow,            translation: 'To do that, please click the button below.'}
 - {id: commentCount,                translation: 'comment(s)'}
 - {id: commentIsApproved,           translation: 'This comment has been approved by a moderator.'}
@@ -115,6 +116,7 @@
 - {id: confirmEmailUpdateRequest,   translation: 'You recently requested updating your Comentario email to this address.'}
 - {id: confirmYourEmail,            translation: 'Confirm Your Email'}
 - {id: confirmYourEmailUpdate,      translation: 'Confirm Updating Your Email'}
+- {id: dlgTitleCaptcha,             translation: 'Verification'}
 - {id: dlgTitleCommentRssFeed,      translation: 'Comment RSS feed'}
 - {id: dlgTitleConfirm,             translation: 'Confirm'}
 - {id: dlgTitleCreateAccount,       translation: 'Create an account'}
@@ -124,6 +126,7 @@
 - {id: domainAuthUnconfigured,      translation: 'This domain has no authentication method available. You cannot add new comments.'}
 - {id: error,                       translation: 'Error'}
 - {id: errorCaptchaFailed,          translation: 'Could not verify you are not a bot. Please try again.'}
+- {id: errorCaptchaUnavailable,     translation: 'Could not verify you are not a bot right now. Please try again later.'}
 - {id: errorUnknown,                translation: 'Unknown error'}
 - {id: errorUnknownHost,            translation: 'This domain is not registered in Comentario'}
 - {id: fieldComment,                translation: 'Comment'}

@@ -110,6 +110,7 @@ context('Domain Properties page', () => {
                         `via ${baseUrl}/api/e2e/oauth/${DOMAINS.localhost.id}/sso/noninteractive`,
                 ],
             ],
+            ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
             ['Require moderator approval on comment, if', 'Author is unregistered'],
             ['Email moderators',                          'For comments pending moderation'],
             ['Created',                                   REGEXES.datetime],
@@ -180,6 +181,7 @@ context('Domain Properties page', () => {
             ['Miscellaneous'],
                 ['Allowed origins for embedded Comentario',             '$,null'],
             ['Authentication methods',                                  ['Commenting without registration', 'Local (password-based)']],
+            ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
             ['Comment RSS feed',                                        null],
         ]);
         checkNoAttributes();
@@ -219,6 +221,7 @@ context('Domain Properties page', () => {
             ['Miscellaneous'],
                 ['Allowed origins for embedded Comentario',             '$,null'],
             ['Authentication methods',                                  'Local (password-based)'],
+            ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
             ['Comment RSS feed',                                        null], // Checked separately below
         ]);
         checkNoAttributes();
@@ -274,6 +277,7 @@ context('Domain Properties page', () => {
                         `via ${baseUrl}/api/e2e/oauth/${DOMAINS.localhost.id}/sso/noninteractive`,
                 ],
             ],
+            ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
             ['Comment RSS feed',                                        null], // Checked separately below
         ]);
         checkNoAttributes();

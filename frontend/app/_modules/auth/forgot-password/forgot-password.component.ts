@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { FieldTree, form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { processingStatus } from '../../../_utils/processing-status';
@@ -9,6 +9,7 @@ import { Schemas } from '../../../_utils/schemas';
 import { ValidationErrorsDirective } from '../../tools/validation-errors/validation-errors.directive';
 import { SubmitFormDirective } from '../../tools/_directives/submit-form.directive';
 import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
+import { CaptchaComponent, CaptchaNotSolvedError } from '../captcha/captcha.component';
 
 @Component({
     selector: 'app-forgot-password',
@@ -20,6 +21,7 @@ import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.c
         ValidationErrorsDirective,
         SubmitFormDirective,
         NoticeOutletComponent,
+        CaptchaComponent,
     ],
 })
 export class ForgotPasswordComponent {
@@ -29,6 +31,9 @@ export class ForgotPasswordComponent {
     private readonly api       = inject(ApiGeneralService);
 
     readonly submitting = processingStatus();
+
+    /** CAPTCHA protecting the request, if required. */
+    readonly captcha = viewChild.required(CaptchaComponent);
 
     readonly forgotPasswordModel = signal({email: ''});
 
@@ -41,8 +46,16 @@ export class ForgotPasswordComponent {
      * Form submit action routine.
      */
     async submit(form: FieldTree<ReturnType<typeof this.forgotPasswordModel>>) {
-        // Submit the reset request
-        await this.submitting.run(this.api.authPwdResetSendEmail(form().value()));
+        // Submit the reset request, solving a CAPTCHA if required
+        try {
+            await this.submitting.run(this.captcha().run(captcha => this.api.authPwdResetSendEmail(form().value(), captcha)));
+        } catch (e) {
+            // The user has to solve the challenge first, which the CAPTCHA component tells them
+            if (e instanceof CaptchaNotSolvedError) {
+                return;
+            }
+            throw e;
+        }
 
         // Add a success notice, to be read on the page the user goes to
         this.noticeSvc.success({messageId: 'pwd-reset-email-sent', carryOver: true});
