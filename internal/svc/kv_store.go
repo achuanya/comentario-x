@@ -35,10 +35,11 @@ var kvLikeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// newKVStore returns a new kvStore running its statements on the given database executor, owned by the plugin with
-// the given ID. Neither the store record nor its entries are touched until the first operation that needs them
-func newKVStore(x persistence.DBX, pluginID, name string, defaultTTL time.Duration) *kvStore {
-	s := &kvStore{dbx: x, pluginID: pluginID, name: name, ttl: defaultTTL}
+// newKVStore returns a new kvStore running its statements in the given transaction, if any, otherwise on the database,
+// owned by the plugin with the given ID. Neither the store record nor its entries are touched until the first operation
+// that needs them
+func newKVStore(tx *persistence.DatabaseTx, db *persistence.Database, pluginID, name string, defaultTTL time.Duration) *kvStore {
+	s := &kvStore{tx: tx, db: db, pluginID: pluginID, name: name, ttl: defaultTTL}
 
 	// Validate the name once, up front: the error that produces is what every method of this store returns from here on
 	if l := len(name); l == 0 || l > MaxKVStoreNameLength || !kvStoreNameRegex.MatchString(name) {
@@ -50,12 +51,12 @@ func newKVStore(x persistence.DBX, pluginID, name string, defaultTTL time.Durati
 // kvStore is an intf.KVStore implementation storing its entries in the database, scoped to a single plugin and store
 // name
 type kvStore struct {
-	dbx      persistence.DBX // Database executor to run the statements with: the transaction, if there is one
-	pluginID string          // ID of the plugin owning the store
-	name     string          // Store name, unique within the plugin
-	ttl      time.Duration   // Lifetime Add() and Set() store entries with; zero or less means they never expire
-	id       *uuid.UUID      // ID of the store record, resolved on first use
-	err      error           // Error rendering this store unusable, if any
+	dbTxAware
+	pluginID string        // ID of the plugin owning the store
+	name     string        // Store name, unique within the plugin
+	ttl      time.Duration // Lifetime Add() and Set() store entries with; zero or less means they never expire
+	id       *uuid.UUID    // ID of the store record, resolved on first use
+	err      error         // Error rendering this store unusable, if any
 }
 
 // String returns a string representation of this instance
@@ -83,7 +84,7 @@ func (s *kvStore) AddTTL(key, value string, ttl time.Duration) (bool, error) {
 	// any number of concurrent callers, exactly one inserts the row and every other one finds it already there
 	now := time.Now().UTC()
 	expires := kvExpiryOf(ttl)
-	if cnt, err := s.exec("kvStore.AddTTL/Insert", s.stmtInsertEntry(storeID, key, value, now, expires, false)); err != nil {
+	if cnt, err := s.exec("kvStore.AddTTL/Insert", s.stmtInsertEntry(s.dbx(), storeID, key, value, now, expires, false)); err != nil {
 		return false, err
 	} else if cnt > 0 {
 		return true, nil
@@ -92,7 +93,7 @@ func (s *kvStore) AddTTL(key, value string, ttl time.Duration) (bool, error) {
 	// An entry with this key is already there, but it may have expired, in which case this call takes it over. That
 	// can't be folded into the statement above: goqu's sqlite3 dialect doesn't support a WHERE clause on a conflict
 	// update, so the condition has to live in a statement of its own
-	cnt, err := s.exec("kvStore.AddTTL/Update", s.stmtTakeOverEntry(storeID, key, value, now, expires))
+	cnt, err := s.exec("kvStore.AddTTL/Update", s.stmtTakeOverEntry(s.dbx(), storeID, key, value, now, expires))
 	return cnt > 0, err
 }
 
@@ -105,7 +106,7 @@ func (s *kvStore) Clear() error {
 		return err
 	}
 
-	_, err = s.exec("kvStore.Clear/Delete", s.stmtDeleteEntries(storeID))
+	_, err = s.exec("kvStore.Clear/Delete", s.stmtDeleteEntries(s.dbx(), storeID))
 	return err
 }
 
@@ -118,7 +119,7 @@ func (s *kvStore) Delete(key string) error {
 		return err
 	}
 
-	_, err = s.exec("kvStore.Delete/Delete", s.stmtDeleteEntry(storeID, key))
+	_, err = s.exec("kvStore.Delete/Delete", s.stmtDeleteEntry(s.dbx(), storeID, key))
 	return err
 }
 
@@ -132,7 +133,7 @@ func (s *kvStore) Drop() error {
 	}
 
 	// Remove the store's own record. Its entries go with it, through the cascade on their foreign key
-	if _, err := s.exec("kvStore.Drop/Delete", s.stmtDeleteStore(storeID)); err != nil {
+	if _, err := s.exec("kvStore.Drop/Delete", s.stmtDeleteStore(s.dbx(), storeID)); err != nil {
 		return err
 	}
 
@@ -153,7 +154,7 @@ func (s *kvStore) Get(key string) (string, bool, error) {
 
 	// Query the entry, disregarding an expired one whether or not it's been purged yet
 	var value string
-	found, err := s.stmtSelectEntry(storeID, key).ScanVal(&value)
+	found, err := s.stmtSelectEntry(s.dbx(), storeID, key).ScanVal(&value)
 	if err != nil {
 		return "", false, translateDBErrors("kvStore.Get/ScanVal", err)
 	}
@@ -171,7 +172,7 @@ func (s *kvStore) GetAll(prefix string) (intf.AttrValues, error) {
 
 	// Query the live entries
 	var entries []data.PluginStoreEntry
-	if err := s.stmtSelectEntries(storeID, prefix).ScanStructs(&entries); err != nil {
+	if err := s.stmtSelectEntries(s.dbx(), storeID, prefix).ScanStructs(&entries); err != nil {
 		return nil, translateDBErrors("kvStore.GetAll/ScanStructs", err)
 	}
 
@@ -199,7 +200,7 @@ func (s *kvStore) SetTTL(key, value string, ttl time.Duration) error {
 	// Insert the entry, overwriting any existing one. Unlike the conflict update in AddTTL() this one is
 	// unconditional, so it's expressible in a single statement on both dialects
 	now := time.Now().UTC()
-	_, err = s.exec("kvStore.SetTTL/Insert", s.stmtInsertEntry(storeID, key, value, now, kvExpiryOf(ttl), true))
+	_, err = s.exec("kvStore.SetTTL/Insert", s.stmtInsertEntry(s.dbx(), storeID, key, value, now, kvExpiryOf(ttl), true))
 	return err
 }
 
@@ -219,7 +220,7 @@ func (s *kvStore) exec(op string, x persistence.Executable) (int64, error) {
 // find returns the store's record, or nil if the plugin has no store by that name
 func (s *kvStore) find() (*data.PluginStore, error) {
 	var ps data.PluginStore
-	found, err := s.stmtSelectStore().ScanStruct(&ps)
+	found, err := s.stmtSelectStore(s.dbx()).ScanStruct(&ps)
 	if err != nil {
 		return nil, translateDBErrors("kvStore.find/ScanStruct", err)
 	} else if !found {
@@ -256,7 +257,7 @@ func (s *kvStore) storeID(createIfMissing bool) (*uuid.UUID, error) {
 		// describing the store the way its owner currently sees it. Only ever when storing an entry: a read has no
 		// business changing anything, and nothing reads the column back
 		if ttl := s.defaultTTLSeconds(); createIfMissing && ttl != ps.DefaultTTL {
-			if _, err := s.exec("kvStore.storeID/Update", s.stmtUpdateStoreTTL(&ps.ID, ttl)); err != nil {
+			if _, err := s.exec("kvStore.storeID/Update", s.stmtUpdateStoreTTL(s.dbx(), &ps.ID, ttl)); err != nil {
 				return nil, err
 			}
 		}
@@ -270,7 +271,7 @@ func (s *kvStore) storeID(createIfMissing bool) (*uuid.UUID, error) {
 	}
 
 	// Insert a new store record, tolerating a concurrent insertion of the same one
-	if _, err := s.exec("kvStore.storeID/Insert", s.stmtInsertStore()); err != nil {
+	if _, err := s.exec("kvStore.storeID/Insert", s.stmtInsertStore(s.dbx())); err != nil {
 		return nil, err
 	}
 
@@ -316,13 +317,13 @@ func (s *kvStore) validateEntry(key, value string) error {
 }
 
 // stmtSelectStore returns the query fetching the store's own record
-func (s *kvStore) stmtSelectStore() *goqu.SelectDataset {
-	return s.dbx.From("cm_plugin_stores").Where(goqu.Ex{"plugin_id": s.pluginID, "name": s.name})
+func (s *kvStore) stmtSelectStore(x persistence.DBX) *goqu.SelectDataset {
+	return x.From("cm_plugin_stores").Where(goqu.Ex{"plugin_id": s.pluginID, "name": s.name})
 }
 
 // stmtInsertStore returns the statement creating the store's record, doing nothing if it's already there
-func (s *kvStore) stmtInsertStore() *goqu.InsertDataset {
-	return s.dbx.Insert("cm_plugin_stores").
+func (s *kvStore) stmtInsertStore(x persistence.DBX) *goqu.InsertDataset {
+	return x.Insert("cm_plugin_stores").
 		Rows(&data.PluginStore{
 			ID:          uuid.New(),
 			PluginID:    s.pluginID,
@@ -334,30 +335,30 @@ func (s *kvStore) stmtInsertStore() *goqu.InsertDataset {
 }
 
 // stmtUpdateStoreTTL returns the statement recording a new default entry lifetime for the store
-func (s *kvStore) stmtUpdateStoreTTL(storeID *uuid.UUID, ttl int) *goqu.UpdateDataset {
-	return s.dbx.Update("cm_plugin_stores").Set(goqu.Record{"default_ttl": ttl}).Where(goqu.Ex{"id": storeID})
+func (s *kvStore) stmtUpdateStoreTTL(x persistence.DBX, storeID *uuid.UUID, ttl int) *goqu.UpdateDataset {
+	return x.Update("cm_plugin_stores").Set(goqu.Record{"default_ttl": ttl}).Where(goqu.Ex{"id": storeID})
 }
 
 // stmtDeleteStore returns the statement removing the store's own record, and with it, by cascade, all of its entries
-func (s *kvStore) stmtDeleteStore(storeID *uuid.UUID) *goqu.DeleteDataset {
-	return s.dbx.Delete("cm_plugin_stores").Where(goqu.Ex{"id": storeID})
+func (s *kvStore) stmtDeleteStore(x persistence.DBX, storeID *uuid.UUID) *goqu.DeleteDataset {
+	return x.Delete("cm_plugin_stores").Where(goqu.Ex{"id": storeID})
 }
 
 // stmtInsertEntry returns the statement storing an entry. If overwrite is true, an existing entry with the same key is
 // replaced, otherwise it's left untouched and the statement affects no rows
-func (s *kvStore) stmtInsertEntry(storeID *uuid.UUID, key, value string, now time.Time, expires sql.NullTime, overwrite bool) *goqu.InsertDataset {
+func (s *kvStore) stmtInsertEntry(x persistence.DBX, storeID *uuid.UUID, key, value string, now time.Time, expires sql.NullTime, overwrite bool) *goqu.InsertDataset {
 	var conflict exp.ConflictExpression = goqu.DoNothing()
 	if overwrite {
 		conflict = goqu.DoUpdate("store_id,key", goqu.Record{"value": value, "ts_updated": now, "ts_expires": expires})
 	}
-	return s.dbx.Insert("cm_plugin_store_data").
+	return x.Insert("cm_plugin_store_data").
 		Rows(&data.PluginStoreEntry{StoreID: *storeID, Key: key, Value: value, UpdatedTime: now, ExpiresTime: expires}).
 		OnConflict(conflict)
 }
 
 // stmtTakeOverEntry returns the statement overwriting an entry that has expired, and only such an entry
-func (s *kvStore) stmtTakeOverEntry(storeID *uuid.UUID, key, value string, now time.Time, expires sql.NullTime) *goqu.UpdateDataset {
-	return s.dbx.Update("cm_plugin_store_data").
+func (s *kvStore) stmtTakeOverEntry(x persistence.DBX, storeID *uuid.UUID, key, value string, now time.Time, expires sql.NullTime) *goqu.UpdateDataset {
+	return x.Update("cm_plugin_store_data").
 		Set(goqu.Record{"value": value, "ts_updated": now, "ts_expires": expires}).
 		Where(
 			goqu.Ex{"store_id": storeID, "key": key},
@@ -366,16 +367,16 @@ func (s *kvStore) stmtTakeOverEntry(storeID *uuid.UUID, key, value string, now t
 }
 
 // stmtSelectEntry returns the query fetching the value of a single live entry
-func (s *kvStore) stmtSelectEntry(storeID *uuid.UUID, key string) *goqu.SelectDataset {
-	return s.dbx.From("cm_plugin_store_data").
+func (s *kvStore) stmtSelectEntry(x persistence.DBX, storeID *uuid.UUID, key string) *goqu.SelectDataset {
+	return x.From("cm_plugin_store_data").
 		Select("value").
 		Where(goqu.Ex{"store_id": storeID, "key": key}, kvLiveEntryExpr())
 }
 
 // stmtSelectEntries returns the query fetching the live entries whose key starts with the given prefix; an empty
 // prefix matches every entry of the store
-func (s *kvStore) stmtSelectEntries(storeID *uuid.UUID, prefix string) *goqu.SelectDataset {
-	q := s.dbx.From("cm_plugin_store_data").
+func (s *kvStore) stmtSelectEntries(x persistence.DBX, storeID *uuid.UUID, prefix string) *goqu.SelectDataset {
+	q := x.From("cm_plugin_store_data").
 		Select("key", "value").
 		Where(goqu.Ex{"store_id": storeID}, kvLiveEntryExpr())
 	if prefix != "" {
@@ -385,13 +386,13 @@ func (s *kvStore) stmtSelectEntries(storeID *uuid.UUID, prefix string) *goqu.Sel
 }
 
 // stmtDeleteEntry returns the statement removing a single entry, expired or not
-func (s *kvStore) stmtDeleteEntry(storeID *uuid.UUID, key string) *goqu.DeleteDataset {
-	return s.dbx.Delete("cm_plugin_store_data").Where(goqu.Ex{"store_id": storeID, "key": key})
+func (s *kvStore) stmtDeleteEntry(x persistence.DBX, storeID *uuid.UUID, key string) *goqu.DeleteDataset {
+	return x.Delete("cm_plugin_store_data").Where(goqu.Ex{"store_id": storeID, "key": key})
 }
 
 // stmtDeleteEntries returns the statement removing every entry of the store
-func (s *kvStore) stmtDeleteEntries(storeID *uuid.UUID) *goqu.DeleteDataset {
-	return s.dbx.Delete("cm_plugin_store_data").Where(goqu.Ex{"store_id": storeID})
+func (s *kvStore) stmtDeleteEntries(x persistence.DBX, storeID *uuid.UUID) *goqu.DeleteDataset {
+	return x.Delete("cm_plugin_store_data").Where(goqu.Ex{"store_id": storeID})
 }
 
 //----------------------------------------------------------------------------------------------------------------------

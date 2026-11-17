@@ -363,9 +363,7 @@ func (m *serviceManager) Initialise() {
 }
 
 func (m *serviceManager) KVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore {
-	// Don't pass the transaction straight on: it's nil when the database doesn't support transactions (SQLite), and
-	// would end up a non-nil DBX holding a nil pointer
-	return newKVStore((&dbTxAware{tx: tx, db: m.db}).dbx(), pluginID, name, defaultTTL)
+	return newKVStore(tx, m.db, pluginID, name, defaultTTL)
 }
 
 func (m *serviceManager) MailService() MailService {

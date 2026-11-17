@@ -34,8 +34,8 @@ func TestServiceManager_KVStore_executor(t *testing.T) {
 			if !ok {
 				t.Fatalf("KVStore() returned %T, want *kvStore", s)
 			}
-			if s.dbx != tt.want {
-				t.Errorf("KVStore().dbx = %#v, want %#v", s.dbx, tt.want)
+			if got := s.dbx(); got != tt.want {
+				t.Errorf("KVStore().dbx() = %#v, want %#v", got, tt.want)
 			}
 		})
 	}
@@ -68,7 +68,7 @@ func Test_newKVStore_nameValidation(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := newKVStore(goqu.Dialect("postgres"), "acme", tt.store, 0).err
+			err := newKVStore(nil, nil, "acme", tt.store, 0).err
 			if gotErr := err != nil; gotErr != tt.wantErr {
 				t.Errorf("newKVStore(%q).err = %v, want error = %v", tt.store, err, tt.wantErr)
 			} else if gotErr && !errors.Is(err, ErrInvalidKVStoreName) {
@@ -81,7 +81,7 @@ func Test_newKVStore_nameValidation(t *testing.T) {
 func TestKVStore_invalidNameIsReportedByEveryMethod(t *testing.T) {
 	// A bad name is only rejected when the store is used, so every entry point has to surface it rather than reach for
 	// the database with a store that was never resolved
-	s := newKVStore(goqu.Dialect("postgres"), "acme", "no good", time.Hour)
+	s := newKVStore(nil, nil, "acme", "no good", time.Hour)
 	ops := map[string]func() error{
 		"Add":    func() error { _, err := s.Add("k", "v"); return err },
 		"AddTTL": func() error { _, err := s.AddTTL("k", "v", time.Minute); return err },
@@ -163,12 +163,14 @@ func TestKVStore_sql(t *testing.T) {
 
 	tests := []struct {
 		name string
-		sql  func(s *kvStore) (string, []any, error)
+		sql  func(s *kvStore, x persistence.DBX) (string, []any, error)
 		want map[string][]string // Fragments the rendered statement must contain, per dialect
 	}{
 		{
 			"selectStore",
-			func(s *kvStore) (string, []any, error) { return s.stmtSelectStore().Prepared(true).ToSQL() },
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtSelectStore(x).Prepared(true).ToSQL()
+			},
 			map[string][]string{
 				"postgres":  {`FROM "cm_plugin_stores"`, `"plugin_id" = $`, `"name" = $`},
 				"sqlite3ex": {"FROM `cm_plugin_stores`", "`plugin_id` = ?", "`name` = ?"},
@@ -176,7 +178,9 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"insertStore",
-			func(s *kvStore) (string, []any, error) { return s.stmtInsertStore().Prepared(true).ToSQL() },
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtInsertStore(x).Prepared(true).ToSQL()
+			},
 			map[string][]string{
 				"postgres":  {`INSERT INTO "cm_plugin_stores"`, "ON CONFLICT", "DO NOTHING"},
 				"sqlite3ex": {"INSERT OR IGNORE INTO", "`cm_plugin_stores`", "DO NOTHING"},
@@ -184,8 +188,8 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"updateStoreTTL",
-			func(s *kvStore) (string, []any, error) {
-				return s.stmtUpdateStoreTTL(&storeID, 42).Prepared(true).ToSQL()
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtUpdateStoreTTL(x, &storeID, 42).Prepared(true).ToSQL()
 			},
 			map[string][]string{
 				"postgres":  {`UPDATE "cm_plugin_stores"`, `"default_ttl"=$`, `"id" = $`},
@@ -194,8 +198,8 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"insertEntry",
-			func(s *kvStore) (string, []any, error) {
-				return s.stmtInsertEntry(&storeID, "k", "v", now, expires, false).Prepared(true).ToSQL()
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtInsertEntry(x, &storeID, "k", "v", now, expires, false).Prepared(true).ToSQL()
 			},
 			map[string][]string{
 				// Nothing is overwritten, which is what makes the insert a deduplication primitive
@@ -205,8 +209,8 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"upsertEntry",
-			func(s *kvStore) (string, []any, error) {
-				return s.stmtInsertEntry(&storeID, "k", "v", now, expires, true).Prepared(true).ToSQL()
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtInsertEntry(x, &storeID, "k", "v", now, expires, true).Prepared(true).ToSQL()
 			},
 			map[string][]string{
 				"postgres":  {`INSERT INTO "cm_plugin_store_data"`, "ON CONFLICT (store_id,key) DO UPDATE SET", `"value"=$`},
@@ -215,8 +219,8 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"takeOverEntry",
-			func(s *kvStore) (string, []any, error) {
-				return s.stmtTakeOverEntry(&storeID, "k", "v", now, expires).Prepared(true).ToSQL()
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtTakeOverEntry(x, &storeID, "k", "v", now, expires).Prepared(true).ToSQL()
 			},
 			map[string][]string{
 				// The expiry condition is the whole point: a live entry must be left alone
@@ -228,8 +232,8 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"selectEntry",
-			func(s *kvStore) (string, []any, error) {
-				return s.stmtSelectEntry(&storeID, "k").Prepared(true).ToSQL()
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtSelectEntry(x, &storeID, "k").Prepared(true).ToSQL()
 			},
 			map[string][]string{
 				"postgres":  {`SELECT "value"`, `"ts_expires" IS NULL`, `"ts_expires" > $`},
@@ -238,8 +242,8 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"selectEntries, no prefix",
-			func(s *kvStore) (string, []any, error) {
-				return s.stmtSelectEntries(&storeID, "").Prepared(true).ToSQL()
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtSelectEntries(x, &storeID, "").Prepared(true).ToSQL()
 			},
 			map[string][]string{
 				"postgres":  {`SELECT "key", "value"`, `"store_id" = $`},
@@ -248,8 +252,8 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"selectEntries, prefix",
-			func(s *kvStore) (string, []any, error) {
-				return s.stmtSelectEntries(&storeID, "a_b%c").Prepared(true).ToSQL()
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtSelectEntries(x, &storeID, "a_b%c").Prepared(true).ToSQL()
 			},
 			map[string][]string{
 				"postgres":  {`"key" like $3 escape '\'`},
@@ -258,7 +262,9 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"deleteStore",
-			func(s *kvStore) (string, []any, error) { return s.stmtDeleteStore(&storeID).Prepared(true).ToSQL() },
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtDeleteStore(x, &storeID).Prepared(true).ToSQL()
+			},
 			map[string][]string{
 				"postgres":  {`DELETE FROM "cm_plugin_stores"`, `"id" = $`},
 				"sqlite3ex": {"DELETE FROM `cm_plugin_stores`", "`id` = ?"},
@@ -266,8 +272,8 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"deleteEntry",
-			func(s *kvStore) (string, []any, error) {
-				return s.stmtDeleteEntry(&storeID, "k").Prepared(true).ToSQL()
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtDeleteEntry(x, &storeID, "k").Prepared(true).ToSQL()
 			},
 			map[string][]string{
 				"postgres":  {`DELETE FROM "cm_plugin_store_data"`, `"key" = $`},
@@ -276,7 +282,9 @@ func TestKVStore_sql(t *testing.T) {
 		},
 		{
 			"deleteEntries",
-			func(s *kvStore) (string, []any, error) { return s.stmtDeleteEntries(&storeID).Prepared(true).ToSQL() },
+			func(s *kvStore, x persistence.DBX) (string, []any, error) {
+				return s.stmtDeleteEntries(x, &storeID).Prepared(true).ToSQL()
+			},
 			map[string][]string{
 				"postgres":  {`DELETE FROM "cm_plugin_store_data"`, `"store_id" = $`},
 				"sqlite3ex": {"DELETE FROM `cm_plugin_store_data`", "`store_id` = ?"},
@@ -286,7 +294,7 @@ func TestKVStore_sql(t *testing.T) {
 	for _, tt := range tests {
 		for _, dialect := range []string{"postgres", "sqlite3ex"} {
 			t.Run(tt.name+"/"+dialect, func(t *testing.T) {
-				got, _, err := tt.sql(newKVStore(goqu.Dialect(dialect), "acme", "order_events", 72*time.Hour))
+				got, _, err := tt.sql(newKVStore(nil, nil, "acme", "order_events", 72*time.Hour), goqu.Dialect(dialect))
 				if err != nil {
 					t.Fatalf("ToSQL() failed: %v", err)
 				}
@@ -316,8 +324,8 @@ func TestKVStore_sqlEscapesLikePattern(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.prefix, func(t *testing.T) {
-			s := newKVStore(goqu.Dialect("postgres"), "acme", "events", 0)
-			_, args, err := s.stmtSelectEntries(&storeID, tt.prefix).Prepared(true).ToSQL()
+			s := newKVStore(nil, nil, "acme", "events", 0)
+			_, args, err := s.stmtSelectEntries(goqu.Dialect("postgres"), &storeID, tt.prefix).Prepared(true).ToSQL()
 			if err != nil {
 				t.Fatalf("ToSQL() failed: %v", err)
 			}
@@ -329,7 +337,7 @@ func TestKVStore_sqlEscapesLikePattern(t *testing.T) {
 }
 
 func TestKVStore_validateEntry(t *testing.T) {
-	s := newKVStore(goqu.Dialect("postgres"), "acme", "events", 0)
+	s := newKVStore(nil, nil, "acme", "events", 0)
 	tests := []struct {
 		name    string
 		key     string
