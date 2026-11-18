@@ -99,8 +99,12 @@ context('CAPTCHA', () => {
 
             cy.wait('@challenge').its('request.url').should('contain', 'action=signup');
             expectSolved('@signup');
+
+            // Let the widget's own login that follows the signup complete: a reset racing it fails to drop the schema
+            cy.testSiteIsLoggedIn('Not A Robot');
         });
     });
+
     context('third-party providers', () => {
 
         /** Stand-in for the Turnstile script: the challenge is a button that solves it for the action rendered with. */

@@ -1,6 +1,7 @@
 package svc
 
 import (
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -246,7 +247,7 @@ func (m *serviceManager) DynConfigService() DynConfigService {
 	return m.dynCfgSvc
 }
 
-func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) error {
+func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) (retErr error) {
 	logger.Debug("serviceManager.E2eRecreateDBSchema(...)")
 
 	// Make sure the services are initialised
@@ -265,6 +266,22 @@ func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) error {
 		m.cleanSvc.Shutdown()
 	}
 
+	// Bring the background services back up whatever the outcome: a failed reset must not leave them stopped for the
+	// rest of the run, the next one may well succeed. The cleaners are resumed rather than run: a regular start has each
+	// of them clean up right away, which would remove the deliberately expired rows the seed puts in place
+	defer func() {
+		if restartDispatcher {
+			if err := m.whDisp.Run(m.db); err != nil {
+				retErr = errors.Join(retErr, err)
+			}
+		}
+		if restartCleanup {
+			if err := m.cleanSvc.Resume(); err != nil {
+				retErr = errors.Join(retErr, err)
+			}
+		}
+	}()
+
 	// Drop and recreate the current schema
 	if err := m.db.RecreateSchema(); err != nil {
 		return err
@@ -276,26 +293,7 @@ func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) error {
 	}
 
 	// Run post-init tasks
-	if err := m.postDBInit(); err != nil {
-		return err
-	}
-
-	// Bring the background services back up against the fresh schema. The cleaners are resumed rather than run: a
-	// regular start has each of them clean up right away, which would remove the deliberately expired rows the seed
-	// puts in place
-	if restartDispatcher {
-		if err := m.whDisp.Run(m.db); err != nil {
-			return err
-		}
-	}
-	if restartCleanup {
-		if err := m.cleanSvc.Resume(); err != nil {
-			return err
-		}
-	}
-
-	// Succeeded
-	return nil
+	return m.postDBInit()
 }
 
 func (m *serviceManager) I18nService() I18nService {
