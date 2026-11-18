@@ -57,11 +57,11 @@ func Test_siteverifyProvider_Verify(t *testing.T) {
 		{"hcaptcha passes, no action ", newHCaptchaProvider, 200, `{"success":true,"hostname":"example.com"}`, []string{"example.com"}, nil, false, "",
 			url.Values{"secret": {"sec"}, "response": {"tok"}, "remoteip": {"1.2.3.4"}, "sitekey": {"site"}}, false},
 		{"hcaptcha, mismatch         ", newHCaptchaProvider, 200, `{"success":false,"error-codes":["sitekey-secret-mismatch"]}`, nil, nil, false, "unavailable", nil, true},
-		{"recaptcha passes           ", newRecaptchaProvider, 200, `{"success":true,"hostname":"example.com","action":"signup","score":0.5}`, []string{"example.com"}, nil, false, "", nil, true},
-		{"recaptcha, low score       ", newRecaptchaProvider, 200, `{"success":true,"hostname":"example.com","action":"signup","score":0.4}`, []string{"example.com"}, nil, false, "failed", nil, true},
-		{"recaptcha, minScore        ", newRecaptchaProvider, 200, `{"success":true,"hostname":"example.com","action":"signup","score":0.4}`, []string{"example.com"}, map[string]string{"minScore": "0.3"}, false, "", nil, true},
-		{"recaptcha, minScore missed ", newRecaptchaProvider, 200, `{"success":true,"hostname":"example.com","action":"signup","score":0.7}`, []string{"example.com"}, map[string]string{"minScore": "0.9"}, false, "failed", nil, true},
-		{"recaptcha, no score        ", newRecaptchaProvider, 200, `{"success":true,"hostname":"example.com","action":"signup"}`, []string{"example.com"}, nil, false, "failed", nil, true},
+		{"recaptcha3 passes          ", newRecaptcha3Provider, 200, `{"success":true,"hostname":"example.com","action":"signup","score":0.5}`, []string{"example.com"}, nil, false, "", nil, true},
+		{"recaptcha3, low score      ", newRecaptcha3Provider, 200, `{"success":true,"hostname":"example.com","action":"signup","score":0.4}`, []string{"example.com"}, nil, false, "failed", nil, true},
+		{"recaptcha3, minScore       ", newRecaptcha3Provider, 200, `{"success":true,"hostname":"example.com","action":"signup","score":0.4}`, []string{"example.com"}, map[string]string{"minScore": "0.3"}, false, "", nil, true},
+		{"recaptcha3, minScore missed", newRecaptcha3Provider, 200, `{"success":true,"hostname":"example.com","action":"signup","score":0.7}`, []string{"example.com"}, map[string]string{"minScore": "0.9"}, false, "failed", nil, true},
+		{"recaptcha3, no score       ", newRecaptcha3Provider, 200, `{"success":true,"hostname":"example.com","action":"signup"}`, []string{"example.com"}, nil, false, "failed", nil, true},
 	}
 	for _, tt := range tests {
 		t.Run(strings.TrimSpace(tt.name), func(t *testing.T) {

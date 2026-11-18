@@ -183,7 +183,7 @@ func (svc *captchaService) Init(reg DomainExtensionRegistry) error {
 	for _, p := range []*siteverifyProvider{
 		newTurnstileProvider(&ext.Turnstile),
 		newHCaptchaProvider(&ext.HCaptcha),
-		newRecaptchaProvider(&ext.Recaptcha),
+		newRecaptcha3Provider(&ext.Recaptcha3),
 	} {
 		if !p.key.Disable {
 			_, _, usable := p.InstanceKey()

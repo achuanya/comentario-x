@@ -174,7 +174,7 @@ describe('WidgetCaptcha', () => {
     it('tells visible providers apart', () => {
         expect(WidgetCaptcha.isVisible('turnstile')).toBe(true);
         expect(WidgetCaptcha.isVisible('hcaptcha')).toBe(true);
-        expect(WidgetCaptcha.isVisible('recaptcha')).toBe(false);
+        expect(WidgetCaptcha.isVisible('recaptcha3')).toBe(false);
         expect(WidgetCaptcha.isVisible('pow')).toBe(false);
     });
 
@@ -220,7 +220,7 @@ describe('WidgetCaptcha', () => {
     it('executes reCAPTCHA with the site key and the action', async () => {
         const execute = jest.fn().mockResolvedValue('rtok');
         (window as any).grecaptcha = {ready: (cb: () => void) => cb(), execute};
-        const w = await WidgetCaptcha.render({provider: 'recaptcha', siteKey: 'a b', actions: []}, 'unregisteredComment');
+        const w = await WidgetCaptcha.render({provider: 'recaptcha3', siteKey: 'a b', actions: []}, 'unregisteredComment');
         await expect(w.token).resolves.toBe('rtok');
         expect(execute).toHaveBeenCalledWith('a b', {action: 'unregisteredComment'});
         expect(loaded).toContain('https://www.google.com/recaptcha/api.js?render=a%20b');

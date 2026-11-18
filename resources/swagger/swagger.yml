@@ -298,7 +298,7 @@ definitions:
           - pow
           - turnstile
           - hcaptcha
-          - recaptcha
+          - recaptcha3
       siteKey:
         type: string
         description: Site key of the provider, if it needs one
@@ -685,7 +685,7 @@ definitions:
       - comentario.pow
       - cloudflare.turnstile
       - hcaptcha
-      - google.recaptcha
+      - google.recaptcha3
     x-isnullable: false
 
   domainModNotifyPolicy:

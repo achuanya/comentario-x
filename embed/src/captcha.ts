@@ -4,7 +4,7 @@ import { powEncodeSolution, PowChallenge, powSolveInChunks, powSolveRange } from
 export type CaptchaAction = 'unregisteredComment' | 'signup';
 
 /** CAPTCHA provider: the built-in proof of work, or a third-party service. */
-export type CaptchaProvider = 'pow' | 'turnstile' | 'hcaptcha' | 'recaptcha';
+export type CaptchaProvider = 'pow' | 'turnstile' | 'hcaptcha' | 'recaptcha3';
 
 /** CAPTCHA in effect on a domain. */
 export interface CaptchaInfo {
@@ -122,7 +122,7 @@ export class WidgetCaptcha {
         turnstile: () => 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
         // Don't let hCaptcha pose as reCAPTCHA
         hcaptcha:  () => 'https://js.hcaptcha.com/1/api.js?render=explicit&recaptchacompat=off',
-        recaptcha: siteKey => `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`,
+        recaptcha3: siteKey => `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`,
     };
 
     /** Scripts loaded or being loaded, by URL. */
@@ -151,7 +151,7 @@ export class WidgetCaptcha {
 
         // reCAPTCHA v3 is invisible: it executes on demand
         const w = window as any;
-        if (provider === 'recaptcha') {
+        if (provider === 'recaptcha3') {
             const api = w.grecaptcha as RecaptchaApi;
             return {
                 token:  new Promise<void>(resolve => api.ready(resolve)).then(() => api.execute(siteKey, {action})),

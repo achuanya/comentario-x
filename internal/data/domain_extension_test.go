@@ -36,7 +36,7 @@ func TestDomainExtensions_DefaultConfig(t *testing.T) {
 		{models.DomainExtensionIDComentarioDotPow, ""},
 		{models.DomainExtensionIDCloudflareDotTurnstile, "#siteKey=...\n#secret=..."},
 		{models.DomainExtensionIDHcaptcha, "#siteKey=...\n#secret=..."},
-		{models.DomainExtensionIDGoogleDotRecaptcha, "#siteKey=...\n#secret=...\nminScore=0.5"},
+		{models.DomainExtensionIDGoogleDotRecaptcha3, "#siteKey=...\n#secret=...\nminScore=0.5"},
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.id), func(t *testing.T) {
@@ -252,7 +252,7 @@ func TestDomainExtension_ValidateConfig_KeyParts(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			de := *DomainExtensions[models.DomainExtensionIDGoogleDotRecaptcha]
+			de := *DomainExtensions[models.DomainExtensionIDGoogleDotRecaptcha3]
 			de.KeyRequired = tt.keyRequired
 			de.KeyProvided = tt.keyProvided
 			de.Config = tt.config

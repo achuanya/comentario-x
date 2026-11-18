@@ -232,7 +232,7 @@ context('API', () => {
             cy.loginViaApi(USERS.ace);
             cy.request('/api/config/extensions').its('body.extensions').then(exts => {
                 expect(exts.map((e: any) => e.id)).deep.eq([
-                    'akismet', 'apiLayer.spamChecker', 'cloudflare.turnstile', 'comentario.pow', 'google.recaptcha', 'hcaptcha',
+                    'akismet', 'apiLayer.spamChecker', 'cloudflare.turnstile', 'comentario.pow', 'google.recaptcha3', 'hcaptcha',
                     'perspective']);
                 expect(exts.map((e: any) => e.kind)).deep.eq([
                     'commentScanner', 'commentScanner', 'captcha', 'captcha', 'captcha', 'captcha', 'commentScanner']);

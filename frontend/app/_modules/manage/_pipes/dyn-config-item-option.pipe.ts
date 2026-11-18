@@ -15,7 +15,7 @@ export class DynConfigItemOptionPipe implements PipeTransform {
             pow:       $localize`Proof of work (built in)`,
             turnstile: 'Cloudflare Turnstile',
             hcaptcha:  'hCaptcha',
-            recaptcha: 'Google reCAPTCHA v3',
+            recaptcha3: 'Google reCAPTCHA v3',
         },
     };
 

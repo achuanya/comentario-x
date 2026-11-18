@@ -27,7 +27,7 @@ export class CaptchaUtils {
         turnstile: () => 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
         // Don't let hCaptcha pose as reCAPTCHA
         hcaptcha:  () => 'https://js.hcaptcha.com/1/api.js?render=explicit&recaptchacompat=off',
-        recaptcha: siteKey => `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`,
+        recaptcha3: siteKey => `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`,
     };
 
     /** Number of hashes computed between yielding to the event loop when solving proof of work. */

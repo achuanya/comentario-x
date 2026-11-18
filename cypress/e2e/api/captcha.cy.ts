@@ -356,11 +356,11 @@ context('CAPTCHA', () => {
     context('when reCAPTCHA is enabled', () => {
 
         const enable = (config: string) =>
-            cy.backendUpdateDomainExtensions(DOMAIN_ID, [{id: 'google.recaptcha', config: `siteKey=site-key\nsecret=secret-key\n${config}`}]);
+            cy.backendUpdateDomainExtensions(DOMAIN_ID, [{id: 'google.recaptcha3', config: `siteKey=site-key\nsecret=secret-key\n${config}`}]);
 
         it('refuses a score below the default minimum', () => {
             enable('');
-            signup('pass;action=signup;score=0.4').then(r => expectCaptchaError(r, 'captcha-failed', 'recaptcha'));
+            signup('pass;action=signup;score=0.4').then(r => expectCaptchaError(r, 'captcha-failed', 'recaptcha3'));
             signup('pass;action=signup;score=0.5').its('status').should('eq', 200);
         });
 
@@ -499,7 +499,7 @@ context('CAPTCHA', () => {
             it('offers the providers as options', () =>
                 adminRequest('GET', 'config').its('body.dynamicConfig').then((items: any[]) =>
                     expect(items.find(i => i.key === InstanceConfigKey.authCaptchaProvider).options)
-                        .deep.eq(['none', 'pow', 'turnstile', 'hcaptcha', 'recaptcha'])));
+                        .deep.eq(['none', 'pow', 'turnstile', 'hcaptcha', 'recaptcha3'])));
 
             it('accepts an available provider', () => {
                 setProvider('pow').its('status').should('eq', 204);

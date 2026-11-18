@@ -9,7 +9,7 @@ context('CAPTCHA', () => {
     const enablePow = () => cy.backendUpdateDomainExtensions(domainId, [{id: 'comentario.pow'}]);
 
     /** Assert the given intercepted request carried a solved (rather than the e2e pass) solution. */
-    const expectSolved = (alias: string) =>
+    const expectSolved = (alias: `@${string}`) =>
         cy.wait(alias).then(({request, response}) => {
             const token = request.headers['x-comentario-captcha'] as string;
             expect(token).not.to.be.undefined;
@@ -174,7 +174,7 @@ context('CAPTCHA', () => {
         });
 
         it('solves reCAPTCHA without a dialog', () => {
-            cy.backendUpdateDomainExtensions(domainId, [{id: 'google.recaptcha', config: 'siteKey=site-key\nsecret=secret-key'}]);
+            cy.backendUpdateDomainExtensions(domainId, [{id: 'google.recaptcha3', config: 'siteKey=site-key\nsecret=secret-key'}]);
             cy.testSiteVisit(TEST_PATHS.comments);
             cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
 

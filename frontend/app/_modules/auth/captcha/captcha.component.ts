@@ -149,9 +149,9 @@ export class CaptchaComponent {
             case 'pow':
                 return CaptchaUtils.solvePow(await firstValueFrom(this.api.authCaptchaChallenge(this.action())));
 
-            case 'recaptcha': {
+            case 'recaptcha3': {
                 const siteKey = info.siteKey ?? '';
-                await CaptchaUtils.loadScript(CaptchaUtils.ScriptUrls.recaptcha(siteKey));
+                await CaptchaUtils.loadScript(CaptchaUtils.ScriptUrls.recaptcha3(siteKey));
                 const api = (window as any).grecaptcha as RecaptchaApi;
                 await new Promise<void>(resolve => api.ready(resolve));
                 return api.execute(siteKey, {action: this.action()});

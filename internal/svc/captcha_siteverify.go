@@ -19,7 +19,7 @@ import (
 const (
 	siteverifyTimeout         = 5 * time.Second // How long to wait for a provider to verify a solution
 	siteverifyMaxResponseSize = 64 * 1024       // Maximum size of a provider's response
-	recaptchaDefaultMinScore  = 0.5             // Score below which a reCAPTCHA solution is refused, unless configured otherwise
+	recaptcha3DefaultMinScore = 0.5             // Score below which a reCAPTCHA solution is refused, unless configured otherwise
 )
 
 // siteverifyServerErrors is a set of the error codes a provider returns for a problem on the server's side (a missing
@@ -80,11 +80,11 @@ func newHCaptchaProvider(key *config.KeySecret) *siteverifyProvider {
 	}
 }
 
-// newRecaptchaProvider returns a new siteverifyProvider for Google reCAPTCHA v3
-func newRecaptchaProvider(key *config.KeySecret) *siteverifyProvider {
+// newRecaptcha3Provider returns a new siteverifyProvider for Google reCAPTCHA v3
+func newRecaptcha3Provider(key *config.KeySecret) *siteverifyProvider {
 	return &siteverifyProvider{
-		extID:       models.DomainExtensionIDGoogleDotRecaptcha,
-		id:          "recaptcha",
+		extID:       models.DomainExtensionIDGoogleDotRecaptcha3,
+		id:          "recaptcha3",
 		key:         key,
 		defaultURL:  "https://www.google.com/recaptcha/api/siteverify",
 		checkAction: true,
@@ -141,7 +141,7 @@ func (p *siteverifyProvider) Verify(v *captchaVerification) error {
 
 	// Check the score, if any
 	if p.scored {
-		minScore := recaptchaDefaultMinScore
+		minScore := recaptcha3DefaultMinScore
 		if s := v.Params["minScore"]; s != "" {
 			if f, err := strconv.ParseFloat(s, 64); err == nil {
 				minScore = f

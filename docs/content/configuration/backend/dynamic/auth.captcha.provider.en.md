@@ -22,7 +22,7 @@ The Administration UI belongs to no domain, so the domains' CAPTCHA [extensions]
 
 * `None` (the default): no CAPTCHA.
 * `Proof of work (built in)`: the self-hosted [proof of work](/configuration/frontend/domain/extensions/proof-of-work), which needs no keys.
-* [Cloudflare Turnstile](/configuration/frontend/domain/extensions/turnstile), [hCaptcha](/configuration/frontend/domain/extensions/hcaptcha), or [Google reCAPTCHA v3](/configuration/frontend/domain/extensions/recaptcha). These use the site key and the secret configured in the [secrets](/configuration/backend/secrets), which must list Comentario's own hostname. A provider can't be selected without them, or when it's disabled in the secrets.
+* [Cloudflare Turnstile](/configuration/frontend/domain/extensions/turnstile), [hCaptcha](/configuration/frontend/domain/extensions/hcaptcha), or [Google reCAPTCHA v3](/configuration/frontend/domain/extensions/recaptcha3). These use the site key and the secret configured in the [secrets](/configuration/backend/secrets), which must list Comentario's own hostname. A provider can't be selected without them, or when it's disabled in the secrets.
 
 Which pages require a CAPTCHA is set by [Require a CAPTCHA for user registration](auth.captcha.signup) and [Require a CAPTCHA for password reset requests](auth.captcha.passwordreset). Both are on by default, so selecting a provider is all it takes.
 

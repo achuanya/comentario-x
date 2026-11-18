@@ -360,9 +360,9 @@ type ExtensionsConfig struct {
 	Perspective         APIKey      `yaml:"perspective"`
 	APILayerSpamChecker APIKey      `yaml:"apiLayerSpamChecker"`
 	Pow                 Disableable `yaml:"pow"`
-	Turnstile           KeySecret   `yaml:"turnstile"` // Cloudflare Turnstile site key and secret
-	HCaptcha            KeySecret   `yaml:"hcaptcha"`  // hCaptcha site key and secret
-	Recaptcha           KeySecret   `yaml:"recaptcha"` // Google reCAPTCHA v3 site key and secret
+	Turnstile           KeySecret   `yaml:"turnstile"`  // Cloudflare Turnstile site key and secret
+	HCaptcha            KeySecret   `yaml:"hcaptcha"`   // hCaptcha site key and secret
+	Recaptcha3          KeySecret   `yaml:"recaptcha3"` // Google reCAPTCHA v3 site key and secret
 }
 
 // SecretsConfiguration accumulates the entire configuration provided in a secrets file

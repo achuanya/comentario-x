@@ -40,7 +40,7 @@ If Google can't be reached, a comment without registration is still accepted, bu
 
 The site key and the secret can be provided in two ways:
 
-* Globally, in the [secrets](/configuration/backend/secrets), as `extensions.recaptcha.key` and `extensions.recaptcha.secret`.
+* Globally, in the [secrets](/configuration/backend/secrets), as `extensions.recaptcha3.key` and `extensions.recaptcha3.secret`.
 * Per domain, in the extension configuration, which takes precedence over the global key.
 
 Both values must be given together. If no global key is configured, the domain has to provide its own, otherwise the domain can't be saved.
@@ -60,7 +60,7 @@ minScore=0.5
 
 The Administration UI always uses the default minimum score.
 
-The extension can be disabled for the whole instance with `extensions.recaptcha.disable` in the secrets.
+The extension can be disabled for the whole instance with `extensions.recaptcha3.disable` in the secrets.
 
 ## Content Security Policy
 
