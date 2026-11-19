@@ -12,6 +12,9 @@ import (
 	"gitlab.com/comentario/comentario/internal/api/models"
 )
 
+// testPowMaxNumber is the difficulty of the challenges issued in the tests: easy
+const testPowMaxNumber = 50
+
 // newTestPowProvider returns a powProvider with an easy difficulty and an in-memory spent challenge store, whose clock
 // is controlled by the returned pointer
 func newTestPowProvider(t *testing.T) (*powProvider, *time.Time) {
@@ -26,7 +29,6 @@ func newTestPowProvider(t *testing.T) (*powProvider, *time.Time) {
 	})
 	now := time.Now()
 	p.now = func() time.Time { return now }
-	p.setup(new(50), nil)
 	return p, &now
 }
 
@@ -75,8 +77,7 @@ func decodePowSolution(t *testing.T, token string) *powSolution {
 // wantCaptchaFailed checks the given error is a *CaptchaFailedError
 func wantCaptchaFailed(t *testing.T, name string, err error) {
 	t.Helper()
-	var cf *CaptchaFailedError
-	if !errors.As(err, &cf) {
+	if _, ok := errors.AsType[*CaptchaFailedError](err); !ok {
 		t.Errorf("%s: got error %v, want a *CaptchaFailedError", name, err)
 	}
 }
@@ -84,7 +85,7 @@ func wantCaptchaFailed(t *testing.T, name string, err error) {
 func Test_powProvider_Challenge(t *testing.T) {
 	p, _ := newTestPowProvider(t)
 	domainID := uuid.New()
-	ch, err := p.Challenge(&domainID, CaptchaActionSignup)
+	ch, err := p.Challenge(&domainID, CaptchaActionSignup, testPowMaxNumber)
 	if err != nil {
 		t.Fatalf("Challenge() errored: %v", err)
 	}
@@ -99,8 +100,35 @@ func Test_powProvider_Challenge(t *testing.T) {
 	}
 
 	// Two challenges never share a salt
-	if ch2, _ := p.Challenge(&domainID, CaptchaActionSignup); *ch2.Salt == *ch.Salt {
+	if ch2, _ := p.Challenge(&domainID, CaptchaActionSignup, testPowMaxNumber); *ch2.Salt == *ch.Salt {
 		t.Errorf("two challenges got the same salt %q", *ch.Salt)
+	}
+}
+
+func Test_powProvider_Challenge_maxNumber(t *testing.T) {
+	p, _ := newTestPowProvider(t)
+	tests := []struct {
+		name      string
+		override  int
+		requested int
+		want      int64
+	}{
+		{"requested", 0, 1234, 1234},
+		{"overridden", 77, 1234, 77},
+		{"override lifted", 0, 1234, 1234},
+		{"at least one", 0, 0, 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p.setup(new(tt.override), nil)
+			ch, err := p.Challenge(nil, CaptchaActionLogin, tt.requested)
+			if err != nil {
+				t.Fatalf("Challenge() errored: %v", err)
+			}
+			if *ch.MaxNumber != tt.want {
+				t.Errorf("MaxNumber = %d, want %d", *ch.MaxNumber, tt.want)
+			}
+		})
 	}
 }
 
@@ -108,7 +136,7 @@ func Test_powProvider_Verify(t *testing.T) {
 	p, now := newTestPowProvider(t)
 	domainID := uuid.New()
 	issue := func(action CaptchaAction) string {
-		ch, err := p.Challenge(&domainID, action)
+		ch, err := p.Challenge(&domainID, action, testPowMaxNumber)
 		if err != nil {
 			t.Fatalf("Challenge() errored: %v", err)
 		}
@@ -129,7 +157,7 @@ func Test_powProvider_Verify(t *testing.T) {
 
 	// The Administration UI (no domain) is a scope of its own
 	wantCaptchaFailed(t, "domain's used in Admin UI", p.verify(issue(CaptchaActionSignup), nil, CaptchaActionSignup))
-	ch, err := p.Challenge(nil, CaptchaActionPasswordReset)
+	ch, err := p.Challenge(nil, CaptchaActionPasswordReset, testPowMaxNumber)
 	if err != nil {
 		t.Fatalf("Challenge(nil) errored: %v", err)
 	}
@@ -160,7 +188,7 @@ func Test_powProvider_Verify(t *testing.T) {
 	// A salt re-signed with another key, e.g. issued by an instance with a different signing key
 	other, _ := newTestPowProvider(t)
 	other.key = powKey([]byte("another key"))
-	ch, _ = other.Challenge(&domainID, CaptchaActionSignup)
+	ch, _ = other.Challenge(&domainID, CaptchaActionSignup, testPowMaxNumber)
 	wantCaptchaFailed(t, "foreign key", p.verify(solvePow(t, ch), &domainID, CaptchaActionSignup))
 
 	// Garbage
@@ -182,10 +210,9 @@ func Test_powProvider_Verify_saltSplicing(t *testing.T) {
 	// Moving the number's leading digits to the end of the salt keeps the hash, and so the signature, intact. Without a
 	// terminator, they would extend the last parameter, the expiry
 	p, now := newTestPowProvider(t)
-	p.setup(new(99), nil)
 	domainID := uuid.New()
 	for {
-		ch, err := p.Challenge(&domainID, CaptchaActionSignup)
+		ch, err := p.Challenge(&domainID, CaptchaActionSignup, 99)
 		if err != nil {
 			t.Fatalf("Challenge() errored: %v", err)
 		}
@@ -217,7 +244,7 @@ func Test_powProvider_Verify_spendTTL(t *testing.T) {
 	var gotTTL time.Duration
 	p.spend = func(_ string, ttl time.Duration) (bool, error) { gotTTL = ttl; return true, nil }
 	domainID := uuid.New()
-	ch, _ := p.Challenge(&domainID, CaptchaActionSignup)
+	ch, _ := p.Challenge(&domainID, CaptchaActionSignup, testPowMaxNumber)
 	*now = now.Add(time.Minute)
 	if err := p.verify(solvePow(t, ch), &domainID, CaptchaActionSignup); err != nil {
 		t.Fatalf("Verify() errored: %v", err)
@@ -232,7 +259,7 @@ func Test_powProvider_Verify_spendError(t *testing.T) {
 	wantErr := errors.New("db down")
 	p.spend = func(string, time.Duration) (bool, error) { return false, wantErr }
 	domainID := uuid.New()
-	ch, _ := p.Challenge(&domainID, CaptchaActionSignup)
+	ch, _ := p.Challenge(&domainID, CaptchaActionSignup, testPowMaxNumber)
 	if err := p.verify(solvePow(t, ch), &domainID, CaptchaActionSignup); !errors.Is(err, wantErr) {
 		t.Errorf("got error %v, want %v", err, wantErr)
 	}

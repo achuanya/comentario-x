@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { CaptchaChallenge, CaptchaInfo } from '../../generated-api';
 import { powEncodeSolution, powSolveInChunks } from '../../../shared/pow';
 
@@ -30,6 +31,9 @@ export class CaptchaUtils {
         recaptcha3: siteKey => `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`,
     };
 
+    /** IDs of the errors the server returns for a missing or wrong CAPTCHA solution. */
+    static readonly ErrorIds: readonly string[] = ['captcha-required', 'captcha-failed'];
+
     /** Number of hashes computed between yielding to the event loop when solving proof of work. */
     static readonly PowChunkSize = 2000;
 
@@ -58,6 +62,27 @@ export class CaptchaUtils {
             this.scripts.set(url, p);
         }
         return p;
+    }
+
+    /**
+     * Return the CAPTCHA the server asks to solve in the given error, or undefined if it's no CAPTCHA error, or its
+     * details don't name a provider. The details of such an error are a JSON object with the provider ID and, if the
+     * provider needs one, the site key.
+     * @param err Error to examine.
+     */
+    static demandedCaptcha(err: unknown): CaptchaInfo | undefined {
+        if (!(err instanceof HttpErrorResponse) || !this.ErrorIds.includes(err.error?.id) || typeof err.error?.details !== 'string') {
+            return undefined;
+        }
+        try {
+            const d = JSON.parse(err.error.details);
+            if (typeof d?.provider === 'string' && d.provider) {
+                return {provider: d.provider, siteKey: typeof d.siteKey === 'string' ? d.siteKey : undefined, actions: []};
+            }
+        } catch {
+            // Malformed details
+        }
+        return undefined;
     }
 
     /**

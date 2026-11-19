@@ -1,13 +1,17 @@
 import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, isObservable, Observable } from 'rxjs';
 import { ApiGeneralService, CaptchaInfo } from '../../../../generated-api';
 import { ConfigService } from '../../../_services/config.service';
 import { CaptchaUtils, RecaptchaApi, RenderingCaptchaApi } from '../../../_utils/captcha';
 import { NoticeService } from '../../../_services/notice.service';
+import { HTTP_ERROR_IGNORED_IDS } from '../../../_services/http-error-handler.interceptor';
 
-/** Action in the Administration UI that can be protected by a CAPTCHA. */
-export type AdminCaptchaAction = 'signup' | 'passwordReset';
+/**
+ * Action in the Administration UI that can be protected by a CAPTCHA. Login is only protected once the account has had
+ * a number of failed attempts, which the server tells by asking for a solution.
+ */
+export type AdminCaptchaAction = 'signup' | 'passwordReset' | 'login';
 
 /**
  * Error thrown when a submission can't go ahead because the CAPTCHA isn't solved: the user has yet to solve the visible
@@ -20,9 +24,9 @@ export class CaptchaNotSolvedError extends Error {
 }
 
 /**
- * Component protecting a form submission with a CAPTCHA, if the instance requires one for the given action. A visible
- * challenge (Turnstile, hCaptcha) is rendered in place; proof of work and reCAPTCHA v3 are solved on submission. The
- * component renders nothing when no CAPTCHA is required.
+ * Component protecting a form submission with a CAPTCHA, if the instance requires one for the given action, or the
+ * server asks for one. A visible challenge (Turnstile, hCaptcha) is rendered in place; proof of work and reCAPTCHA v3 are
+ * solved on submission. The component renders nothing when no CAPTCHA is required.
  */
 @Component({
     selector: 'app-captcha',
@@ -51,8 +55,15 @@ export class CaptchaComponent {
     /** Action the form performs. */
     readonly action = input.required<AdminCaptchaAction>();
 
+    /** CAPTCHA the server has asked to solve, though the configuration doesn't list the action (login). */
+    private readonly demanded = signal<CaptchaInfo | undefined>(undefined);
+
     /** CAPTCHA protecting the action, undefined if there's none. */
     readonly info = computed<CaptchaInfo | undefined>(() => {
+        const d = this.demanded();
+        if (d) {
+            return d;
+        }
         const c = this.cfgSvc.captcha();
         return c?.actions.includes(this.action()) ? c : undefined;
     });
@@ -103,18 +114,32 @@ export class CaptchaComponent {
 
     /**
      * Solve the challenge, if the action requires one, run the given request with the solution, and reset the challenge
-     * afterwards, as every solution is only good once. Throws a CaptchaNotSolvedError if the user has yet to solve the
-     * visible challenge, or solving fails, both of which it reports to the user.
-     * @param request Function running the request with the solution, or undefined if no CAPTCHA is required.
+     * afterwards, as every solution is only good once. If the request goes without a solution and the server asks for
+     * one, a challenge is solved and the request is run again. Throws a CaptchaNotSolvedError if the user has yet to
+     * solve the visible challenge, or solving fails, both of which it reports to the user.
+     * @param request Function running the request with the solution, or undefined if no CAPTCHA is required, and an
+     * HTTP context for the request, if it needs one.
      */
-    async run<T>(request: (captcha: string | undefined) => Observable<T> | Promise<T>): Promise<T> {
+    async run<T>(request: (captcha: string | undefined, context?: HttpContext) => Observable<T> | Promise<T>): Promise<T> {
         const captcha = await this.solve();
         try {
-            const r = request(captcha);
+            // Without a solution, the server may yet ask for one: the error isn't to be reported then, as it's handled
+            // below
+            const r = request(captcha, captcha === undefined ? new HttpContext().set(HTTP_ERROR_IGNORED_IDS, CaptchaUtils.ErrorIds) : undefined);
             return await (isObservable(r) ? firstValueFrom(r) : r);
+        } catch (e) {
+            const demanded = captcha === undefined ? CaptchaUtils.demandedCaptcha(e) : undefined;
+            if (!demanded) {
+                throw e;
+            }
+            this.demanded.set(demanded);
         } finally {
             this.reset();
         }
+
+        // The server asks for a solution: run the request once more with one, which, for a visible challenge, means
+        // the user has to solve it first and resubmit
+        return this.run(request);
     }
 
     /**

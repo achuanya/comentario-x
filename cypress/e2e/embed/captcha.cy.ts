@@ -1,4 +1,4 @@
-import { DOMAINS, TEST_PATHS, USERS } from '../../support/cy-utils';
+import { DomainConfigKey, DOMAINS, TEST_PATHS, USERS } from '../../support/cy-utils';
 import { EmbedPage } from '../../support/page-objects/embed.page';
 
 context('CAPTCHA', () => {
@@ -102,6 +102,89 @@ context('CAPTCHA', () => {
 
             // Let the widget's own login that follows the signup complete: a reset racing it fails to drop the schema
             cy.testSiteIsLoggedIn('Not A Robot');
+        });
+    });
+
+    context('login', () => {
+
+        /** Fail to log commenter one in via the API the given number of times. */
+        const failLogins = (times: number) =>
+            Cypress._.times(times, () =>
+                cy.request({
+                    method:           'POST',
+                    url:              '/api/embed/auth/login',
+                    body:             {domainId, email: USERS.commenterOne.email, password: 'wrong'},
+                    failOnStatusCode: false,
+                }).its('status').should('eq', 401));
+
+        /** Log commenter one in via the dialog. */
+        const loginViaDialog = () => {
+            EmbedPage.profileBarBtnSignIn().click();
+            EmbedPage.dialog().find('#comentario-login-form input[name=email]')   .setValue(USERS.commenterOne.email);
+            EmbedPage.dialog().find('#comentario-login-form input[name=password]').setValue(USERS.commenterOne.password).type('{enter}');
+        };
+
+        beforeEach(() => cy.intercept('POST', '/api/embed/auth/login').as('login'));
+
+        it('requires no challenge before the account has had enough failed attempts', () => {
+            enablePow();
+            failLogins(2);
+            cy.testSiteVisit(TEST_PATHS.comments);
+            cy.testSiteVerifyLayout({anonymous: true});
+
+            loginViaDialog();
+            cy.wait('@login').its('request.headers').should('not.have.property', 'x-comentario-captcha');
+            cy.testSiteIsLoggedIn(USERS.commenterOne.name);
+            cy.get('@challenge.all').should('have.length', 0);
+        });
+
+        it('solves a challenge once the server asks for it', () => {
+            enablePow();
+            failLogins(3);
+            cy.testSiteVisit(TEST_PATHS.comments);
+            cy.testSiteVerifyLayout({anonymous: true});
+
+            loginViaDialog();
+            cy.wait('@login').its('response.body.id').should('eq', 'captcha-required');
+            cy.wait('@challenge').its('request.url').should('contain', 'action=login');
+            expectSolved('@login');
+            cy.testSiteIsLoggedIn(USERS.commenterOne.name);
+            EmbedPage.messageBox().should('not.exist');
+        });
+
+        it('shows the Turnstile challenge the server asks for, with the site key from the error', () => {
+            cy.intercept('GET', 'https://challenges.cloudflare.com/turnstile/v0/api.js*', {
+                body: `window.turnstile = {
+                    render: function (el, opts) {
+                        var b = document.createElement('button');
+                        b.id = 'fake-turnstile';
+                        b.type = 'button';
+                        b.textContent = 'I am human (' + opts.sitekey + ')';
+                        b.onclick = function () { opts.callback('pass;action=' + opts.action); };
+                        el.appendChild(b);
+                        return 'w1';
+                    },
+                    reset:  function () {},
+                    remove: function () {},
+                };`,
+                headers: {'content-type': 'text/javascript'},
+            });
+            // Login alone being protected, the page info tells of no CAPTCHA
+            cy.backendUpdateDomainExtensions(domainId, [{id: 'cloudflare.turnstile', config: 'siteKey=site-key\nsecret=secret-key'}]);
+            cy.backendUpdateDomainConfig(domainId, {[DomainConfigKey.captchaUnregistered]: false, [DomainConfigKey.captchaSignup]: false});
+            failLogins(3);
+            cy.testSiteVisit(TEST_PATHS.comments);
+            cy.testSiteVerifyLayout({anonymous: true});
+
+            loginViaDialog();
+            cy.wait('@login').its('response.body.id').should('eq', 'captcha-required');
+            EmbedPage.dialog().as('captchaDialog').contains('.comentario-dialog-header', 'Verification');
+            cy.get('@captchaDialog').find('#fake-turnstile').should('have.text', 'I am human (site-key)').click();
+            cy.wait('@login').then(({request, response}) => {
+                expect(request.headers['x-comentario-captcha']).eq('pass;action=login');
+                expect(response.statusCode).eq(200);
+            });
+            cy.testSiteIsLoggedIn(USERS.commenterOne.name);
         });
     });
 

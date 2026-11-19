@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -22,6 +23,7 @@ const (
 	CaptchaActionUnregisteredComment = models.CaptchaActionUnregisteredComment // Submitting a comment without registration (domain only)
 	CaptchaActionSignup              = models.CaptchaActionSignup              // Signing up locally
 	CaptchaActionPasswordReset       = models.CaptchaActionPasswordReset       // Requesting a password reset email (Administration UI only)
+	CaptchaActionLogin               = models.CaptchaActionLogin               // Logging in locally, once the account has had a number of failed attempts
 )
 
 // captchaActionItem binds a protectable action to the config item that tells whether it's protected
@@ -45,7 +47,7 @@ var instanceCaptchaActions = []captchaActionItem{
 }
 
 // captchaActionKey returns the config item that tells whether the given action is protected, looking it up in the
-// given list
+// given list. Login isn't among them: it's protected depending on the account, see captchaLoginKey
 func captchaActionKey(items []captchaActionItem, action CaptchaAction) (data.DynConfigItemKey, error) {
 	for _, a := range items {
 		if a.action == action {
@@ -53,6 +55,15 @@ func captchaActionKey(items []captchaActionItem, action CaptchaAction) (data.Dyn
 		}
 	}
 	return "", fmt.Errorf("unknown CAPTCHA action %q", action)
+}
+
+// captchaLoginKey returns the config item holding the number of failed login attempts after which logging in to the
+// given domain, or the Administration UI if it's nil, requires a CAPTCHA
+func captchaLoginKey(domain *data.Domain) data.DynConfigItemKey {
+	if domain == nil {
+		return data.ConfigKeyAuthCaptchaLoginAfterFailures
+	}
+	return data.DomainConfigKeyCaptchaLoginAfterFailures
 }
 
 // maxCaptchaTokenLength is the maximum length of a CAPTCHA solution accepted in the request header
@@ -105,19 +116,24 @@ type CaptchaService interface {
 	// Challenge issues a proof-of-work challenge for the given action on the given domain. Returns
 	// ErrCaptchaNoChallenge if the action isn't protected, or not with proof of work
 	Challenge(domain *data.Domain, action CaptchaAction) (*models.CaptchaChallenge, error)
-	// E2eSetup overrides the proof-of-work difficulty, the token accepted as a solution of any proof-of-work challenge,
-	// and the URL the solutions of the other providers are verified at (only used for e2e testing). A nil value leaves
-	// the corresponding setting unchanged
+	// E2eSetup overrides the proof-of-work difficulty (0 to use the configured one), the token accepted as a solution
+	// of any proof-of-work challenge, and the URL the solutions of the other providers are verified at (only used for
+	// e2e testing). A nil value leaves the corresponding setting unchanged
 	E2eSetup(maxNumber *int, passToken, verifyURL *string)
-	// Info returns the CAPTCHA in effect on the given domain, or nil if no action requires one
+	// Info returns the CAPTCHA in effect on the given domain, or nil if no action requires one. Login is never listed
+	// among the actions, as whether it requires a CAPTCHA depends on the account
 	Info(domain *data.Domain) (*exmodels.CaptchaInfo, error)
+	// LoginNeedsCaptcha returns whether logging in to the given domain with an account that has had the given number of
+	// failed login attempts in a row requires a CAPTCHA, provided there's a provider in effect
+	LoginNeedsCaptcha(domain *data.Domain, failedAttempts int) bool
 	// Policy returns the policy protecting the given action on the given domain, or nil if the action isn't protected.
-	// For the Administration UI, an error wrapping ErrCaptchaUnavailable means the configured provider isn't usable
+	// Login counts as protected when any account may need to solve a CAPTCHA to log in, see LoginNeedsCaptcha. For the
+	// Administration UI, an error wrapping ErrCaptchaUnavailable means the configured provider isn't usable
 	Policy(domain *data.Domain, action CaptchaAction) (*CaptchaPolicy, error)
 	// ValidateInstanceProvider checks the provider with the given ID can protect the Administration UI
 	ValidateInstanceProvider(id string) error
 	// Verify checks the CAPTCHA solution carried by the given request, if the given action on the given domain requires
-	// one. It returns the policy in effect (nil if there's none), and ErrCaptchaRequired if the request carries no
+	// one. For login, the caller decides with LoginNeedsCaptcha whether a solution is needed in the first place. It returns the policy in effect (nil if there's none), and ErrCaptchaRequired if the request carries no
 	// solution, a *CaptchaFailedError if the solution is wrong, an error wrapping ErrCaptchaUnavailable if it can't be
 	// verified, or any other error that occurred
 	Verify(r *http.Request, domain *data.Domain, action CaptchaAction) (*CaptchaPolicy, error)
@@ -206,7 +222,7 @@ func (svc *captchaService) Challenge(domain *data.Domain, action CaptchaAction) 
 	} else if p == nil || svc.pow == nil || p.provider != captchaProvider(svc.pow) {
 		return nil, ErrCaptchaNoChallenge
 	}
-	return svc.pow.Challenge(domainIDOf(domain), action)
+	return svc.pow.Challenge(domainIDOf(domain), action, svc.powMaxNumber(domain, p))
 }
 
 func (svc *captchaService) E2eSetup(maxNumber *int, passToken, verifyURL *string) {
@@ -245,17 +261,24 @@ func (svc *captchaService) Info(domain *data.Domain) (*exmodels.CaptchaInfo, err
 	return &exmodels.CaptchaInfo{Provider: p.Provider, SiteKey: p.SiteKey, Actions: actions}, nil
 }
 
-func (svc *captchaService) Policy(domain *data.Domain, action CaptchaAction) (*CaptchaPolicy, error) {
-	// Find the config item that tells whether the action is protected
-	key, err := captchaActionKey(svc.actionItems(domain), action)
-	if err != nil {
-		return nil, err
-	}
+func (svc *captchaService) LoginNeedsCaptcha(domain *data.Domain, failedAttempts int) bool {
+	n := svc.loginAfterFailures(domain)
+	return n > 0 && failedAttempts >= n
+}
 
-	// Check the action is protected, then find the provider in effect
-	if !svc.isProtected(domain, key) {
+func (svc *captchaService) Policy(domain *data.Domain, action CaptchaAction) (*CaptchaPolicy, error) {
+	// Check the action is protected
+	if action == CaptchaActionLogin {
+		if svc.loginAfterFailures(domain) <= 0 {
+			return nil, nil
+		}
+	} else if key, err := captchaActionKey(svc.actionItems(domain), action); err != nil {
+		return nil, err
+	} else if !svc.isProtected(domain, key) {
 		return nil, nil
 	}
+
+	// Find the provider in effect
 	return svc.providerPolicy(domain)
 }
 
@@ -320,6 +343,28 @@ func (svc *captchaService) isProtected(domain *data.Domain, key data.DynConfigIt
 		return Services.DynConfigService().GetBool(key)
 	}
 	return Services.DomainConfigService(nil).GetBool(&domain.ID, key)
+}
+
+// loginAfterFailures returns the number of failed login attempts after which logging in to the given domain, or the
+// Administration UI if it's nil, requires a CAPTCHA, 0 if it never does
+func (svc *captchaService) loginAfterFailures(domain *data.Domain) int {
+	if domain == nil {
+		return Services.DynConfigService().GetInt(captchaLoginKey(nil))
+	}
+	return Services.DomainConfigService(nil).GetInt(&domain.ID, captchaLoginKey(domain))
+}
+
+// powMaxNumber returns the difficulty of the proof-of-work challenges issued for the given domain, or the
+// Administration UI if it's nil, under the given policy
+func (svc *captchaService) powMaxNumber(domain *data.Domain, p *CaptchaPolicy) int {
+	if domain == nil {
+		return Services.DynConfigService().GetInt(data.ConfigKeyAuthCaptchaPowMaxNumber)
+	}
+	// The extension's validation ensures the value is in range, but the configuration may predate the check
+	if i, err := strconv.Atoi(p.params[paramNamePowMaxNumber]); err == nil {
+		return min(max(i, data.CaptchaPowMaxNumberMin), data.CaptchaPowMaxNumberMax)
+	}
+	return data.CaptchaPowMaxNumberDefault
 }
 
 // providerPolicy returns the policy of the CAPTCHA provider in effect on the given domain, or in the Administration UI
@@ -395,10 +440,11 @@ func (svc *captchaService) register(reg DomainExtensionRegistry, p captchaProvid
 	return nil
 }
 
-// Names of the extension parameters holding a provider's own key
+// Names of the extension parameters
 const (
-	paramNameSiteKey = "siteKey"
-	paramNameSecret  = "secret"
+	paramNameSiteKey      = "siteKey"   // Provider's own site key
+	paramNameSecret       = "secret"    // Provider's own secret
+	paramNamePowMaxNumber = "maxNumber" // Proof-of-work difficulty
 )
 
 // domainIDOf returns the ID of the given domain, or nil if it's nil

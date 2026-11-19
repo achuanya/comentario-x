@@ -168,7 +168,9 @@ context('Config Manager', () => {
             // Check the items
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch', [
                 ['Authentication'],
+                    ['Failed login attempts before a CAPTCHA is required',  '3'],
                     ['Require a CAPTCHA for password reset requests',       'Yes'],
+                    ['Proof-of-work CAPTCHA difficulty',                    '100,000'],
                     ['CAPTCHA provider for Administration UI',              'None'],
                     ['Require a CAPTCHA for user registration',             'Yes'],
                     ['Allow users to update their emails',                  'No'],
@@ -176,6 +178,7 @@ context('Config Manager', () => {
                     ['New commenters must confirm their email',             'No'],
                     ['New users must confirm their email',                  'Yes'],
                     ['Enable registration of new users',                    'Yes'],
+                    ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                     ['Require a CAPTCHA for commenter registration',        'Yes'],
                     ['Require a CAPTCHA for unregistered comments',         'Yes'],
                     ['Show login dialog for unauthenticated users',         'Yes'],
@@ -263,7 +266,9 @@ context('Config Manager', () => {
             // Verify the updated config
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch', [
                 ['Authentication'],
+                    ['Failed login attempts before a CAPTCHA is required',  '3'],
                     ['Require a CAPTCHA for password reset requests',       'No'],
+                    ['Proof-of-work CAPTCHA difficulty',                    '100,000'],
                     ['CAPTCHA provider for Administration UI',              'Proof of work (built in)'],
                     ['Require a CAPTCHA for user registration',             'Yes'],
                     ['Allow users to update their emails',                  'Yes'],
@@ -271,6 +276,7 @@ context('Config Manager', () => {
                     ['New commenters must confirm their email',             'Yes'],
                     ['New users must confirm their email',                  'No'],
                     ['Enable registration of new users',                    'No'],
+                    ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                     ['Require a CAPTCHA for commenter registration',        'Yes'],
                     ['Require a CAPTCHA for unregistered comments',         'Yes'],
                     ['Show login dialog for unauthenticated users',         'No'],
@@ -307,7 +313,9 @@ context('Config Manager', () => {
             cy.contains('app-dynamic-config button', 'Reset to defaults').buttonDone('data-updated');
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch',  [
                 ['Authentication'],
+                    ['Failed login attempts before a CAPTCHA is required',  '3'],
                     ['Require a CAPTCHA for password reset requests',       'Yes'],
+                    ['Proof-of-work CAPTCHA difficulty',                    '100,000'],
                     ['CAPTCHA provider for Administration UI',              'None'],
                     ['Require a CAPTCHA for user registration',             'Yes'],
                     ['Allow users to update their emails',                  'No'],
@@ -315,6 +323,7 @@ context('Config Manager', () => {
                     ['New commenters must confirm their email',             'Yes'],
                     ['New users must confirm their email',                  'Yes'],
                     ['Enable registration of new users',                    'Yes'],
+                    ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                     ['Require a CAPTCHA for commenter registration',        'Yes'],
                     ['Require a CAPTCHA for unregistered comments',         'Yes'],
                     ['Show login dialog for unauthenticated users',         'Yes'],
@@ -380,7 +389,9 @@ context('Config Manager', () => {
             cy.reload();
             cy.get('app-dynamic-config #dynamicConfigItems').dlTexts().should('matrixMatch',  [
                 ['Authentication'],
+                    ['Failed login attempts before a CAPTCHA is required',  '3'],
                     ['Require a CAPTCHA for password reset requests',       'Yes'],
+                    ['Proof-of-work CAPTCHA difficulty',                    '100,000'],
                     ['CAPTCHA provider for Administration UI',              'None'],
                     ['Require a CAPTCHA for user registration',             'Yes'],
                     ['Allow users to update their emails',                  'Yes'],
@@ -388,6 +399,7 @@ context('Config Manager', () => {
                     ['New commenters must confirm their email',             'No'],
                     ['New users must confirm their email',                  'No'],
                     ['Enable registration of new users',                    'No'],
+                    ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                     ['Require a CAPTCHA for commenter registration',        'Yes'],
                     ['Require a CAPTCHA for unregistered comments',         'Yes'],
                     ['Show login dialog for unauthenticated users',         'No'],

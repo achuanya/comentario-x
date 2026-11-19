@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { FieldTree, form, FormField, FormRoot } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../_services/auth.service';
@@ -12,6 +12,7 @@ import { PasswordInputDirective } from '../../tools/password-input/password-inpu
 import { ValidationErrorsDirective } from '../../tools/validation-errors/validation-errors.directive';
 import { SubmitFormDirective } from '../../tools/_directives/submit-form.directive';
 import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.component';
+import { CaptchaComponent, CaptchaNotSolvedError } from '../captcha/captcha.component';
 
 @Component({
     selector: 'app-login',
@@ -26,6 +27,7 @@ import { NoticeOutletComponent } from '../../tools/notice-outlet/notice-outlet.c
         ValidationErrorsDirective,
         SubmitFormDirective,
         NoticeOutletComponent,
+        CaptchaComponent,
     ],
 })
 export class LoginComponent {
@@ -39,6 +41,9 @@ export class LoginComponent {
     readonly Paths = Paths;
 
     readonly loginModel = signal({email: '', password: ''});
+
+    /** CAPTCHA protecting the login, if the server asks for one. */
+    readonly captcha = viewChild.required(CaptchaComponent);
 
     readonly loginForm = form(
         this.loginModel,
@@ -62,8 +67,18 @@ export class LoginComponent {
         // Remove any page notices
         this.noticeSvc.clear();
 
-        // Submit the form
-        await this.submitting.run(this.authSvc.login(form.email().value(), form.password().value()));
+        // Submit the form, solving a CAPTCHA if the server asks for one
+        const email = form.email().value();
+        const password = form.password().value();
+        try {
+            await this.submitting.run(this.captcha().run((captcha, context) => this.authSvc.login(email, password, captcha, context)));
+        } catch (e) {
+            // The user has to solve the challenge first, which the CAPTCHA component tells them
+            if (e instanceof CaptchaNotSolvedError) {
+                return;
+            }
+            throw e;
+        }
 
         // Redirect to saved URL or the dashboard on success
         await this.router.navigateByUrl(this.authSvc.afterLoginRedirectUrl || Paths.manage.dashboard);

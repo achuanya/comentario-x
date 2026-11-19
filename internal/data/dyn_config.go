@@ -175,17 +175,19 @@ const (
 
 // Instance (global) settings
 const (
-	ConfigKeyAuthCaptchaPasswordReset    DynConfigItemKey = "auth.captcha.passwordReset"
-	ConfigKeyAuthCaptchaProvider         DynConfigItemKey = "auth.captcha.provider"
-	ConfigKeyAuthCaptchaSignup           DynConfigItemKey = "auth.captcha.signup"
-	ConfigKeyAuthEmailUpdateEnabled      DynConfigItemKey = "auth.emailUpdate.enabled"
-	ConfigKeyAuthLoginLocalMaxAttempts   DynConfigItemKey = "auth.login.local.maxAttempts"
-	ConfigKeyAuthSignupConfirmCommenter  DynConfigItemKey = "auth.signup.confirm.commenter"
-	ConfigKeyAuthSignupConfirmUser       DynConfigItemKey = "auth.signup.confirm.user"
-	ConfigKeyAuthSignupEnabled           DynConfigItemKey = "auth.signup.enabled"
-	ConfigKeyIntegrationsUseGravatar     DynConfigItemKey = "integrations.useGravatar"
-	ConfigKeyIntegrationsWebhooksEnabled DynConfigItemKey = "integrations.webhooks.enabled"
-	ConfigKeyOperationNewOwnerEnabled    DynConfigItemKey = "operation.newOwner.enabled"
+	ConfigKeyAuthCaptchaLoginAfterFailures DynConfigItemKey = "auth.captcha.login.afterFailures"
+	ConfigKeyAuthCaptchaPasswordReset      DynConfigItemKey = "auth.captcha.passwordReset"
+	ConfigKeyAuthCaptchaPowMaxNumber       DynConfigItemKey = "auth.captcha.pow.maxNumber"
+	ConfigKeyAuthCaptchaProvider           DynConfigItemKey = "auth.captcha.provider"
+	ConfigKeyAuthCaptchaSignup             DynConfigItemKey = "auth.captcha.signup"
+	ConfigKeyAuthEmailUpdateEnabled        DynConfigItemKey = "auth.emailUpdate.enabled"
+	ConfigKeyAuthLoginLocalMaxAttempts     DynConfigItemKey = "auth.login.local.maxAttempts"
+	ConfigKeyAuthSignupConfirmCommenter    DynConfigItemKey = "auth.signup.confirm.commenter"
+	ConfigKeyAuthSignupConfirmUser         DynConfigItemKey = "auth.signup.confirm.user"
+	ConfigKeyAuthSignupEnabled             DynConfigItemKey = "auth.signup.enabled"
+	ConfigKeyIntegrationsUseGravatar       DynConfigItemKey = "integrations.useGravatar"
+	ConfigKeyIntegrationsWebhooksEnabled   DynConfigItemKey = "integrations.webhooks.enabled"
+	ConfigKeyOperationNewOwnerEnabled      DynConfigItemKey = "operation.newOwner.enabled"
 )
 
 // Domain settings
@@ -211,10 +213,18 @@ const (
 	DomainConfigKeyEmbedOriginsAllowed        DynConfigItemKey = "embed.origins.allowed"
 	DomainConfigKeyCaptchaUnregistered        DynConfigItemKey = "captcha.unregistered"
 	DomainConfigKeyCaptchaSignup              DynConfigItemKey = "captcha.signup"
+	DomainConfigKeyCaptchaLoginAfterFailures  DynConfigItemKey = "captcha.login.afterFailures"
 )
 
 // CaptchaProviderNone is the value of ConfigKeyAuthCaptchaProvider that disables CAPTCHA in the Administration UI
 const CaptchaProviderNone = "none"
+
+// Limits of the proof-of-work CAPTCHA difficulty, i.e. of the largest number a challenge's secret number is picked from
+const (
+	CaptchaPowMaxNumberDefault = 100_000    // About a second's work for a phone
+	CaptchaPowMaxNumberMin     = 1_000      // Next to no work at all
+	CaptchaPowMaxNumberMax     = 10_000_000 // About a minute and a half's work for a phone, on average half of it
+)
 
 // CaptchaProviderIDs lists the values ConfigKeyAuthCaptchaProvider can take: none, or the ID of a CAPTCHA provider
 var CaptchaProviderIDs = []string{CaptchaProviderNone, "pow", "turnstile", "hcaptcha", "recaptcha3"}
@@ -224,7 +234,9 @@ const ConfigKeyDomainDefaultsPrefix = "domain.defaults."
 
 // DefaultDynInstanceConfig is the default dynamic instance configuration
 var DefaultDynInstanceConfig = DynConfigMap{
+	ConfigKeyAuthCaptchaLoginAfterFailures:                                    {DefaultValue: "3", Datatype: ConfigDatatypeInt, Section: DynConfigItemSectionAuth, Min: 0, Max: 1<<31 - 1},
 	ConfigKeyAuthCaptchaPasswordReset:                                         {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
+	ConfigKeyAuthCaptchaPowMaxNumber:                                          {DefaultValue: strconv.Itoa(CaptchaPowMaxNumberDefault), Datatype: ConfigDatatypeInt, Section: DynConfigItemSectionAuth, Min: CaptchaPowMaxNumberMin, Max: CaptchaPowMaxNumberMax},
 	ConfigKeyAuthCaptchaProvider:                                              {DefaultValue: CaptchaProviderNone, Datatype: ConfigDatatypeString, Section: DynConfigItemSectionAuth, Options: CaptchaProviderIDs},
 	ConfigKeyAuthCaptchaSignup:                                                {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyAuthEmailUpdateEnabled:                                           {DefaultValue: "false", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
@@ -256,4 +268,5 @@ var DefaultDynInstanceConfig = DynConfigMap{
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyEmbedOriginsAllowed:        {DefaultValue: "$", Datatype: ConfigDatatypeString, Section: DynConfigItemSectionMisc},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCaptchaUnregistered:        {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCaptchaSignup:              {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
+	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCaptchaLoginAfterFailures:  {DefaultValue: "3", Datatype: ConfigDatatypeInt, Section: DynConfigItemSectionAuth, Min: 0, Max: 1<<31 - 1},
 }

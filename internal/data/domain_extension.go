@@ -61,6 +61,15 @@ var DomainExtensions = map[models.DomainExtensionID]*DomainExtension{
 		ID:   models.DomainExtensionIDComentarioDotPow,
 		Name: "Proof of work",
 		Kind: models.DomainExtensionKindCaptcha,
+		Params: []DomainExtensionParam{
+			{
+				Name:    "maxNumber",
+				Type:    models.DomainExtensionParamTypeInteger,
+				Default: strconv.Itoa(CaptchaPowMaxNumberDefault),
+				Min:     new(float64(CaptchaPowMaxNumberMin)),
+				Max:     new(float64(CaptchaPowMaxNumberMax)),
+			},
+		},
 	},
 	models.DomainExtensionIDCloudflareDotTurnstile: {
 		ID:          models.DomainExtensionIDCloudflareDotTurnstile,
@@ -114,8 +123,8 @@ type DomainExtensionParam struct {
 	Secret  bool                            // Whether the value is a secret, masked whenever the configuration is returned
 	Public  bool                            // Whether the value may be disclosed to the embedded comments
 	KeyPart bool                            // Whether the value is part of the key overriding the instance-level one: all key parts must be set together, and can only be omitted if the instance provides a key
-	Min     *float64                        // Optional minimum value of a number parameter
-	Max     *float64                        // Optional maximum value of a number parameter
+	Min     *float64                        // Optional minimum value of a number or integer parameter
+	Max     *float64                        // Optional maximum value of a number or integer parameter
 }
 
 // ToDTO converts this model into an API model
@@ -139,17 +148,31 @@ func (p *DomainExtensionParam) Validate(value string) error {
 
 	case models.DomainExtensionParamTypeNumber:
 		f, err := strconv.ParseFloat(value, 64)
-		switch {
-		case err != nil || math.IsNaN(f) || math.IsInf(f, 0):
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 			return fmt.Errorf("%s: %q is not a number", p.Name, value)
-		case p.Min != nil && f < *p.Min:
-			return fmt.Errorf("%s: %v is less than %v", p.Name, f, *p.Min)
-		case p.Max != nil && f > *p.Max:
-			return fmt.Errorf("%s: %v is greater than %v", p.Name, f, *p.Max)
 		}
-		return nil
+		return p.validateRange(f)
+
+	case models.DomainExtensionParamTypeInteger:
+		i, err := strconv.ParseInt(value, 10, 64)
+		if err != nil {
+			return fmt.Errorf("%s: %q is not an integer", p.Name, value)
+		}
+		return p.validateRange(float64(i))
 	}
 	return fmt.Errorf("%s: unknown parameter type %q", p.Name, p.Type)
+}
+
+// validateRange checks the given numeric value is within the parameter's limits
+func (p *DomainExtensionParam) validateRange(f float64) error {
+	num := func(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
+	switch {
+	case p.Min != nil && f < *p.Min:
+		return fmt.Errorf("%s: %s is less than %s", p.Name, num(f), num(*p.Min))
+	case p.Max != nil && f > *p.Max:
+		return fmt.Errorf("%s: %s is greater than %s", p.Name, num(f), num(*p.Max))
+	}
+	return nil
 }
 
 //----------------------------------------------------------------------------------------------------------------------

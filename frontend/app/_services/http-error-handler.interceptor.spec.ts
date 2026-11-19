@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { vi } from 'vitest';
-import { HTTP_ERROR_HANDLING, httpErrorHandlerInterceptor } from './http-error-handler.interceptor';
+import { HTTP_ERROR_HANDLING, HTTP_ERROR_IGNORED_IDS, httpErrorHandlerInterceptor } from './http-error-handler.interceptor';
 import { NoticeService } from './notice.service';
 import { PrincipalService } from './principal.service';
 import { AuthService } from './auth.service';
@@ -145,5 +145,15 @@ describe('httpErrorHandlerInterceptor', () => {
         expect(noticeSvc.raise).not.toHaveBeenCalled();
         expect(noticeSvc.error).not.toHaveBeenCalled();
         expect(principal()).toEqual({id: 'u1'});
+    });
+
+    it('stays out of the errors a request handles itself, only', async () => {
+        const ctx = new HttpContext().set(HTTP_ERROR_IGNORED_IDS, ['captcha-required']);
+        const err = await fail('/api/x', 403, {id: 'captcha-required'}, ctx);
+        expect(err.status).toBe(403);
+        expect(noticeSvc.error).not.toHaveBeenCalled();
+
+        await fail('/api/x', 401, {id: 'invalid-credentials'}, ctx);
+        expect(noticeSvc.error).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({messageId: 'invalid-credentials'}));
     });
 });

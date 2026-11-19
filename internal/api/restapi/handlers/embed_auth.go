@@ -34,7 +34,7 @@ func EmbedAuthLogin(params api_embed.EmbedAuthLoginParams) middleware.Responder 
 			tx,
 			data.EmailPtrToString(params.Body.Email),
 			conv.Value(params.Body.Password),
-			domain.Host,
+			domain,
 			params.HTTPRequest,
 		); e != nil {
 			return e

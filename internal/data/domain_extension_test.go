@@ -33,7 +33,7 @@ func TestDomainExtensions_DefaultConfig(t *testing.T) {
 		{models.DomainExtensionIDAkismet, "#apiKey=..."},
 		{models.DomainExtensionIDPerspective, "#apiKey=...\ntoxicity=0.5\nsevereToxicity=0.5\nidentityAttack=0.5\ninsult=0.5\nprofanity=0.5\nthreat=0.5"},
 		{models.DomainExtensionIDAPILayerDotSpamChecker, "#apiKey=...\nthreshold=5"},
-		{models.DomainExtensionIDComentarioDotPow, ""},
+		{models.DomainExtensionIDComentarioDotPow, "maxNumber=100000"},
 		{models.DomainExtensionIDCloudflareDotTurnstile, "#siteKey=...\n#secret=..."},
 		{models.DomainExtensionIDHcaptcha, "#siteKey=...\n#secret=..."},
 		{models.DomainExtensionIDGoogleDotRecaptcha3, "#siteKey=...\n#secret=...\nminScore=0.5"},
@@ -227,6 +227,34 @@ func TestDomainExtension_ValidateConfig(t *testing.T) {
 				t.Errorf("ValidateConfig() = %v, want no error", err)
 			} else if tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
 				t.Errorf("ValidateConfig() = %v, want an error containing %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+func TestDomainExtensionParam_Validate_Integer(t *testing.T) {
+	p := DomainExtensionParam{Name: "count", Type: models.DomainExtensionParamTypeInteger, Min: new(10.0), Max: new(1000.0)}
+	tests := []struct {
+		value   string
+		wantErr string
+	}{
+		{"10", ""},
+		{"1000", ""},
+		{"500", ""},
+		{"9", "count: 9 is less than 10"},
+		{"1001", "count: 1001 is greater than 1000"},
+		{"100000000", "count: 100000000 is greater than 1000"},
+		{"5e2", `count: "5e2" is not an integer`},
+		{"50.0", `count: "50.0" is not an integer`},
+		{"abc", `count: "abc" is not an integer`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.value, func(t *testing.T) {
+			err := p.Validate(tt.value)
+			if tt.wantErr == "" && err != nil {
+				t.Errorf("Validate(%q) = %v, want no error", tt.value, err)
+			} else if tt.wantErr != "" && (err == nil || err.Error() != tt.wantErr) {
+				t.Errorf("Validate(%q) = %v, want %q", tt.value, err, tt.wantErr)
 			}
 		})
 	}

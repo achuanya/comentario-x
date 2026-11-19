@@ -395,6 +395,7 @@ context('Domain Edit page', () => {
                         ['Read-only',                                               'No'],
                         ['Default comment sort',                                    'Newest first'],
                         ['Authentication'],
+                            ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                             ['Require a CAPTCHA for commenter registration',        'Yes'],
                             ['Require a CAPTCHA for unregistered comments',         'Yes'],
                             ['Show login dialog for unauthenticated users',         'Yes'],
@@ -546,6 +547,7 @@ context('Domain Edit page', () => {
                         ['Read-only',                                               'No'],
                         ['Default comment sort',                                    'Most upvoted first'],
                         ['Authentication'],
+                            ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                             ['Require a CAPTCHA for commenter registration',        'Yes'],
                             ['Require a CAPTCHA for unregistered comments',         'Yes'],
                             ['Show login dialog for unauthenticated users',         'No'],
@@ -735,9 +737,10 @@ context('Domain Edit page', () => {
                 cy.get('@domainEdit').texts('app-domain-edit-extensions h6')
                     .should('arrayMatch', ['Spam and toxicity checking', 'CAPTCHA']);
 
-                // Proof of work has nothing to configure
+                // Proof of work has only the difficulty to configure
                 cy.get('@extPowEnabled').should('not.be.checked').clickLabel().should('be.checked');
-                cy.get('@domainEdit').find('#extension-comentario-pow-config').should('not.exist');
+                cy.get('@domainEdit').find('#extension-comentario-pow-config').should('have.value', 'maxNumber=100000')
+                    .setValue('maxNumber=200000');
 
                 // Save and verify the extension is enabled
                 cy.get('app-domain-edit button[type=submit]').click().buttonDone('data-saved');
@@ -829,6 +832,7 @@ context('Domain Edit page', () => {
                     ['Read-only',                                               'No'],
                     ['Default comment sort',                                    'Least upvoted first'],
                     ['Authentication'],
+                        ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                         ['Require a CAPTCHA for commenter registration',        'Yes'],
                         ['Require a CAPTCHA for unregistered comments',         'Yes'],
                         ['Show login dialog for unauthenticated users',         'No'],

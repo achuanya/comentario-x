@@ -143,6 +143,43 @@ describe('ApiService CAPTCHA handling', () => {
         expect(puts.length).toBe(0);
     });
 
+    it('reads the CAPTCHA the server asks for from the error details', () => {
+        const err = (details: any) => new HttpClientError(403, 'Forbidden', JSON.stringify({id: 'captcha-required', details}));
+        expect(ApiService.demandedCaptcha(err('{"provider":"turnstile","siteKey":"site"}'))).toEqual({provider: 'turnstile', siteKey: 'site', actions: []});
+        expect(ApiService.demandedCaptcha(err('{"provider":"pow"}'))).toEqual({provider: 'pow', siteKey: undefined, actions: []});
+        expect(ApiService.demandedCaptcha(err('pow'))).toBeUndefined();
+        expect(ApiService.demandedCaptcha(err(undefined))).toBeUndefined();
+        expect(ApiService.demandedCaptcha(new HttpClientError(403, 'Forbidden', JSON.stringify({id: 'forbidden', details: '{"provider":"pow"}'})))).toBeUndefined();
+    });
+
+    it('solves the challenge the server asks for when logging in', async () => {
+        const api = new ApiService('http://localhost/api');
+        const onError = jest.fn();
+        api.onError = onError;
+        api.captcha = {provider: 'pow', actions: ['unregisteredComment']};
+        const http = (api as any).httpClient;
+        const posts: any[] = [];
+        jest.spyOn(http, 'post').mockImplementation((_path, _body, headers) => {
+            posts.push(headers);
+            if (posts.length === 1) {
+                const e = new HttpClientError(403, 'Forbidden', JSON.stringify({id: 'captcha-required', details: '{"provider":"turnstile","siteKey":"site"}'}));
+                (http as any).onError(e);
+                return Promise.reject(e);
+            }
+            return Promise.resolve({principal: {id: 'u'}, sessionToken: 'tok'});
+        });
+        jest.spyOn(api as any, 'storeAuth').mockImplementation(() => undefined);
+        const solver = jest.fn().mockResolvedValue('solved');
+        api.captchaWidgetSolver = solver;
+
+        await api.authLogin('a@b.c', 'pwd', domainId);
+        // Login isn't listed among the protected actions, so the first attempt goes without a solution
+        expect(posts[0]['X-Comentario-Captcha']).toBeUndefined();
+        expect(solver).toHaveBeenCalledWith({provider: 'turnstile', siteKey: 'site', actions: []}, 'login');
+        expect(posts[1]['X-Comentario-Captcha']).toBe('solved');
+        expect(onError).not.toHaveBeenCalled();
+    });
+
     it('reports other errors without retrying', async () => {
         const {api, onError, puts} = setup([captchaError('not-found')]);
         await expect(api.commentNew(domainId, '/', true, undefined, undefined, 'Hi')).rejects.toBeInstanceOf(HttpClientError);

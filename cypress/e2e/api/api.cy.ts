@@ -239,9 +239,12 @@ context('API', () => {
                 expect(exts.map((e: any) => e.exclusive)).deep.eq([false, false, true, true, true, true, false]);
                 expect(exts[1].config).eq('#apiKey=...\nthreshold=5');
                 expect(exts[1].params[1]).deep.eq({name: 'threshold', type: 'number', default: '5', min: 1, max: 10, secret: false, public: false});
-                // Proof of work needs no key
-                expect(exts[3].config ?? '').eq('');
+                // Proof of work needs no key, only its difficulty can be configured
+                expect(exts[3].config).eq('maxNumber=100000');
                 expect(exts[3].requiresKey).eq(false);
+                expect(exts[3].params).deep.eq([
+                    {name: 'maxNumber', type: 'integer', default: '100000', min: 1000, max: 10000000, secret: false, public: false},
+                ]);
                 // The third-party CAPTCHAs need a key, none of which is configured globally in e2e
                 expect(exts[2].config).eq('#siteKey=...\n#secret=...');
                 expect(exts[2].requiresKey).eq(true);
@@ -303,8 +306,16 @@ context('API', () => {
             it('rejects two CAPTCHA extensions', () =>
                 expectRejected([{id: 'comentario.pow', config: ''}, {id: 'comentario.pow', config: ''}], 'listed more than once'));
 
-            it('accepts the proof-of-work CAPTCHA, which has no parameters', () =>
-                saveExtensions([{id: 'comentario.pow', config: ''}]).its('status').should('eq', 200));
+            it('rejects a proof-of-work difficulty that is out of range or not an integer', () => {
+                expectRejected([{id: 'comentario.pow', config: 'maxNumber=999'}],      'maxNumber: 999 is less than 1000');
+                expectRejected([{id: 'comentario.pow', config: 'maxNumber=10000001'}], 'maxNumber: 10000001 is greater than 10000000');
+                expectRejected([{id: 'comentario.pow', config: 'maxNumber=5e4'}],      'maxNumber: "5e4" is not an integer');
+            });
+
+            it('accepts the proof-of-work CAPTCHA, with or without a difficulty', () => {
+                saveExtensions([{id: 'comentario.pow', config: ''}]).its('status').should('eq', 200);
+                saveExtensions([{id: 'comentario.pow', config: 'maxNumber=250000'}]).its('status').should('eq', 200);
+            });
         });
     });
 });

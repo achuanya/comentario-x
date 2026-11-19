@@ -28,11 +28,14 @@ export enum DomainConfigItemKey {
     embedOriginsAllowed        = 'embed.origins.allowed',
     captchaUnregistered        = 'captcha.unregistered',
     captchaSignup              = 'captcha.signup',
+    captchaLoginAfterFailures  = 'captcha.login.afterFailures',
 }
 
 /** Instance dynamic config item keys. */
 export enum InstanceConfigItemKey {
+    authCaptchaLoginAfterFailures          = 'auth.captcha.login.afterFailures',
     authCaptchaPasswordReset               = 'auth.captcha.passwordReset',
+    authCaptchaPowMaxNumber                = 'auth.captcha.pow.maxNumber',
     authCaptchaProvider                    = 'auth.captcha.provider',
     authCaptchaSignup                      = 'auth.captcha.signup',
     authEmailUpdateEnabled                 = 'auth.emailUpdate.enabled',
@@ -65,6 +68,7 @@ export enum InstanceConfigItemKey {
     domainDefaultsEmbedOriginsAllowed        = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.embedOriginsAllowed,
     domainDefaultsCaptchaUnregistered        = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.captchaUnregistered,
     domainDefaultsCaptchaSignup              = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.captchaSignup,
+    domainDefaultsCaptchaLoginAfterFailures  = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.captchaLoginAfterFailures,
 }
 
 /**

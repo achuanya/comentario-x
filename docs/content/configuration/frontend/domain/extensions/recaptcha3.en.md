@@ -12,6 +12,7 @@ tags:
 seeAlso:
     - /configuration/backend/dynamic/domain.defaults.captcha.unregistered
     - /configuration/backend/dynamic/domain.defaults.captcha.signup
+    - /configuration/backend/dynamic/domain.defaults.captcha.login.afterfailures
     - /configuration/backend/dynamic/auth.captcha.provider
     - /configuration/backend/secrets
 ---
@@ -28,7 +29,7 @@ When a visitor performs a protected action, their browser loads Google's script 
 2. The token is sent along with the action.
 3. Comentario has Google verify the token, checks that it was obtained on one of the domain's hosts and for the action being performed, and that its score reaches the configured minimum.
 
-If Google can't be reached, a comment without registration is still accepted, but held for [moderation](/configuration/frontend/domain/moderation), so that an outage doesn't silence your site. Registering a commenter fails with a message to try again later.
+If Google can't be reached, a comment without registration is still accepted, but held for [moderation](/configuration/frontend/domain/moderation), so that an outage doesn't silence your site. Logging in goes ahead without the challenge. Registering a commenter fails with a message to try again later.
 
 ## Setup
 
@@ -47,16 +48,19 @@ Both values must be given together. If no global key is configured, the domain h
 
 The extension configuration also accepts the minimum score:
 
-```
+```ini
 siteKey=6Lc...
 secret=6Lc...
 minScore=0.5
 ```
 
+<div class="table-responsive">
+
 | Key        | Type   | Description                                                                                  | Default |
 |------------|--------|----------------------------------------------------------------------------------------------|:-------:|
-| `minScore` | number | Score (0 to 1) a token must reach. A higher value refuses more bots, but also more humans | `0.5`   |
+| `minScore` | number | Score (0…1) a token must reach. A higher value refuses more bots, but also more humans | `0.5`   |
 {.table .table-striped}
+</div>
 
 The Administration UI always uses the default minimum score.
 
@@ -66,7 +70,7 @@ The extension can be disabled for the whole instance with `extensions.recaptcha3
 
 If the embedding page has a Content Security Policy, allow reCAPTCHA's script and frames:
 
-```
+```nginx
 script-src https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/;
 frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/;
 ```

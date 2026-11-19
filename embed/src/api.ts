@@ -127,15 +127,42 @@ export class ApiService {
      * @param err Error to check.
      */
     static isCaptchaError(err: any): boolean {
+        const id = this.errorResponse(err)?.id;
+        return id === 'captcha-required' || id === 'captcha-failed';
+    }
+
+    /**
+     * Return the CAPTCHA the server asks to solve in the given error, or undefined if it's no CAPTCHA error, or its
+     * details don't name a provider. The details of such an error are a JSON object with the provider ID and, if the
+     * provider needs one, the site key.
+     * @param err Error to examine.
+     */
+    static demandedCaptcha(err: any): CaptchaInfo | undefined {
+        if (this.isCaptchaError(err)) {
+            try {
+                const d = JSON.parse(this.errorResponse(err)?.details);
+                if (typeof d?.provider === 'string' && d.provider) {
+                    return {provider: d.provider, siteKey: typeof d.siteKey === 'string' ? d.siteKey : undefined, actions: []};
+                }
+            } catch {
+                // Malformed details
+            }
+        }
+        return undefined;
+    }
+
+    /**
+     * Return the parsed body of the server's response in the given error, or undefined if there's none.
+     */
+    private static errorResponse(err: any): any {
         if (err instanceof HttpClientError && typeof err.response === 'string') {
             try {
-                const id = JSON.parse(err.response)?.id;
-                return id === 'captcha-required' || id === 'captcha-failed';
+                return JSON.parse(err.response);
             } catch {
                 // Not a JSON response
             }
         }
-        return false;
+        return undefined;
     }
 
     set onBeforeRequest(v: typeof this._onBeforeRequest | undefined) {
@@ -218,7 +245,11 @@ export class ApiService {
      * @param domainId ID of the domain the commenter is signing in on.
      */
     async authLogin(email: string, password: string, domainId: string): Promise<void> {
-        const r = await this.httpClient.post<ApiAuthLoginResponse>('embed/auth/login', {email, password, domainId});
+        // The server asks for a CAPTCHA once the account has had a number of failed attempts
+        const r = await this.withCaptcha(
+            domainId,
+            'login',
+            headers => this.httpClient.post<ApiAuthLoginResponse>('embed/auth/login', {email, password, domainId}, headers));
         this.storeAuth(r.principal, r.sessionToken);
     }
 
@@ -426,7 +457,7 @@ export class ApiService {
     /**
      * Run the given request for an action that may require solving a CAPTCHA challenge. If the action is known to
      * require one, the challenge is solved upfront. If the server still asks for a solution, or refuses the one sent,
-     * a challenge is solved and the request is run once more.
+     * a challenge of the provider the server names is solved, and the request is run once more.
      * @param domainId ID of the current domain.
      * @param action Action the request performs.
      * @param run Function running the request with the given additional headers.
@@ -440,6 +471,7 @@ export class ApiService {
         }
 
         // Run the request, holding back a CAPTCHA error: it gets another chance below
+        let demanded: CaptchaInfo | undefined;
         this.captchaRetryPending = true;
         try {
             return await run(headers);
@@ -447,21 +479,26 @@ export class ApiService {
             if (!ApiService.isCaptchaError(e)) {
                 throw e;
             }
+            demanded = ApiService.demandedCaptcha(e);
         } finally {
             this.captchaRetryPending = false;
         }
 
         // The server wants a (new) solution: solve a challenge and retry once
-        return run(await this.solveCaptcha(domainId, action));
+        return run(await this.solveCaptcha(domainId, action, demanded));
     }
 
     /**
      * Obtain and solve a CAPTCHA challenge for the given action, and return the header carrying the solution.
+     * @param domainId ID of the current domain.
+     * @param action Action the request performs.
+     * @param demanded CAPTCHA the server has asked to solve, if it named one, which takes precedence over the one
+     * the page info tells of.
      * @private
      */
-    private async solveCaptcha(domainId: UUID, action: CaptchaAction): Promise<HttpHeaders> {
+    private async solveCaptcha(domainId: UUID, action: CaptchaAction, demanded?: CaptchaInfo): Promise<HttpHeaders> {
         // Without any info at hand, it can only be proof of work, which needs no site key
-        const info = this.captcha;
+        const info = demanded ?? this.captcha;
         let token: string;
         if (!info || info.provider === 'pow') {
             token = await PowSolver.solve(await this.captchaChallenge(domainId, action));

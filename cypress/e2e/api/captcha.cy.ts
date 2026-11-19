@@ -55,6 +55,14 @@ const commentNew = (captcha?: string, authorName?: string) =>
         body: {domainId: DOMAIN_ID, path: TEST_PATHS.comments, unregistered: true, markdown: 'Beep boop', authorName},
     });
 
+/** Log a commenter in with the given password and CAPTCHA solution. */
+const login = (password: string, captcha?: string, email = USERS.commenterOne.email) =>
+    embedRequest('POST', 'auth/login', {captcha, body: {domainId: DOMAIN_ID, email, password}});
+
+/** Fail to log the given commenter in the given number of times. */
+const failLogins = (times: number, email = USERS.commenterOne.email) =>
+    Cypress._.times(times, () => login('wrong', undefined, email).its('status').should('eq', 401));
+
 /** Sign a new commenter up with the given CAPTCHA solution. */
 const signup = (captcha?: string, email = 'robot@example.com') =>
     embedRequest('POST', 'auth/signup', {
@@ -62,11 +70,13 @@ const signup = (captcha?: string, email = 'robot@example.com') =>
         body: {domainId: DOMAIN_ID, email, name: 'Robot', password: 'Passw0rd!', url: `${ORIGIN}/`},
     });
 
-/** Expect the given response to be a CAPTCHA error with the given ID, for the given provider. */
-const expectCaptchaError = (r: Cypress.Response<any>, id: 'captcha-required' | 'captcha-failed', provider = 'pow') => {
-    expect(r.status)      .eq(403);
-    expect(r.body.id)     .eq(id);
-    expect(r.body.details).eq(provider);
+/**
+ * Expect the given response to be a CAPTCHA error with the given ID, for the given provider and its site key, if any.
+ */
+const expectCaptchaError = (r: Cypress.Response<any>, id: 'captcha-required' | 'captcha-failed', provider = 'pow', siteKey?: string) => {
+    expect(r.status)                  .eq(403);
+    expect(r.body.id)                 .eq(id);
+    expect(JSON.parse(r.body.details)).deep.eq(siteKey ? {provider, siteKey} : {provider});
 };
 
 /** Expect the given response to say the CAPTCHA provider is unavailable. */
@@ -106,6 +116,10 @@ const adminSignup = (captcha?: string, email = 'robot@example.com') =>
 /** Request a password reset in the Administration UI with the given CAPTCHA solution. */
 const adminPwdReset = (captcha?: string, email = USERS.commenterOne.email) =>
     adminRequest('POST', 'auth/password-reset', {captcha, body: {email}});
+
+/** Log a user in to the Administration UI with the given password and CAPTCHA solution. */
+const adminLogin = (password: string, captcha?: string, email = USERS.commenterOne.email) =>
+    adminRequest('POST', 'auth/login', {captcha, body: {email, password}});
 
 /** Fetch the CAPTCHA in effect on the Administration UI. */
 const adminCaptcha = () => adminRequest('GET', 'config').its('body.staticConfig.captcha');
@@ -166,10 +180,20 @@ context('CAPTCHA', () => {
                     expect(r.body.salt)     .contains('action=unregisteredComment').and.contains(`d=${DOMAIN_ID}`);
                 }));
 
-            it('uses the configured difficulty', () => {
+            it('uses the e2e difficulty override', () => {
                 cy.backendUpdateCaptchaConfig({maxNumber: 42});
                 challenge('signup').its('body.maxNumber').should('eq', 42);
             });
+
+            it('uses the difficulty configured for the domain', () => {
+                cy.backendUpdateCaptchaConfig({maxNumber: 0});
+                challenge('signup').its('body.maxNumber').should('eq', 100000);
+                cy.backendUpdateDomainExtensions(DOMAIN_ID, [{id: 'comentario.pow', config: 'maxNumber=2000'}]);
+                challenge('signup').its('body.maxNumber').should('eq', 2000);
+            });
+
+            it('issues a challenge for login', () =>
+                challenge('login').its('body.salt').should('contain', 'action=login'));
 
             it('refuses an action that is not protected', () => {
                 cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.captchaSignup]: false});
@@ -290,6 +314,65 @@ context('CAPTCHA', () => {
             });
         });
 
+        context('logging in', () => {
+
+            it('requires no solution before the account has had enough failed attempts', () => {
+                failLogins(2);
+                login(USERS.commenterOne.password).its('status').should('eq', 200);
+            });
+
+            it('requires a solution once the account has had enough failed attempts', () => {
+                failLogins(3);
+                login(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required'));
+                // Even with a wrong password, which doesn't count as another failed attempt
+                login('wrong').then(r => expectCaptchaError(r, 'captcha-required'));
+                login(USERS.commenterOne.password, 'garbage').then(r => expectCaptchaError(r, 'captcha-failed'));
+                solve('signup').then(token => login(USERS.commenterOne.password, token).then(r => expectCaptchaError(r, 'captcha-failed')));
+                solve('login').then(token => login(USERS.commenterOne.password, token).its('status').should('eq', 200));
+
+                // A successful login resets the count
+                login(USERS.commenterOne.password).its('status').should('eq', 200);
+            });
+
+            it('requires a solution for a wrong password, too', () => {
+                failLogins(3);
+                solve('login').then(token => login('wrong', token).its('body.id').should('eq', 'invalid-credentials'));
+            });
+
+            it('never requires a solution for an unknown email', () => {
+                failLogins(5, 'nobody@example.com');
+            });
+
+            it('follows the configured number of failed attempts', () => {
+                cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.captchaLoginAfterFailures]: 1});
+                failLogins(1);
+                login(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required'));
+            });
+
+            it('requires no solution when switched off for the domain', () => {
+                cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.captchaLoginAfterFailures]: 0});
+                failLogins(5);
+                login(USERS.commenterOne.password).its('status').should('eq', 200);
+                challenge('login').its('body.id').should('eq', 'feature-disabled');
+            });
+
+            it('isn\'t listed in page info', () => {
+                cy.backendUpdateDomainConfig(DOMAIN_ID, {
+                    [DomainConfigKey.captchaUnregistered]: false,
+                    [DomainConfigKey.captchaSignup]:       false,
+                });
+                pageInfo().its('captcha').should('be.undefined');
+            });
+
+            it('records a refused solution in the audit log', () => {
+                failLogins(3);
+                login(USERS.commenterOne.password, 'garbage').then(r => expectCaptchaError(r, 'captcha-failed'));
+                cy.loginViaApi(USERS.root);
+                cy.request({url: '/api/audit', qs: {action: 'captcha.failed'}})
+                    .its('body.entries.0.details.action').should('eq', 'login');
+            });
+        });
+
         it('stops requiring a solution once the extension is disabled', () => {
             cy.backendUpdateDomainExtensions(DOMAIN_ID, []);
             pageInfo().its('captcha').should('be.undefined');
@@ -310,8 +393,26 @@ context('CAPTCHA', () => {
         it('issues no proof-of-work challenge', () =>
             challenge('signup').its('body.id').should('eq', 'feature-disabled'));
 
-        it('requires a solution', () =>
-            commentNew().then(r => expectCaptchaError(r, 'captcha-required', 'turnstile')));
+        it('requires a solution, naming the provider and the site key', () =>
+            commentNew().then(r => expectCaptchaError(r, 'captcha-required', 'turnstile', 'site-key')));
+
+        it('requires a solution for login after failed attempts, naming the provider and the site key', () => {
+            failLogins(3);
+            login(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required', 'turnstile', 'site-key'));
+            login(USERS.commenterOne.password, 'pass;action=signup').then(r => expectCaptchaError(r, 'captcha-failed', 'turnstile', 'site-key'));
+            login(USERS.commenterOne.password, 'pass;action=login').its('status').should('eq', 200);
+        });
+
+        it('lets a login through when the provider is down or the secret is wrong', () => {
+            failLogins(3);
+            login(USERS.commenterOne.password, 'down').its('status').should('eq', 200);
+            failLogins(3);
+            login(USERS.commenterOne.password, 'badsecret').its('status').should('eq', 200);
+            // A missing solution is still asked for, and a wrong password still refused
+            failLogins(3);
+            login(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required', 'turnstile', 'site-key'));
+            login('wrong', 'down').its('body.id').should('eq', 'invalid-credentials');
+        });
 
         it('accepts a solution for the action, without holding the comment', () =>
             commentNew('pass;action=unregisteredComment').then(r => {
@@ -320,21 +421,21 @@ context('CAPTCHA', () => {
             }));
 
         it('refuses a solution for another action', () =>
-            commentNew('pass;action=signup').then(r => expectCaptchaError(r, 'captcha-failed', 'turnstile')));
+            commentNew('pass;action=signup').then(r => expectCaptchaError(r, 'captcha-failed', 'turnstile', 'site-key')));
 
         it('refuses a solution from another host', () =>
             commentNew('pass;action=unregisteredComment;hostname=evil.example.com')
-                .then(r => expectCaptchaError(r, 'captcha-failed', 'turnstile')));
+                .then(r => expectCaptchaError(r, 'captcha-failed', 'turnstile', 'site-key')));
 
         it('accepts a solution from another allowed origin', () => {
             cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.embedOriginsAllowed]: '$, blog.example.com:8443'});
             commentNew('pass;action=unregisteredComment;hostname=blog.example.com').its('status').should('eq', 200);
             commentNew('pass;action=unregisteredComment;hostname=evil.example.com')
-                .then(r => expectCaptchaError(r, 'captcha-failed', 'turnstile'));
+                .then(r => expectCaptchaError(r, 'captcha-failed', 'turnstile', 'site-key'));
         });
 
         it('refuses a rejected solution and records it', () => {
-            commentNew('fail').then(r => expectCaptchaError(r, 'captcha-failed', 'turnstile'));
+            commentNew('fail').then(r => expectCaptchaError(r, 'captcha-failed', 'turnstile', 'site-key'));
             cy.loginViaApi(USERS.root);
             cy.request({url: '/api/audit', qs: {action: 'captcha.failed'}})
                 .its('body.entries.0.details.reason').should('contain', 'invalid-input-response');
@@ -360,7 +461,7 @@ context('CAPTCHA', () => {
 
         it('refuses a score below the default minimum', () => {
             enable('');
-            signup('pass;action=signup;score=0.4').then(r => expectCaptchaError(r, 'captcha-failed', 'recaptcha3'));
+            signup('pass;action=signup;score=0.4').then(r => expectCaptchaError(r, 'captcha-failed', 'recaptcha3', 'site-key'));
             signup('pass;action=signup;score=0.5').its('status').should('eq', 200);
         });
 
@@ -379,7 +480,7 @@ context('CAPTCHA', () => {
             signup('pass').its('status').should('eq', 200));
 
         it('refuses a solution from another host', () =>
-            signup('pass;hostname=evil.example.com').then(r => expectCaptchaError(r, 'captcha-failed', 'hcaptcha')));
+            signup('pass;hostname=evil.example.com').then(r => expectCaptchaError(r, 'captcha-failed', 'hcaptcha', 'site-key')));
     });
 
     context('saving domain extensions', () => {
@@ -471,6 +572,46 @@ context('CAPTCHA', () => {
 
             it('refuses a solution for another action', () =>
                 adminSolve('passwordReset').then(token => adminSignup(token).then(r => expectCaptchaError(r, 'captcha-failed'))));
+
+            it('protects logging in after failed attempts', () => {
+                Cypress._.times(3, () => adminLogin('wrong').its('status').should('eq', 401));
+                adminLogin(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required'));
+                adminSolve('login').then(token => {
+                    expect(token).not.empty;
+                    adminLogin(USERS.commenterOne.password, token).its('status').should('eq', 200);
+                });
+            });
+
+            it('follows the configured number of failed attempts for login', () => {
+                cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaLoginAfterFailures]: 0});
+                Cypress._.times(4, () => adminLogin('wrong').its('status').should('eq', 401));
+                adminLogin(USERS.commenterOne.password).its('status').should('eq', 200);
+            });
+
+            it('doesn\'t list login in the config', () => {
+                cy.backendUpdateDynConfig({
+                    [InstanceConfigKey.authCaptchaSignup]:        false,
+                    [InstanceConfigKey.authCaptchaPasswordReset]: false,
+                });
+                adminCaptcha().should('be.undefined');
+            });
+
+            it('uses the configured difficulty', () => {
+                cy.backendUpdateCaptchaConfig({maxNumber: 0});
+                adminChallenge('signup').its('body.maxNumber').should('eq', 100000);
+                cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaPowMaxNumber]: 5000});
+                adminChallenge('signup').its('body.maxNumber').should('eq', 5000);
+            });
+
+            it('records a refused login solution under the user', () => {
+                Cypress._.times(3, () => adminLogin('wrong').its('status').should('eq', 401));
+                adminLogin(USERS.commenterOne.password, 'garbage').then(r => expectCaptchaError(r, 'captcha-failed'));
+                cy.loginViaApi(USERS.root);
+                cy.request({url: '/api/audit', qs: {action: 'captcha.failed'}}).then(r => {
+                    expect(r.body.entries[0].objectId)      .eq(USERS.commenterOne.id);
+                    expect(r.body.entries[0].details.action).eq('login');
+                });
+            });
 
             it('records a refused solution under the email', () => {
                 adminSignup('garbage', 'bot@example.com').then(r => expectCaptchaError(r, 'captcha-failed'));

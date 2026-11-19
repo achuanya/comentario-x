@@ -140,7 +140,7 @@ func AuthLogin(params api_general.AuthLoginParams) middleware.Responder {
 			tx,
 			data.EmailPtrToString(params.Body.Email),
 			conv.Value(params.Body.Password),
-			"",
+			nil,
 			params.HTTPRequest)
 		return e
 	}); errm != nil {
@@ -388,9 +388,14 @@ func authAddUserSessionToResponse(resp PrincipalResponder, user *data.User, us *
 			http.SameSiteLaxMode)
 }
 
-// loginLocalUser tries to log a local user in using their email and password, returning the user and a new user
-// session. In case of error an error responder is returned
-func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, req *http.Request) (*data.User, *data.UserSession, *exmodels.Error) {
+// loginLocalUser tries to log a local user in to the given domain (nil for the Administration UI) using their email and
+// password, returning the user and a new user session. In case of error an error responder is returned
+func loginLocalUser(tx *persistence.DatabaseTx, email, password string, domain *data.Domain, req *http.Request) (*data.User, *data.UserSession, *exmodels.Error) {
+	var host string
+	if domain != nil {
+		host = domain.Host
+	}
+
 	// Find the user
 	user, err := svc.Services.UserService(tx).FindUserByEmail(email)
 	if errors.Is(err, svc.ErrNotFound) {
@@ -417,6 +422,13 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password, host string, re
 		return nil, nil, exmodels.ErrorInvalidCredentials
 	} else if err != nil {
 		return nil, nil, newError(err)
+	}
+
+	// An account that has had a number of failed attempts may require solving a CAPTCHA, before the password is even
+	// looked at. A missing or wrong solution doesn't count as a failed attempt. Attempts with an unknown email can't be
+	// counted, so they never get a challenge. That tells a known account from an unknown one, but so does signing up
+	if errm := Verifier.LoginCaptchaPassed(req, domain, user); errm != nil {
+		return nil, nil, errm
 	}
 
 	// Verify the provided password

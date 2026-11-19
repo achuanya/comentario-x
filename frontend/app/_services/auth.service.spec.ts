@@ -110,7 +110,7 @@ describe('AuthService', () => {
                 .subscribe({
                     next: p => {
                         expect(api.authLogin).toHaveBeenCalledTimes(1);
-                        expect(api.authLogin).toHaveBeenCalledWith({ email: 'whatever', password: 'secret' });
+                        expect(api.authLogin).toHaveBeenCalledWith({ email: 'whatever', password: 'secret' }, undefined, undefined, undefined, {context: undefined});
                         expect(p.id).toBe('two');
                     },
                     error:    () => assert.fail(),

@@ -244,12 +244,14 @@ definitions:
   captchaAction:
     description: >
       Action protected by a CAPTCHA challenge. unregisteredComment only applies to a domain, passwordReset only to the
-      Administration UI
+      Administration UI. login is only challenged once the account has had a number of failed login attempts, so it's
+      never listed among the actions requiring a CAPTCHA: the server asks for a solution with captcha-required instead
     type: string
     enum:
       - unregisteredComment
       - signup
       - passwordReset
+      - login
     x-isnullable: false
 
   captchaChallenge:
@@ -660,11 +662,11 @@ definitions:
         x-omitempty: false
       min:
         type: number
-        description: Minimum value of a number parameter, if limited
+        description: Minimum value of a number or integer parameter, if limited
         x-nullable: true
       max:
         type: number
-        description: Maximum value of a number parameter, if limited
+        description: Maximum value of a number or integer parameter, if limited
         x-nullable: true
 
   domainExtensionParamType:
@@ -673,6 +675,7 @@ definitions:
     enum:
       - string
       - number
+      - integer
     x-isnullable: false
 
   domainExtensionId:
@@ -2399,8 +2402,9 @@ parameters:
     description: >
       Solution of a CAPTCHA challenge, for an action that requires one. When the action requires a solution and the
       header is missing, the request fails with the error captcha-required; when the solution is wrong, expired, or
-      already used, with captcha-failed. Either error carries the provider ID in its details. When the provider can't
-      be reached, the request fails with captcha-unavailable, except for an unregistered comment, which is accepted
+      already used, with captcha-failed. Either error carries in its details a JSON object with the provider ID
+      (provider) and, for a provider that needs one, the site key (siteKey), so that a client that didn't expect a
+      challenge can show one and retry. When the provider can't be reached, the request fails with captcha-unavailable, except for an unregistered comment, which is accepted
       and held for moderation
     type: string
     maxLength: 4096
@@ -2689,6 +2693,7 @@ paths:
           enum:
             - signup
             - passwordReset
+            - login
       responses:
         200:
           description: Challenge issued
@@ -2705,6 +2710,7 @@ paths:
         - ApiGeneral
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -3158,6 +3164,7 @@ paths:
         - ApiEmbed
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -3395,6 +3402,7 @@ paths:
           enum:
             - unregisteredComment
             - signup
+            - login
       responses:
         200:
           description: Challenge issued
@@ -5619,7 +5627,9 @@ paths:
               maxNumber:
                 type: integer
                 x-nullable: true
-                description: Difficulty of the proof-of-work challenges issued from now on
+                description: >
+                  Difficulty of the proof-of-work challenges issued from now on, overriding the configured one; 0 to
+                  use the configured difficulty
               passToken:
                 type: string
                 x-nullable: true

@@ -16,7 +16,9 @@ describe('DynConfigItemNamePipe', () => {
         {in: '',                                               want: ''},
         {in: 'foo',                                            want: '[foo]'},
         // Instance settings
+        {in: 'auth.captcha.login.afterFailures',               want: 'Failed login attempts before a CAPTCHA is required'},
         {in: 'auth.captcha.passwordReset',                     want: 'Require a CAPTCHA for password reset requests'},
+        {in: 'auth.captcha.pow.maxNumber',                     want: 'Proof-of-work CAPTCHA difficulty'},
         {in: 'auth.captcha.provider',                          want: 'CAPTCHA provider for Administration UI'},
         {in: 'auth.captcha.signup',                            want: 'Require a CAPTCHA for user registration'},
         {in: 'auth.emailUpdate.enabled',                       want: 'Allow users to update their emails'},
@@ -49,6 +51,7 @@ describe('DynConfigItemNamePipe', () => {
         {in: 'domain.defaults.embed.origins.allowed',          want: 'Allowed origins for embedded Comentario'},
         {in: 'domain.defaults.captcha.unregistered',           want: 'Require a CAPTCHA for unregistered comments'},
         {in: 'domain.defaults.captcha.signup',                 want: 'Require a CAPTCHA for commenter registration'},
+        {in: 'domain.defaults.captcha.login.afterFailures',    want: 'Failed commenter login attempts before a CAPTCHA is required'},
         // Domain settings
         {in: 'comments.deletion.author',                       want: 'Allow comment authors to delete comments'},
         {in: 'comments.deletion.moderator',                    want: 'Allow moderators to delete comments'},
@@ -71,6 +74,7 @@ describe('DynConfigItemNamePipe', () => {
         {in: 'embed.origins.allowed',                          want: 'Allowed origins for embedded Comentario'},
         {in: 'captcha.unregistered',                           want: 'Require a CAPTCHA for unregistered comments'},
         {in: 'captcha.signup',                                 want: 'Require a CAPTCHA for commenter registration'},
+        {in: 'captcha.login.afterFailures',                    want: 'Failed commenter login attempts before a CAPTCHA is required'},
     ]
         .forEach(test =>
             it(`transforms '${test.in}' into '${test.want}'`, () =>

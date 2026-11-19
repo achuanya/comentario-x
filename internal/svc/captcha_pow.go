@@ -21,11 +21,10 @@ import (
 )
 
 const (
-	powAlgorithm        = "SHA-256"           // The only hash algorithm used in the challenges
-	powDefaultMaxNumber = 100_000             // Default difficulty: about a second's work for a phone
-	powChallengeTTL     = 5 * time.Minute     // How long an issued challenge remains valid
-	powSpentStoreName   = "captcha.pow.spent" // Name of the core key-value store recording spent challenges
-	powSaltTerminator   = "&"                 // What every salt ends with, separating its parameters from the number
+	powAlgorithm      = "SHA-256"           // The only hash algorithm used in the challenges
+	powChallengeTTL   = 5 * time.Minute     // How long an issued challenge remains valid
+	powSpentStoreName = "captcha.pow.spent" // Name of the core key-value store recording spent challenges
+	powSaltTerminator = "&"                 // What every salt ends with, separating its parameters from the number
 )
 
 // powKey derives the key for signing proof-of-work challenges from the given server signing key, so that the signatures
@@ -67,7 +66,7 @@ type powSolution struct {
 type powProvider struct {
 	mu        sync.RWMutex
 	key       []byte                                                  // Signing key
-	maxNumber int                                                     // Difficulty of the challenges issued
+	maxNumOvr int                                                     // Difficulty of the challenges issued, overriding the requested one (only in e2e testing), 0 for no override
 	passToken string                                                  // Token accepted as a solution of any challenge (only in e2e testing), empty for none
 	spend     func(challenge string, ttl time.Duration) (bool, error) // Records a challenge as spent for the given time, returning false if it already was
 	now       func() time.Time                                        // Returns the current time
@@ -76,7 +75,7 @@ type powProvider struct {
 // newPowProvider returns a new powProvider signing challenges with the given key, and recording the spent ones with the
 // given function
 func newPowProvider(key []byte, spend func(string, time.Duration) (bool, error)) *powProvider {
-	return &powProvider{key: key, maxNumber: powDefaultMaxNumber, spend: spend, now: time.Now}
+	return &powProvider{key: key, spend: spend, now: time.Now}
 }
 
 func (p *powProvider) ExtensionID() models.DomainExtensionID {
@@ -92,11 +91,15 @@ func (p *powProvider) InstanceKey() (string, string, bool) {
 	return "", "", true
 }
 
-// Challenge issues a new challenge for the given action on the given domain, nil for the Administration UI
-func (p *powProvider) Challenge(domainID *uuid.UUID, action CaptchaAction) (*models.CaptchaChallenge, error) {
+// Challenge issues a new challenge for the given action on the given domain, nil for the Administration UI, with the
+// given difficulty: the secret number is picked from 0 to maxNumber
+func (p *powProvider) Challenge(domainID *uuid.UUID, action CaptchaAction, maxNumber int) (*models.CaptchaChallenge, error) {
 	p.mu.RLock()
-	maxNumber := p.maxNumber
+	if p.maxNumOvr > 0 {
+		maxNumber = p.maxNumOvr
+	}
 	p.mu.RUnlock()
+	maxNumber = max(maxNumber, 1)
 
 	// Generate a random salt, binding the challenge to its expiry, the action and the domain. The terminator keeps the
 	// number, which gets hashed right after the salt, apart from the parameters. Without it, moving the number's leading
@@ -197,12 +200,12 @@ func (p *powProvider) verify(token string, domainID *uuid.UUID, action CaptchaAc
 	return nil
 }
 
-// setup overrides the difficulty and the pass token, leaving the nil ones unchanged
+// setup overrides the difficulty (0 to stop overriding it) and the pass token, leaving the nil ones unchanged
 func (p *powProvider) setup(maxNumber *int, passToken *string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if maxNumber != nil {
-		p.maxNumber = max(*maxNumber, 1)
+		p.maxNumOvr = max(*maxNumber, 0)
 	}
 	if passToken != nil {
 		p.passToken = *passToken

@@ -12,6 +12,7 @@ tags:
 seeAlso:
     - /configuration/backend/dynamic/domain.defaults.captcha.unregistered
     - /configuration/backend/dynamic/domain.defaults.captcha.signup
+    - /configuration/backend/dynamic/domain.defaults.captcha.login.afterfailures
     - /configuration/backend/dynamic/auth.captcha.provider
     - /configuration/backend/secrets
 ---
@@ -28,7 +29,7 @@ Unlike [Proof of work](proof-of-work), Turnstile is a third-party service: when 
 2. The resulting token is sent along with the action.
 3. Comentario has Cloudflare verify the token, and checks that it was obtained on one of the domain's hosts and for the action being performed.
 
-If Cloudflare can't be reached, a comment without registration is still accepted, but held for [moderation](/configuration/frontend/domain/moderation), so that an outage doesn't silence your site. Registering a commenter fails with a message to try again later.
+If Cloudflare can't be reached, a comment without registration is still accepted, but held for [moderation](/configuration/frontend/domain/moderation), so that an outage doesn't silence your site. Logging in goes ahead without the challenge. Registering a commenter fails with a message to try again later.
 
 ## Setup
 
@@ -43,7 +44,7 @@ The site key and the secret can be provided in two ways:
 * Globally, in the [secrets](/configuration/backend/secrets), as `extensions.turnstile.key` and `extensions.turnstile.secret`. This suits an installation serving a single website, or several listed under the same widget.
 * Per domain, in the extension configuration, which takes precedence over the global key:
 
-```
+```ini
 siteKey=0x4AAAAAAA...
 secret=0x4AAAAAAA...
 ```
@@ -56,7 +57,7 @@ The extension can be disabled for the whole instance with `extensions.turnstile.
 
 If the embedding page has a Content Security Policy, allow Turnstile's script and frame:
 
-```
+```nginx
 script-src https://challenges.cloudflare.com;
 frame-src https://challenges.cloudflare.com;
 ```

@@ -1,7 +1,10 @@
 import { powEncodeSolution, PowChallenge, powSolveInChunks, powSolveRange } from '../../shared/pow';
 
-/** Action that can be protected by a CAPTCHA challenge. */
-export type CaptchaAction = 'unregisteredComment' | 'signup';
+/**
+ * Action that can be protected by a CAPTCHA challenge. Login is only protected once the account has had a number of
+ * failed attempts, which the server tells by asking for a solution, so it's never listed in CaptchaInfo.actions.
+ */
+export type CaptchaAction = 'unregisteredComment' | 'signup' | 'login';
 
 /** CAPTCHA provider: the built-in proof of work, or a third-party service. */
 export type CaptchaProvider = 'pow' | 'turnstile' | 'hcaptcha' | 'recaptcha3';

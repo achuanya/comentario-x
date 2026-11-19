@@ -12,6 +12,9 @@ import { Utils } from '../_utils/utils';
 /** HTTP context token that, when set to false, inhibits the standard error handling (error notices and such). */
 export const HTTP_ERROR_HANDLING = new HttpContextToken<boolean>(() => true);
 
+/** HTTP context token listing the IDs of the server errors the standard error handling must leave alone. */
+export const HTTP_ERROR_IGNORED_IDS = new HttpContextToken<readonly string[]>(() => []);
+
 /** Key of the modal notice telling the user they've been signed out. */
 const SIGNED_OUT_KEY = 'signed-out';
 
@@ -46,8 +49,8 @@ export const httpErrorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
     // Run the original handler(s)
     return next(req)
         .pipe(catchError((error: HttpErrorResponse) => {
-            // If we're not to bypass the error handling
-            if (req.context.get(HTTP_ERROR_HANDLING)) {
+            // If we're not to bypass the error handling, for any error or this one
+            if (req.context.get(HTTP_ERROR_HANDLING) && !req.context.get(HTTP_ERROR_IGNORED_IDS).includes(error.error?.id)) {
                 const errorId = error.error?.id;
                 const details = error.error?.details;
                 const key     = `${req.method} ${req.urlWithParams}`;

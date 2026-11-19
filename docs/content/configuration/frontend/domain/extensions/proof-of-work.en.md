@@ -12,6 +12,7 @@ tags:
 seeAlso:
     - /configuration/backend/dynamic/domain.defaults.captcha.unregistered
     - /configuration/backend/dynamic/domain.defaults.captcha.signup
+    - /configuration/backend/dynamic/domain.defaults.captcha.login.afterfailures
     - /configuration/backend/secrets
 ---
 
@@ -33,8 +34,9 @@ Which actions require a solution is set in the domain configuration:
 
 * [Commenting without registration](/configuration/backend/dynamic/domain.defaults.captcha.unregistered)
 * [Commenter registration](/configuration/backend/dynamic/domain.defaults.captcha.signup)
+* [Commenter login](/configuration/backend/dynamic/domain.defaults.captcha.login.afterfailures), once the account has had a number of failed attempts
 
-Both are on by default, so enabling the extension is all it takes to protect the domain.
+All of them are on by default, so enabling the extension is all it takes to protect the domain.
 
 {{< callout "info" "NOTE" >}}
 Proof of work doesn't tell humans from bots: it only makes each action more expensive. A determined spammer with enough computing power still gets through, which is where the [spam checking extensions](/configuration/frontend/domain/extensions) and [moderation](/configuration/frontend/domain/moderation) come in. A solved CAPTCHA doesn't let a comment skip moderation.
@@ -42,11 +44,21 @@ Proof of work doesn't tell humans from bots: it only makes each action more expe
 
 ## Configuration
 
-The extension has no parameters.
+The extension has a single parameter:
+
+<div class="table-responsive">
+
+| Parameter   | Default  | Description                                                                                                 |
+|-------------|----------|-------------------------------------------------------------------------------------------------------------|
+| `maxNumber` | `100000` | Difficulty: the largest number the challenge's secret number is picked from, an integer from 1000 to 10000000 |
+{.table .table-striped}
+</div>
+
+The browser tries the numbers one by one, so solving takes half as many hashes on average, and up to `maxNumber` at most. The default takes a phone about a second. Raising the difficulty makes each protected action costlier for a bot, and slower for a human too. A change applies to the challenges issued from then on, which makes it something to turn up while under attack.
 
 It can be disabled for the whole instance with `extensions.pow.disable` in the [secrets](/configuration/backend/secrets).
 
-Proof of work can also protect the Administration UI's registration and password reset pages, see [CAPTCHA provider for Administration UI](/configuration/backend/dynamic/auth.captcha.provider).
+Proof of work can also protect the Administration UI's registration, password reset and login pages, see [CAPTCHA provider for Administration UI](/configuration/backend/dynamic/auth.captcha.provider). Its difficulty there is set by [Proof-of-work CAPTCHA difficulty](/configuration/backend/dynamic/auth.captcha.pow.maxnumber).
 
 If you run several Comentario instances serving the same website, set the [server signing key](/configuration/backend/secrets#server-signing-key): challenges are signed with a key derived from it, and one issued by an instance is otherwise refused by another.
 

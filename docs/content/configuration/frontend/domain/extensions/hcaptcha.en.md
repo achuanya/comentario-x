@@ -12,6 +12,7 @@ tags:
 seeAlso:
     - /configuration/backend/dynamic/domain.defaults.captcha.unregistered
     - /configuration/backend/dynamic/domain.defaults.captcha.signup
+    - /configuration/backend/dynamic/domain.defaults.captcha.login.afterfailures
     - /configuration/backend/dynamic/auth.captcha.provider
     - /configuration/backend/secrets
 ---
@@ -28,7 +29,7 @@ When a visitor performs a protected action, their browser loads the hCaptcha scr
 2. The resulting token is sent along with the action.
 3. Comentario has hCaptcha verify the token, and checks that it was obtained on one of the domain's hosts.
 
-If hCaptcha can't be reached, a comment without registration is still accepted, but held for [moderation](/configuration/frontend/domain/moderation), so that an outage doesn't silence your site. Registering a commenter fails with a message to try again later.
+If hCaptcha can't be reached, a comment without registration is still accepted, but held for [moderation](/configuration/frontend/domain/moderation), so that an outage doesn't silence your site. Logging in goes ahead without the challenge. Registering a commenter fails with a message to try again later.
 
 ## Setup
 
@@ -47,7 +48,7 @@ The site key and the secret can be provided in two ways:
 * Globally, in the [secrets](/configuration/backend/secrets), as `extensions.hcaptcha.key` and `extensions.hcaptcha.secret`.
 * Per domain, in the extension configuration, which takes precedence over the global key:
 
-```
+```ini
 siteKey=10000000-ffff-ffff-ffff-000000000001
 secret=0x0000...
 ```
@@ -60,7 +61,7 @@ The extension can be disabled for the whole instance with `extensions.hcaptcha.d
 
 If the embedding page has a Content Security Policy, allow hCaptcha's script, frames, styles, and connections:
 
-```
+```nginx
 script-src https://hcaptcha.com https://*.hcaptcha.com;
 frame-src https://hcaptcha.com https://*.hcaptcha.com;
 style-src https://hcaptcha.com https://*.hcaptcha.com;
