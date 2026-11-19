@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comentario e2e console</title>
+<style>
+    :root {
+        --bg: #f5f6f8;
+        --card: #ffffff;
+        --fg: #1d2330;
+        --muted: #687083;
+        --border: #dde1e8;
+        --accent: #2f6fde;
+        --accent-fg: #ffffff;
+        --danger: #c8372d;
+        --ok: #1f8a4c;
+        --warn: #b7791f;
+        --code-bg: #eef1f5;
+        --row-hover: #f0f3f8;
+        --shadow: 0 1px 2px rgba(20, 30, 50, .06), 0 1px 6px rgba(20, 30, 50, .05);
+        color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #14171d;
+            --card: #1c2029;
+            --fg: #e3e6ec;
+            --muted: #959cab;
+            --border: #2e3441;
+            --accent: #5b91f0;
+            --accent-fg: #0d1320;
+            --danger: #ef6b61;
+            --ok: #4cc47f;
+            --warn: #e0a84a;
+            --code-bg: #252a35;
+            --row-hover: #232835;
+            --shadow: none;
+            color-scheme: dark;
+        }
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    code, pre, textarea, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+    a { color: var(--accent); }
+    header {
+        position: sticky; top: 0; z-index: 10;
+        display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+        padding: 10px 16px;
+        background: var(--card);
+        border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+    header nav { display: flex; gap: 12px; flex-wrap: wrap; }
+    header .spacer { flex: 1; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); display: inline-block; }
+    .dot.ok { background: var(--ok); }
+    .dot.down { background: var(--danger); }
+    main { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+    details.card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+    }
+    details.card > summary {
+        cursor: pointer; list-style: none;
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 14px;
+        font-weight: 600; font-size: 15px;
+    }
+    details.card > summary::-webkit-details-marker { display: none; }
+    details.card > summary::before { content: "▸"; color: var(--muted); transition: transform .15s; }
+    details.card[open] > summary::before { transform: rotate(90deg); }
+    details.card > summary .sub { font-weight: 400; color: var(--muted); font-size: 13px; }
+    details.card > summary .actions { margin-left: auto; display: flex; gap: 6px; align-items: center; font-weight: 400; }
+    .body { padding: 4px 14px 14px; }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0; padding: 10px 12px 12px; min-width: 0; }
+    legend { font-weight: 600; padding: 0 4px; }
+    label.field { display: grid; gap: 3px; margin-bottom: 8px; }
+    label.field > span { color: var(--muted); font-size: 12.5px; }
+    label.check { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    input[type=text], input[type=number], input[type=password], input[type=search], select, textarea {
+        width: 100%; min-width: 0;
+        padding: 5px 8px;
+        border: 1px solid var(--border); border-radius: 5px;
+        background: var(--bg); color: var(--fg);
+        font: inherit;
+    }
+    textarea { min-height: 220px; resize: vertical; }
+    input.changed, select.changed, textarea.changed { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+    button {
+        font: inherit; cursor: pointer;
+        padding: 5px 12px;
+        border: 1px solid var(--border); border-radius: 5px;
+        background: var(--card); color: var(--fg);
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: .5; cursor: default; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+    button.danger { border-color: var(--danger); color: var(--danger); }
+    button.danger.armed { background: var(--danger); color: #fff; }
+    button.small { padding: 2px 8px; font-size: 12.5px; }
+    button.link { border: none; background: none; color: var(--accent); padding: 0 4px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .row > .grow { flex: 1; min-width: 160px; }
+    .muted { color: var(--muted); }
+    .badge {
+        display: inline-block; padding: 0 6px; border-radius: 9px;
+        font-size: 11.5px; font-weight: 500; line-height: 18px;
+        background: var(--code-bg); color: var(--muted);
+    }
+    .badge.ok { color: var(--ok); }
+    .badge.bad { color: var(--danger); }
+    .badge.warn { color: var(--warn); }
+    .badge.accent { color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: var(--row-hover); }
+    td.detail { background: var(--bg); padding: 10px; }
+    .table-wrap { overflow-x: auto; }
+    pre { background: var(--code-bg); padding: 8px 10px; border-radius: 5px; overflow: auto; margin: 6px 0; max-height: 420px; white-space: pre-wrap; word-break: break-all; }
+    iframe.mail { width: 100%; height: 380px; border: 1px solid var(--border); border-radius: 5px; background: #fff; }
+    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin: 10px 0 12px; flex-wrap: wrap; }
+    .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 6px 12px; color: var(--muted); }
+    .tabs button.active { color: var(--fg); border-bottom-color: var(--accent); }
+    .cfg-section { margin: 12px 0 4px; font-weight: 600; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; }
+    .cfg-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 260px) auto; gap: 8px; align-items: center; padding: 3px 0; }
+    .cfg-row .key { overflow-wrap: anywhere; }
+    .cfg-row .cfg-default { font-size: 12px; }
+    .kv-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: 6px; margin-bottom: 6px; }
+    .sticky-bar { position: sticky; bottom: 0; background: var(--card); padding: 8px 0 0; border-top: 1px solid var(--border); margin-top: 10px; }
+    .empty { color: var(--muted); padding: 10px 0; }
+    #toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 50; max-width: min(420px, calc(100vw - 32px)); }
+    .toast { padding: 9px 12px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--ok); box-shadow: 0 4px 14px rgba(0, 0, 0, .15); overflow-wrap: anywhere; }
+    .toast.error { border-left-color: var(--danger); }
+    dl.cheat { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 6px 0 12px; }
+    dl.cheat dt { font-family: ui-monospace, monospace; }
+    dl.cheat dd { margin: 0; color: var(--muted); }
+    @media (max-width: 640px) {
+        .cfg-row { grid-template-columns: 1fr; }
+        .kv-row { grid-template-columns: 1fr 1fr auto; }
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <span class="dot" id="conn-dot" title="Backend connection"></span>
+    <h1>Comentario e2e console</h1>
+    <nav>
+        <a href="../en/manage" target="_blank" rel="noopener">Administration UI</a>
+        <a href="http://localhost:8000/" target="_blank" rel="noopener">Test site</a>
+    </nav>
+    <span class="spacer"></span>
+    <button id="btn-refresh" title="Reload all data">Refresh</button>
+    <button id="btn-reset" class="danger" title="Reset the database and all settings to testing defaults">Reset backend</button>
+</header>
+
+<main>
+
+    <!-- Instance config -->
+    <details class="card" id="card-instance" open>
+        <summary>Instance configuration <span class="sub">dynamic, DB-stored settings</span></summary>
+        <div class="body" id="instance-cfg"></div>
+    </details>
+
+    <!-- Static overrides -->
+    <details class="card" id="card-static" open>
+        <summary>Static overrides <span class="sub">on-the-fly overrides of CLI/env settings</span></summary>
+        <div class="body grid">
+            <fieldset>
+                <legend>CAPTCHA</legend>
+                <form id="f-captcha">
+                    <label class="field"><span>PoW difficulty (maxNumber; 0 = configured)</span><input type="number" name="maxNumber" min="0"></label>
+                    <label class="field"><span>Pass token (empty = none)</span><input type="text" name="passToken"></label>
+                    <label class="field"><span>Siteverify URL (empty = providers' own)</span><input type="text" name="verifyUrl"></label>
+                    <button class="primary" type="submit">Apply</button>
+                </form>
+            </fieldset>
+            <fieldset>
+                <legend>Webhooks</legend>
+                <form id="f-webhooks">
+                    <label class="field"><span>Max deliveries per domain per minute</span><input type="number" name="maxPerMinute" min="0"></label>
+                    <label class="field"><span>Fail streak disabling a webhook</span><input type="number" name="maxFailStreak" min="0"></label>
+                    <label class="field"><span>Days of failure disabling a webhook</span><input type="number" name="maxFailDays" min="0"></label>
+                    <label class="field"><span>Max webhooks per domain</span><input type="number" name="maxPerDomain" min="0"></label>
+                    <label class="check"><input type="checkbox" name="allowInsecure"> Allow plain HTTP targets</label>
+                    <label class="check"><input type="checkbox" name="allowPrivateTargets"> Allow private/loopback targets</label>
+                    <button class="primary" type="submit">Apply</button>
+                </form>
+            </fieldset>
+            <fieldset>
+                <legend>Latest release</legend>
+                <form id="f-release">
+                    <label class="field"><span>Name</span><input type="text" name="name" required></label>
+                    <label class="field"><span>Version</span><input type="text" name="version" required></label>
+                    <label class="field"><span>Page URL</span><input type="text" name="pageUrl" required></label>
+                    <div class="row">
+                        <button class="primary" type="submit">Apply</button>
+                        <button type="button" class="small" data-release="v1.2.3" title="Same as the current e2e version: no upgrade">Current</button>
+                        <button type="button" class="small" data-release="v99.0.0" title="Newer than the current e2e version: upgrade available">Newer</button>
+                    </div>
+                </form>
+            </fieldset>
+            <fieldset>
+                <legend>Page view statistics</legend>
+                <label class="check"><input type="checkbox" id="pv-enabled"> Gather and report page views</label>
+                <p class="muted">Applied immediately on change.</p>
+            </fieldset>
+        </div>
+    </details>
+
+    <!-- Domain -->
+    <details class="card" id="card-domain" open>
+        <summary>Domain</summary>
+        <div class="body">
+            <div class="row">
+                <select id="domain-select" class="grow"></select>
+                <button id="domain-reload" class="small">Reload</button>
+            </div>
+            <div class="tabs" id="domain-tabs">
+                <button data-tab="props" class="active">Properties</button>
+                <button data-tab="config">Configuration</button>
+                <button data-tab="idps">Identity providers</button>
+                <button data-tab="exts">Extensions</button>
+                <button data-tab="attrs">Attributes</button>
+            </div>
+            <div data-pane="props">
+                <p class="muted">Domain DTO; only the top-level properties you change are sent (PATCH).</p>
+                <textarea id="domain-props" spellcheck="false"></textarea>
+                <div class="row" style="margin-top:8px"><button class="primary" id="domain-props-apply">Apply</button></div>
+            </div>
+            <div data-pane="config" hidden id="domain-cfg"></div>
+            <div data-pane="idps" hidden>
+                <div id="domain-idps"></div>
+                <div class="row" style="margin-top:8px"><button class="primary" id="domain-idps-apply">Apply</button></div>
+            </div>
+            <div data-pane="exts" hidden>
+                <p class="muted">Array of <code>{id, config}</code>; replaces the domain's extensions without validation.</p>
+                <textarea id="domain-exts" spellcheck="false"></textarea>
+                <div class="row" style="margin-top:8px"><button class="primary" id="domain-exts-apply">Apply</button></div>
+            </div>
+            <div data-pane="attrs" hidden id="domain-attrs"></div>
+        </div>
+    </details>
+
+    <!-- Users -->
+    <details class="card" id="card-users" open>
+        <summary>Users</summary>
+        <div class="body">
+            <div class="row">
+                <select id="user-select" class="grow"></select>
+            </div>
+            <div class="grid" style="margin-top:12px">
+                <fieldset>
+                    <legend>Log in to the Administration UI</legend>
+                    <div id="user-login"></div>
+                </fieldset>
+                <fieldset>
+                    <legend>Attributes</legend>
+                    <div id="user-attrs"></div>
+                </fieldset>
+            </div>
+        </div>
+    </details>
+
+    <!-- Mails -->
+    <details class="card" id="card-mails" open>
+        <summary>Sent mails <span class="badge" id="mails-count">0</span>
+            <span class="actions">
+                <label class="check" style="margin:0"><input type="checkbox" id="mails-auto"> auto-refresh</label>
+                <button class="small" id="mails-refresh">Refresh</button>
+            </span>
+        </summary>
+        <div class="body" id="mails"></div>
+    </details>
+
+    <!-- Webhooks -->
+    <details class="card" id="card-webhooks" open>
+        <summary>Webhook deliveries <span class="badge" id="wh-count">0</span>
+            <span class="actions">
+                <label class="check" style="margin:0"><input type="checkbox" id="wh-auto"> auto-refresh</label>
+                <button class="small" id="wh-refresh">Refresh</button>
+            </span>
+        </summary>
+        <div class="body">
+            <fieldset style="margin-bottom:12px">
+                <legend>Sink URL</legend>
+                <div class="row">
+                    <label class="row">status <input type="number" id="sink-status" placeholder="200" style="width:90px"></label>
+                    <label class="row">Retry-After <input type="text" id="sink-retry" placeholder="" style="width:90px"></label>
+                    <code class="grow mono" id="sink-url" style="overflow-wrap:anywhere"></code>
+                    <button class="small" id="sink-copy">Copy</button>
+                </div>
+            </fieldset>
+            <div id="webhooks"></div>
+        </div>
+    </details>
+
+    <!-- Cheat sheet -->
+    <details class="card" id="card-cheat">
+        <summary>Cheat sheet</summary>
+        <div class="body">
+            <h4>Siteverify stand-in (Turnstile, hCaptcha, reCAPTCHA)</h4>
+            <p class="muted">The solution (<code>response</code>) is a verdict, optionally followed by <code>;key=value</code> pairs, e.g. <code>pass;hostname=example.com;score=0.1</code>.</p>
+            <dl class="cheat">
+                <dt>pass</dt><dd>succeeds</dd>
+                <dt>fail</dt><dd>fails with invalid-input-response (so does anything unknown)</dd>
+                <dt>down</dt><dd>answers with HTTP 500</dd>
+                <dt>badsecret</dt><dd>fails with invalid-input-secret</dd>
+                <dt>hostname=…</dt><dd>reported hostname, default <code>localhost</code></dd>
+                <dt>action=…</dt><dd>reported action, default none</dd>
+                <dt>score=…</dt><dd>reported score, default 0.9</dd>
+            </dl>
+            <h4>Proof of work</h4>
+            <p class="muted">Any challenge is accepted as solved by the pass token (see <em>Static overrides</em>; <code>pass</code> after a reset).</p>
+            <h4>Webhook sink</h4>
+            <dl class="cheat">
+                <dt>?status=N</dt><dd>HTTP status the sink responds with, default 200</dd>
+                <dt>?retryAfter=V</dt><dd>value of the Retry-After response header</dd>
+            </dl>
+        </div>
+    </details>
+
+</main>
+
+<div id="toasts"></div>
+
+<script>
+'use strict';
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Utilities
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** API root, relative to the console's location at <base>/e2e/. */
+const API = new URL('../api/', location.href).href.replace(/\/$/, '');
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+/** Create an element with the given attributes/properties and children. */
+function h(tag, attrs = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+        if (v === undefined || v === null || v === false) continue;
+        if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+        else if (k === 'class') el.className = v;
+        else if (k in el && typeof v !== 'string') el[k] = v;
+        else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) {
+        if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
+    }
+    return el;
+}
+
+function toast(msg, isError = false) {
+    const el = h('div', {class: 'toast' + (isError ? ' error' : '')}, msg);
+    $('#toasts').append(el);
+    setTimeout(() => el.remove(), isError ? 7000 : 2500);
+}
+
+/** Call the API, returning parsed JSON (or null for an empty response); throws on a non-2xx status. */
+async function api(method, path, body) {
+    const opts = {method, credentials: 'same-origin', headers: {}};
+    if (body !== undefined) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+    }
+    let resp;
+    try {
+        resp = await fetch(API + path, opts);
+    } catch (e) {
+        setConnected(false);
+        throw new Error(`${method} ${path}: ${e.message}`);
+    }
+    setConnected(true);
+    const text = await resp.text();
+    let data = null;
+    if (text) {
+        try { data = JSON.parse(text); } catch { data = text; }
+    }
+    if (!resp.ok) {
+        const d = data && typeof data === 'object' ? [data.id, data.message, data.details].filter(Boolean).join(': ') : data;
+        throw new Error(`${method} ${path} → ${resp.status}${d ? ` (${d})` : ''}`);
+    }
+    return data;
+}
+
+/** Wrap an async action so that failures show up as an error toast and the button is disabled while it runs. */
+async function run(btn, fn, okMsg) {
+    if (btn) btn.disabled = true;
+    try {
+        await fn();
+        if (okMsg) toast(okMsg);
+    } catch (e) {
+        toast(e.message, true);
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function setConnected(ok) {
+    $('#conn-dot').className = 'dot ' + (ok ? 'ok' : 'down');
+    $('#conn-dot').title = ok ? 'Backend reachable' : 'Backend unreachable';
+}
+
+const store = {
+    get(k, def) { try { const v = localStorage.getItem('e2e-console.' + k); return v === null ? def : JSON.parse(v); } catch { return def; } },
+    set(k, v) { try { localStorage.setItem('e2e-console.' + k, JSON.stringify(v)); } catch { /* ignore */ } },
+};
+
+/** Mark an input as changed when its value differs from the original. */
+function trackChange(input, original) {
+    input._trackOrig = original;
+    if (!input._trackUpd) {
+        input._trackUpd = () => {
+            const cur = input.type === 'checkbox' ? input.checked : input.value;
+            input.classList.toggle('changed', String(cur) !== String(input._trackOrig));
+        };
+        input.addEventListener('input', input._trackUpd);
+        input.addEventListener('change', input._trackUpd);
+    }
+    input._trackUpd();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------------------------------------------------
+
+let state = null;          // Result of GET /e2e/state
+let instanceConfig = null; // Result of GET /config
+
+async function loadAll() {
+    await Promise.allSettled([loadState(), loadInstanceConfig(), loadMails(), loadWebhooks()].map(p => p.catch(e => toast(e.message, true))));
+}
+
+async function loadState() {
+    state = await api('GET', '/e2e/state');
+    renderStatic();
+    renderDomainSelect();
+    renderUserSelect();
+}
+
+async function loadInstanceConfig() {
+    instanceConfig = await api('GET', '/config');
+    renderConfigEditor($('#instance-cfg'), instanceConfig.dynamicConfig ?? [], async changed => {
+        await api('PUT', '/e2e/config/dynamic', changed);
+        await loadInstanceConfig();
+    });
+    // The IdP list may have arrived after the domain did
+    if (domainData) renderDomainIdps();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Config editor (instance and domain)
+// ---------------------------------------------------------------------------------------------------------------------
+
+function renderConfigEditor(container, items, apply) {
+    const filter = container.querySelector('input[type=search]')?.value ?? '';
+    container.replaceChildren();
+
+    const search = h('input', {type: 'search', placeholder: 'Filter by key…', value: filter});
+    const applyBtn = h('button', {class: 'primary'}, 'Apply changed');
+    const countEl = h('span', {class: 'muted'});
+    const rows = [];
+
+    // Group by section, keeping keys sorted
+    const sorted = [...items].sort((a, b) => (a.section ?? '').localeCompare(b.section ?? '') || a.key.localeCompare(b.key));
+    const list = h('div');
+    let lastSection = null;
+    for (const item of sorted) {
+        if (item.section !== lastSection) {
+            lastSection = item.section;
+            const sec = h('div', {class: 'cfg-section'}, item.section || '(no section)');
+            sec.dataset.section = item.section ?? '';
+            list.append(sec);
+        }
+        let input;
+        if (item.datatype === 'bool') {
+            input = h('input', {type: 'checkbox', checked: item.value === 'true'});
+        } else if (item.datatype === 'int') {
+            input = h('input', {type: 'number', value: item.value, min: item.min ?? undefined, max: item.max ?? undefined});
+        } else {
+            input = h('input', {type: 'text', value: item.value});
+        }
+        const value = () => item.datatype === 'bool' ? String(input.checked) : input.value;
+        const isDefault = item.value === (item.defaultValue ?? item.value);
+        const resetBtn = h('button', {
+            class: 'link small', title: `Default: ${item.defaultValue === '' ? '(empty)' : item.defaultValue}`, disabled: isDefault,
+            onclick: () => {
+                if (item.datatype === 'bool') input.checked = item.defaultValue === 'true';
+                else input.value = item.defaultValue;
+                // Must bubble to reach the list's listener that enables the Apply button
+                input.dispatchEvent(new Event('change', {bubbles: true}));
+            },
+        }, 'default');
+        trackChange(input, item.datatype === 'bool' ? item.value === 'true' : item.value);
+        const row = h('div', {class: 'cfg-row'},
+            h('div', {class: 'key mono'}, item.key, ' ', isDefault ? null : h('span', {class: 'badge warn', title: 'Differs from the default'}, 'modified')),
+            item.datatype === 'bool' ? h('label', {class: 'check', style: 'margin:0'}, input) : input,
+            resetBtn);
+        row.dataset.key = item.key;
+        rows.push({item, row, input, value});
+        list.append(row);
+    }
+
+    const changed = () => rows.filter(r => r.value() !== r.item.value).map(r => ({key: r.item.key, value: r.value()}));
+    const updCount = () => {
+        const n = changed().length;
+        countEl.textContent = n ? `${n} changed` : '';
+        applyBtn.disabled = !n;
+    };
+    list.addEventListener('input', updCount);
+    list.addEventListener('change', updCount);
+
+    const applyFilter = () => {
+        const f = search.value.trim().toLowerCase();
+        const visibleSections = new Set();
+        for (const r of rows) {
+            const vis = !f || r.item.key.toLowerCase().includes(f);
+            r.row.hidden = !vis;
+            if (vis) visibleSections.add(r.item.section ?? '');
+        }
+        $$('.cfg-section', list).forEach(s => s.hidden = !visibleSections.has(s.dataset.section));
+    };
+    search.addEventListener('input', applyFilter);
+
+    applyBtn.addEventListener('click', () => run(applyBtn, () => apply(changed()), 'Configuration updated'));
+
+    container.append(
+        items.length ? search : null,
+        items.length ? list : h('div', {class: 'empty'}, 'No configuration items.'),
+        h('div', {class: 'row sticky-bar'}, applyBtn, countEl));
+    applyFilter();
+    updCount();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Key-value editor (attributes)
+// ---------------------------------------------------------------------------------------------------------------------
+
+function renderKVEditor(container, values, apply) {
+    container.replaceChildren();
+    const orig = {...(values ?? {})};
+    const list = h('div');
+    const addRow = (k = '', v = '') => {
+        const key = h('input', {type: 'text', value: k, placeholder: 'key'});
+        const val = h('input', {type: 'text', value: v, placeholder: 'value'});
+        const row = h('div', {class: 'kv-row'}, key, val,
+            h('button', {class: 'small', title: 'Remove', onclick: () => { row.remove(); }}, '✕'));
+        row._kv = () => [key.value.trim(), val.value];
+        list.append(row);
+    };
+    Object.entries(orig).sort(([a], [b]) => a.localeCompare(b)).forEach(([k, v]) => addRow(k, v));
+    const applyBtn = h('button', {class: 'primary'}, 'Apply');
+    applyBtn.addEventListener('click', () => run(applyBtn, async () => {
+        const cur = {};
+        for (const row of list.children) {
+            const [k, v] = row._kv();
+            if (k) cur[k] = v;
+        }
+        // Attributes absent from the editor are removed by setting them empty
+        const body = {...cur};
+        for (const k of Object.keys(orig)) if (!(k in cur)) body[k] = '';
+        await apply(body);
+    }, 'Attributes updated'));
+    container.append(
+        list,
+        Object.keys(orig).length ? null : h('div', {class: 'empty'}, 'No attributes.'),
+        h('div', {class: 'row'}, h('button', {class: 'small', onclick: () => addRow()}, '+ Add'), applyBtn));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Static overrides
+// ---------------------------------------------------------------------------------------------------------------------
+
+function fillForm(form, values) {
+    for (const el of form.elements) {
+        if (!el.name || !(el.name in values)) continue;
+        const v = values[el.name];
+        if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+        el._orig = v;
+        trackChange(el, v ?? '');
+    }
+}
+
+/** Return only the form fields whose value differs from what the form was filled with, typed by input type. */
+function changedFields(form) {
+    const r = {};
+    for (const el of form.elements) {
+        if (!el.name || !('_orig' in el)) continue;
+        const v = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
+        if (String(v) !== String(el._orig ?? '')) r[el.name] = v;
+    }
+    return r;
+}
+
+function renderStatic() {
+    fillForm($('#f-captcha'), state.captcha);
+    fillForm($('#f-webhooks'), state.webhooks);
+    fillForm($('#f-release'), state.latestRelease ?? {name: '', version: '', pageUrl: ''});
+    $('#pv-enabled').checked = state.pageViewStats.enabled;
+}
+
+function bindStatic() {
+    const submitter = (form, path, okMsg) => form.addEventListener('submit', e => {
+        e.preventDefault();
+        const body = changedFields(form);
+        if (!Object.keys(body).length) {
+            toast('Nothing changed');
+            return;
+        }
+        run(form.querySelector('button[type=submit]'), async () => {
+            await api('PUT', path, body);
+            await loadState();
+        }, okMsg);
+    });
+    submitter($('#f-captcha'), '/e2e/config/static/captcha', 'CAPTCHA settings updated');
+    submitter($('#f-webhooks'), '/e2e/config/static/webhooks', 'Webhook settings updated');
+
+    const rf = $('#f-release');
+    rf.addEventListener('submit', e => {
+        e.preventDefault();
+        const body = {name: rf.elements.name.value, version: rf.elements.version.value, pageUrl: rf.elements.pageUrl.value};
+        run(rf.querySelector('button[type=submit]'), async () => {
+            await api('PUT', '/e2e/config/versions/latestRelease', body);
+            await loadState();
+        }, 'Latest release updated');
+    });
+    $$('[data-release]', rf).forEach(b => b.addEventListener('click', () => {
+        const v = b.dataset.release;
+        rf.elements.name.value = v;
+        rf.elements.version.value = v;
+        rf.elements.pageUrl.value ||= 'https://gitlab.com/comentario/comentario/-/releases';
+        [...rf.elements].forEach(el => el.dispatchEvent(new Event('input')));
+    }));
+
+    $('#pv-enabled').addEventListener('change', e => run(null, async () => {
+        await api('PUT', '/e2e/config/static/pageViewStats', {enabled: e.target.checked});
+        await loadState();
+    }, `Page view statistics ${e.target.checked ? 'enabled' : 'disabled'}`));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Domain
+// ---------------------------------------------------------------------------------------------------------------------
+
+let domainData = null;     // Result of GET /e2e/domains/{id}
+let loadedUserId = null;   // ID of the user whose data is rendered
+
+function renderDomainSelect() {
+    const sel = $('#domain-select');
+    const cur = sel.value || store.get('domain', '');
+    sel.replaceChildren(...state.domains.map(d => h('option', {value: d.id}, d.name ? `${d.host} — ${d.name}` : d.host)));
+    if (state.domains.some(d => d.id === cur)) sel.value = cur;
+    // Only (re)load when the domain changed, not to lose edits in progress
+    if (domainData?.domain?.id !== sel.value) loadDomain().catch(e => toast(e.message, true));
+}
+
+async function loadDomain() {
+    const id = $('#domain-select').value;
+    if (!id) return;
+    store.set('domain', id);
+    domainData = await api('GET', `/e2e/domains/${id}`);
+
+    const props = $('#domain-props');
+    props.value = JSON.stringify(domainData.domain, null, 2);
+    trackChange(props, props.value);
+
+    renderConfigEditor($('#domain-cfg'), domainData.configuration ?? [], async changed => {
+        await api('PUT', `/e2e/domains/${id}/config`, changed);
+        await loadDomain();
+    });
+
+    renderDomainIdps();
+
+    const exts = $('#domain-exts');
+    exts.value = JSON.stringify((domainData.extensions ?? []).map(x => ({id: x.id, config: x.config ?? ''})), null, 2);
+    trackChange(exts, exts.value);
+
+    renderKVEditor($('#domain-attrs'), domainData.attributes, async values => {
+        await api('PUT', `/e2e/domains/${id}/attrs`, {values});
+        await loadDomain();
+    });
+}
+
+function renderDomainIdps() {
+    const known = instanceConfig?.staticConfig?.federatedIdps ?? [];
+    const on = new Set(domainData.federatedIdpIds ?? []);
+    // Also list enabled IdPs the instance doesn't know (anymore)
+    const all = [...known.map(p => ({id: p.id, name: p.name})), ...[...on].filter(id => !known.some(p => p.id === id)).map(id => ({id, name: id}))];
+    $('#domain-idps').replaceChildren(...(all.length
+        ? all.map(p => h('label', {class: 'check'}, h('input', {type: 'checkbox', value: p.id, checked: on.has(p.id)}), p.name, ' ', h('span', {class: 'muted mono'}, p.id)))
+        : [h('div', {class: 'empty'}, 'No federated identity providers configured.')]));
+}
+
+function bindDomain() {
+    $('#domain-select').addEventListener('change', () => loadDomain().catch(e => toast(e.message, true)));
+    $('#domain-reload').addEventListener('click', e => run(e.target, loadDomain));
+
+    // Tabs
+    const showTab = tab => {
+        $$('#domain-tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        $$('#card-domain [data-pane]').forEach(p => p.hidden = p.dataset.pane !== tab);
+        store.set('domainTab', tab);
+    };
+    $$('#domain-tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+    showTab(store.get('domainTab', 'props'));
+
+    const id = () => $('#domain-select').value;
+
+    $('#domain-props-apply').addEventListener('click', e => run(e.target, async () => {
+        let edited;
+        try { edited = JSON.parse($('#domain-props').value); } catch (err) { throw new Error(`Invalid JSON: ${err.message}`); }
+        const patch = {};
+        for (const [k, v] of Object.entries(edited)) {
+            if (JSON.stringify(v) !== JSON.stringify(domainData.domain[k])) patch[k] = v;
+        }
+        if (!Object.keys(patch).length) throw new Error('Nothing changed');
+        await api('PATCH', `/e2e/domains/${id()}`, patch);
+        await Promise.all([loadDomain(), loadState()]);
+    }, 'Domain updated'));
+
+    $('#domain-idps-apply').addEventListener('click', e => run(e.target, async () => {
+        await api('PUT', `/e2e/domains/${id()}/idps`, $$('#domain-idps input:checked').map(i => i.value));
+        await loadDomain();
+    }, 'Identity providers updated'));
+
+    $('#domain-exts-apply').addEventListener('click', e => run(e.target, async () => {
+        let exts;
+        try { exts = JSON.parse($('#domain-exts').value); } catch (err) { throw new Error(`Invalid JSON: ${err.message}`); }
+        if (!Array.isArray(exts)) throw new Error('Extensions must be an array');
+        await api('PUT', `/e2e/domains/${id()}/extensions`, exts);
+        await loadDomain();
+    }, 'Extensions updated'));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Users
+// ---------------------------------------------------------------------------------------------------------------------
+
+function renderUserSelect() {
+    const sel = $('#user-select');
+    const cur = sel.value || store.get('user', '');
+    sel.replaceChildren(...state.users.map(u => {
+        const tags = [u.superuser && 'superuser', u.federatedIdP && u.federatedIdP].filter(Boolean);
+        return h('option', {value: u.id}, `${u.email || '(no email)'} — ${u.name}${tags.length ? `  [${tags.join(', ')}]` : ''}`);
+    }));
+    if (state.users.some(u => u.id === cur)) sel.value = cur;
+    if (loadedUserId !== sel.value) loadUser().catch(e => toast(e.message, true));
+}
+
+async function loadUser() {
+    const id = $('#user-select').value;
+    if (!id) return;
+    store.set('user', id);
+    loadedUserId = id;
+    const user = state.users.find(u => u.id === id);
+    renderUserLogin(user);
+    const attrs = await api('GET', `/e2e/users/${id}/attrs`);
+    renderKVEditor($('#user-attrs'), attrs?.values, async values => {
+        await api('PUT', `/e2e/users/${id}/attrs`, {values});
+        await loadUser();
+    });
+}
+
+function renderUserLogin(user) {
+    const c = $('#user-login');
+    const openUI = () => window.open(new URL('../en/manage', location.href).href, '_blank', 'noopener');
+    if (user.federatedIdP) {
+        const btn = h('button', {class: 'primary'}, `Log in via ${user.federatedIdP}`);
+        btn.addEventListener('click', () => run(btn, async () => {
+            await api('GET', `/e2e/oauth/login/${user.id}`);
+            openUI();
+        }, `Logged in as ${user.email}`));
+        c.replaceChildren(h('p', {class: 'muted'}, 'Federated user: logs in without a password.'), btn);
+    } else {
+        const pwd = h('input', {type: 'text', value: user.email.endsWith('@comentario.app') ? 'test' : 'user', autocomplete: 'off'});
+        const btn = h('button', {class: 'primary', type: 'submit'}, 'Log in');
+        const form = h('form', {}, h('label', {class: 'field'}, h('span', {}, 'Password (seeded users use “test” or “user”)'), pwd), btn);
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            run(btn, async () => {
+                await api('POST', '/auth/login', {email: user.email, password: pwd.value});
+                openUI();
+            }, `Logged in as ${user.email}`);
+        });
+        c.replaceChildren(form);
+    }
+}
+
+function bindUsers() {
+    $('#user-select').addEventListener('change', () => loadUser().catch(e => toast(e.message, true)));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Mails
+// ---------------------------------------------------------------------------------------------------------------------
+
+const openMails = new Set();
+
+async function loadMails() {
+    const mails = await api('GET', '/e2e/mails') ?? [];
+    $('#mails-count').textContent = mails.length;
+    const c = $('#mails');
+    if (!mails.length) {
+        c.replaceChildren(h('div', {class: 'empty'}, 'No mails sent.'));
+        return;
+    }
+    const tbody = h('tbody');
+    // Newest first
+    mails.map((m, i) => [m, i]).reverse().forEach(([m, i]) => {
+        const hd = m.headers ?? {};
+        const tr = h('tr', {class: 'clickable'},
+            h('td', {class: 'muted'}, i + 1),
+            h('td', {}, hd.To ?? ''),
+            h('td', {}, hd.Subject ?? ''),
+            h('td', {}, m.succeeded ? h('span', {class: 'badge ok'}, 'sent') : h('span', {class: 'badge bad'}, 'failed')));
+        const detail = h('tr', {hidden: !openMails.has(i)}, h('td', {class: 'detail', colSpan: 4}));
+        tr.addEventListener('click', () => {
+            detail.hidden = !detail.hidden;
+            if (detail.hidden) openMails.delete(i); else openMails.add(i);
+            if (!detail.hidden) renderMailDetail(detail.firstChild, m);
+        });
+        if (!detail.hidden) renderMailDetail(detail.firstChild, m);
+        tbody.append(tr, detail);
+    });
+    c.replaceChildren(h('div', {class: 'table-wrap'}, h('table', {},
+        h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'To'), h('th', {}, 'Subject'), h('th', {}, 'Status'))),
+        tbody)));
+}
+
+function renderMailDetail(td, m) {
+    if (td.childElementCount) return;
+    // Pull out the links, the bit one usually needs (confirmation, reset, unsubscribe…)
+    const links = [...new Set([...(m.body ?? '').matchAll(/href="([^"]+)"/g)].map(x => x[1].replaceAll('&amp;', '&')))]
+        .filter(u => /^https?:/.test(u));
+    td.append(
+        h('pre', {}, Object.entries(m.headers ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n')),
+        links.length ? h('div', {}, h('strong', {}, 'Links: '), h('ul', {}, links.map(u => h('li', {}, h('a', {href: u, target: '_blank', rel: 'noopener', class: 'mono'}, u))))) : null,
+        m.embedFiles?.length ? h('div', {class: 'muted'}, 'Embedded files: ', m.embedFiles.join(', ')) : null,
+        h('iframe', {class: 'mail', sandbox: '', srcdoc: m.body ?? ''}));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Webhook deliveries
+// ---------------------------------------------------------------------------------------------------------------------
+
+const openDeliveries = new Set();
+
+async function loadWebhooks() {
+    const list = await api('GET', '/e2e/webhooks') ?? [];
+    $('#wh-count').textContent = list.length;
+    const c = $('#webhooks');
+    if (!list.length) {
+        c.replaceChildren(h('div', {class: 'empty'}, 'No deliveries received.'));
+        return;
+    }
+    const tbody = h('tbody');
+    list.map((d, i) => [d, i]).reverse().forEach(([d, i]) => {
+        const hd = d.headers ?? {};
+        let payload = null;
+        try { payload = JSON.parse(d.body); } catch { /* not JSON */ }
+        const tr = h('tr', {class: 'clickable'},
+            h('td', {class: 'muted'}, i + 1),
+            h('td', {class: 'mono'}, hd['X-Comentario-Event'] ?? ''),
+            h('td', {}, hd['X-Comentario-Attempt'] ?? ''),
+            h('td', {class: 'mono'}, payload?.webhookId ?? ''),
+            h('td', {}, d.signatureValid ? h('span', {class: 'badge ok'}, '✓ valid') : h('span', {class: 'badge bad'}, '✗ invalid')));
+        const detail = h('tr', {hidden: !openDeliveries.has(i)}, h('td', {class: 'detail', colSpan: 5},
+            h('pre', {}, Object.entries(hd).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}: ${v}`).join('\n')),
+            h('pre', {}, payload ? JSON.stringify(payload, null, 2) : d.body)));
+        tr.addEventListener('click', () => {
+            detail.hidden = !detail.hidden;
+            if (detail.hidden) openDeliveries.delete(i); else openDeliveries.add(i);
+        });
+        tbody.append(tr, detail);
+    });
+    c.replaceChildren(h('div', {class: 'table-wrap'}, h('table', {},
+        h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Event'), h('th', {}, 'Attempt'), h('th', {}, 'Webhook'), h('th', {}, 'Signature'))),
+        tbody)));
+}
+
+function bindSink() {
+    const upd = () => {
+        const u = new URL(API + '/e2e/webhook-sink');
+        const st = $('#sink-status').value, ra = $('#sink-retry').value;
+        if (st) u.searchParams.set('status', st);
+        if (ra) u.searchParams.set('retryAfter', ra);
+        $('#sink-url').textContent = u.href;
+    };
+    $('#sink-status').addEventListener('input', upd);
+    $('#sink-retry').addEventListener('input', upd);
+    $('#sink-copy').addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText($('#sink-url').textContent);
+            toast('Copied');
+        } catch {
+            toast('Clipboard unavailable', true);
+        }
+    });
+    upd();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Auto-refresh, reset, card state
+// ---------------------------------------------------------------------------------------------------------------------
+
+function bindAutoRefresh(checkbox, refreshBtn, load, key) {
+    let timer = null;
+    const set = on => {
+        clearInterval(timer);
+        timer = on ? setInterval(() => !document.hidden && load().catch(() => { /* the dot tells */ }), 2000) : null;
+        store.set(key, on);
+    };
+    // Keep clicks on these controls from toggling the card
+    for (const el of [checkbox.parentElement, refreshBtn]) el.addEventListener('click', e => e.stopPropagation());
+    checkbox.checked = store.get(key, false);
+    checkbox.addEventListener('change', () => set(checkbox.checked));
+    refreshBtn.addEventListener('click', e => { e.preventDefault(); run(refreshBtn, load); });
+    set(checkbox.checked);
+}
+
+function bindReset() {
+    const btn = $('#btn-reset');
+    let armTimer = null;
+    btn.addEventListener('click', () => {
+        if (!btn.classList.contains('armed')) {
+            btn.classList.add('armed');
+            btn.textContent = 'Click again to reset';
+            armTimer = setTimeout(() => { btn.classList.remove('armed'); btn.textContent = 'Reset backend'; }, 3000);
+            return;
+        }
+        clearTimeout(armTimer);
+        btn.classList.remove('armed');
+        btn.textContent = 'Reset backend';
+        openMails.clear();
+        openDeliveries.clear();
+        domainData = null;
+        loadedUserId = null;
+        run(btn, async () => {
+            await api('POST', '/e2e/reset');
+            await loadAll();
+        }, 'Backend reset');
+    });
+    $('#btn-refresh').addEventListener('click', e => run(e.target, () => {
+        domainData = null;
+        loadedUserId = null;
+        return loadAll();
+    }));
+}
+
+function bindCards() {
+    for (const d of $$('details.card')) {
+        const open = store.get('open.' + d.id, null);
+        if (open !== null) d.open = open;
+        d.addEventListener('toggle', () => store.set('open.' + d.id, d.open));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Init
+// ---------------------------------------------------------------------------------------------------------------------
+
+bindCards();
+bindReset();
+bindStatic();
+bindDomain();
+bindUsers();
+bindSink();
+bindAutoRefresh($('#mails-auto'), $('#mails-refresh'), loadMails, 'mailsAuto');
+bindAutoRefresh($('#wh-auto'), $('#wh-refresh'), loadWebhooks, 'whAuto');
+loadAll();
+</script>
+</body>
+</html>

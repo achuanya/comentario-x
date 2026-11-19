@@ -96,7 +96,7 @@ secrets="$root_dir/resources/k8s/~secrets.yaml"
 echo "Using secrets file: $secrets"
 
 # Start the backend
-((do_e2e)) && comentario_args="$comentario_args --dev.e2e"
+((do_e2e)) && comentario_args="$comentario_args --dev.e2e" && echo "e2e console: http://localhost:8080/e2e/"
 echo "Starting $build_dir/comentario"
 "$build_dir/comentario" $comentario_args \
     --log.level=debug \

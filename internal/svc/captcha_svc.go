@@ -120,6 +120,8 @@ type CaptchaService interface {
 	// of any proof-of-work challenge, and the URL the solutions of the other providers are verified at (only used for
 	// e2e testing). A nil value leaves the corresponding setting unchanged
 	E2eSetup(maxNumber *int, passToken, verifyURL *string)
+	// E2eState returns the settings E2eSetup overrides, as they currently are (only used for e2e testing)
+	E2eState() (maxNumber int, passToken, verifyURL string)
 	// Info returns the CAPTCHA in effect on the given domain, or nil if no action requires one. Login is never listed
 	// among the actions, as whether it requires a CAPTCHA depends on the account
 	Info(domain *data.Domain) (*exmodels.CaptchaInfo, error)
@@ -234,6 +236,17 @@ func (svc *captchaService) E2eSetup(maxNumber *int, passToken, verifyURL *string
 			p.setVerifyURL(*verifyURL)
 		}
 	}
+}
+
+func (svc *captchaService) E2eState() (maxNumber int, passToken, verifyURL string) {
+	if svc.pow != nil {
+		maxNumber, passToken = svc.pow.state()
+	}
+	// E2eSetup sets the same URL on all providers
+	if len(svc.siteverify) > 0 {
+		verifyURL = svc.siteverify[0].getVerifyURL()
+	}
+	return
 }
 
 func (svc *captchaService) Info(domain *data.Domain) (*exmodels.CaptchaInfo, error) {

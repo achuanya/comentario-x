@@ -232,9 +232,16 @@ func configureAPI(api *operations.ComentarioAPI) http.Handler {
 		}
 	}
 
-	// Add the security headers, the static handler, and the API handler
+	// Add the security headers
+	chain = chain.Append(securityHeadersHandler)
+
+	// In e2e-testing mode, serve the e2e console
+	if config.ServerConfig.Dev.E2e {
+		chain = chain.Append(handlers.E2eConsoleHandler)
+	}
+
+	// Add the plugin, static, and API handlers
 	chain = chain.Append(
-		securityHeadersHandler,
 		svc.Services.PluginManager().ServeHandler, // Comes before "regular" statics/API handlers because it can serve both
 		staticHandler,
 		makeAPIHandler(api.Serve(nil)),

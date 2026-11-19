@@ -17,6 +17,7 @@ import (
 
 	"github.com/go-openapi/runtime"
 	"github.com/go-openapi/runtime/middleware"
+	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"github.com/op/go-logging"
@@ -154,6 +155,9 @@ func E2eConfigure(api *operations.ComentarioAPI) error {
 	api.APIE2eE2eWebhookSinkHandler = api_e2e.E2eWebhookSinkHandlerFunc(E2eWebhookSink)
 	api.APIE2eE2eCaptchaSiteverifyHandler = api_e2e.E2eCaptchaSiteverifyHandlerFunc(E2eCaptchaSiteverify)
 	api.APIE2eE2eWebhooksGetHandler = api_e2e.E2eWebhooksGetHandlerFunc(E2eWebhooksGet)
+	api.APIE2eE2eStateGetHandler = api_e2e.E2eStateGetHandlerFunc(E2eStateGet)
+	api.APIE2eE2eDomainGetHandler = api_e2e.E2eDomainGetHandlerFunc(E2eDomainGet)
+	api.APIE2eE2eUserGetAttrsHandler = api_e2e.E2eUserGetAttrsHandlerFunc(E2eUserGetAttrs)
 
 	// Reduce delays during end-2-end tests
 	util.WrongAuthDelayMin = 0
@@ -164,6 +168,28 @@ func E2eConfigure(api *operations.ComentarioAPI) error {
 
 	// Succeeded
 	return nil
+}
+
+// E2eConsoleHandler returns a middleware serving the e2e console page at the "e2e/" path under the base URL
+func E2eConsoleHandler(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			if ok, p := config.ServerConfig.PathOfBaseURL(r.URL.Path); ok {
+				switch p {
+				case "e2e":
+					http.Redirect(w, r, r.URL.Path+"/", http.StatusMovedPermanently)
+					return
+				case "e2e/":
+					h := w.Header()
+					h.Set("Content-Type", "text/html; charset=utf-8")
+					h.Set("Cache-Control", "no-store")
+					_, _ = w.Write(e2eHandler.ConsoleHTML())
+					return
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // E2eInit initialises the e2e plugin
@@ -269,6 +295,48 @@ func E2eConfigVersionLatestReleaseUpdate(params api_e2e.E2eConfigVersionLatestRe
 
 	// Succeeded
 	return api_e2e.NewE2eConfigVersionLatestReleaseUpdateNoContent()
+}
+
+func E2eDomainGet(params api_e2e.E2eDomainGetParams) middleware.Responder {
+	// Load the domain
+	d, errm := domainGet(params.UUID)
+	if errm != nil {
+		return errm
+	}
+
+	// Fetch its configuration, IdPs, extensions, and attributes
+	cfg, err := svc.Services.DomainConfigService(nil).GetAll(&d.ID)
+	if err != nil {
+		return newError(err)
+	}
+	idps, err := svc.Services.DomainService(nil).ListDomainFederatedIdPs(&d.ID)
+	if err != nil {
+		return newError(err)
+	}
+	exts, err := svc.Services.DomainService(nil).ListDomainExtensions(&d.ID)
+	if err != nil {
+		return newError(err)
+	}
+	attrs, err := svc.Services.DomainAttrStore(nil).GetAll(&d.ID)
+	if err != nil {
+		return newError(err)
+	}
+
+	// Succeeded. Make sure the lists come out as arrays even when empty
+	extDTOs := data.SliceToDTOs[*data.DomainExtension, *models.DomainExtension](exts)
+	if extDTOs == nil {
+		extDTOs = []*models.DomainExtension{}
+	}
+	if idps == nil {
+		idps = []models.FederatedIdpID{}
+	}
+	return api_e2e.NewE2eDomainGetOK().WithPayload(&api_e2e.E2eDomainGetOKBody{
+		Attributes:      attrs,
+		Configuration:   cfg.ToDTO(),
+		Domain:          d.ToDTO(),
+		Extensions:      extDTOs,
+		FederatedIdpIds: idps,
+	})
 }
 
 func E2eDomainPatch(params api_e2e.E2eDomainPatchParams) middleware.Responder {
@@ -552,6 +620,68 @@ func E2eReset(api_e2e.E2eResetParams) middleware.Responder {
 	return api_e2e.NewE2eResetNoContent()
 }
 
+func E2eStateGet(api_e2e.E2eStateGetParams) middleware.Responder {
+	// Collect the static overrides
+	maxNumber, passToken, verifyURL := svc.Services.CaptchaService().E2eState()
+	whCfg := &config.ServerConfig.Webhooks
+	r := &api_e2e.E2eStateGetOKBody{
+		Captcha: &api_e2e.E2eStateGetOKBodyCaptcha{
+			MaxNumber: int64(maxNumber),
+			PassToken: passToken,
+			VerifyURL: verifyURL,
+		},
+		Webhooks: &api_e2e.E2eStateGetOKBodyWebhooks{
+			AllowInsecure:       whCfg.AllowInsecure,
+			AllowPrivateTargets: whCfg.AllowPrivateTargets,
+			MaxFailDays:         int64(whCfg.MaxFailDays),
+			MaxFailStreak:       int64(whCfg.MaxFailStreak),
+			MaxPerDomain:        int64(whCfg.MaxPerDomain),
+			MaxPerMinute:        int64(whCfg.MaxPerMinute),
+		},
+		PageViewStats: &api_e2e.E2eStateGetOKBodyPageViewStats{Enabled: !config.ServerConfig.Stats.DisablePageViews},
+		Domains:       []*api_e2e.E2eStateGetOKBodyDomainsItems0{},
+		Users:         []*api_e2e.E2eStateGetOKBodyUsersItems0{},
+	}
+	if rm := svc.Services.VersionService().LatestRelease(); rm != nil {
+		r.LatestRelease = &models.ReleaseMetadata{Name: rm.Name(), Version: rm.Version(), PageURL: rm.PageURL()}
+	}
+
+	// List all domains
+	domains, _, err := svc.Services.DomainService(nil).ListByDomainUser(nil, nil, true, false, "", "host", data.SortAsc, -1)
+	if err != nil {
+		return newError(err)
+	}
+	for _, d := range domains {
+		r.Domains = append(r.Domains, &api_e2e.E2eStateGetOKBodyDomainsItems0{
+			ID:   strfmt.UUID(d.ID.String()),
+			Host: d.Host,
+			Name: d.Name,
+		})
+	}
+
+	// List all users
+	users, err := svc.Services.UserService(nil).List("", "email", data.SortAsc, -1)
+	if err != nil {
+		return newError(err)
+	}
+	for _, u := range users {
+		// Skip system accounts, such as the anonymous user
+		if u.SystemAccount {
+			continue
+		}
+		r.Users = append(r.Users, &api_e2e.E2eStateGetOKBodyUsersItems0{
+			ID:           strfmt.UUID(u.ID.String()),
+			Email:        u.Email,
+			Name:         u.Name,
+			FederatedIDP: u.FederatedIdP.String,
+			Superuser:    u.IsSuperuser,
+		})
+	}
+
+	// Succeeded
+	return api_e2e.NewE2eStateGetOK().WithPayload(r)
+}
+
 // e2eCaptchaConfigReset restores the CAPTCHA settings to their e2e defaults: proof-of-work challenges that take next
 // to no time to solve, a token, "pass", that is accepted as a solution of any of them, and the solutions of the other
 // providers verified by the stand-in siteverify endpoint
@@ -624,6 +754,23 @@ func (r *e2eSinkResponder) WriteResponse(w http.ResponseWriter, _ runtime.Produc
 }
 
 //----------------------------------------------------------------------------------------------------------------------
+
+func E2eUserGetAttrs(params api_e2e.E2eUserGetAttrsParams) middleware.Responder {
+	// Parse user ID
+	userID, errm := parseUUID(params.UUID)
+	if errm != nil {
+		return errm
+	}
+
+	// Fetch the attributes
+	attrs, err := svc.Services.UserAttrStore(nil).GetAll(userID)
+	if err != nil {
+		return newError(err)
+	}
+
+	// Succeeded
+	return api_e2e.NewE2eUserGetAttrsOK().WithPayload(&api_e2e.E2eUserGetAttrsOKBody{Values: attrs})
+}
 
 func E2eUserUpdateAttrs(params api_e2e.E2eUserUpdateAttrsParams) middleware.Responder {
 	// Parse domain ID

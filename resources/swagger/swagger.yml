@@ -5407,6 +5407,110 @@ paths:
         204:
           description: The backend has been successfully reset
 
+  /e2e/state:
+    get:
+      operationId: E2eStateGet
+      summary: Obtain the current values of the e2e knobs, and the lists of domains and users, for the e2e console
+      tags:
+        - ApiE2e
+      security: []
+      responses:
+        200:
+          description: Current e2e state
+          schema:
+            type: object
+            required:
+              - captcha
+              - webhooks
+              - pageViewStats
+              - domains
+              - users
+            properties:
+              captcha:
+                type: object
+                description: CAPTCHA overrides in effect
+                properties:
+                  maxNumber:
+                    type: integer
+                    description: Proof-of-work difficulty override, 0 for none
+                    x-omitempty: false
+                  passToken:
+                    type: string
+                    description: Token accepted as a solution of any proof-of-work challenge, empty for none
+                    x-omitempty: false
+                  verifyUrl:
+                    type: string
+                    description: URL the solutions of the other providers are verified at, empty for the providers' own
+                    x-omitempty: false
+              webhooks:
+                type: object
+                description: Webhook settings in effect
+                properties:
+                  maxPerMinute:
+                    type: integer
+                    x-omitempty: false
+                  maxFailStreak:
+                    type: integer
+                    x-omitempty: false
+                  maxFailDays:
+                    type: integer
+                    x-omitempty: false
+                  maxPerDomain:
+                    type: integer
+                    x-omitempty: false
+                  allowInsecure:
+                    type: boolean
+                    x-omitempty: false
+                  allowPrivateTargets:
+                    type: boolean
+                    x-omitempty: false
+              pageViewStats:
+                type: object
+                description: Page view statistics setting in effect
+                properties:
+                  enabled:
+                    type: boolean
+                    x-omitempty: false
+              latestRelease:
+                $ref: "#/definitions/releaseMetadata"
+                description: Latest release returned by the app, if any
+              domains:
+                type: array
+                description: All domains, sorted by host
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    host:
+                      type: string
+                      x-omitempty: false
+                    name:
+                      type: string
+                      x-omitempty: false
+              users:
+                type: array
+                description: All users, sorted by email
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    email:
+                      type: string
+                      x-omitempty: false
+                    name:
+                      type: string
+                      x-omitempty: false
+                    federatedIdP:
+                      type: string
+                      x-omitempty: false
+                    superuser:
+                      type: boolean
+                      x-omitempty: false
+
   /e2e/config/dynamic:
     put:
       operationId: E2eConfigDynamicUpdate
@@ -5469,6 +5573,37 @@ paths:
   /e2e/domains/{uuid}:
     parameters:
       - $ref: "#/parameters/pathUuid"
+
+    get:
+      operationId: E2eDomainGet
+      summary: Get the properties, configuration, IdPs, extensions, and attributes of specified domain
+      tags:
+        - ApiE2e
+      security: []
+      responses:
+        200:
+          description: Domain data
+          schema:
+            type: object
+            properties:
+              domain:
+                $ref: "#/definitions/domain"
+              configuration:
+                type: array
+                items:
+                  $ref: "#/definitions/dynamicConfigItem"
+              federatedIdpIds:
+                type: array
+                items:
+                  $ref: "#/definitions/federatedIdpId"
+                x-omitempty: false
+              extensions:
+                type: array
+                items:
+                  $ref: "#/definitions/domainExtension"
+                x-omitempty: false
+              attributes:
+                $ref: "#/definitions/keyValueMap"
 
     patch:
       operationId: E2eDomainPatch
@@ -5823,6 +5958,22 @@ paths:
               type: string
 
   /e2e/users/{uuid}/attrs:
+    get:
+      operationId: E2eUserGetAttrs
+      summary: Get the attributes of specified user
+      tags:
+        - ApiE2e
+      security: []
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+      responses:
+        200:
+          description: User's attributes
+          schema:
+            type: object
+            properties:
+              values:
+                $ref: "#/definitions/keyValueMap"
     put:
       operationId: E2eUserUpdateAttrs
       summary: Update the attributes of specified user

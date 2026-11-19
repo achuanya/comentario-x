@@ -212,6 +212,13 @@ func (p *powProvider) setup(maxNumber *int, passToken *string) {
 	}
 }
 
+// state returns the difficulty override (0 for none) and the pass token
+func (p *powProvider) state() (maxNumber int, passToken string) {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.maxNumOvr, p.passToken
+}
+
 // sign returns the hex-encoded signature of the given challenge
 func (p *powProvider) sign(challenge string) string {
 	h := hmac.New(sha256.New, p.key)

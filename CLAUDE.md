@@ -50,7 +50,7 @@ yarn cy                # Open Cypress interactively (Chrome)
 yarn cy:ci             # Headless run
 ```
 
-Useful `e2e-backend` flags: `-B` skip build, `-D` skip DB restart, `-G` skip OpenAPI generation, `-E` run without e2e mode, `-d` enable DB debug logging; anything after `--` is passed on to the backend. E2e mode loads the `comentario-e2e.so` Go plugin (`e2e/plugin/`), which stubs the mailer and reseeds the DB from `db-seed.sql`; the relay proxies :8000 to the dockerized test site that hosts pages embedding the widget. Specs live in `cypress/e2e/{api,embed,frontend}`; run a single spec with `npx cypress run --spec <path>`.
+Useful `e2e-backend` flags: `-B` skip build, `-D` skip DB restart, `-G` skip OpenAPI generation, `-E` run without e2e mode, `-d` enable DB debug logging; anything after `--` is passed on to the backend. E2e mode loads the `comentario-e2e.so` Go plugin (`e2e/plugin/`), which stubs the mailer and reseeds the DB from `db-seed.sql`; the relay proxies :8000 to the dockerized test site that hosts pages embedding the widget. E2e mode also serves the e2e console at `http://localhost:8080/e2e/` (`e2e/plugin/console.html`, embedded in the plugin): a page for driving the e2e API by hand, reading back the current state via `GET /e2e/state`, and inspecting sent mails and webhook deliveries. Specs live in `cypress/e2e/{api,embed,frontend}`; run a single spec with `npx cypress run --spec <path>`.
 
 ## API-first code generation
 

@@ -188,6 +188,13 @@ func (p *siteverifyProvider) setVerifyURL(s string) {
 	p.verifyURL = s
 }
 
+// getVerifyURL returns the URL set with setVerifyURL, empty if none
+func (p *siteverifyProvider) getVerifyURL() string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.verifyURL
+}
+
 // url returns the URL to post the solutions to
 func (p *siteverifyProvider) url() string {
 	p.mu.RLock()
