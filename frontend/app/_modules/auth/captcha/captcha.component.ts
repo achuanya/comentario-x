@@ -25,22 +25,12 @@ export class CaptchaNotSolvedError extends Error {
 
 /**
  * Component protecting a form submission with a CAPTCHA, if the instance requires one for the given action, or the
- * server asks for one. A visible challenge (Turnstile, hCaptcha) is rendered in place; proof of work and reCAPTCHA v3 are
- * solved on submission. The component renders nothing when no CAPTCHA is required.
+ * server asks for one. A visible challenge (Turnstile, hCaptcha) is rendered in place; proof of work and reCAPTCHA v3
+ * are solved on submission. The component renders nothing when no CAPTCHA is required.
  */
 @Component({
     selector: 'app-captcha',
-    template: `
-        @if (isVisible()) {
-            <div #container class="d-flex justify-content-center" id="captcha-widget"></div>
-            @if (incomplete()) {
-                <div class="invalid-feedback d-block text-center" id="captcha-incomplete" i18n>Please complete the CAPTCHA challenge.</div>
-            }
-        }
-        @if (loadFailed()) {
-            <div class="invalid-feedback d-block text-center" id="captcha-load-failed" i18n>The CAPTCHA challenge could not be loaded. Please reload the page and try again.</div>
-        }
-    `,
+    templateUrl: './captcha.component.html',
     host: {
         '[class.d-block]': 'isVisible() || loadFailed()',
         '[class.mb-3]':    'isVisible() || loadFailed()',

@@ -1,0 +1,9 @@
+@if (isVisible()) {
+    <div #container class="d-flex justify-content-center" id="captcha-widget"></div>
+    @if (incomplete()) {
+        <div class="invalid-feedback d-block text-center" id="captcha-incomplete" i18n>Please complete the CAPTCHA challenge.</div>
+    }
+}
+@if (loadFailed()) {
+    <div class="invalid-feedback d-block text-center" id="captcha-load-failed" i18n>The CAPTCHA challenge could not be loaded. Please reload the page and try again.</div>
+}
