@@ -476,6 +476,33 @@ context('CAPTCHA', () => {
         });
     });
 
+    context('when Turnstile is enabled with no key available', () => {
+
+        beforeEach(() => {
+            // The extension relies on the instance's key, which the e2e secrets don't have
+            cy.backendUpdateDomainExtensions(DOMAIN_ID, [{id: 'cloudflare.turnstile'}]);
+            // Let unregistered comments through, so that holding them for moderation shows
+            cy.backendPatchDomain(DOMAIN_ID, {modAnonymous: false});
+        });
+
+        it('isn\'t listed in page info', () =>
+            pageInfo().its('captcha').should('be.undefined'));
+
+        it('holds an unregistered comment without a solution for moderation', () =>
+            commentNew().then(r => {
+                expect(r.status)               .eq(200);
+                expect(r.body.comment.isPending).eq(true);
+            }));
+
+        it('refuses a signup without asking for a solution', () =>
+            signup().then(expectCaptchaUnavailable));
+
+        it('falls back to proof of work for login after failed attempts', () => {
+            failLogins(3);
+            login(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required'));
+        });
+    });
+
     context('when reCAPTCHA is enabled', () => {
 
         const enable = (config: string) =>

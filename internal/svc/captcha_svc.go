@@ -119,8 +119,9 @@ type CaptchaService interface {
 	E2eSetup(maxNumber *int, passToken, verifyURL *string)
 	// E2eState returns the settings E2eSetup overrides, as they currently are (only used for e2e testing)
 	E2eState() (maxNumber int, passToken, verifyURL string)
-	// Info returns the CAPTCHA in effect on the given domain, or nil if no action requires one. Login is never listed
-	// among the actions, as whether it requires a CAPTCHA depends on the account
+	// Info returns the CAPTCHA in effect on the given domain, or nil if no action requires one, or its provider has no
+	// key to verify solutions with. Login is never listed among the actions, as whether it requires a CAPTCHA depends
+	// on the account
 	Info(domain *data.Domain) (*exmodels.CaptchaInfo, error)
 	// LoginNeedsCaptcha returns whether logging in with an account that has had the given number of failed login
 	// attempts in a row requires a CAPTCHA. The threshold is instance-wide, as is the account and its failure count:
@@ -259,6 +260,11 @@ func (svc *captchaService) Info(domain *data.Domain) (*exmodels.CaptchaInfo, err
 		return nil, nil
 	} else if err != nil || p == nil {
 		return nil, err
+	} else if !p.usable() {
+		// Same for a domain whose provider has no key, e.g. one relying on the instance's that has since been removed
+		// from the secrets: the clients couldn't render a challenge, and Verify() won't ask for a solution anyway
+		logger.Warningf("CAPTCHA for domain %s is unavailable: %s has no site key and secret configured", domainIDOf(domain), p.Provider)
+		return nil, nil
 	}
 
 	// Collect the protected actions
@@ -313,6 +319,11 @@ func (svc *captchaService) Verify(r *http.Request, domain *data.Domain, action C
 	p, err := svc.Policy(domain, action)
 	if err != nil || p == nil {
 		return nil, err
+	}
+
+	// Don't ask for a solution when the provider can't verify it: clients couldn't render its challenge without a key
+	if !p.usable() {
+		return p, captchaUnavailable("%s: no site key and secret configured", p.Provider)
 	}
 
 	// Check there's a solution
