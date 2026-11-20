@@ -2401,13 +2401,14 @@ parameters:
     required: false
     description: >
       Solution of a CAPTCHA challenge, for an action that requires one. When the action requires a solution and the
-      header is missing, the request fails with the error captcha-required; when the solution is wrong, expired, or
-      already used, with captcha-failed. Either error carries in its details a JSON object with the provider ID
-      (provider) and, for a provider that needs one, the site key (siteKey), so that a client that didn't expect a
-      challenge can show one and retry. When the provider can't be reached, the request fails with captcha-unavailable, except for an unregistered comment, which is accepted
-      and held for moderation
+      header is missing, the request fails with the error captcha-required; when the solution is wrong, expired,
+      already used, or longer than 4096 characters, with captcha-failed. Either error carries in its details a JSON
+      object with the provider ID (provider) and, for a provider that needs one, the site key (siteKey), so that a
+      client that didn't expect a challenge can show one and retry. When the solution can't be verified, because the
+      provider can't be reached, rejects the secret, or has no key configured, signup and password reset fail with
+      captcha-unavailable (503). An unregistered comment is then accepted and held for moderation, and a login goes
+      ahead without the challenge, except that a provider with no key is replaced by proof of work for login
     type: string
-    maxLength: 4096
 
   federatedIdpId:
     in: path
@@ -2610,6 +2611,12 @@ responses:
     schema:
       $ref: "#/definitions/apiError"
 
+  # 503
+  ServiceUnavailable:
+    description: A service the operation depends on is unavailable
+    schema:
+      $ref: "#/definitions/apiError"
+
   # 307
   OAuthRedirect:
     description: Redirecting to a federated identity provider
@@ -2808,6 +2815,8 @@ paths:
           description: Owner has signed up successfully, returning a principal
           schema:
             $ref: "#/definitions/principal"
+        503:
+          $ref: "#/responses/ServiceUnavailable"
 
     delete:
       operationId: AuthDeleteProfile
@@ -2861,6 +2870,8 @@ paths:
       responses:
         204:
           description: Reset email has been sent, if the email address is known
+        503:
+          $ref: "#/responses/ServiceUnavailable"
 
     put:
       operationId: AuthPwdResetChange
@@ -3328,6 +3339,8 @@ paths:
                 type: boolean
                 description: Whether the user has been immediately confirmed
                 x-omitempty: false
+        503:
+          $ref: "#/responses/ServiceUnavailable"
   /embed/auth/user:
     post:
       operationId: EmbedAuthCurUserGet

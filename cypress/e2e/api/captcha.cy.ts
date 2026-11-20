@@ -238,6 +238,9 @@ context('CAPTCHA', () => {
             it('refuses a solution for another action', () =>
                 solve('signup').then(token => commentNew(token).then(r => expectCaptchaError(r, 'captcha-failed'))));
 
+            it('refuses an overlong solution as a failed one, rather than as invalid input', () =>
+                commentNew('x'.repeat(4097)).then(r => expectCaptchaError(r, 'captcha-failed')));
+
             it('refuses a tampered solution', () =>
                 solve('unregisteredComment').then(token => {
                     const sol = JSON.parse(atob(token));
