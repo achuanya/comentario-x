@@ -131,18 +131,21 @@ func AuthDeleteProfile(params api_general.AuthDeleteProfileParams, user *data.Us
 
 // AuthLogin logs a user in using local authentication (email and password)
 func AuthLogin(params api_general.AuthLoginParams) middleware.Responder {
+	// Check the user's credentials
+	user, errm := verifyLocalLogin(
+		data.EmailPtrToString(params.Body.Email),
+		conv.Value(params.Body.Password),
+		nil,
+		params.HTTPRequest)
+	if errm != nil {
+		return errm
+	}
+
 	// Log the user in
-	var user *data.User
 	var us *data.UserSession
-	if errm := svc.Services.WithTxEx(func(tx *persistence.DatabaseTx) *exmodels.Error {
-		var e *exmodels.Error
-		user, us, e = loginLocalUser(
-			tx,
-			data.EmailPtrToString(params.Body.Email),
-			conv.Value(params.Body.Password),
-			nil,
-			params.HTTPRequest)
-		return e
+	if errm := svc.Services.WithTxEx(func(tx *persistence.DatabaseTx) (e *exmodels.Error) {
+		us, e = loginUser(tx, user, "", params.HTTPRequest)
+		return
 	}); errm != nil {
 		return errm
 	}
@@ -388,16 +391,19 @@ func authAddUserSessionToResponse(resp PrincipalResponder, user *data.User, us *
 			http.SameSiteLaxMode)
 }
 
-// loginLocalUser tries to log a local user in to the given domain (nil for the Administration UI) using their email and
-// password, returning the user and a new user session. In case of error an error responder is returned
-func loginLocalUser(tx *persistence.DatabaseTx, email, password string, domain *data.Domain, req *http.Request) (*data.User, *data.UserSession, *exmodels.Error) {
+// verifyLocalLogin checks the credentials of a local user logging in to the given domain (nil for the Administration UI)
+// with their email and password, including the CAPTCHA the account may require, and returns the user. In case of error
+// an error responder is returned. It's to be called before a transaction is opened for the login itself (see
+// loginUser()): none of it needs one, while the CAPTCHA verification may take a remote call, and failures pause for a
+// random while, neither of which should keep a database connection busy
+func verifyLocalLogin(email, password string, domain *data.Domain, req *http.Request) (*data.User, *exmodels.Error) {
 	var host string
 	if domain != nil {
 		host = domain.Host
 	}
 
 	// Find the user
-	user, err := svc.Services.UserService(tx).FindUserByEmail(email)
+	user, err := svc.Services.UserService(nil).FindUserByEmail(email)
 	if errors.Is(err, svc.ErrNotFound) {
 		// No such user: record the attempt under the email it was made with, readable by superusers only
 		auditThrottled(
@@ -411,7 +417,7 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password string, domain *
 			},
 			intf.AuditOutcomeFailed)
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
-		return nil, nil, exmodels.ErrorInvalidCredentials
+		return nil, exmodels.ErrorInvalidCredentials
 	} else if err == nil && !user.IsLocal() {
 		auditThrottled(
 			nil,
@@ -419,29 +425,29 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password string, domain *
 			auditSelfEvent("auth.loginFailed", user, auditLoginFailedDetails("notLocal", host)),
 			intf.AuditOutcomeFailed)
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
-		return nil, nil, exmodels.ErrorInvalidCredentials
+		return nil, exmodels.ErrorInvalidCredentials
 	} else if err != nil {
-		return nil, nil, newError(err)
+		return nil, newError(err)
 	}
 
 	// An account that has had a number of failed attempts may require solving a CAPTCHA, before the password is even
 	// looked at. A missing or wrong solution doesn't count as a failed attempt. Attempts with an unknown email can't be
 	// counted, so they never get a challenge. That tells a known account from an unknown one, but so does signing up
 	if errm := Verifier.LoginCaptchaPassed(req, domain, user); errm != nil {
-		return nil, nil, errm
+		return nil, errm
 	}
 
 	// Verify the provided password
 	if !user.VerifyPassword(password) {
 		// Wrong password. Register the failed login attempt, locking the user out if they exhausted the allowed ones
-		// in the database, and outside the main transaction so that it survives its rollback
+		// in the database
 		lockedNow, err := svc.Services.UserService(nil).
 			RegisterLoginFailure(user, svc.Services.DynConfigService().GetInt(data.ConfigKeyAuthLoginLocalMaxAttempts))
 		if err != nil {
 			logger.Warningf("Failed to register a failed login attempt of user %s: %v", &user.ID, err)
 		}
 
-		// Record the attempt, and the lockout if it caused one, outside the main transaction too, and throttled
+		// Record the attempt, and the lockout if it caused one, throttled
 		d := auditLoginFailedDetails("wrongPassword", host)
 		d["attempts"] = user.FailedLoginAttempts
 		auditThrottled(nil, req, auditSelfEvent("auth.loginFailed", user, d), intf.AuditOutcomeFailed)
@@ -455,16 +461,11 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password string, domain *
 
 		// Pause for a random while
 		util.RandomSleep(util.WrongAuthDelayMin, util.WrongAuthDelayMax)
-		return nil, nil, exmodels.ErrorInvalidCredentials
+		return nil, exmodels.ErrorInvalidCredentials
 	}
 
-	// Verify the user can log in and create a new session
-	if us, errm := loginUser(tx, user, host, req); errm != nil {
-		return nil, nil, errm
-	} else {
-		// Succeeded
-		return user, us, nil
-	}
+	// Succeeded
+	return user, nil
 }
 
 // loginUser verifies the user is allowed to authenticate, logs the given user in, and returns a new user session. In

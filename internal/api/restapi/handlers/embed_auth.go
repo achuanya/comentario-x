@@ -23,20 +23,23 @@ func EmbedAuthLogin(params api_embed.EmbedAuthLoginParams) middleware.Responder 
 		return errm
 	}
 
+	// Check the user's credentials
+	user, errm := verifyLocalLogin(
+		data.EmailPtrToString(params.Body.Email),
+		conv.Value(params.Body.Password),
+		domain,
+		params.HTTPRequest)
+	if errm != nil {
+		return errm
+	}
+
 	// Log the user in
-	var user *data.User
 	var us *data.UserSession
 	var attr intf.AttrValues
 	var du *data.DomainUser
 	if errm := svc.Services.WithTxEx(func(tx *persistence.DatabaseTx) *exmodels.Error {
 		var e *exmodels.Error
-		if user, us, e = loginLocalUser(
-			tx,
-			data.EmailPtrToString(params.Body.Email),
-			conv.Value(params.Body.Password),
-			domain,
-			params.HTTPRequest,
-		); e != nil {
+		if us, e = loginUser(tx, user, domain.Host, params.HTTPRequest); e != nil {
 			return e
 		}
 
