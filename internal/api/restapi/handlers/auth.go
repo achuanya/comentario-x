@@ -434,10 +434,12 @@ func loginLocalUser(tx *persistence.DatabaseTx, email, password string, domain *
 	// Verify the provided password
 	if !user.VerifyPassword(password) {
 		// Wrong password. Register the failed login attempt, locking the user out if they exhausted the allowed ones
-		lockedNow := user.LoginFailed(svc.Services.DynConfigService().GetInt(data.ConfigKeyAuthLoginLocalMaxAttempts))
-
-		// Persist ignoring possible errors and outside the main transaction
-		_ = svc.Services.UserService(nil).UpdateLoginLocked(user)
+		// in the database, and outside the main transaction so that it survives its rollback
+		lockedNow, err := svc.Services.UserService(nil).
+			RegisterLoginFailure(user, svc.Services.DynConfigService().GetInt(data.ConfigKeyAuthLoginLocalMaxAttempts))
+		if err != nil {
+			logger.Warningf("Failed to register a failed login attempt of user %s: %v", &user.ID, err)
+		}
 
 		// Record the attempt, and the lockout if it caused one, outside the main transaction too, and throttled
 		d := auditLoginFailedDetails("wrongPassword", host)

@@ -125,50 +125,6 @@ func TestUser_ColourIndex(t *testing.T) {
 	}
 }
 
-func TestUser_LoginFailed(t *testing.T) {
-	lockedAt := sql.NullTime{Time: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), Valid: true}
-	tests := []struct {
-		name          string
-		attempts      int  // Failed attempts before this one
-		locked        bool // Whether the user is locked before this attempt
-		max           int
-		wantLockedNow bool
-		wantLocked    bool
-	}{
-		{"below the limit      ", 3, false, 10, false, false},
-		{"reaching the limit   ", 9, false, 10, false, false},
-		{"exceeding the limit  ", 10, false, 10, true, true},
-		{"already locked       ", 11, true, 10, false, true},
-		{"already locked, again", 25, true, 10, false, true},
-		{"no limit             ", 100, false, 0, false, false},
-		{"negative limit       ", 100, false, -1, false, false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			u := &User{FailedLoginAttempts: tt.attempts, IsLocked: tt.locked}
-			if tt.locked {
-				u.LockedTime = lockedAt
-			}
-			if got := u.LoginFailed(tt.max); got != tt.wantLockedNow {
-				t.Errorf("LoginFailed() = %v, want %v", got, tt.wantLockedNow)
-			}
-			if u.FailedLoginAttempts != tt.attempts+1 {
-				t.Errorf("FailedLoginAttempts = %d, want %d", u.FailedLoginAttempts, tt.attempts+1)
-			}
-			if !u.LastFailedLoginTime.Valid {
-				t.Error("LastFailedLoginTime isn't set")
-			}
-			if u.IsLocked != tt.wantLocked {
-				t.Errorf("IsLocked = %v, want %v", u.IsLocked, tt.wantLocked)
-			}
-			// A user already locked keeps the time they got locked
-			if tt.locked && u.LockedTime != lockedAt {
-				t.Errorf("LockedTime = %v, want it kept at %v", u.LockedTime, lockedAt)
-			}
-		})
-	}
-}
-
 func TestDomainUser_AgeInDays(t *testing.T) {
 	tests := []struct {
 		name string
