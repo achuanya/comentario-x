@@ -1,5 +1,5 @@
 import { Comment, Commenter, PageInfo, Principal, UserSettings, UUID } from './models';
-import { HttpClient, HttpClientError, HttpHeaders } from './http-client';
+import { HttpClient, HttpClientError, HttpHeaders, HttpRequestOptions } from './http-client';
 import { Utils } from './utils';
 import { CaptchaAction, CaptchaInfo, PowSolver } from './captcha';
 import { PowChallenge } from '../../shared/pow';
@@ -105,9 +105,6 @@ export class ApiService {
     /** Callback that gets invoked when an API error occurs. */
     private _onError?: (error: any) => void;
 
-    /** Whether a CAPTCHA error is going to be handled by solving a challenge and retrying, so it's not to be reported. */
-    private captchaRetryPending = false;
-
     constructor(
         private readonly baseUrl: string,
 
@@ -115,11 +112,7 @@ export class ApiService {
         this.httpClient = new HttpClient(
             baseUrl,
             () => this._onBeforeRequest?.(),
-            err => {
-                if (!this.captchaRetryPending || !ApiService.isCaptchaError(err)) {
-                    this._onError?.(err);
-                }
-            });
+            err => this._onError?.(err));
     }
 
     /**
@@ -249,7 +242,7 @@ export class ApiService {
         const r = await this.withCaptcha(
             domainId,
             'login',
-            headers => this.httpClient.post<ApiAuthLoginResponse>('embed/auth/login', {email, password, domainId}, headers));
+            options => this.httpClient.post<ApiAuthLoginResponse>('embed/auth/login', {email, password, domainId}, options));
         this.storeAuth(r.principal, r.sessionToken);
     }
 
@@ -259,7 +252,7 @@ export class ApiService {
      * @param domainId ID of the domain the commenter is signing in on.
      */
     async authLoginToken(token: string, domainId: string): Promise<void> {
-        const r = await this.httpClient.put<ApiAuthLoginResponse>('embed/auth/login/token', {domainId}, {Authorization: `Bearer ${token}`});
+        const r = await this.httpClient.put<ApiAuthLoginResponse>('embed/auth/login/token', {domainId}, {headers: {Authorization: `Bearer ${token}`}});
         this.storeAuth(r.principal, r.sessionToken);
     }
 
@@ -309,7 +302,7 @@ export class ApiService {
         const r = await this.withCaptcha(
             domainId,
             'signup',
-            headers => this.httpClient.post<ApiAuthSignupResponse>('embed/auth/signup', {domainId, email, name, password, websiteUrl, url}, headers));
+            options => this.httpClient.post<ApiAuthSignupResponse>('embed/auth/signup', {domainId, email, name, password, websiteUrl, url}, options));
         return r.isConfirmed;
     }
 
@@ -377,10 +370,10 @@ export class ApiService {
      * @param markdown Comment text in the Markdown format.
      */
     async commentNew(domainId: UUID, path: string, unregistered: boolean, authorName: string | undefined, parentId: UUID | undefined, markdown: string): Promise<ApiCommentNewResponse> {
-        const submit = (headers?: HttpHeaders) => this.httpClient.put<ApiCommentNewResponse>(
+        const submit = (options?: HttpRequestOptions) => this.httpClient.put<ApiCommentNewResponse>(
             'embed/comments',
             {domainId, path, unregistered, authorName, parentId, markdown},
-            this.addAuth(headers));
+            this.addAuth(options));
 
         // Only an unregistered comment may require a CAPTCHA
         return unregistered ? this.withCaptcha(domainId, 'unregisteredComment', submit) : submit();
@@ -442,16 +435,16 @@ export class ApiService {
     }
 
     /**
-     * Add the user session auth header to the provided headers, but only if there's a user session.
-     * @param headers Headers to amend.
+     * Return the given request options with the user session auth header added to their headers, but only if there's a
+     * user session.
+     * @param options Request options to amend.
      * @private
      */
-    private addAuth(headers?: HttpHeaders): HttpHeaders {
-        const h = headers || {};
-        if (this.userSessionToken && this.userSessionToken !== ApiService.AnonymousUserSessionToken) {
-            h['X-User-Session'] = this.userSessionToken;
+    private addAuth(options?: HttpRequestOptions): HttpRequestOptions {
+        if (!this.userSessionToken || this.userSessionToken === ApiService.AnonymousUserSessionToken) {
+            return options ?? {};
         }
-        return h;
+        return {...options, headers: {...options?.headers, 'X-User-Session': this.userSessionToken}};
     }
 
     /**
@@ -460,32 +453,30 @@ export class ApiService {
      * a challenge of the provider the server names is solved, and the request is run once more.
      * @param domainId ID of the current domain.
      * @param action Action the request performs.
-     * @param run Function running the request with the given additional headers.
+     * @param run Function running the request with the given request options.
      * @private
      */
-    private async withCaptcha<T>(domainId: UUID, action: CaptchaAction, run: (headers: HttpHeaders) => Promise<T>): Promise<T> {
+    private async withCaptcha<T>(domainId: UUID, action: CaptchaAction, run: (options: HttpRequestOptions) => Promise<T>): Promise<T> {
         // Solve a challenge upfront if the action is known to require one
-        let headers: HttpHeaders = {};
+        let headers: HttpHeaders | undefined;
         if (this.captcha?.actions.includes(action)) {
             headers = await this.solveCaptcha(domainId, action);
         }
 
-        // Run the request, holding back a CAPTCHA error: it gets another chance below
+        // Run the request, holding back a CAPTCHA error, which only this request's failure can be: it gets another
+        // chance below
         let demanded: CaptchaInfo | undefined;
-        this.captchaRetryPending = true;
         try {
-            return await run(headers);
+            return await run({headers, silentError: e => ApiService.isCaptchaError(e)});
         } catch (e) {
             if (!ApiService.isCaptchaError(e)) {
                 throw e;
             }
             demanded = ApiService.demandedCaptcha(e);
-        } finally {
-            this.captchaRetryPending = false;
         }
 
         // The server wants a (new) solution: solve a challenge and retry once
-        return run(await this.solveCaptcha(domainId, action, demanded));
+        return run({headers: await this.solveCaptcha(domainId, action, demanded)});
     }
 
     /**

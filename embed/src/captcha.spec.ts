@@ -2,7 +2,7 @@ import { createHash } from 'crypto';
 import { PowSolver, WidgetCaptcha } from './captcha';
 import { PowChallenge, powSolveRange } from '../../shared/pow';
 import { ApiService } from './api';
-import { HttpClientError } from './http-client';
+import { HttpClient, HttpClientError } from './http-client';
 
 /** Return the hex-encoded SHA-256 hash of the given string, computed by Node. */
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -62,14 +62,14 @@ describe('ApiService CAPTCHA handling', () => {
         const api = new ApiService('http://localhost/api');
         const onError = jest.fn();
         api.onError = onError;
-        const http = (api as any).httpClient;
+        const http: HttpClient = (api as any).httpClient;
         const puts: any[] = [];
-        const put = jest.spyOn(http, 'put').mockImplementation((_path, _body, headers) => {
-            puts.push(headers);
+        const put = jest.spyOn(http, 'put').mockImplementation((_path, _body, options) => {
+            puts.push(options?.headers ?? {});
             const r = putResults.shift();
             if (r instanceof HttpClientError) {
                 // Mimic the HTTP client, which reports the error before rejecting
-                (http as any).onError(r);
+                (http as any).reportError(r, options);
                 return Promise.reject(r);
             }
             return Promise.resolve(r);
@@ -157,13 +157,13 @@ describe('ApiService CAPTCHA handling', () => {
         const onError = jest.fn();
         api.onError = onError;
         api.captcha = {provider: 'pow', actions: ['unregisteredComment']};
-        const http = (api as any).httpClient;
+        const http: HttpClient = (api as any).httpClient;
         const posts: any[] = [];
-        jest.spyOn(http, 'post').mockImplementation((_path, _body, headers) => {
-            posts.push(headers);
+        jest.spyOn(http, 'post').mockImplementation((_path, _body, options) => {
+            posts.push(options?.headers ?? {});
             if (posts.length === 1) {
                 const e = new HttpClientError(403, 'Forbidden', JSON.stringify({id: 'captcha-required', details: '{"provider":"turnstile","siteKey":"site"}'}));
-                (http as any).onError(e);
+                (http as any).reportError(e, options);
                 return Promise.reject(e);
             }
             return Promise.resolve({principal: {id: 'u'}, sessionToken: 'tok'});
@@ -178,6 +178,82 @@ describe('ApiService CAPTCHA handling', () => {
         expect(solver).toHaveBeenCalledWith({provider: 'turnstile', siteKey: 'site', actions: []}, 'login');
         expect(posts[1]['X-Comentario-Captcha']).toBe('solved');
         expect(onError).not.toHaveBeenCalled();
+    });
+
+    describe('with overlapping requests', () => {
+
+        /** A put the test settles by hand, reporting a failure the way the HTTP client does. */
+        interface PendingPut {
+            headers: any;
+            resolve: (r: any) => void;
+            reject: (e: HttpClientError) => void;
+        }
+
+        /** Create an API service whose puts stay pending until the test settles them. */
+        const setupPending = () => {
+            const api = new ApiService('http://localhost/api');
+            const onError = jest.fn();
+            api.onError = onError;
+            const http: HttpClient = (api as any).httpClient;
+            const puts: PendingPut[] = [];
+            jest.spyOn(http, 'put').mockImplementation((_path, _body, options) => new Promise((resolve, reject) =>
+                puts.push({
+                    headers: options?.headers ?? {},
+                    resolve,
+                    reject: e => {
+                        (http as any).reportError(e, options);
+                        reject(e);
+                    },
+                })));
+            jest.spyOn(http, 'get').mockResolvedValue(challengeFor(3, 10));
+            return {api, onError, puts};
+        };
+
+        /** Wait until the given number of puts has been issued. */
+        const putsIssued = async (puts: PendingPut[], n: number) => {
+            for (let i = 0; i < 100 && puts.length < n; i++) {
+                await new Promise(r => setTimeout(r, 0));
+            }
+            expect(puts.length).toBe(n);
+        };
+
+        it('keeps the CAPTCHA error of each first attempt unreported', async () => {
+            const {api, onError, puts} = setupPending();
+            const a = api.commentNew(domainId, '/', true, undefined, undefined, 'A');
+            const b = api.commentNew(domainId, '/', true, undefined, undefined, 'B');
+            await putsIssued(puts, 2);
+
+            // A's server asks for a solution, and A retries and succeeds, all while B's first attempt is under way
+            puts[0].reject(captchaError('captcha-required'));
+            await putsIssued(puts, 3);
+            puts[2].resolve({comment: {id: 'a'}, commenter: {}});
+            expect((await a).comment.id).toBe('a');
+
+            // B's server asks for a solution only now: that goes unreported too
+            puts[1].reject(captchaError('captcha-required'));
+            await putsIssued(puts, 4);
+            expect(puts[3].headers['X-Comentario-Captcha']).toBeDefined();
+            puts[3].resolve({comment: {id: 'b'}, commenter: {}});
+            expect((await b).comment.id).toBe('b');
+            expect(onError).not.toHaveBeenCalled();
+        });
+
+        it('reports a CAPTCHA error of another request while a first attempt is under way', async () => {
+            const {api, onError, puts} = setupPending();
+            const a = api.commentNew(domainId, '/', true, undefined, undefined, 'A');
+            const other = api.commentNew(domainId, '/', false, undefined, undefined, 'Other');
+            await putsIssued(puts, 2);
+
+            // The other request isn't run to be retried, so its CAPTCHA error is reported
+            const err = captchaError('captcha-failed');
+            puts[1].reject(err);
+            await expect(other).rejects.toBe(err);
+            expect(onError).toHaveBeenCalledTimes(1);
+            expect(onError).toHaveBeenCalledWith(err);
+
+            puts[0].resolve({comment: {id: 'a'}, commenter: {}});
+            await a;
+        });
     });
 
     it('reports other errors without retrying', async () => {

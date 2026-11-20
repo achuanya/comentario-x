@@ -10,6 +10,14 @@ export class HttpClientError {
 
 export type HttpHeaders = Record<string, string>;
 
+/** Options of a single request. */
+export interface HttpRequestOptions {
+    /** Additional headers to send. */
+    headers?: HttpHeaders;
+    /** Predicate telling whether a failure of the request is not to be reported via the client's error callback. */
+    silentError?: (error: any) => boolean;
+}
+
 export class HttpClient {
 
     constructor(
@@ -25,39 +33,39 @@ export class HttpClient {
      * Run an HTTP DELETE request to the given endpoint.
      * @param path Endpoint path, relative to the client's baseURl.
      * @param body Optional request body.
-     * @param headers Optional additional headers.
+     * @param options Optional request options.
      */
-    delete<T>(path: string, body?: any, headers?: HttpHeaders): Promise<T> {
-        return this.request<T>('DELETE', path, body, headers);
+    delete<T>(path: string, body?: any, options?: HttpRequestOptions): Promise<T> {
+        return this.request<T>('DELETE', path, body, options);
     }
 
     /**
      * Run an HTTP GET request to the given endpoint.
      * @param path Endpoint path, relative to the client's baseURl.
-     * @param headers Optional additional headers.
+     * @param options Optional request options.
      */
-    get<T>(path: string, headers?: HttpHeaders): Promise<T> {
-        return this.request<T>('GET', path, undefined, headers);
+    get<T>(path: string, options?: HttpRequestOptions): Promise<T> {
+        return this.request<T>('GET', path, undefined, options);
     }
 
     /**
      * Run an HTTP POST request to the given endpoint.
      * @param path Endpoint path, relative to the client's baseURl.
      * @param body Optional request body.
-     * @param headers Optional additional headers.
+     * @param options Optional request options.
      */
-    post<T>(path: string, body?: any, headers?: HttpHeaders): Promise<T> {
-        return this.request<T>('POST', path, body, headers);
+    post<T>(path: string, body?: any, options?: HttpRequestOptions): Promise<T> {
+        return this.request<T>('POST', path, body, options);
     }
 
     /**
      * Run an HTTP PUT request to the given endpoint.
      * @param path Endpoint path, relative to the client's baseURl.
      * @param body Optional request body.
-     * @param headers Optional additional headers.
+     * @param options Optional request options.
      */
-    put<T>(path: string, body?: any, headers?: HttpHeaders): Promise<T> {
-        return this.request<T>('PUT', path, body, headers);
+    put<T>(path: string, body?: any, options?: HttpRequestOptions): Promise<T> {
+        return this.request<T>('PUT', path, body, options);
     }
 
     /**
@@ -68,7 +76,17 @@ export class HttpClient {
         return Utils.joinUrl(this.baseUrl, path);
     }
 
-    private request<T>(method: 'DELETE' | 'GET' | 'POST' | 'PUT', path: string, body?: any, headers?: HttpHeaders): Promise<T> {
+    /**
+     * Run the error callback, if any, for the given failure of a request with the given options, unless the options
+     * tell to keep it silent.
+     */
+    private reportError(error: any, options?: HttpRequestOptions) {
+        if (!options?.silentError?.(error)) {
+            this.onError?.(error);
+        }
+    }
+
+    private request<T>(method: 'DELETE' | 'GET' | 'POST' | 'PUT', path: string, body?: any, options?: HttpRequestOptions): Promise<T> {
         // Run the before callback, if any
         this.onBeforeRequest?.();
 
@@ -83,15 +101,15 @@ export class HttpClient {
                 }
 
                 // Add necessary headers
-                if (headers) {
-                    Object.entries(headers).forEach(([k, v]) => req.setRequestHeader(k, v as string));
+                if (options?.headers) {
+                    Object.entries(options.headers).forEach(([k, v]) => req.setRequestHeader(k, v as string));
                 }
 
                 // Resolve or reject the promise on load, based on the return status
                 const handleError = () => {
                     const e = new HttpClientError(req.status, req.statusText, req.response);
                     // Run the error callback, if any
-                    this.onError?.(e);
+                    this.reportError(e, options);
                     // Reject the promise
                     reject(e);
                 };
@@ -121,7 +139,7 @@ export class HttpClient {
 
             } catch (e) {
                 // Run the error callback, if any
-                this.onError?.(e);
+                this.reportError(e, options);
                 // Reject the promise on any failure
                 reject(e);
             }
