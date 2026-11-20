@@ -109,7 +109,7 @@ func (v *verifier) CaptchaPassed(r *http.Request, domain *data.Domain, action sv
 	errm := captchaVerify(r, domain, action, func(details data.AuditDetails) *svc.AuditEvent {
 		return svc.AuditDomainEvent("captcha.failed", domain, details)
 	})
-	if failOpen && errm == exmodels.ErrorCaptchaUnavailable {
+	if failOpen && errm.Matches(exmodels.ErrorCaptchaUnavailable) {
 		return true, nil
 	}
 	return false, errm
@@ -136,7 +136,7 @@ func (v *verifier) LoginCaptchaPassed(r *http.Request, domain *data.Domain, user
 	// Fail open when the provider is unavailable: the failed attempts only reset on a successful login, so failing
 	// closed would keep every account past the threshold, superusers who could fix the CAPTCHA included, out until the
 	// provider is back. Logging in creates nothing, and the lockout still limits password guessing meanwhile
-	if errm == exmodels.ErrorCaptchaUnavailable {
+	if errm.Matches(exmodels.ErrorCaptchaUnavailable) {
 		return nil
 	}
 	return errm
@@ -157,7 +157,7 @@ func captchaErrorDetails(p *svc.CaptchaPolicy) string {
 
 // captchaVerify verifies the CAPTCHA solution carried by the request, if the given action on the given domain (nil for
 // the Administration UI) requires one. A failure is recorded as the event made by auditEvent, given the details. If
-// the provider is unavailable, it returns exmodels.ErrorCaptchaUnavailable itself, without details
+// the provider is unavailable, it returns an exmodels.ErrorCaptchaUnavailable
 func captchaVerify(r *http.Request, domain *data.Domain, action svc.CaptchaAction, auditEvent func(data.AuditDetails) *svc.AuditEvent) *exmodels.Error {
 	p, err := svc.Services.CaptchaService().Verify(r, domain, action)
 	var failed *svc.CaptchaFailedError

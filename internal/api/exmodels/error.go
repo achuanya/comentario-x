@@ -29,6 +29,13 @@ func (e *Error) Error() error {
 	return errors.New(e.String())
 }
 
+// Matches returns whether this error is of the same kind as the given one, i.e. both are non-nil and have the same ID,
+// regardless of their details and status. Use it rather than comparing pointers, as WithDetails() and the like return a
+// copy of a predefined error
+func (e *Error) Matches(other *Error) bool {
+	return e != nil && other != nil && e.ID == other.ID
+}
+
 // StatusCode returns the HTTP status code the error is responded with, blaming it on the client unless set otherwise
 func (e *Error) StatusCode() int {
 	if e.Status == 0 {
