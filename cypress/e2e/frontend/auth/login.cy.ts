@@ -153,8 +153,25 @@ context('Login', () => {
             }
             cy.get('@challenge.all').should('have.length', 0);
 
-            // The correct password now takes a solution: the server's request for one goes unreported
-            cy.login(USERS.ace, {goTo: false});
+            // Hold up the retry with a solution, as its success leaves the page, taking any error notice along
+            let retried = false;
+            cy.intercept('POST', '/api/auth/login', req => {
+                if (req.headers['x-comentario-captcha']) {
+                    retried = true;
+                    req.on('response', res => { res.setDelay(2000); });
+                }
+            });
+
+            // The correct password now takes a solution: the server's request for one goes unreported. By the time the
+            // retry is sent, the error has been through the error handling, and the page is still there to show a notice
+            cy.get('#email')   .setValue(USERS.ace.email);
+            cy.get('#password').setValue(USERS.ace.password);
+            cy.get('button[type=submit]').click();
+            cy.wrap(null).should(() => expect(retried).true);
+            cy.document().then(doc => expect(Array.from(doc.querySelectorAll('app-notice .message-id'), el => el.textContent))
+                .not.include('captcha-required'));
+            cy.isLoggedIn();
+            cy.isAt(PATHS.manage.dashboard);
             cy.get('@login.all').then(calls => {
                 const [first, second] = (calls as unknown as any[]).slice(-2);
                 expect(first.response.body.id).eq('captcha-required');
@@ -162,7 +179,6 @@ context('Login', () => {
                 expect(second.response.statusCode).eq(200);
             });
             cy.get('@challenge').its('request.url').should('contain', 'action=login');
-            cy.contains('app-notice .message-id', 'captcha-required').should('not.exist');
         });
 
         it('renders a visible challenge the server asks for', () => {

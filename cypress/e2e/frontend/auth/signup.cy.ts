@@ -179,6 +179,37 @@ context('Signup', () => {
                 cy.isAt(PATHS.auth.login);
             });
 
+            it('solves proof of work the server unexpectedly asks for, without reporting it', () => {
+                // The page loads without a CAPTCHA, which gets turned on behind its back
+                reload();
+                cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaProvider]: 'pow'});
+                cy.intercept('GET', '/api/auth/captcha/challenge*').as('challenge');
+                // Hold up the retry, as its success leaves the page, taking any error notice along
+                let retried = false;
+                let calls = 0;
+                cy.intercept('POST', '/api/auth/profile', req => {
+                    if (++calls > 1) {
+                        retried = true;
+                        req.on('response', res => { res.setDelay(2000); });
+                    }
+                });
+
+                // The server's request for a solution goes unreported
+                signup({email: 'robot@example.com', name: 'Robot', password: 'Passw0rd'});
+                cy.wait('@signup').its('response.body.id').should('eq', 'captcha-required');
+                cy.wait('@challenge').its('request.url').should('contain', 'action=signup');
+                // By the time the retry is sent, the error has been through the error handling, and the retry's response is
+                // held up, so the page is still there to show a notice
+                cy.wrap(null).should(() => expect(retried).true);
+                cy.document().then(doc => expect(Array.from(doc.querySelectorAll('app-notice .message-id'), el => el.textContent))
+                    .not.include('captcha-required'));
+                cy.wait('@signup').then(({request, response}) => {
+                    expect(request.headers['x-comentario-captcha']).not.to.be.undefined;
+                    expect(response.statusCode).eq(200);
+                });
+                cy.isAt(PATHS.auth.login);
+            });
+
             it('shows an error when the solution is refused', () => {
                 cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaProvider]: 'pow'});
                 cy.intercept('POST', '/api/auth/profile', req => req.headers['x-comentario-captcha'] = 'garbage');

@@ -48,7 +48,8 @@ export class ForgotPasswordComponent {
     async submit(form: FieldTree<ReturnType<typeof this.forgotPasswordModel>>) {
         // Submit the reset request, solving a CAPTCHA if required
         try {
-            await this.submitting.run(this.captcha().run(captcha => this.api.authPwdResetSendEmail(form().value(), captcha)));
+            await this.submitting.run(this.captcha().run((captcha, context) =>
+                this.api.authPwdResetSendEmail(form().value(), captcha, undefined, undefined, {context})));
         } catch (e) {
             // The user has to solve the challenge first, which the CAPTCHA component tells them
             if (e instanceof CaptchaNotSolvedError) {

@@ -81,7 +81,8 @@ export class SignupComponent {
         // Submit the form, solving a CAPTCHA if required
         let r: Principal;
         try {
-            r = await this.submitting.run(this.captcha().run(captcha => this.api.authSignup(form().value(), captcha)));
+            r = await this.submitting.run(this.captcha().run((captcha, context) =>
+                this.api.authSignup(form().value(), captcha, undefined, undefined, {context})));
         } catch (e) {
             // The user has to solve the challenge first, which the CAPTCHA component tells them
             if (e instanceof CaptchaNotSolvedError) {
