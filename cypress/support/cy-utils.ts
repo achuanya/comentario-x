@@ -223,7 +223,6 @@ export enum DomainConfigKey {
     embedOriginsAllowed        = 'embed.origins.allowed',
     captchaUnregistered        = 'captcha.unregistered',
     captchaSignup              = 'captcha.signup',
-    captchaLoginAfterFailures  = 'captcha.login.afterFailures',
 }
 
 export const DomainConfigItemDatatypes: Record<DomainConfigKey, 'bool' | 'int' | 'string'> = {
@@ -248,7 +247,6 @@ export const DomainConfigItemDatatypes: Record<DomainConfigKey, 'bool' | 'int' |
     [DomainConfigKey.embedOriginsAllowed]:        'string',
     [DomainConfigKey.captchaUnregistered]:        'bool',
     [DomainConfigKey.captchaSignup]:              'bool',
-    [DomainConfigKey.captchaLoginAfterFailures]:  'int',
 };
 
 /** Instance dynamic config item keys. */
@@ -288,7 +286,6 @@ export enum InstanceConfigKey {
     domainDefaultsEmbedOriginsAllowed        = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.embedOriginsAllowed,
     domainDefaultsCaptchaUnregistered        = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.captchaUnregistered,
     domainDefaultsCaptchaSignup              = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.captchaSignup,
-    domainDefaultsCaptchaLoginAfterFailures  = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.captchaLoginAfterFailures,
 }
 
 /** Predefined domains, declared in "creation order", i.e. ordered by ts_created. */

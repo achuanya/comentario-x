@@ -123,7 +123,7 @@ func (v *verifier) InstanceCaptchaPassed(r *http.Request, action svc.CaptchaActi
 
 func (v *verifier) LoginCaptchaPassed(r *http.Request, domain *data.Domain, user *data.User) *exmodels.Error {
 	// Only challenge an account that has had enough failed attempts
-	if !svc.Services.CaptchaService().LoginNeedsCaptcha(domain, user.FailedLoginAttempts) {
+	if !svc.Services.CaptchaService().LoginNeedsCaptcha(user.FailedLoginAttempts) {
 		return nil
 	}
 	errm := captchaVerify(r, domain, svc.CaptchaActionLogin, func(details data.AuditDetails) *svc.AuditEvent {

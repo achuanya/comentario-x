@@ -12,7 +12,7 @@ tags:
 seeAlso:
     - /configuration/backend/dynamic/domain.defaults.captcha.unregistered
     - /configuration/backend/dynamic/domain.defaults.captcha.signup
-    - /configuration/backend/dynamic/domain.defaults.captcha.login.afterfailures
+    - /configuration/backend/dynamic/auth.captcha.login.afterfailures
     - /configuration/backend/dynamic/auth.captcha.provider
     - /configuration/backend/secrets
 ---

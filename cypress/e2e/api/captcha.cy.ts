@@ -152,6 +152,15 @@ context('CAPTCHA', () => {
 
         it('accepts a signup without a solution', () =>
             signup().its('status').should('eq', 200));
+
+        it('requires a proof-of-work solution for login once the account has had enough failed attempts', () => {
+            failLogins(2);
+            challenge('login').its('status').should('eq', 200);
+            login(USERS.commenterOne.password).its('status').should('eq', 200);
+            failLogins(3);
+            login(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required'));
+            solve('login').then(token => login(USERS.commenterOne.password, token).its('status').should('eq', 200));
+        });
     });
 
     context('when proof of work is enabled', () => {
@@ -344,16 +353,29 @@ context('CAPTCHA', () => {
             });
 
             it('follows the configured number of failed attempts', () => {
-                cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.captchaLoginAfterFailures]: 1});
+                cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaLoginAfterFailures]: 1});
                 failLogins(1);
                 login(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required'));
             });
 
-            it('requires no solution when switched off for the domain', () => {
-                cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.captchaLoginAfterFailures]: 0});
+            it('requires no solution when switched off for the instance', () => {
+                cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaLoginAfterFailures]: 0});
                 failLogins(5);
                 login(USERS.commenterOne.password).its('status').should('eq', 200);
                 challenge('login').its('body.id').should('eq', 'feature-disabled');
+            });
+
+            it('requires a solution in the Administration UI, too, which has no provider', () => {
+                failLogins(3);
+                adminLogin(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required'));
+                adminSolve('login').then(token => adminLogin(USERS.commenterOne.password, token).its('status').should('eq', 200));
+            });
+
+            it('keeps requiring a solution once the extension is disabled', () => {
+                failLogins(3);
+                cy.backendUpdateDomainExtensions(DOMAIN_ID, []);
+                login(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required'));
+                solve('login').then(token => login(USERS.commenterOne.password, token).its('status').should('eq', 200));
             });
 
             it('isn\'t listed in page info', () => {
@@ -531,6 +553,12 @@ context('CAPTCHA', () => {
             adminChallenge('signup').its('body.id').should('eq', 'feature-disabled');
             adminSignup().its('status').should('eq', 200);
             adminPwdReset().its('status').should('eq', 204);
+        });
+
+        it('requires proof of work for login after failed attempts by default', () => {
+            Cypress._.times(3, () => adminLogin('wrong').its('status').should('eq', 401));
+            adminLogin(USERS.commenterOne.password).then(r => expectCaptchaError(r, 'captcha-required'));
+            adminSolve('login').then(token => adminLogin(USERS.commenterOne.password, token).its('status').should('eq', 200));
         });
 
         context('with proof of work', () => {

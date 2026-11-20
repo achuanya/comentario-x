@@ -51,7 +51,6 @@ describe('DynConfigItemNamePipe', () => {
         {in: 'domain.defaults.embed.origins.allowed',          want: 'Allowed origins for embedded Comentario'},
         {in: 'domain.defaults.captcha.unregistered',           want: 'Require a CAPTCHA for unregistered comments'},
         {in: 'domain.defaults.captcha.signup',                 want: 'Require a CAPTCHA for commenter registration'},
-        {in: 'domain.defaults.captcha.login.afterFailures',    want: 'Failed commenter login attempts before a CAPTCHA is required'},
         // Domain settings
         {in: 'comments.deletion.author',                       want: 'Allow comment authors to delete comments'},
         {in: 'comments.deletion.moderator',                    want: 'Allow moderators to delete comments'},
@@ -74,7 +73,6 @@ describe('DynConfigItemNamePipe', () => {
         {in: 'embed.origins.allowed',                          want: 'Allowed origins for embedded Comentario'},
         {in: 'captcha.unregistered',                           want: 'Require a CAPTCHA for unregistered comments'},
         {in: 'captcha.signup',                                 want: 'Require a CAPTCHA for commenter registration'},
-        {in: 'captcha.login.afterFailures',                    want: 'Failed commenter login attempts before a CAPTCHA is required'},
     ]
         .forEach(test =>
             it(`transforms '${test.in}' into '${test.want}'`, () =>

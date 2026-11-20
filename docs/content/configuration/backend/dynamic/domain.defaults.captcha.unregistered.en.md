@@ -9,7 +9,7 @@ tags:
 seeAlso:
     - /configuration/frontend/domain/extensions
     - domain.defaults.captcha.signup
-    - domain.defaults.captcha.login.afterfailures
+    - auth.captcha.login.afterfailures
 ---
 
 This [dynamic configuration](/configuration/backend/dynamic) parameter controls whether submitting a comment [without registration](/configuration/frontend/domain/authentication) requires solving a CAPTCHA challenge.

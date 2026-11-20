@@ -19,14 +19,16 @@ Options:
   -G  skip OpenAPI code generation
   -d  enable DB debug logging
   -h  show usage info and exit
+  -s  secrets file to use (instead of secrets.postgres.yaml)
 EOF
     exit 0
 }
 
 # Parse the command line
-declare -i do_build=1 do_db=1 do_e2e=1 do_gen=1
+declare -i do_build=1 do_db=1 do_e2e=1 do_gen=1 stock_secrets=1
 comentario_args=
-args=$(getopt -o BDEGdh -- "$@")
+secrets="$root_dir/resources/k8s/secrets.postgres.yaml"
+args=$(getopt -o BDEGdhs: -- "$@")
 [[ $? -ne 0 ]] && usage
 eval set -- $args
 for i; do
@@ -54,12 +56,31 @@ for i; do
         -h)
             usage
             ;;
+        -s)
+            secrets="$2"
+            stock_secrets=0
+            shift 2
+            ;;
         --)
             shift;
             break
             ;;
     esac
 done
+
+# Check the secrets file exists before going any further
+if [[ ! -f "$secrets" ]]; then
+    echo "Secrets file $secrets doesn't exist" >&2
+    exit 1
+fi
+echo "Using secrets file: $secrets"
+
+# The stock file names the database host as the CI service, "postgres": point it at the one docker compose publishes
+# locally instead, unless set otherwise. Environment variables take precedence over the secrets file
+if ((stock_secrets)); then
+    export COMENTARIO_POSTGRES_HOST="${COMENTARIO_POSTGRES_HOST:-localhost}"
+    echo "Using database host: $COMENTARIO_POSTGRES_HOST"
+fi
 
 # Make sure destination dir exists
 mkdir -p "$build_dir"
@@ -89,11 +110,6 @@ if ((do_db)); then
     # Remove any SQLite DB
     rm -f "$build_dir/comentario.sqlite"
 fi
-
-# Use the (local) ~secrets.yaml file if it's present, otherwise the "stock" secrets.postgres.yaml
-secrets="$root_dir/resources/k8s/~secrets.yaml"
-[[ ! -f "$secrets" ]] && secrets="$root_dir/resources/k8s/secrets.postgres.yaml"
-echo "Using secrets file: $secrets"
 
 # Start the backend
 ((do_e2e)) && comentario_args="$comentario_args --dev.e2e" && echo "e2e console: http://localhost:8080/e2e/"

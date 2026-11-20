@@ -28,7 +28,6 @@ export enum DomainConfigItemKey {
     embedOriginsAllowed        = 'embed.origins.allowed',
     captchaUnregistered        = 'captcha.unregistered',
     captchaSignup              = 'captcha.signup',
-    captchaLoginAfterFailures  = 'captcha.login.afterFailures',
 }
 
 /** Instance dynamic config item keys. */
@@ -68,7 +67,6 @@ export enum InstanceConfigItemKey {
     domainDefaultsEmbedOriginsAllowed        = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.embedOriginsAllowed,
     domainDefaultsCaptchaUnregistered        = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.captchaUnregistered,
     domainDefaultsCaptchaSignup              = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.captchaSignup,
-    domainDefaultsCaptchaLoginAfterFailures  = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.captchaLoginAfterFailures,
 }
 
 /**

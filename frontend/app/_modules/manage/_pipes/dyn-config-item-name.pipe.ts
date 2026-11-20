@@ -42,7 +42,6 @@ export class DynConfigItemNamePipe implements PipeTransform {
         [InstanceConfigItemKey.domainDefaultsEmbedOriginsAllowed]:        $localize`Allowed origins for embedded Comentario`,
         [InstanceConfigItemKey.domainDefaultsCaptchaUnregistered]:        $localize`Require a CAPTCHA for unregistered comments`,
         [InstanceConfigItemKey.domainDefaultsCaptchaSignup]:              $localize`Require a CAPTCHA for commenter registration`,
-        [InstanceConfigItemKey.domainDefaultsCaptchaLoginAfterFailures]:  $localize`Failed commenter login attempts before a CAPTCHA is required`,
     };
 
     transform(key: string | null | undefined): string {

@@ -12,7 +12,7 @@ tags:
 seeAlso:
     - /configuration/backend/dynamic/domain.defaults.captcha.unregistered
     - /configuration/backend/dynamic/domain.defaults.captcha.signup
-    - /configuration/backend/dynamic/domain.defaults.captcha.login.afterfailures
+    - /configuration/backend/dynamic/auth.captcha.login.afterfailures
     - /configuration/backend/secrets
 ---
 
@@ -34,7 +34,7 @@ Which actions require a solution is set in the domain configuration:
 
 * [Commenting without registration](/configuration/backend/dynamic/domain.defaults.captcha.unregistered)
 * [Commenter registration](/configuration/backend/dynamic/domain.defaults.captcha.signup)
-* [Commenter login](/configuration/backend/dynamic/domain.defaults.captcha.login.afterfailures), once the account has had a number of failed attempts
+* [Commenter login](/configuration/backend/dynamic/auth.captcha.login.afterfailures), once the account has had a number of failed attempts. This one is set instance-wide, and applies even to domains without the extension
 
 All of them are on by default, so enabling the extension is all it takes to protect the domain.
 

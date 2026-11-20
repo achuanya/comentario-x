@@ -178,7 +178,6 @@ context('Config Manager', () => {
                     ['New commenters must confirm their email',             'No'],
                     ['New users must confirm their email',                  'Yes'],
                     ['Enable registration of new users',                    'Yes'],
-                    ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                     ['Require a CAPTCHA for commenter registration',        'Yes'],
                     ['Require a CAPTCHA for unregistered comments',         'Yes'],
                     ['Show login dialog for unauthenticated users',         'Yes'],
@@ -221,9 +220,7 @@ context('Config Manager', () => {
             cy.contains('app-dynamic-config a', 'Edit').click();
             cy.get('app-config-edit').as('configEdit');
             cy.get('@configEdit').find('#auth_captcha_passwordReset')                    .should('be.checked')    .clickLabel().should('not.be.checked');
-            cy.get('@configEdit').find('#auth_captcha_provider')                         .should('have.value', 'none')
-                .find('option').then(opts => expect(Cypress.$.map(opts, o => o.innerText)).deep.eq(
-                    ['None', 'Proof of work (built in)', 'Cloudflare Turnstile', 'hCaptcha', 'Google reCAPTCHA v3']));
+            cy.get('@configEdit').find('#auth_captcha_provider').texts('option')         .should('arrayMatch', ['None', 'Proof of work (built in)', 'Cloudflare Turnstile', 'hCaptcha', 'Google reCAPTCHA v3']);
             cy.get('@configEdit').find('#auth_captcha_provider')                         .select('Proof of work (built in)').should('have.value', 'pow');
             cy.get('@configEdit').find('#auth_emailUpdate_enabled')                      .should('not.be.checked').clickLabel().should('be.checked');
             cy.get('@configEdit').find('#auth_login_local_maxAttempts')                  .should('have.value', '5').setValue('42');
@@ -276,7 +273,6 @@ context('Config Manager', () => {
                     ['New commenters must confirm their email',             'Yes'],
                     ['New users must confirm their email',                  'No'],
                     ['Enable registration of new users',                    'No'],
-                    ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                     ['Require a CAPTCHA for commenter registration',        'Yes'],
                     ['Require a CAPTCHA for unregistered comments',         'Yes'],
                     ['Show login dialog for unauthenticated users',         'No'],
@@ -323,7 +319,6 @@ context('Config Manager', () => {
                     ['New commenters must confirm their email',             'Yes'],
                     ['New users must confirm their email',                  'Yes'],
                     ['Enable registration of new users',                    'Yes'],
-                    ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                     ['Require a CAPTCHA for commenter registration',        'Yes'],
                     ['Require a CAPTCHA for unregistered comments',         'Yes'],
                     ['Show login dialog for unauthenticated users',         'Yes'],
@@ -399,7 +394,6 @@ context('Config Manager', () => {
                     ['New commenters must confirm their email',             'No'],
                     ['New users must confirm their email',                  'No'],
                     ['Enable registration of new users',                    'No'],
-                    ['Failed commenter login attempts before a CAPTCHA is required', '3'],
                     ['Require a CAPTCHA for commenter registration',        'Yes'],
                     ['Require a CAPTCHA for unregistered comments',         'Yes'],
                     ['Show login dialog for unauthenticated users',         'No'],

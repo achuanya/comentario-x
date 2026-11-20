@@ -9,7 +9,7 @@ tags:
 seeAlso:
     - /configuration/frontend/domain/extensions
     - domain.defaults.captcha.unregistered
-    - domain.defaults.captcha.login.afterfailures
+    - auth.captcha.login.afterfailures
     - auth.captcha.signup
 ---
 

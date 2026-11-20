@@ -8,7 +8,6 @@ tags:
 seeAlso:
     - /configuration/frontend/domain/authentication
     - auth.captcha.login.afterfailures
-    - domain.defaults.captcha.login.afterfailures
 ---
 
 This [dynamic configuration](/configuration/backend/dynamic) parameter configures how many times the user can try to login with a wrong password before getting locked out of Comentario.
@@ -23,4 +22,4 @@ Comentario keeps a counter of failed login attempts for each user.
 
 This mechanism is mostly intended to safeguard users against brute-force attacks on their passwords. In order to disable it, set the value to `0`.
 
-A lockout also lets anyone who knows a user's email lock them out, just by entering wrong passwords. With a CAPTCHA set up, logging in to an account after a few failed attempts requires solving a challenge instead, see [](auth.captcha.login.afterfailures) and its [per-domain counterpart](domain.defaults.captcha.login.afterfailures). That makes guessing costly without locking anybody out, so the lockout limit can be raised, or the lockout turned off.
+A lockout also lets anyone who knows a user's email lock them out, just by entering wrong passwords. With a CAPTCHA set up, logging in to an account after a few failed attempts requires solving a challenge instead, see [](auth.captcha.login.afterfailures). That makes guessing costly without locking anybody out, so the lockout limit can be raised, or the lockout turned off.

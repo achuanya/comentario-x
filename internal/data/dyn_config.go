@@ -213,7 +213,6 @@ const (
 	DomainConfigKeyEmbedOriginsAllowed        DynConfigItemKey = "embed.origins.allowed"
 	DomainConfigKeyCaptchaUnregistered        DynConfigItemKey = "captcha.unregistered"
 	DomainConfigKeyCaptchaSignup              DynConfigItemKey = "captcha.signup"
-	DomainConfigKeyCaptchaLoginAfterFailures  DynConfigItemKey = "captcha.login.afterFailures"
 )
 
 // CaptchaProviderNone is the value of ConfigKeyAuthCaptchaProvider that disables CAPTCHA in the Administration UI
@@ -268,5 +267,4 @@ var DefaultDynInstanceConfig = DynConfigMap{
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyEmbedOriginsAllowed:        {DefaultValue: "$", Datatype: ConfigDatatypeString, Section: DynConfigItemSectionMisc},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCaptchaUnregistered:        {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCaptchaSignup:              {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
-	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCaptchaLoginAfterFailures:  {DefaultValue: "3", Datatype: ConfigDatatypeInt, Section: DynConfigItemSectionAuth, Min: 0, Max: 1<<31 - 1},
 }
