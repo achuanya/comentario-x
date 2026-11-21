@@ -13,6 +13,7 @@
 - {id: actionEditComentarioProfile, translation: 'Edytuj profil Comentario'}
 - {id: actionLogIn,                 translation: 'Zaloguj się'}
 - {id: actionOk,                    translation: 'OK'}
+- {id: actionOpenDomain,            translation: 'Otwórz właściwości domeny'}
 - {id: actionPreview,               translation: 'Podgląd'}
 - {id: actionReject,                translation: 'Odrzuć'}
 - {id: actionReply,                 translation: 'Odpowiedz'}
@@ -28,6 +29,55 @@
 - {id: actionUnsubscribe,           translation: 'Wypisz się'}
 - {id: actionUpvote,                translation: 'Głosuj za'}
 - {id: addCommentPlaceholder,       translation: 'Dodaj komentarz'}
+- {id: auditAuthForgotPwd,          translation: 'Zażądano zresetowania hasła'}
+- {id: auditAuthForgotPwdSummary,   translation: 'Kolejne prośby o zresetowanie hasła, niezapisane osobno: {{ .count }}'}
+- {id: auditAuthLogin,              translation: 'Zalogowano'}
+- {id: auditAuthLoginFailed,        translation: 'Nieudane logowanie'}
+- {id: auditAuthLoginFailedSummary, translation: 'Kolejne nieudane próby logowania, niezapisane osobno: {{ .count }}'}
+- {id: auditAuthLogout,             translation: 'Wylogowano'}
+- {id: auditCaptchaFailed,          translation: 'Nieudana weryfikacja CAPTCHA'}
+- {id: auditCaptchaFailedSummary,   translation: 'Kolejne nieudane weryfikacje CAPTCHA, niezapisane osobno: {{ .count }}'}
+- {id: auditCommentApprove,         translation: 'Zatwierdzono komentarz'}
+- {id: auditCommentDelete,          translation: 'Usunięto komentarz'}
+- {id: auditCommentEdit,            translation: 'Edytowano komentarz'}
+- {id: auditCommentPending,         translation: 'Przywrócono komentarz do moderacji'}
+- {id: auditCommentReject,          translation: 'Odrzucono komentarz'}
+- {id: auditCommentSticky,          translation: 'Przypięto komentarz'}
+- {id: auditCommentUnsticky,        translation: 'Odpięto komentarz'}
+- {id: auditConfigDynamicReset,     translation: 'Przywrócono domyślną konfigurację'}
+- {id: auditConfigDynamicUpdate,    translation: 'Zaktualizowano konfigurację'}
+- {id: auditDomainAttrs,            translation: 'Edytowano atrybuty domeny'}
+- {id: auditDomainClear,            translation: 'Wyczyszczono domenę'}
+- {id: auditDomainCreate,           translation: 'Utworzono domenę'}
+- {id: auditDomainDelete,           translation: 'Usunięto domenę'}
+- {id: auditDomainExport,           translation: 'Wyeksportowano dane domeny'}
+- {id: auditDomainImport,           translation: 'Zaimportowano dane do domeny'}
+- {id: auditDomainPurge,            translation: 'Trwale usunięto komentarze: {{.countComments}}'}
+- {id: auditDomainReadonly,         translation: 'Zmieniono tryb tylko do odczytu domeny'}
+- {id: auditDomainSsoSecretNew,     translation: 'Wygenerowano nowy sekret SSO'}
+- {id: auditDomainUpdate,           translation: 'Zaktualizowano domenę'}
+- {id: auditDomainUserRemove,       translation: 'Usunięto użytkownika domeny'}
+- {id: auditDomainUserUpdate,       translation: 'Zaktualizowano użytkownika domeny'}
+- {id: auditPageDelete,             translation: 'Usunięto stronę; komentarzy na niej: {{ .countComments }}'}
+- {id: auditPageMove,               translation: 'Przeniesiono komentarze do {{ .targetPath }}; łącznie: {{ .countComments }}'}
+- {id: auditPageUpdate,             translation: 'Zaktualizowano stronę'}
+- {id: auditUserAttrs,              translation: 'Edytowano atrybuty użytkownika'}
+- {id: auditUserBan,                translation: 'Zbanowano użytkownika'}
+- {id: auditUserConfirm,            translation: 'Potwierdzono adres e-mail'}
+- {id: auditUserCreate,             translation: 'Utworzono konto'}
+- {id: auditUserDelete,             translation: 'Usunięto użytkownika'}
+- {id: auditUserEmailChange,        translation: 'Zmieniono adres e-mail'}
+- {id: auditUserLock,               translation: 'Zablokowano konto po nieudanych próbach logowania: {{ .attempts }}'}
+- {id: auditUserPasswordChange,     translation: 'Zmieniono hasło'}
+- {id: auditUserPasswordReset,      translation: 'Zresetowano hasło'}
+- {id: auditUserSessionsExpire,     translation: 'Zakończono wszystkie sesje użytkownika'}
+- {id: auditUserUnban,              translation: 'Odbanowano użytkownika'}
+- {id: auditUserUnlock,             translation: 'Odblokowano użytkownika'}
+- {id: auditUserUpdate,             translation: 'Zaktualizowano użytkownika'}
+- {id: auditWebhookCreate,          translation: 'Utworzono webhook'}
+- {id: auditWebhookDelete,          translation: 'Usunięto webhook'}
+- {id: auditWebhookSecretNew,       translation: 'Wygenerowano nowy sekret podpisu webhooka'}
+- {id: auditWebhookUpdate,          translation: 'Zaktualizowano webhook'}
 - {id: avatarAlt,                   translation: 'Awatar'}
 - {id: btnBold,                     translation: 'Pogrubienie'}
 - {id: btnBulletList,               translation: 'Lista punktowana'}
@@ -45,6 +95,7 @@
 - {id: btnStrikethrough,            translation: 'Przekreślenie'}
 - {id: btnTable,                    translation: 'Tabela'}
 - {id: btnUnlock,                   translation: 'Odblokuj'}
+- {id: captchaPrompt,               translation: 'Potwierdź, że nie jesteś robotem.'}
 - {id: clickButtonBelow,            translation: 'Aby to zrobić, kliknij przycisk poniżej.'}
 - {id: commentCount,                translation: 'komentarz(e)'}
 - {id: commentIsApproved,           translation: 'Ten komentarz został zatwierdzony przez moderatora.'}
@@ -62,6 +113,7 @@
 - {id: confirmEmailUpdateRequest,   translation: 'Niedawno zgłoszono zmianę adresu email Comentario na ten adres.'}
 - {id: confirmYourEmail,            translation: 'Potwierdź swój adres email'}
 - {id: confirmYourEmailUpdate,      translation: 'Potwierdź zmianę adresu email'}
+- {id: dlgTitleCaptcha,             translation: 'Weryfikacja'}
 - {id: dlgTitleCommentRssFeed,      translation: 'Kanał RSS komentarzy'}
 - {id: dlgTitleConfirm,             translation: 'Potwierdź'}
 - {id: dlgTitleCreateAccount,       translation: 'Utwórz konto'}
@@ -70,6 +122,8 @@
 - {id: dlgTitleUserSettings,        translation: 'Ustawienia użytkownika'}
 - {id: domainAuthUnconfigured,      translation: 'Ta domena nie ma skonfigurowanej metody uwierzytelniania. Nie możesz dodawać nowych komentarzy.'}
 - {id: error,                       translation: 'Błąd'}
+- {id: errorCaptchaFailed,          translation: 'Nie udało się potwierdzić, że nie jesteś botem. Spróbuj ponownie.'}
+- {id: errorCaptchaUnavailable,     translation: 'Nie można teraz potwierdzić, że nie jesteś botem. Spróbuj ponownie później.'}
 - {id: errorUnknown,                translation: 'Nieznany błąd'}
 - {id: errorUnknownHost,            translation: 'Ta domena nie jest zarejestrowana w Comentario'}
 - {id: fieldComment,                translation: 'Komentarz'}
@@ -137,3 +191,7 @@
 - {id: technicalDetails,            translation: 'Szczegóły techniczne'}
 - {id: timeJustNow,                 translation: 'przed chwilą'}
 - {id: unreadReply,                 translation: 'Nieprzeczytana odpowiedź'}
+- {id: webhookDisabled,             translation: 'Webhook został wyłączony'}
+- {id: webhookDisabledAct,          translation: 'Usuń problem po stronie odbiorcy, a następnie ponownie włącz webhook:'}
+- {id: webhookDisabledExplanation,  translation: 'Otrzymujesz ten email, ponieważ jesteś właścicielem domeny, w której zarejestrowano ten webhook.'}
+- {id: webhookDisabledReason,       translation: 'Webhook "{{ .Webhook }}" w {{ .Host }} został automatycznie wyłączony: {{ .Reason }}.'}

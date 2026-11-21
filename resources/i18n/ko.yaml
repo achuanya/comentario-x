@@ -13,6 +13,7 @@
 - {id: actionEditComentarioProfile, translation: 'Comentario 프로필 편집'}
 - {id: actionLogIn,                 translation: '로그인'}
 - {id: actionOk,                    translation: '확인'}
+- {id: actionOpenDomain,            translation: '도메인 속성 열기'}
 - {id: actionPreview,               translation: '미리보기'}
 - {id: actionReject,                translation: '거부'}
 - {id: actionReply,                 translation: '답글'}
@@ -28,6 +29,55 @@
 - {id: actionUnsubscribe,           translation: '구독 취소'}
 - {id: actionUpvote,                translation: '추천'}
 - {id: addCommentPlaceholder,       translation: '댓글을 입력하세요'}
+- {id: auditAuthForgotPwd,          translation: '비밀번호 재설정 요청'}
+- {id: auditAuthForgotPwdSummary,   translation: '개별 기록되지 않은 비밀번호 재설정 요청 {{ .count }}건 추가'}
+- {id: auditAuthLogin,              translation: '로그인'}
+- {id: auditAuthLoginFailed,        translation: '로그인 실패'}
+- {id: auditAuthLoginFailedSummary, translation: '개별 기록되지 않은 로그인 실패 {{ .count }}건 추가'}
+- {id: auditAuthLogout,             translation: '로그아웃'}
+- {id: auditCaptchaFailed,          translation: 'CAPTCHA 인증 실패'}
+- {id: auditCaptchaFailedSummary,   translation: '개별 기록되지 않은 CAPTCHA 인증 실패 {{ .count }}건 추가'}
+- {id: auditCommentApprove,         translation: '댓글 승인'}
+- {id: auditCommentDelete,          translation: '댓글 삭제'}
+- {id: auditCommentEdit,            translation: '댓글 수정'}
+- {id: auditCommentPending,         translation: '댓글을 검토 대기로 되돌림'}
+- {id: auditCommentReject,          translation: '댓글 거부'}
+- {id: auditCommentSticky,          translation: '댓글 고정'}
+- {id: auditCommentUnsticky,        translation: '댓글 고정 해제'}
+- {id: auditConfigDynamicReset,     translation: '설정을 기본값으로 초기화'}
+- {id: auditConfigDynamicUpdate,    translation: '설정 업데이트'}
+- {id: auditDomainAttrs,            translation: '도메인 특성 편집'}
+- {id: auditDomainClear,            translation: '도메인 비우기'}
+- {id: auditDomainCreate,           translation: '도메인 생성'}
+- {id: auditDomainDelete,           translation: '도메인 삭제'}
+- {id: auditDomainExport,           translation: '도메인 데이터 내보내기'}
+- {id: auditDomainImport,           translation: '도메인으로 데이터 가져오기'}
+- {id: auditDomainPurge,            translation: '댓글 {{.countComments}}개 영구 삭제'}
+- {id: auditDomainReadonly,         translation: '도메인 읽기 전용 상태 변경'}
+- {id: auditDomainSsoSecretNew,     translation: '새 SSO 시크릿 생성'}
+- {id: auditDomainUpdate,           translation: '도메인 업데이트'}
+- {id: auditDomainUserRemove,       translation: '도메인 사용자 제거'}
+- {id: auditDomainUserUpdate,       translation: '도메인 사용자 업데이트'}
+- {id: auditPageDelete,             translation: '댓글 {{ .countComments }}개가 있는 페이지 삭제'}
+- {id: auditPageMove,               translation: '댓글 {{ .countComments }}개를 {{ .targetPath }}(으)로 이동'}
+- {id: auditPageUpdate,             translation: '페이지 업데이트'}
+- {id: auditUserAttrs,              translation: '사용자 특성 편집'}
+- {id: auditUserBan,                translation: '사용자 차단'}
+- {id: auditUserConfirm,            translation: '이메일 인증 완료'}
+- {id: auditUserCreate,             translation: '계정 생성'}
+- {id: auditUserDelete,             translation: '사용자 삭제'}
+- {id: auditUserEmailChange,        translation: '이메일 변경'}
+- {id: auditUserLock,               translation: '로그인 {{ .attempts }}회 실패로 계정 잠금'}
+- {id: auditUserPasswordChange,     translation: '비밀번호 변경'}
+- {id: auditUserPasswordReset,      translation: '비밀번호 재설정'}
+- {id: auditUserSessionsExpire,     translation: '사용자의 모든 세션 만료'}
+- {id: auditUserUnban,              translation: '사용자 차단 해제'}
+- {id: auditUserUnlock,             translation: '사용자 잠금 해제'}
+- {id: auditUserUpdate,             translation: '사용자 업데이트'}
+- {id: auditWebhookCreate,          translation: '웹훅 생성'}
+- {id: auditWebhookDelete,          translation: '웹훅 삭제'}
+- {id: auditWebhookSecretNew,       translation: '새 웹훅 서명 시크릿 생성'}
+- {id: auditWebhookUpdate,          translation: '웹훅 업데이트'}
 - {id: avatarAlt,                   translation: '아바타'}
 - {id: btnBold,                     translation: '굵게'}
 - {id: btnBulletList,               translation: '글머리 기호 목록'}
@@ -45,6 +95,7 @@
 - {id: btnStrikethrough,            translation: '취소선'}
 - {id: btnTable,                    translation: '표'}
 - {id: btnUnlock,                   translation: '잠금 해제'}
+- {id: captchaPrompt,               translation: '로봇이 아님을 확인해 주세요.'}
 - {id: clickButtonBelow,            translation: '아래 버튼을 클릭하여 계속 진행해 주세요.'}
 - {id: commentCount,                translation: '개의 댓글'}
 - {id: commentIsApproved,           translation: '이 댓글은 관리자에 의해 승인되었습니다.'}
@@ -62,6 +113,7 @@
 - {id: confirmEmailUpdateRequest,   translation: '최근에 Comentario 계정 이메일을 이 주소로 변경하도록 요청하셨습니다.'}
 - {id: confirmYourEmail,            translation: '이메일 확인'}
 - {id: confirmYourEmailUpdate,      translation: '이메일 변경 확인'}
+- {id: dlgTitleCaptcha,             translation: '인증'}
 - {id: dlgTitleCommentRssFeed,      translation: '댓글 RSS 피드'}
 - {id: dlgTitleConfirm,             translation: '확인'}
 - {id: dlgTitleCreateAccount,       translation: '계정 만들기'}
@@ -70,10 +122,14 @@
 - {id: dlgTitleUserSettings,        translation: '사용자 설정'}
 - {id: domainAuthUnconfigured,      translation: '이 도메인에서는 사용할 수 있는 인증 방법이 없습니다. 새 댓글을 추가할 수 없습니다.'}
 - {id: error,                       translation: '오류'}
+- {id: errorCaptchaFailed,          translation: '로봇이 아님을 확인하지 못했습니다. 다시 시도해 주세요.'}
+- {id: errorCaptchaUnavailable,     translation: '지금은 로봇이 아님을 확인할 수 없습니다. 나중에 다시 시도해 주세요.'}
 - {id: errorUnknown,                translation: '알 수 없는 오류'}
 - {id: errorUnknownHost,            translation: '이 도메인은 Comentario에 등록되지 않았습니다.'}
 - {id: fieldComment,                translation: '댓글'}
+- {id: fieldComNewNotifications,    translation: '새 댓글 알림'}
 - {id: fieldComStatusNotifications, translation: '댓글 상태 알림'}
+- {id: fieldCustomNameOptional,     translation: '사용자 지정 이름 (선택 사항)'}
 - {id: fieldEmail,                  translation: '이메일'}
 - {id: fieldModNotifications,       translation: '관리자 알림'}
 - {id: fieldOnlyThisPage,           translation: '이 페이지만'}
@@ -90,7 +146,9 @@
 - {id: ignoreEmail,                 translation: '본인이 요청한 것이 아니라면 이 이메일을 무시해 주세요.'}
 - {id: labelCommentToolbar,         translation: '댓글 서식'}
 - {id: labelSortBy,                 translation: '정렬 기준'}
+- {id: labelThisPage,               translation: '이 페이지'}
 - {id: labelUseRssLink,             translation: 'RSS 리더에서 이 링크를 사용하세요'}
+- {id: labelWebsite,                translation: '웹사이트'}
 - {id: loginViaLocalAuth,           translation: '이메일과 비밀번호로 로그인'}
 - {id: loginWith,                   translation: '다음으로 로그인:'}
 - {id: newComment,                  translation: '새 댓글'}
@@ -99,11 +157,12 @@
 - {id: notificationCommentStatus,   translation: '이 이메일은 댓글 상태 업데이트에 대한 이메일 알림을 받도록 설정하셨기 때문에 발송되었습니다.'}
 - {id: notificationModAll,          translation: '이 이메일은 도메인 소유자가 모든 새 댓글에 대해 관리자에게 이메일로 알리도록 설정했기 때문에 발송되었습니다.'}
 - {id: notificationModPending,      translation: '이 이메일은 도메인 소유자가 승인 대기 중인 댓글에 대해 관리자에게 이메일로 알리도록 설정했기 때문에 발송되었습니다.'}
+- {id: notificationNewPageComment,  translation: '이 이메일은 이 페이지의 새 댓글에 대한 이메일 알림을 받도록 설정하셨기 때문에 발송되었습니다.'}
 - {id: notificationNewReply,        translation: '이 이메일은 댓글 답글에 대한 이메일 알림을 받도록 설정하셨기 때문에 발송되었습니다.'}
 - {id: notWillingToSignup,          translation: '가입을 원하지 않으시나요? 비회원으로 댓글을 달 수 있습니다.'}
 - {id: pageIsReadonly,              translation: '이 스레드는 잠겨 있습니다. 새 댓글을 추가할 수 없습니다.'}
 - {id: popupWasBlocked,             translation: '브라우저에 의해 팝업 창이 차단되었습니다. 이 웹사이트에서 팝업을 허용한 후 아래 재시도 버튼을 클릭해 주세요.'}
-- {id: poweredBy,                   translation: 'Powered by Comentario'}
+- {id: poweredBy,                   translation: 'Comentario 제공'}
 - {id: previewFailed,               translation: '미리보기에 실패했습니다'}
 - {id: pwdResetExplanation,         translation: '본 이메일은 회원님(또는 다른 사람)이 저희 서비스에서 비밀번호 재설정을 요청했기 때문에 발송되었습니다.'}
 - {id: pwdResetRequest,             translation: '최근에 Comentario 계정 비밀번호 재설정 절차를 시작하셨습니다.'}
@@ -132,3 +191,7 @@
 - {id: technicalDetails,            translation: '기술 정보'}
 - {id: timeJustNow,                 translation: '방금 전'}
 - {id: unreadReply,                 translation: '읽지 않은 답글'}
+- {id: webhookDisabled,             translation: '웹훅이 비활성화되었습니다'}
+- {id: webhookDisabledAct,          translation: '수신 측의 문제를 해결한 후 웹훅을 다시 활성화하세요:'}
+- {id: webhookDisabledExplanation,  translation: '이 이메일은 회원님이 이 웹훅이 등록된 도메인의 소유자이기 때문에 발송되었습니다.'}
+- {id: webhookDisabledReason,       translation: '{{ .Host }}의 웹훅 "{{ .Webhook }}"이(가) 자동으로 비활성화되었습니다: {{ .Reason }}.'}

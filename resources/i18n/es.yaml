@@ -13,6 +13,7 @@
 - {id: actionEditComentarioProfile, translation: 'Editar perfil de Comentario'}
 - {id: actionLogIn,                 translation: 'Iniciar sesión'}
 - {id: actionOk,                    translation: 'Aceptar'}
+- {id: actionOpenDomain,            translation: 'Abrir propiedades del dominio'}
 - {id: actionPreview,               translation: 'Vista previa'}
 - {id: actionReject,                translation: 'Rechazar'}
 - {id: actionReply,                 translation: 'Responder'}
@@ -28,6 +29,55 @@
 - {id: actionUnsubscribe,           translation: 'Cancelar suscripción'}
 - {id: actionUpvote,                translation: 'Voto positivo'}
 - {id: addCommentPlaceholder,       translation: 'Agrega un comentario'}
+- {id: auditAuthForgotPwd,          translation: 'Solicitud de restablecimiento de contraseña'}
+- {id: auditAuthForgotPwdSummary,   translation: '{{ .count }} solicitudes más de restablecimiento de contraseña no registradas individualmente'}
+- {id: auditAuthLogin,              translation: 'Inicio de sesión'}
+- {id: auditAuthLoginFailed,        translation: 'Inicio de sesión fallido'}
+- {id: auditAuthLoginFailedSummary, translation: '{{ .count }} intentos más de inicio de sesión fallidos no registrados individualmente'}
+- {id: auditAuthLogout,             translation: 'Cierre de sesión'}
+- {id: auditCaptchaFailed,          translation: 'Verificación CAPTCHA fallida'}
+- {id: auditCaptchaFailedSummary,   translation: '{{ .count }} verificaciones CAPTCHA fallidas más no registradas individualmente'}
+- {id: auditCommentApprove,         translation: 'Comentario aprobado'}
+- {id: auditCommentDelete,          translation: 'Comentario eliminado'}
+- {id: auditCommentEdit,            translation: 'Comentario editado'}
+- {id: auditCommentPending,         translation: 'Comentario devuelto a moderación'}
+- {id: auditCommentReject,          translation: 'Comentario rechazado'}
+- {id: auditCommentSticky,          translation: 'Comentario anclado'}
+- {id: auditCommentUnsticky,        translation: 'Comentario desanclado'}
+- {id: auditConfigDynamicReset,     translation: 'Configuración restablecida a los valores predeterminados'}
+- {id: auditConfigDynamicUpdate,    translation: 'Configuración actualizada'}
+- {id: auditDomainAttrs,            translation: 'Atributos del dominio editados'}
+- {id: auditDomainClear,            translation: 'Dominio vaciado'}
+- {id: auditDomainCreate,           translation: 'Dominio creado'}
+- {id: auditDomainDelete,           translation: 'Dominio eliminado'}
+- {id: auditDomainExport,           translation: 'Datos del dominio exportados'}
+- {id: auditDomainImport,           translation: 'Datos importados al dominio'}
+- {id: auditDomainPurge,            translation: '{{.countComments}} comentarios purgados'}
+- {id: auditDomainReadonly,         translation: 'Estado de solo lectura del dominio cambiado'}
+- {id: auditDomainSsoSecretNew,     translation: 'Nuevo secreto SSO generado'}
+- {id: auditDomainUpdate,           translation: 'Dominio actualizado'}
+- {id: auditDomainUserRemove,       translation: 'Usuario del dominio eliminado'}
+- {id: auditDomainUserUpdate,       translation: 'Usuario del dominio actualizado'}
+- {id: auditPageDelete,             translation: 'Página con {{ .countComments }} comentarios eliminada'}
+- {id: auditPageMove,               translation: '{{ .countComments }} comentarios movidos a {{ .targetPath }}'}
+- {id: auditPageUpdate,             translation: 'Página actualizada'}
+- {id: auditUserAttrs,              translation: 'Atributos del usuario editados'}
+- {id: auditUserBan,                translation: 'Usuario baneado'}
+- {id: auditUserConfirm,            translation: 'Correo electrónico confirmado'}
+- {id: auditUserCreate,             translation: 'Cuenta creada'}
+- {id: auditUserDelete,             translation: 'Usuario eliminado'}
+- {id: auditUserEmailChange,        translation: 'Correo electrónico cambiado'}
+- {id: auditUserLock,               translation: 'Cuenta bloqueada tras {{ .attempts }} intentos de inicio de sesión fallidos'}
+- {id: auditUserPasswordChange,     translation: 'Contraseña cambiada'}
+- {id: auditUserPasswordReset,      translation: 'Contraseña restablecida'}
+- {id: auditUserSessionsExpire,     translation: 'Todas las sesiones del usuario finalizadas'}
+- {id: auditUserUnban,              translation: 'Baneo del usuario levantado'}
+- {id: auditUserUnlock,             translation: 'Usuario desbloqueado'}
+- {id: auditUserUpdate,             translation: 'Usuario actualizado'}
+- {id: auditWebhookCreate,          translation: 'Webhook creado'}
+- {id: auditWebhookDelete,          translation: 'Webhook eliminado'}
+- {id: auditWebhookSecretNew,       translation: 'Nuevo secreto de firma del webhook generado'}
+- {id: auditWebhookUpdate,          translation: 'Webhook actualizado'}
 - {id: avatarAlt,                   translation: 'Avatar'}
 - {id: btnBold,                     translation: 'Negrita'}
 - {id: btnBulletList,               translation: 'Lista de viñetas'}
@@ -45,6 +95,7 @@
 - {id: btnStrikethrough,            translation: 'Tachado'}
 - {id: btnTable,                    translation: 'Tabla'}
 - {id: btnUnlock,                   translation: 'Desbloquear'}
+- {id: captchaPrompt,               translation: 'Confirma que no eres un robot.'}
 - {id: clickButtonBelow,            translation: 'Para hacerlo, haz clic en el botón de abajo.'}
 - {id: commentCount,                translation: 'comentario(s)'}
 - {id: commentIsApproved,           translation: 'Este comentario ha sido aprobado por un moderador.'}
@@ -62,6 +113,7 @@
 - {id: confirmEmailUpdateRequest,   translation: 'Recientemente solicitaste actualizar tu correo en Comentario a esta dirección.'}
 - {id: confirmYourEmail,            translation: 'Confirma tu correo electrónico'}
 - {id: confirmYourEmailUpdate,      translation: 'Confirma la actualización de tu correo electrónico'}
+- {id: dlgTitleCaptcha,             translation: 'Verificación'}
 - {id: dlgTitleCommentRssFeed,      translation: 'Canal RSS de comentarios'}
 - {id: dlgTitleConfirm,             translation: 'Confirmar'}
 - {id: dlgTitleCreateAccount,       translation: 'Crear una cuenta'}
@@ -70,6 +122,8 @@
 - {id: dlgTitleUserSettings,        translation: 'Configuración del usuario'}
 - {id: domainAuthUnconfigured,      translation: 'Este dominio no tiene métodos de autenticación disponibles. No puedes agregar nuevos comentarios.'}
 - {id: error,                       translation: 'Error'}
+- {id: errorCaptchaFailed,          translation: 'No pudimos verificar que no eres un bot. Inténtalo de nuevo.'}
+- {id: errorCaptchaUnavailable,     translation: 'Ahora mismo no podemos verificar que no eres un bot. Inténtalo más tarde.'}
 - {id: errorUnknown,                translation: 'Error desconocido'}
 - {id: errorUnknownHost,            translation: 'Este dominio no está registrado en Comentario'}
 - {id: fieldComment,                translation: 'Comentario'}
@@ -103,6 +157,7 @@
 - {id: notificationCommentStatus,   translation: 'Recibiste este correo porque seleccionaste recibir notificaciones de estado de comentarios.'}
 - {id: notificationModAll,          translation: 'Recibiste este correo porque el propietario del dominio eligió notificar a los moderadores sobre todos los nuevos comentarios por correo.'}
 - {id: notificationModPending,      translation: 'Recibiste este correo porque el propietario del dominio eligió notificar a los moderadores sobre comentarios pendientes por correo.'}
+- {id: notificationNewPageComment,  translation: 'Recibiste este correo porque seleccionaste recibir notificaciones de nuevos comentarios en esta página.'}
 - {id: notificationNewReply,        translation: 'Recibiste este correo porque seleccionaste recibir notificaciones de respuestas a comentarios.'}
 - {id: notWillingToSignup,          translation: '¿No quieres registrarte? Puedes comentar sin registrarte'}
 - {id: pageIsReadonly,              translation: 'Este hilo está bloqueado. No puedes agregar nuevos comentarios.'}
@@ -136,3 +191,7 @@
 - {id: technicalDetails,            translation: 'Detalles técnicos'}
 - {id: timeJustNow,                 translation: 'justo ahora'}
 - {id: unreadReply,                 translation: 'Respuesta no leída'}
+- {id: webhookDisabled,             translation: 'Se ha desactivado un webhook'}
+- {id: webhookDisabledAct,          translation: 'Soluciona el problema en el lado receptor y vuelve a activar el webhook:'}
+- {id: webhookDisabledExplanation,  translation: 'Recibes este correo porque eres propietario del dominio en el que está registrado este webhook.'}
+- {id: webhookDisabledReason,       translation: 'El webhook "{{ .Webhook }}" en {{ .Host }} se ha desactivado automáticamente: {{ .Reason }}.'}
