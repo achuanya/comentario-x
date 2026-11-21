@@ -196,7 +196,9 @@ func E2eConsoleHandler(next http.Handler) http.Handler {
 func E2eInit() error {
 	// Make CAPTCHA challenges cheap to solve, and accept the pass token. It's only possible once the services are
 	// initialised
-	e2eCaptchaConfigReset()
+	if err := e2eCaptchaConfigReset(); err != nil {
+		return err
+	}
 
 	return e2eHandler.Init(&e2eApp{logger: logging.MustGetLogger("e2e")})
 }
@@ -249,7 +251,9 @@ func E2eConfigStaticCaptchaUpdate(params api_e2e.E2eConfigStaticCaptchaUpdatePar
 	if v := params.Body.MaxNumber; v != nil {
 		maxNumber = new(int(*v))
 	}
-	svc.Services.CaptchaService().E2eSetup(maxNumber, params.Body.PassToken, params.Body.VerifyURL)
+	if err := captchaE2e().E2eSetup(maxNumber, params.Body.PassToken, params.Body.VerifyURL); err != nil {
+		return newError(err)
+	}
 
 	// Succeeded
 	return api_e2e.NewE2eConfigStaticCaptchaUpdateNoContent()
@@ -604,7 +608,10 @@ func E2eReset(api_e2e.E2eResetParams) middleware.Responder {
 	// Undo any on-the-fly static config overrides (page views are always enabled in the e2e mode)
 	config.ServerConfig.Stats.DisablePageViews = false
 	e2eWebhookConfigReset()
-	e2eCaptchaConfigReset()
+	if err := e2eCaptchaConfigReset(); err != nil {
+		logger.Errorf("E2eReset failed: %v", err)
+		return exmodels.ErrorUnknown
+	}
 
 	// Discard the deliveries recorded by the webhook sink, and the dispatcher's rate limiting counters
 	e2eSink.clear()
@@ -622,7 +629,7 @@ func E2eReset(api_e2e.E2eResetParams) middleware.Responder {
 
 func E2eStateGet(api_e2e.E2eStateGetParams) middleware.Responder {
 	// Collect the static overrides
-	maxNumber, passToken, verifyURL := svc.Services.CaptchaService().E2eState()
+	maxNumber, passToken, verifyURL := captchaE2e().E2eState()
 	whCfg := &config.ServerConfig.Webhooks
 	r := &api_e2e.E2eStateGetOKBody{
 		Captcha: &api_e2e.E2eStateGetOKBodyCaptcha{
@@ -685,8 +692,13 @@ func E2eStateGet(api_e2e.E2eStateGetParams) middleware.Responder {
 // e2eCaptchaConfigReset restores the CAPTCHA settings to their e2e defaults: proof-of-work challenges that take next
 // to no time to solve, a token, "pass", that is accepted as a solution of any of them, and the solutions of the other
 // providers verified by the stand-in siteverify endpoint
-func e2eCaptchaConfigReset() {
-	svc.Services.CaptchaService().E2eSetup(new(1000), new("pass"), new(config.ServerConfig.URLForAPI("e2e/captcha/siteverify", nil)))
+func e2eCaptchaConfigReset() error {
+	return captchaE2e().E2eSetup(new(1000), new("pass"), new(config.ServerConfig.URLForAPI("e2e/captcha/siteverify", nil)))
+}
+
+// captchaE2e returns the e2e part of the CAPTCHA service
+func captchaE2e() svc.CaptchaE2e {
+	return svc.Services.CaptchaService().(svc.CaptchaE2e)
 }
 
 // e2eWebhookConfigReset restores the webhook settings to their e2e defaults, which differ from the production ones in

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/api/models"
+	"gitlab.com/comentario/comentario/internal/config"
 )
 
 // testPowMaxNumber is the difficulty of the challenges issued in the tests: easy
@@ -195,9 +196,15 @@ func Test_powProvider_Verify(t *testing.T) {
 	wantCaptchaFailed(t, "not base64", p.verify("!!!", &domainID, CaptchaActionSignup))
 	wantCaptchaFailed(t, "not JSON", p.verify(base64.StdEncoding.EncodeToString([]byte("nope")), &domainID, CaptchaActionSignup))
 
-	// The pass token is only accepted once set
+	// The pass token is only accepted once set, and only in the e2e mode
+	origE2e := config.ServerConfig.Dev.E2e
+	t.Cleanup(func() { config.ServerConfig.Dev.E2e = origE2e })
+	config.ServerConfig.Dev.E2e = true
 	wantCaptchaFailed(t, "pass token unset", p.verify("pass", &domainID, CaptchaActionSignup))
 	p.setup(nil, new("pass"))
+	config.ServerConfig.Dev.E2e = false
+	wantCaptchaFailed(t, "pass token outside e2e mode", p.verify("pass", &domainID, CaptchaActionSignup))
+	config.ServerConfig.Dev.E2e = true
 	if err := p.verify("pass", &domainID, CaptchaActionSignup); err != nil {
 		t.Errorf("pass token: got error %v", err)
 	}
@@ -273,5 +280,31 @@ func Test_powKey(t *testing.T) {
 	}
 	if string(powKey(k)) != string(powKey(k)) {
 		t.Error("powKey() isn't deterministic")
+	}
+}
+
+func Test_captchaService_E2eSetup(t *testing.T) {
+	origE2e := config.ServerConfig.Dev.E2e
+	t.Cleanup(func() { config.ServerConfig.Dev.E2e = origE2e })
+	p, _ := newTestPowProvider(t)
+	sv := newTurnstileProvider(&config.KeySecret{})
+	s := &captchaService{pow: p, siteverify: []*siteverifyProvider{sv}}
+
+	// Refused outside the e2e mode, leaving everything unchanged
+	config.ServerConfig.Dev.E2e = false
+	if err := s.E2eSetup(new(7), new("pass"), new("http://x.test/")); !errors.Is(err, ErrCaptchaNotE2e) {
+		t.Fatalf("E2eSetup() outside e2e mode: got %v, want ErrCaptchaNotE2e", err)
+	}
+	if n, tok, u := s.E2eState(); n != 0 || tok != "" || u != "" {
+		t.Errorf("E2eState() after refused setup = (%d, %q, %q), want all empty", n, tok, u)
+	}
+
+	// Applied in the e2e mode
+	config.ServerConfig.Dev.E2e = true
+	if err := s.E2eSetup(new(7), new("pass"), new("http://x.test/")); err != nil {
+		t.Fatalf("E2eSetup() in e2e mode errored: %v", err)
+	}
+	if n, tok, u := s.E2eState(); n != 7 || tok != "pass" || u != "http://x.test/" {
+		t.Errorf("E2eState() = (%d, %q, %q), want (7, \"pass\", \"http://x.test/\")", n, tok, u)
 	}
 }

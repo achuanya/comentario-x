@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/api/models"
+	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/persistence"
 )
 
@@ -140,11 +141,11 @@ func (p *powProvider) Verify(v *captchaVerification) error {
 
 // verify checks the given solution for the given action on the given domain (nil for the Administration UI)
 func (p *powProvider) verify(token string, domainID *uuid.UUID, action CaptchaAction) error {
-	// Accept the pass token, if any
+	// Accept the pass token, if any, but only in the e2e mode, in case it got set otherwise
 	p.mu.RLock()
 	passToken := p.passToken
 	p.mu.RUnlock()
-	if passToken != "" && token == passToken {
+	if passToken != "" && token == passToken && config.ServerConfig.Dev.E2e {
 		return nil
 	}
 

@@ -105,6 +105,23 @@ func (p *CaptchaPolicy) usable() bool {
 	return isPow || p.secret != ""
 }
 
+// ErrCaptchaNotE2e is returned when the CAPTCHA settings for e2e testing are changed outside the e2e mode
+var ErrCaptchaNotE2e = errors.New("CAPTCHA e2e settings can only be changed in the e2e mode")
+
+// CaptchaE2e is the part of the CaptchaService used for e2e testing, kept off the CaptchaService interface: reach it
+// with a type assertion on Services.CaptchaService(). Its settings can only be changed in the e2e mode
+type CaptchaE2e interface {
+	// E2eSetup overrides the proof-of-work difficulty (0 to use the configured one), the token accepted as a solution
+	// of any proof-of-work challenge, and the URL the solutions of the other providers are verified at. A nil value
+	// leaves the corresponding setting unchanged. Returns ErrCaptchaNotE2e outside the e2e mode
+	E2eSetup(maxNumber *int, passToken, verifyURL *string) error
+	// E2eState returns the settings E2eSetup overrides, as they currently are
+	E2eState() (maxNumber int, passToken, verifyURL string)
+}
+
+// captchaService implements the e2e part, too
+var _ CaptchaE2e = (*captchaService)(nil)
+
 // CaptchaService checks that the actions a bot could perform without an account are performed by a human, or at least
 // at a cost. A nil domain everywhere stands for the Administration UI, whose CAPTCHA is set up in the instance config
 type CaptchaService interface {
@@ -113,12 +130,6 @@ type CaptchaService interface {
 	// Challenge issues a proof-of-work challenge for the given action on the given domain. Returns
 	// ErrCaptchaNoChallenge if the action isn't protected, or not with proof of work
 	Challenge(domain *data.Domain, action CaptchaAction) (*models.CaptchaChallenge, error)
-	// E2eSetup overrides the proof-of-work difficulty (0 to use the configured one), the token accepted as a solution
-	// of any proof-of-work challenge, and the URL the solutions of the other providers are verified at (only used for
-	// e2e testing). A nil value leaves the corresponding setting unchanged
-	E2eSetup(maxNumber *int, passToken, verifyURL *string)
-	// E2eState returns the settings E2eSetup overrides, as they currently are (only used for e2e testing)
-	E2eState() (maxNumber int, passToken, verifyURL string)
 	// Info returns the CAPTCHA in effect on the given domain, or nil if no action requires one, or its provider has no
 	// key to verify solutions with. Login is never listed among the actions, as whether it requires a CAPTCHA depends
 	// on the account
@@ -228,7 +239,11 @@ func (svc *captchaService) Challenge(domain *data.Domain, action CaptchaAction) 
 	return svc.pow.Challenge(domainIDOf(domain), action, svc.powMaxNumber(domain, p))
 }
 
-func (svc *captchaService) E2eSetup(maxNumber *int, passToken, verifyURL *string) {
+func (svc *captchaService) E2eSetup(maxNumber *int, passToken, verifyURL *string) error {
+	// Refuse outside the e2e mode: the pass token and the verification URL would let anyone past the CAPTCHA
+	if !config.ServerConfig.Dev.E2e {
+		return ErrCaptchaNotE2e
+	}
 	if svc.pow != nil {
 		svc.pow.setup(maxNumber, passToken)
 	}
@@ -237,6 +252,7 @@ func (svc *captchaService) E2eSetup(maxNumber *int, passToken, verifyURL *string
 			p.setVerifyURL(*verifyURL)
 		}
 	}
+	return nil
 }
 
 func (svc *captchaService) E2eState() (maxNumber int, passToken, verifyURL string) {
