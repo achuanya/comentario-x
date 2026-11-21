@@ -55,8 +55,15 @@ func ConfigDynamicUpdate(params api_general.ConfigDynamicUpdateParams, user *dat
 		return newError(err)
 	}
 
-	// Update the config
+	// Verify the Administration UI CAPTCHA provider, if it's being set, is usable
 	vals := data.DynConfigDTOsToMap(params.Body)
+	if id, ok := vals[data.ConfigKeyAuthCaptchaProvider]; ok {
+		if err := svc.Services.CaptchaService().ValidateInstanceProvider(id); err != nil {
+			return exmodels.ErrorInvalidPropertyValue.WithDetails(err.Error())
+		}
+	}
+
+	// Update the config
 	if err := svc.Services.DynConfigService().Update(&user.ID, vals); err != nil {
 		return newError(err)
 	}
@@ -84,20 +91,9 @@ func ConfigDynamicUpdate(params api_general.ConfigDynamicUpdateParams, user *dat
 
 //goland:noinspection GoUnusedParameter
 func ConfigExtensionsGet(api_general.ConfigExtensionsGetParams, *data.User) middleware.Responder {
-	// Make a list of enabled extensions
-	var dtos []*models.DomainExtension
-	for _, de := range data.DomainExtensions {
-		if de.Enabled {
-			dtos = append(dtos, de.ToDTO())
-		}
-	}
-
-	// Sort the extensions by ID for a stable ordering
-	sort.Slice(dtos, func(i, j int) bool { return dtos[i].ID < dtos[j].ID })
-
-	// Succeeded
+	// Succeeded: return the extensions available on this instance, sorted by ID
 	return api_general.NewConfigExtensionsGetOK().WithPayload(&api_general.ConfigExtensionsGetOKBody{
-		Extensions: dtos,
+		Extensions: data.SliceToDTOs[*data.DomainExtension, *models.DomainExtension](svc.Services.DomainExtensionRegistry().List()),
 	})
 }
 
@@ -142,6 +138,12 @@ func ConfigGet(params api_general.ConfigGetParams) middleware.Responder {
 		return newError(err)
 	}
 
+	// Find out which actions in the Administration UI require a CAPTCHA
+	captcha, err := svc.Services.CaptchaService().Info(nil)
+	if err != nil {
+		return newError(err)
+	}
+
 	// Convert plugin config into DTOs
 	var pluginCfgs []*models.PluginConfig
 	lang := i18n.GuessFrontendUserLanguage(params.HTTPRequest)
@@ -174,6 +176,7 @@ func ConfigGet(params api_general.ConfigGetParams) middleware.Responder {
 				WebhooksAllowInsecure: config.ServerConfig.Webhooks.AllowInsecure,
 				WebhooksEnabled:       !config.ServerConfig.Webhooks.Disable,
 				WebhooksMaxPerDomain:  uint64(config.ServerConfig.Webhooks.MaxPerDomain),
+				Captcha:               captcha,
 			},
 		})
 }

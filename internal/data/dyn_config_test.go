@@ -55,3 +55,20 @@ func TestDynConfigItem_AsInt(t *testing.T) {
 		})
 	}
 }
+
+func TestDynConfigItem_ValidateValue_Options(t *testing.T) {
+	ci := DefaultDynInstanceConfig[ConfigKeyAuthCaptchaProvider]
+	for _, v := range CaptchaProviderIDs {
+		if err := ci.ValidateValue(v); err != nil {
+			t.Errorf("ValidateValue(%q) = %v, want no error", v, err)
+		}
+	}
+	for _, v := range []string{"", "None", "foo"} {
+		if err := ci.ValidateValue(v); err == nil {
+			t.Errorf("ValidateValue(%q) succeeded, want an error", v)
+		}
+	}
+	if dto := ci.ToDTO(ConfigKeyAuthCaptchaProvider); len(dto.Options) != len(CaptchaProviderIDs) {
+		t.Errorf("ToDTO().Options = %v, want %v", dto.Options, CaptchaProviderIDs)
+	}
+}

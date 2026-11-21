@@ -13,6 +13,7 @@
 - {id: actionEditComentarioProfile, translation: 'Редагувати профіль у Comentario'}
 - {id: actionLogIn,                 translation: 'Увійти'}
 - {id: actionOk,                    translation: 'ОК'}
+- {id: actionOpenDomain,            translation: 'Відкрити властивості домену'}
 - {id: actionPreview,               translation: 'Попередній перегляд'}
 - {id: actionReject,                translation: 'Відхилити'}
 - {id: actionReply,                 translation: 'Відповісти'}
@@ -28,6 +29,55 @@
 - {id: actionUnsubscribe,           translation: 'Відписатися'}
 - {id: actionUpvote,                translation: 'Подобається'}
 - {id: addCommentPlaceholder,       translation: 'Напишіть коментар...'}
+- {id: auditAuthForgotPwd,          translation: 'Запит на скидання пароля'}
+- {id: auditAuthForgotPwdSummary,   translation: 'Ще запитів на скидання пароля, не записаних окремо: {{ .count }}'}
+- {id: auditAuthLogin,              translation: 'Вхід у систему'}
+- {id: auditAuthLoginFailed,        translation: 'Невдала спроба входу'}
+- {id: auditAuthLoginFailedSummary, translation: 'Ще невдалих спроб входу, не записаних окремо: {{ .count }}'}
+- {id: auditAuthLogout,             translation: 'Вихід із системи'}
+- {id: auditCaptchaFailed,          translation: 'Перевірку CAPTCHA не пройдено'}
+- {id: auditCaptchaFailedSummary,   translation: 'Ще непройдених перевірок CAPTCHA, не записаних окремо: {{ .count }}'}
+- {id: auditCommentApprove,         translation: 'Коментар схвалено'}
+- {id: auditCommentDelete,          translation: 'Коментар видалено'}
+- {id: auditCommentEdit,            translation: 'Коментар відредаговано'}
+- {id: auditCommentPending,         translation: 'Коментар повернуто на модерацію'}
+- {id: auditCommentReject,          translation: 'Коментар відхилено'}
+- {id: auditCommentSticky,          translation: 'Коментар закріплено'}
+- {id: auditCommentUnsticky,        translation: 'Коментар відкріплено'}
+- {id: auditConfigDynamicReset,     translation: 'Конфігурацію скинуто до типових значень'}
+- {id: auditConfigDynamicUpdate,    translation: 'Конфігурацію змінено'}
+- {id: auditDomainAttrs,            translation: 'Змінено атрибути домену'}
+- {id: auditDomainClear,            translation: 'Домен очищено'}
+- {id: auditDomainCreate,           translation: 'Домен створено'}
+- {id: auditDomainDelete,           translation: 'Домен видалено'}
+- {id: auditDomainExport,           translation: 'Дані домену експортовано'}
+- {id: auditDomainImport,           translation: 'Дані імпортовано в домен'}
+- {id: auditDomainPurge,            translation: 'Остаточно видалено коментарів: {{.countComments}}'}
+- {id: auditDomainReadonly,         translation: 'Змінено режим «лише читання» домену'}
+- {id: auditDomainSsoSecretNew,     translation: 'Згенеровано новий секрет SSO'}
+- {id: auditDomainUpdate,           translation: 'Домен змінено'}
+- {id: auditDomainUserRemove,       translation: 'Користувача домену вилучено'}
+- {id: auditDomainUserUpdate,       translation: 'Користувача домену змінено'}
+- {id: auditPageDelete,             translation: 'Видалено сторінку; коментарів на ній: {{ .countComments }}'}
+- {id: auditPageMove,               translation: 'Коментарі перенесено на {{ .targetPath }}; усього: {{ .countComments }}'}
+- {id: auditPageUpdate,             translation: 'Сторінку змінено'}
+- {id: auditUserAttrs,              translation: 'Змінено атрибути користувача'}
+- {id: auditUserBan,                translation: 'Користувача забанено'}
+- {id: auditUserConfirm,            translation: 'Електронну пошту підтверджено'}
+- {id: auditUserCreate,             translation: 'Обліковий запис створено'}
+- {id: auditUserDelete,             translation: 'Користувача видалено'}
+- {id: auditUserEmailChange,        translation: 'Електронну пошту змінено'}
+- {id: auditUserLock,               translation: 'Обліковий запис заблоковано після невдалих спроб входу: {{ .attempts }}'}
+- {id: auditUserPasswordChange,     translation: 'Пароль змінено'}
+- {id: auditUserPasswordReset,      translation: 'Пароль скинуто'}
+- {id: auditUserSessionsExpire,     translation: 'Усі сеанси користувача завершено'}
+- {id: auditUserUnban,              translation: 'Користувача розбанено'}
+- {id: auditUserUnlock,             translation: 'Користувача розблоковано'}
+- {id: auditUserUpdate,             translation: 'Користувача змінено'}
+- {id: auditWebhookCreate,          translation: 'Вебхук створено'}
+- {id: auditWebhookDelete,          translation: 'Вебхук видалено'}
+- {id: auditWebhookSecretNew,       translation: 'Згенеровано новий секрет підпису вебхука'}
+- {id: auditWebhookUpdate,          translation: 'Вебхук змінено'}
 - {id: avatarAlt,                   translation: 'Аватар'}
 - {id: btnBold,                     translation: 'Жирний'}
 - {id: btnBulletList,               translation: 'Маркований список'}
@@ -45,6 +95,7 @@
 - {id: btnStrikethrough,            translation: 'Закреслення'}
 - {id: btnTable,                    translation: 'Таблиця'}
 - {id: btnUnlock,                   translation: 'Розблокувати'}
+- {id: captchaPrompt,               translation: 'Будь ласка, підтвердьте, що ви не робот.'}
 - {id: clickButtonBelow,            translation: 'Щоб це зробити, натисніть кнопку нижче.'}
 - {id: commentCount,                translation: 'коментар(і/ів)'}
 - {id: commentIsApproved,           translation: 'Цей коментар схвалено модератором.'}
@@ -62,6 +113,7 @@
 - {id: confirmEmailUpdateRequest,   translation: 'Ви нещодавно запросили зміну email у Comentario на цю адресу.'}
 - {id: confirmYourEmail,            translation: 'Підтвердіть свою електронну пошту'}
 - {id: confirmYourEmailUpdate,      translation: 'Підтвердіть зміну електронної пошти'}
+- {id: dlgTitleCaptcha,             translation: 'Перевірка'}
 - {id: dlgTitleCommentRssFeed,      translation: 'RSS-стрічка коментарів'}
 - {id: dlgTitleConfirm,             translation: 'Підтвердження'}
 - {id: dlgTitleCreateAccount,       translation: 'Створити обліковий запис'}
@@ -70,6 +122,8 @@
 - {id: dlgTitleUserSettings,        translation: 'Налаштування користувача'}
 - {id: domainAuthUnconfigured,      translation: 'Для цього домену не налаштовано жодного способу автентифікації. Додавання коментарів неможливе.'}
 - {id: error,                       translation: 'Помилка'}
+- {id: errorCaptchaFailed,          translation: 'Не вдалося підтвердити, що ви не робот. Будь ласка, спробуйте ще раз.'}
+- {id: errorCaptchaUnavailable,     translation: 'Зараз не вдається підтвердити, що ви не робот. Будь ласка, спробуйте пізніше.'}
 - {id: errorUnknown,                translation: 'Невідома помилка'}
 - {id: errorUnknownHost,            translation: 'Цей домен не зареєстровано в Comentario'}
 - {id: fieldComment,                translation: 'Коментар'}
@@ -137,3 +191,7 @@
 - {id: technicalDetails,            translation: 'Технічні деталі'}
 - {id: timeJustNow,                 translation: 'щойно'}
 - {id: unreadReply,                 translation: 'Непрочитана відповідь'}
+- {id: webhookDisabled,             translation: 'Вебхук деактивовано'}
+- {id: webhookDisabledAct,          translation: 'Усуньте проблему на боці отримувача, після чого знову активуйте вебхук:'}
+- {id: webhookDisabledExplanation,  translation: 'Ви отримали цей лист як власник домену, на якому встановлено вебхук.'}
+- {id: webhookDisabledReason,       translation: 'Вебхук "{{ .Webhook }}" на {{ .Host }} було автоматично деактивовано: {{ .Reason }}.'}

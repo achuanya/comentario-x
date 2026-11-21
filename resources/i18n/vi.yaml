@@ -13,6 +13,7 @@
 - {id: actionEditComentarioProfile, translation: 'Chỉnh sửa hồ sơ Comentario'}
 - {id: actionLogIn,                 translation: 'Đăng nhập'}
 - {id: actionOk,                    translation: 'OK'}
+- {id: actionOpenDomain,            translation: 'Mở thuộc tính tên miền'}
 - {id: actionPreview,               translation: 'Xem trước'}
 - {id: actionReject,                translation: 'Từ chối'}
 - {id: actionReply,                 translation: 'Trả lời'}
@@ -28,6 +29,55 @@
 - {id: actionUnsubscribe,           translation: 'Hủy đăng ký'}
 - {id: actionUpvote,                translation: 'Đồng ý'}
 - {id: addCommentPlaceholder,       translation: 'Thêm bình luận'}
+- {id: auditAuthForgotPwd,          translation: 'Đã yêu cầu đặt lại mật khẩu'}
+- {id: auditAuthForgotPwdSummary,   translation: 'Thêm {{ .count }} yêu cầu đặt lại mật khẩu không được ghi lại riêng lẻ'}
+- {id: auditAuthLogin,              translation: 'Đã đăng nhập'}
+- {id: auditAuthLoginFailed,        translation: 'Đăng nhập thất bại'}
+- {id: auditAuthLoginFailedSummary, translation: 'Thêm {{ .count }} lần đăng nhập thất bại không được ghi lại riêng lẻ'}
+- {id: auditAuthLogout,             translation: 'Đã đăng xuất'}
+- {id: auditCaptchaFailed,          translation: 'Xác minh CAPTCHA thất bại'}
+- {id: auditCaptchaFailedSummary,   translation: 'Thêm {{ .count }} lần xác minh CAPTCHA thất bại không được ghi lại riêng lẻ'}
+- {id: auditCommentApprove,         translation: 'Đã phê duyệt bình luận'}
+- {id: auditCommentDelete,          translation: 'Đã xóa bình luận'}
+- {id: auditCommentEdit,            translation: 'Đã chỉnh sửa bình luận'}
+- {id: auditCommentPending,         translation: 'Đã đưa bình luận trở lại chờ kiểm duyệt'}
+- {id: auditCommentReject,          translation: 'Đã từ chối bình luận'}
+- {id: auditCommentSticky,          translation: 'Đã ghim bình luận'}
+- {id: auditCommentUnsticky,        translation: 'Đã bỏ ghim bình luận'}
+- {id: auditConfigDynamicReset,     translation: 'Đã đặt lại cấu hình về mặc định'}
+- {id: auditConfigDynamicUpdate,    translation: 'Đã cập nhật cấu hình'}
+- {id: auditDomainAttrs,            translation: 'Đã chỉnh sửa thuộc tính tên miền'}
+- {id: auditDomainClear,            translation: 'Đã dọn sạch tên miền'}
+- {id: auditDomainCreate,           translation: 'Đã tạo tên miền'}
+- {id: auditDomainDelete,           translation: 'Đã xóa tên miền'}
+- {id: auditDomainExport,           translation: 'Đã xuất dữ liệu tên miền'}
+- {id: auditDomainImport,           translation: 'Đã nhập dữ liệu vào tên miền'}
+- {id: auditDomainPurge,            translation: 'Đã xóa vĩnh viễn {{.countComments}} bình luận'}
+- {id: auditDomainReadonly,         translation: 'Đã thay đổi trạng thái chỉ đọc của tên miền'}
+- {id: auditDomainSsoSecretNew,     translation: 'Đã tạo khóa bí mật SSO mới'}
+- {id: auditDomainUpdate,           translation: 'Đã cập nhật tên miền'}
+- {id: auditDomainUserRemove,       translation: 'Đã gỡ người dùng khỏi tên miền'}
+- {id: auditDomainUserUpdate,       translation: 'Đã cập nhật người dùng tên miền'}
+- {id: auditPageDelete,             translation: 'Đã xóa trang có {{ .countComments }} bình luận'}
+- {id: auditPageMove,               translation: 'Đã chuyển {{ .countComments }} bình luận đến {{ .targetPath }}'}
+- {id: auditPageUpdate,             translation: 'Đã cập nhật trang'}
+- {id: auditUserAttrs,              translation: 'Đã chỉnh sửa thuộc tính người dùng'}
+- {id: auditUserBan,                translation: 'Đã cấm người dùng'}
+- {id: auditUserConfirm,            translation: 'Đã xác nhận email'}
+- {id: auditUserCreate,             translation: 'Đã tạo tài khoản'}
+- {id: auditUserDelete,             translation: 'Đã xóa người dùng'}
+- {id: auditUserEmailChange,        translation: 'Đã thay đổi email'}
+- {id: auditUserLock,               translation: 'Tài khoản bị khóa sau {{ .attempts }} lần đăng nhập thất bại'}
+- {id: auditUserPasswordChange,     translation: 'Đã thay đổi mật khẩu'}
+- {id: auditUserPasswordReset,      translation: 'Đã đặt lại mật khẩu'}
+- {id: auditUserSessionsExpire,     translation: 'Đã hết hạn tất cả phiên của người dùng'}
+- {id: auditUserUnban,              translation: 'Đã bỏ cấm người dùng'}
+- {id: auditUserUnlock,             translation: 'Đã mở khóa người dùng'}
+- {id: auditUserUpdate,             translation: 'Đã cập nhật người dùng'}
+- {id: auditWebhookCreate,          translation: 'Đã tạo webhook'}
+- {id: auditWebhookDelete,          translation: 'Đã xóa webhook'}
+- {id: auditWebhookSecretNew,       translation: 'Đã tạo khóa bí mật ký webhook mới'}
+- {id: auditWebhookUpdate,          translation: 'Đã cập nhật webhook'}
 - {id: avatarAlt,                   translation: 'Ảnh đại diện'}
 - {id: btnBold,                     translation: 'In đậm'}
 - {id: btnBulletList,               translation: 'Danh sách đánh dấu'}
@@ -45,7 +95,9 @@
 - {id: btnStrikethrough,            translation: 'Gạch ngang'}
 - {id: btnTable,                    translation: 'Bảng'}
 - {id: btnUnlock,                   translation: 'Mở khóa'}
+- {id: captchaPrompt,               translation: 'Vui lòng xác nhận bạn không phải là robot.'}
 - {id: clickButtonBelow,            translation: 'Vui lòng nhấp vào nút bên dưới để thực hiện.'}
+- {id: commentCount,                translation: 'bình luận'}
 - {id: commentIsApproved,           translation: 'Bình luận này đã được phê duyệt bởi người kiểm duyệt.'}
 - {id: commentIsPending,            translation: 'Bình luận này đang chờ phê duyệt.'}
 - {id: commentIsRejected,           translation: 'Bình luận này bị từ chối vì nó là spam hoặc không phù hợp.'}
@@ -61,6 +113,8 @@
 - {id: confirmEmailUpdateRequest,   translation: 'Gần đây bạn đã yêu cầu cập nhật email Comentario của mình theo địa chỉ này.'}
 - {id: confirmYourEmail,            translation: 'Xác nhận email của bạn'}
 - {id: confirmYourEmailUpdate,      translation: 'Xác nhận cập nhật email của bạn'}
+- {id: dlgTitleCaptcha,             translation: 'Xác minh'}
+- {id: dlgTitleCommentRssFeed,      translation: 'Nguồn cấp RSS bình luận'}
 - {id: dlgTitleConfirm,             translation: 'Xác nhận'}
 - {id: dlgTitleCreateAccount,       translation: 'Tạo tài khoản'}
 - {id: dlgTitleLogIn,               translation: 'Đăng nhập'}
@@ -68,12 +122,18 @@
 - {id: dlgTitleUserSettings,        translation: 'Cài đặt người dùng'}
 - {id: domainAuthUnconfigured,      translation: 'Tên miền này không có phương thức xác thực nào. Bạn không thể thêm bình luận mới.'}
 - {id: error,                       translation: 'Lỗi'}
+- {id: errorCaptchaFailed,          translation: 'Không thể xác minh bạn không phải là bot. Vui lòng thử lại.'}
+- {id: errorCaptchaUnavailable,     translation: 'Hiện không thể xác minh bạn không phải là bot. Vui lòng thử lại sau.'}
 - {id: errorUnknown,                translation: 'Lỗi không xác định'}
 - {id: errorUnknownHost,            translation: 'Tên miền này không được đăng ký trong Comentario'}
 - {id: fieldComment,                translation: 'Bình luận'}
+- {id: fieldComNewNotifications,    translation: 'Thông báo về bình luận mới'}
 - {id: fieldComStatusNotifications, translation: 'Thông báo trạng thái bình luận'}
+- {id: fieldCustomNameOptional,     translation: 'Tên tùy chỉnh (tùy chọn)'}
 - {id: fieldEmail,                  translation: 'Email'}
 - {id: fieldModNotifications,       translation: 'Thông báo người kiểm duyệt'}
+- {id: fieldOnlyReplies,            translation: 'Chỉ các trả lời cho bình luận của bạn'}
+- {id: fieldOnlyThisPage,           translation: 'Chỉ trang này'}
 - {id: fieldPassword,               translation: 'Mật khẩu'}
 - {id: fieldRealName,               translation: 'Tên thật'}
 - {id: fieldReplyNotifications,     translation: 'Thông báo trả lời'}
@@ -86,6 +146,9 @@
 - {id: ignoreEmail,                 translation: 'Nếu bạn không thực hiện điều này, vui lòng bỏ qua email này.'}
 - {id: labelCommentToolbar,         translation: 'Định dạng bình luận'}
 - {id: labelSortBy,                 translation: 'Sắp xếp theo'}
+- {id: labelThisPage,               translation: 'Trang này'}
+- {id: labelUseRssLink,             translation: 'Sử dụng liên kết này cho trình đọc RSS của bạn'}
+- {id: labelWebsite,                translation: 'Trang web'}
 - {id: loginViaLocalAuth,           translation: 'Đăng nhập bằng email và mật khẩu của bạn'}
 - {id: loginWith,                   translation: 'Đăng nhập bằng'}
 - {id: newComment,                  translation: 'Bình luận mới'}
@@ -94,6 +157,7 @@
 - {id: notificationCommentStatus,   translation: 'Bạn nhận được email này vì bạn đã chọn nhận thông báo email cho các cập nhật trạng thái bình luận.'}
 - {id: notificationModAll,          translation: 'Bạn nhận được email này vì chủ sở hữu tên miền đã chọn thông báo cho người kiểm duyệt về tất cả các bình luận mới qua email.'}
 - {id: notificationModPending,      translation: 'Bạn nhận được email này vì chủ sở hữu tên miền đã chọn thông báo cho người kiểm duyệt về các bình luận đang chờ phê duyệt qua email.'}
+- {id: notificationNewPageComment,  translation: 'Bạn nhận được email này vì bạn đã chọn nhận thông báo email về bình luận mới trên trang này.'}
 - {id: notificationNewReply,        translation: 'Bạn nhận được email này vì bạn đã chọn nhận thông báo email cho các trả lời bình luận.'}
 - {id: notWillingToSignup,          translation: 'Không muốn đăng ký? Bạn có thể bình luận mà không cần đăng ký'}
 - {id: pageIsReadonly,              translation: 'Chủ đề này đã bị khóa. Bạn không thể thêm bình luận mới.'}
@@ -127,3 +191,7 @@
 - {id: technicalDetails,            translation: 'Chi tiết kỹ thuật'}
 - {id: timeJustNow,                 translation: 'vừa mới'}
 - {id: unreadReply,                 translation: 'Trả lời chưa đọc'}
+- {id: webhookDisabled,             translation: 'Một webhook đã bị tắt'}
+- {id: webhookDisabledAct,          translation: 'Hãy khắc phục sự cố ở phía nhận, sau đó bật lại webhook:'}
+- {id: webhookDisabledExplanation,  translation: 'Bạn nhận được email này vì bạn là chủ sở hữu tên miền mà webhook này được đăng ký.'}
+- {id: webhookDisabledReason,       translation: 'Webhook "{{ .Webhook }}" trên {{ .Host }} đã tự động bị tắt: {{ .Reason }}.'}

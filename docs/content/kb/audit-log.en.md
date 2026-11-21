@@ -36,6 +36,7 @@ Comentario records actions that change something of consequence, as well as auth
 | `auth.loginFailed`     | A sign-in attempt fails or is refused. Details tell the reason, for instance `unknownUser` or `wrongPassword` (along with the number of failed attempts so far).     |
 | `auth.logout`          | A user signs out.                                                                                                                                                    |
 | `auth.forgotPwd`       | Someone requests a password reset, whether or not an account with that email exists.                                                                                 |
+| `captcha.failed`       | A CAPTCHA solution sent with an action on a domain, or in the Administration UI, is refused. Details tell the action and the reason, for instance an expired or already used challenge. An Administration UI entry is recorded under the email the action was for, and only superusers can see it, except for a login, which is recorded under the user's account. |
 | `user.create`          | A new account is registered, locally or via a federated identity provider or SSO.                                                                                    |
 | `user.confirm`         | A user confirms their email address.                                                                                                                                 |
 | `user.lock`            | An account gets locked after too many failed sign-in attempts (see [](/configuration/backend/dynamic/auth.login.local.maxattempts)).                                 |
@@ -43,7 +44,6 @@ Comentario records actions that change something of consequence, as well as auth
 | `user.password.reset`  | A user sets a new password using a reset link.                                                                                                                       |
 | `user.email.change`    | A user changes their email address.                                                                                                                                  |
 {.table .table-striped}
-
 </div>
 
 ### User management
@@ -59,7 +59,6 @@ Comentario records actions that change something of consequence, as well as auth
 | `user.sessions.expire`   | A superuser expires all sessions of a user, signing them out everywhere.                                                    |
 | `user.delete`            | A user is deleted by a superuser, or deletes their own account.                                                             |
 {.table .table-striped}
-
 </div>
 
 ### Domains
@@ -80,7 +79,6 @@ Comentario records actions that change something of consequence, as well as auth
 | `webhook.create`, `webhook.update`, `webhook.delete` | A [webhook](/kb/webhooks) is registered, changed, or removed. A token embedded in the webhook URL is never recorded.                                 |
 | `webhook.secret.new`                                 | A new webhook signing secret is generated.                                                                                                           |
 {.table .table-striped}
-
 </div>
 
 ### Moderation
@@ -93,7 +91,6 @@ Comentario records actions that change something of consequence, as well as auth
 | `comment.edit`, `comment.delete`                       | A moderator edits or deletes *someone else's* comment. An author editing or deleting their own comment isn't moderation, and isn't recorded. |
 | `comment.sticky`, `comment.unsticky`                   | A comment is made [sticky](/kb/sticky-comment) or non-sticky.                                                                                |
 {.table .table-striped}
-
 </div>
 
 ### System configuration
@@ -105,7 +102,6 @@ Comentario records actions that change something of consequence, as well as auth
 | `config.dynamic.update` | A superuser changes the [dynamic configuration](/configuration/backend/dynamic); the entry lists every changed setting with its old and new value. |
 | `config.dynamic.reset`  | A superuser resets the dynamic configuration to defaults.                                                                                          |
 {.table .table-striped}
-
 </div>
 
 [Plugins](#plugin-entries) may record actions of their own, in addition to the above.
@@ -148,7 +144,6 @@ Not every entry is meant for everyone. Each entry is recorded for an **audience*
 | [Domain owners](/kb/permissions/roles#owner) | Entries about their domain: its settings, pages, comment moderation, domain users, webhooks, import and export. The IP address of the requester is never shown to them. | **Activity** in the domain's properties                                             |
 | Every user                                   | Entries about their own account: sign-ins, sign-outs, failed attempts to sign in, password and email changes.                                                           | **Security** section of their **[Profile](app://manage/account/profile)**           |
 {.table .table-striped}
-
 </div>
 
 A few consequences worth noting:

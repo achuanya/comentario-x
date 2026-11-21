@@ -71,6 +71,7 @@ func getDomainDefaults() (data.DynConfigMap, error) {
 				Section:      item.Section,
 				Min:          item.Min,
 				Max:          item.Max,
+				Options:      item.Options,
 			}
 		}
 	}

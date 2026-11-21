@@ -119,4 +119,93 @@ context('Login', () => {
         // Still able to login with the correct credentials
         cy.login(USERS.ace);
     });
+
+    context('with a CAPTCHA after failed attempts', () => {
+
+        /** Stand-in for the Turnstile script: the challenge is a button that solves it. */
+        const fakeTurnstile = `
+            window.turnstile = {
+                render: function (el, opts) {
+                    var b = document.createElement('button');
+                    b.id = 'fake-turnstile';
+                    b.type = 'button';
+                    b.textContent = 'I am human (' + opts.sitekey + ')';
+                    b.onclick = function () { opts.callback('pass;action=' + opts.action); };
+                    el.appendChild(b);
+                    return 'w1';
+                },
+                reset:  function () {},
+                remove: function () {},
+            };`;
+
+        beforeEach(() => {
+            cy.backendUpdateCaptchaConfig({passToken: ''});
+            cy.intercept('POST', '/api/auth/login').as('login');
+            cy.intercept('GET', '/api/auth/captcha/challenge*').as('challenge');
+        });
+
+        it('solves proof of work once the server asks for it', () => {
+            cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaProvider]: 'pow'});
+
+            // Fail as many times as it takes, without any challenge
+            for (const {} of [1, 2, 3]) {
+                cy.login(USERS.ace.withPassword('wrong'), {goTo: false, succeeds: false, errNotice: 'invalid-credentials'});
+            }
+            cy.get('@challenge.all').should('have.length', 0);
+
+            // Hold up the retry with a solution, as its success leaves the page, taking any error notice along
+            let retried = false;
+            cy.intercept('POST', '/api/auth/login', req => {
+                if (req.headers['x-comentario-captcha']) {
+                    retried = true;
+                    req.on('response', res => { res.setDelay(2000); });
+                }
+            });
+
+            // The correct password now takes a solution: the server's request for one goes unreported. By the time the
+            // retry is sent, the error has been through the error handling, and the page is still there to show a notice
+            cy.get('#email')   .setValue(USERS.ace.email);
+            cy.get('#password').setValue(USERS.ace.password);
+            cy.get('button[type=submit]').click();
+            cy.wrap(null).should(() => expect(retried).true);
+            cy.document().then(doc => expect(Array.from(doc.querySelectorAll('app-notice .message-id'), el => el.textContent))
+                .not.include('captcha-required'));
+            cy.isLoggedIn();
+            cy.isAt(PATHS.manage.dashboard);
+            cy.get('@login.all').then(calls => {
+                const [first, second] = (calls as unknown as any[]).slice(-2);
+                expect(first.response.body.id).eq('captcha-required');
+                expect(second.request.headers['x-comentario-captcha']).not.to.be.undefined;
+                expect(second.response.statusCode).eq(200);
+            });
+            cy.get('@challenge').its('request.url').should('contain', 'action=login');
+        });
+
+        it('renders a visible challenge the server asks for', () => {
+            // There's no instance-level Turnstile key in e2e, so fake the server asking for a Turnstile solution
+            let asked = false;
+            cy.intercept('POST', '/api/auth/login', req => {
+                if (!asked) {
+                    asked = true;
+                    req.reply(403, {id: 'captcha-required', message: 'CAPTCHA solution is required', details: '{"provider":"turnstile","siteKey":"site-key"}'});
+                }
+            }).as('loginAsked');
+            cy.intercept('GET', 'https://challenges.cloudflare.com/turnstile/v0/api.js*', {body: fakeTurnstile, headers: {'content-type': 'text/javascript'}});
+
+            // The first attempt shows the challenge
+            cy.get('@email')   .setValue(USERS.ace.email);
+            cy.get('@password').setValue(USERS.ace.password);
+            cy.get('@submit').click();
+            cy.get('#fake-turnstile').should('have.text', 'I am human (site-key)');
+            cy.get('#captcha-incomplete').should('be.visible').and('have.text', 'Please complete the CAPTCHA challenge.');
+            cy.isAt(PATHS.auth.login);
+
+            // Solve and submit again. The backend requires no CAPTCHA, which it ignores
+            cy.get('#fake-turnstile').click();
+            cy.get('@submit').click();
+            cy.wait('@login').its('request.headers.x-comentario-captcha').should('eq', 'pass;action=login');
+            cy.isLoggedIn();
+            cy.isAt(PATHS.manage.dashboard);
+        });
+    });
 });

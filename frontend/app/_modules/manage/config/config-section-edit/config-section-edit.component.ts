@@ -8,6 +8,7 @@ import { DynamicConfig } from '../../../../_models/config';
 import { TypedConfigItem } from '../../../../_models/typed-config-item';
 import { InfoIconComponent } from '../../../tools/info-icon/info-icon.component';
 import { DynConfigItemNamePipe } from '../../_pipes/dyn-config-item-name.pipe';
+import { DynConfigItemOptionPipe } from '../../_pipes/dyn-config-item-option.pipe';
 import { ValidationErrorsDirective } from '../../../tools/validation-errors/validation-errors.directive';
 
 @Component({
@@ -20,6 +21,7 @@ import { ValidationErrorsDirective } from '../../../tools/validation-errors/vali
         InfoIconComponent,
         FaIconComponent,
         DynConfigItemNamePipe,
+        DynConfigItemOptionPipe,
         FormField,
         ValidationErrorsDirective,
     ],

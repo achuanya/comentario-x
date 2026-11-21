@@ -134,6 +134,130 @@ context('Signup', () => {
             cy.login(user, {goTo: false});
         });
 
+        context('with a CAPTCHA', () => {
+
+            /** Stand-in for the Turnstile script: the challenge is a button that solves it. */
+            const fakeTurnstile = `
+                window.turnstile = {
+                    render: function (el, opts) {
+                        var b = document.createElement('button');
+                        b.id = 'fake-turnstile';
+                        b.type = 'button';
+                        b.textContent = 'I am human';
+                        b.onclick = function () { opts.callback('pass;action=' + opts.action); };
+                        el.appendChild(b);
+                        return 'w1';
+                    },
+                    reset:  function () {},
+                    remove: function () {},
+                };`;
+
+            /** Reload the page, picking up the changed config, and re-alias the form elements. */
+            const reload = () => {
+                cy.reload();
+                cy.get('#signupForm')                     .as('form');
+                cy.get('#signupForm #email')              .as('email');
+                cy.get('#signupForm #password')           .as('password');
+                cy.get('#signupForm #name')               .as('name');
+                cy.get('#signupForm button[type=submit]') .as('submit');
+            };
+
+            beforeEach(() => {
+                cy.backendUpdateDynConfig({[InstanceConfigKey.authSignupConfirmUser]: false});
+                cy.backendUpdateCaptchaConfig({passToken: ''});
+                cy.intercept('POST', '/api/auth/profile').as('signup');
+            });
+
+            it('solves proof of work before signing up', () => {
+                cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaProvider]: 'pow'});
+                cy.intercept('GET', '/api/auth/captcha/challenge*').as('challenge');
+                reload();
+
+                signup({email: 'robot@example.com', name: 'Robot', password: 'Passw0rd'});
+                cy.wait('@challenge').its('request.url').should('contain', 'action=signup');
+                cy.wait('@signup').its('response.statusCode').should('eq', 200);
+                cy.isAt(PATHS.auth.login);
+            });
+
+            it('solves proof of work the server unexpectedly asks for, without reporting it', () => {
+                // The page loads without a CAPTCHA, which gets turned on behind its back
+                reload();
+                cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaProvider]: 'pow'});
+                cy.intercept('GET', '/api/auth/captcha/challenge*').as('challenge');
+                // Hold up the retry, as its success leaves the page, taking any error notice along
+                let retried = false;
+                let calls = 0;
+                cy.intercept('POST', '/api/auth/profile', req => {
+                    if (++calls > 1) {
+                        retried = true;
+                        req.on('response', res => { res.setDelay(2000); });
+                    }
+                });
+
+                // The server's request for a solution goes unreported
+                signup({email: 'robot@example.com', name: 'Robot', password: 'Passw0rd'});
+                cy.wait('@signup').its('response.body.id').should('eq', 'captcha-required');
+                cy.wait('@challenge').its('request.url').should('contain', 'action=signup');
+                // By the time the retry is sent, the error has been through the error handling, and the retry's response is
+                // held up, so the page is still there to show a notice
+                cy.wrap(null).should(() => expect(retried).true);
+                cy.document().then(doc => expect(Array.from(doc.querySelectorAll('app-notice .message-id'), el => el.textContent))
+                    .not.include('captcha-required'));
+                cy.wait('@signup').then(({request, response}) => {
+                    expect(request.headers['x-comentario-captcha']).not.to.be.undefined;
+                    expect(response.statusCode).eq(200);
+                });
+                cy.isAt(PATHS.auth.login);
+            });
+
+            it('shows an error when the solution is refused', () => {
+                cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaProvider]: 'pow'});
+                cy.intercept('POST', '/api/auth/profile', req => req.headers['x-comentario-captcha'] = 'garbage');
+                reload();
+
+                signup({email: 'robot@example.com', name: 'Robot', password: 'Passw0rd'});
+                cy.dismissNotice('captcha-failed');
+                cy.isAt(PATHS.auth.signup);
+            });
+
+            it('renders nothing when not required for signing up', () => {
+                cy.backendUpdateDynConfig({
+                    [InstanceConfigKey.authCaptchaProvider]: 'pow',
+                    [InstanceConfigKey.authCaptchaSignup]:   false,
+                });
+                cy.intercept('GET', '/api/auth/captcha/challenge*').as('challenge');
+                reload();
+
+                signup({email: 'robot@example.com', name: 'Robot', password: 'Passw0rd'});
+                cy.wait('@signup').its('request.headers').should('not.have.property', 'x-comentario-captcha');
+                cy.get('@challenge.all').should('have.length', 0);
+            });
+
+            it('requires solving a visible challenge first', () => {
+                // There's no instance-level Turnstile key in e2e, so fake the config the page gets
+                cy.intercept('GET', '/api/config', req => req.continue(res => {
+                    res.body.staticConfig.captcha = {provider: 'turnstile', siteKey: 'site-key', actions: ['signup']};
+                }));
+                cy.intercept('GET', 'https://challenges.cloudflare.com/turnstile/v0/api.js*', {body: fakeTurnstile, headers: {'content-type': 'text/javascript'}});
+                reload();
+
+                // Submitting before solving tells to solve
+                signup({email: 'robot@example.com', name: 'Robot', password: 'Passw0rd'});
+                cy.get('#captcha-incomplete').should('be.visible').and('have.text', 'Please complete the CAPTCHA challenge.');
+                cy.get('@signup.all').should('have.length', 0);
+
+                // Solve and submit again. The backend requires no CAPTCHA, which it ignores
+                cy.get('#fake-turnstile').click();
+                cy.get('#captcha-incomplete').should('not.exist');
+                cy.get('@submit').click();
+                cy.wait('@signup').then(({request, response}) => {
+                    expect(request.headers['x-comentario-captcha']).eq('pass;action=signup');
+                    expect(response.statusCode).eq(200);
+                });
+                cy.isAt(PATHS.auth.login);
+            });
+        });
+
         it('allows user to sign up without confirmation', () => {
             // Deactivate email confirmation (on by default)
             cy.backendUpdateDynConfig({[InstanceConfigKey.authSignupConfirmUser]: false});

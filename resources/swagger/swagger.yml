@@ -241,6 +241,79 @@ definitions:
       - denied
       - failed
 
+  captchaAction:
+    description: >
+      Action protected by a CAPTCHA challenge. unregisteredComment only applies to a domain, passwordReset only to the
+      Administration UI. login is only challenged once the account has had a number of failed login attempts, so it's
+      never listed among the actions requiring a CAPTCHA: the server asks for a solution with captcha-required instead
+    type: string
+    enum:
+      - unregisteredComment
+      - signup
+      - passwordReset
+      - login
+    x-isnullable: false
+
+  captchaChallenge:
+    description: >
+      Proof-of-work challenge in the ALTCHA format. The client has to find the number from 0 to maxNumber for which
+      SHA-256(salt + number) equals challenge, and send the result back in the X-Comentario-Captcha header
+    type: object
+    readOnly: true
+    required:
+      - algorithm
+      - challenge
+      - maxNumber
+      - salt
+      - signature
+    properties:
+      algorithm:
+        type: string
+        description: Hash algorithm
+        example: SHA-256
+      challenge:
+        type: string
+        description: Hex-encoded hash to find the number for
+      maxNumber:
+        type: integer
+        description: Upper bound of the number to find, which sets the difficulty
+        x-omitempty: false
+      salt:
+        type: string
+        description: Salt, which also carries the challenge's expiry, action and domain
+      signature:
+        type: string
+        description: Server's signature of the challenge
+
+  captchaInfo:
+    description: CAPTCHA in effect on a domain, or on the Administration UI
+    type: object
+    readOnly: true
+    required:
+      - provider
+      - actions
+    properties:
+      provider:
+        type: string
+        description: CAPTCHA provider
+        enum:
+          - pow
+          - turnstile
+          - hcaptcha
+          - recaptcha3
+      siteKey:
+        type: string
+        description: Site key of the provider, if it needs one
+      actions:
+        type: array
+        description: Actions that require solving a CAPTCHA challenge
+        items:
+          $ref: "#/definitions/captchaAction"
+    x-go-type:
+      import:
+        package: "gitlab.com/comentario/comentario/internal/api/exmodels"
+      type: "CaptchaInfo"
+
   comment:
     description: Comment residing on a page
     type: object
@@ -538,6 +611,72 @@ definitions:
         readOnly: true
         description: Whether the extension requires an API key at domain level
         x-omitempty: false
+      kind:
+        $ref: "#/definitions/domainExtensionKind"
+        readOnly: true
+        description: Extension kind
+      exclusive:
+        type: boolean
+        readOnly: true
+        description: Whether at most one extension of this kind can be enabled for a domain
+        x-omitempty: false
+      params:
+        type: array
+        readOnly: true
+        description: Parameters the extension's configuration accepts
+        items:
+          $ref: "#/definitions/domainExtensionParam"
+
+  domainExtensionKind:
+    description: Domain extension kind
+    type: string
+    enum:
+      - commentScanner
+      - captcha
+    x-isnullable: false
+
+  domainExtensionParam:
+    description: Parameter accepted by a domain extension configuration
+    type: object
+    required:
+      - name
+      - type
+    properties:
+      name:
+        type: string
+        description: Parameter name, i.e. the key in a key=value line
+        example: apiKey
+      type:
+        $ref: "#/definitions/domainExtensionParamType"
+        description: Parameter value type
+      default:
+        type: string
+        description: Default value, if any
+      secret:
+        type: boolean
+        description: Whether the value is a secret, which is masked whenever the configuration is returned
+        x-omitempty: false
+      public:
+        type: boolean
+        description: Whether the value may be disclosed to the embedded comments
+        x-omitempty: false
+      min:
+        type: number
+        description: Minimum value of a number or integer parameter, if limited
+        x-nullable: true
+      max:
+        type: number
+        description: Maximum value of a number or integer parameter, if limited
+        x-nullable: true
+
+  domainExtensionParamType:
+    description: Domain extension parameter value type
+    type: string
+    enum:
+      - string
+      - number
+      - integer
+    x-isnullable: false
 
   domainExtensionId:
     description: Domain extension ID
@@ -546,6 +685,10 @@ definitions:
       - akismet
       - perspective
       - apiLayer.spamChecker
+      - comentario.pow
+      - cloudflare.turnstile
+      - hcaptcha
+      - google.recaptcha3
     x-isnullable: false
 
   domainModNotifyPolicy:
@@ -821,6 +964,12 @@ definitions:
         readOnly: true
         description: Maximum allowed value of the setting
         x-omitempty: false
+      options:
+        type: array
+        readOnly: true
+        description: Values the setting can take, if it's limited to a fixed set
+        items:
+          type: string
 
   dynamicConfigItemDatatype:
     description: Dynamic configuration item datatype
@@ -1098,6 +1247,9 @@ definitions:
         x-omitempty: false
         x-isnullable: false
         description: Maximum number of webhooks that can be registered on a domain
+      captcha:
+        $ref: "#/definitions/captchaInfo"
+        description: CAPTCHA in effect on the Administration UI, absent when no action requires one
 
   keyValueMap:
     description: Map of key-value strings
@@ -1339,6 +1491,9 @@ definitions:
         items:
           $ref: "#/definitions/embedNotification"
         description: List of notifications to be displayed above the comments
+      captcha:
+        $ref: "#/definitions/captchaInfo"
+        description: CAPTCHA in effect on the domain, absent when no action requires one
     x-go-type:
       import:
         package: "gitlab.com/comentario/comentario/internal/api/exmodels"
@@ -2240,6 +2395,21 @@ definitions:
 
 parameters:
 
+  captchaHeader:
+    in: header
+    name: X-Comentario-Captcha
+    required: false
+    description: >
+      Solution of a CAPTCHA challenge, for an action that requires one. When the action requires a solution and the
+      header is missing, the request fails with the error captcha-required; when the solution is wrong, expired,
+      already used, or longer than 4096 characters, with captcha-failed. Either error carries in its details a JSON
+      object with the provider ID (provider) and, for a provider that needs one, the site key (siteKey), so that a
+      client that didn't expect a challenge can show one and retry. When the solution can't be verified, because the
+      provider can't be reached, rejects the secret, or has no key configured, signup and password reset fail with
+      captcha-unavailable (503). An unregistered comment is then accepted and held for moderation, and a login goes
+      ahead without the challenge, except that a provider with no key is replaced by proof of work for login
+    type: string
+
   federatedIdpId:
     in: path
     name: provider
@@ -2441,6 +2611,12 @@ responses:
     schema:
       $ref: "#/definitions/apiError"
 
+  # 503
+  ServiceUnavailable:
+    description: A service the operation depends on is unavailable
+    schema:
+      $ref: "#/definitions/apiError"
+
   # 307
   OAuthRedirect:
     description: Redirecting to a federated identity provider
@@ -2508,6 +2684,31 @@ paths:
             Location:
               type: string
 
+  /auth/captcha/challenge:
+    get:
+      operationId: AuthCaptchaChallenge
+      summary: Issue a proof-of-work CAPTCHA challenge for the given action in the Administration UI
+      tags:
+        - ApiGeneral
+      security: []
+      parameters:
+        - name: action
+          in: query
+          required: true
+          description: Action to issue the challenge for
+          type: string
+          enum:
+            - signup
+            - passwordReset
+            - login
+      responses:
+        200:
+          description: Challenge issued
+          schema:
+            $ref: "#/definitions/captchaChallenge"
+        403:
+          $ref: "#/responses/Forbidden"
+
   /auth/login:
     post:
       operationId: AuthLogin
@@ -2516,6 +2717,7 @@ paths:
         - ApiGeneral
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -2586,6 +2788,7 @@ paths:
         - ApiGeneral
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -2612,6 +2815,8 @@ paths:
           description: Owner has signed up successfully, returning a principal
           schema:
             $ref: "#/definitions/principal"
+        503:
+          $ref: "#/responses/ServiceUnavailable"
 
     delete:
       operationId: AuthDeleteProfile
@@ -2650,6 +2855,7 @@ paths:
         - ApiGeneral
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -2664,6 +2870,8 @@ paths:
       responses:
         204:
           description: Reset email has been sent, if the email address is known
+        503:
+          $ref: "#/responses/ServiceUnavailable"
 
     put:
       operationId: AuthPwdResetChange
@@ -2967,6 +3175,7 @@ paths:
         - ApiEmbed
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -3080,6 +3289,7 @@ paths:
         - ApiEmbed
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -3129,6 +3339,8 @@ paths:
                 type: boolean
                 description: Whether the user has been immediately confirmed
                 x-omitempty: false
+        503:
+          $ref: "#/responses/ServiceUnavailable"
   /embed/auth/user:
     post:
       operationId: EmbedAuthCurUserGet
@@ -3186,6 +3398,32 @@ paths:
 
   # Comments
 
+  /embed/captcha/challenge:
+    get:
+      operationId: EmbedCaptchaChallenge
+      summary: Issue a proof-of-work CAPTCHA challenge for the given action on the given domain
+      tags:
+        - ApiEmbed
+      security: []
+      parameters:
+        - $ref: "#/parameters/queryDomainId"
+        - name: action
+          in: query
+          required: true
+          description: Action to issue the challenge for
+          type: string
+          enum:
+            - unregisteredComment
+            - signup
+            - login
+      responses:
+        200:
+          description: Challenge issued
+          schema:
+            $ref: "#/definitions/captchaChallenge"
+        403:
+          $ref: "#/responses/Forbidden"
+
   /embed/comments:
     post:
       operationId: EmbedCommentList
@@ -3241,6 +3479,7 @@ paths:
       # Security will be enforced directly on the endpoint
       security: []
       parameters:
+        - $ref: "#/parameters/captchaHeader"
         - in: body
           name: body
           required: true
@@ -5181,6 +5420,110 @@ paths:
         204:
           description: The backend has been successfully reset
 
+  /e2e/state:
+    get:
+      operationId: E2eStateGet
+      summary: Obtain the current values of the e2e knobs, and the lists of domains and users, for the e2e console
+      tags:
+        - ApiE2e
+      security: []
+      responses:
+        200:
+          description: Current e2e state
+          schema:
+            type: object
+            required:
+              - captcha
+              - webhooks
+              - pageViewStats
+              - domains
+              - users
+            properties:
+              captcha:
+                type: object
+                description: CAPTCHA overrides in effect
+                properties:
+                  maxNumber:
+                    type: integer
+                    description: Proof-of-work difficulty override, 0 for none
+                    x-omitempty: false
+                  passToken:
+                    type: string
+                    description: Token accepted as a solution of any proof-of-work challenge, empty for none
+                    x-omitempty: false
+                  verifyUrl:
+                    type: string
+                    description: URL the solutions of the other providers are verified at, empty for the providers' own
+                    x-omitempty: false
+              webhooks:
+                type: object
+                description: Webhook settings in effect
+                properties:
+                  maxPerMinute:
+                    type: integer
+                    x-omitempty: false
+                  maxFailStreak:
+                    type: integer
+                    x-omitempty: false
+                  maxFailDays:
+                    type: integer
+                    x-omitempty: false
+                  maxPerDomain:
+                    type: integer
+                    x-omitempty: false
+                  allowInsecure:
+                    type: boolean
+                    x-omitempty: false
+                  allowPrivateTargets:
+                    type: boolean
+                    x-omitempty: false
+              pageViewStats:
+                type: object
+                description: Page view statistics setting in effect
+                properties:
+                  enabled:
+                    type: boolean
+                    x-omitempty: false
+              latestRelease:
+                $ref: "#/definitions/releaseMetadata"
+                description: Latest release returned by the app, if any
+              domains:
+                type: array
+                description: All domains, sorted by host
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    host:
+                      type: string
+                      x-omitempty: false
+                    name:
+                      type: string
+                      x-omitempty: false
+              users:
+                type: array
+                description: All users, sorted by email
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    email:
+                      type: string
+                      x-omitempty: false
+                    name:
+                      type: string
+                      x-omitempty: false
+                    federatedIdP:
+                      type: string
+                      x-omitempty: false
+                    superuser:
+                      type: boolean
+                      x-omitempty: false
+
   /e2e/config/dynamic:
     put:
       operationId: E2eConfigDynamicUpdate
@@ -5243,6 +5586,37 @@ paths:
   /e2e/domains/{uuid}:
     parameters:
       - $ref: "#/parameters/pathUuid"
+
+    get:
+      operationId: E2eDomainGet
+      summary: Get the properties, configuration, IdPs, extensions, and attributes of specified domain
+      tags:
+        - ApiE2e
+      security: []
+      responses:
+        200:
+          description: Domain data
+          schema:
+            type: object
+            properties:
+              domain:
+                $ref: "#/definitions/domain"
+              configuration:
+                type: array
+                items:
+                  $ref: "#/definitions/dynamicConfigItem"
+              federatedIdpIds:
+                type: array
+                items:
+                  $ref: "#/definitions/federatedIdpId"
+                x-omitempty: false
+              extensions:
+                type: array
+                items:
+                  $ref: "#/definitions/domainExtension"
+                x-omitempty: false
+              attributes:
+                $ref: "#/definitions/keyValueMap"
 
     patch:
       operationId: E2eDomainPatch
@@ -5319,6 +5693,27 @@ paths:
         204:
           description: Domain's IdP list has been updated
 
+  /e2e/domains/{uuid}/extensions:
+    put:
+      operationId: E2eDomainUpdateExtensions
+      summary: Replace the extensions enabled for specified domain, without validating them
+      tags:
+        - ApiE2e
+      security: []
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+        - in: body
+          name: body
+          required: true
+          schema:
+            type: array
+            items:
+              $ref: "#/definitions/domainExtension"
+            description: Extensions enabled for the domain
+      responses:
+        204:
+          description: Domain's extensions have been updated
+
   /e2e/config/static/webhooks:
     put:
       operationId: E2eConfigStaticWebhooksUpdate
@@ -5361,6 +5756,93 @@ paths:
       responses:
         204:
           description: Webhook settings have been updated
+
+  /e2e/config/static/captcha:
+    put:
+      operationId: E2eConfigStaticCaptchaUpdate
+      summary: Override the CAPTCHA settings on-the-fly
+      tags:
+        - ApiE2e
+      security: []
+      parameters:
+        - in: body
+          name: body
+          required: true
+          schema:
+            type: object
+            description: Settings to override. Any property that isn't provided is left unchanged
+            properties:
+              maxNumber:
+                type: integer
+                x-nullable: true
+                description: >
+                  Difficulty of the proof-of-work challenges issued from now on, overriding the configured one; 0 to
+                  use the configured difficulty
+              passToken:
+                type: string
+                x-nullable: true
+                description: Token accepted as a solution of any proof-of-work challenge; empty to accept none
+              verifyUrl:
+                type: string
+                x-nullable: true
+                description: >
+                  URL Turnstile, hCaptcha, and reCAPTCHA solutions are verified at, instead of the providers' own;
+                  empty to use the providers'
+      responses:
+        204:
+          description: CAPTCHA settings have been updated
+
+  /e2e/captcha/siteverify:
+    post:
+      operationId: E2eCaptchaSiteverify
+      summary: >
+        Stand-in for the siteverify endpoints of Turnstile, hCaptcha, and reCAPTCHA. The verdict is dictated by the
+        solution (response), which is a verdict optionally followed by semicolon-separated key=value pairs:
+        "pass" succeeds, "fail" fails, "down" answers with HTTP 500, "badsecret" fails with invalid-input-secret. The
+        pairs set the hostname (default "localhost"), action (default none), and score (default 0.9) in the response
+      tags:
+        - ApiE2e
+      security: []
+      consumes:
+        - application/x-www-form-urlencoded
+      parameters:
+        - in: formData
+          name: secret
+          type: string
+          required: false
+        - in: formData
+          name: response
+          type: string
+          required: false
+        - in: formData
+          name: remoteip
+          type: string
+          required: false
+        - in: formData
+          name: sitekey
+          type: string
+          required: false
+      responses:
+        200:
+          description: Verification result
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                x-omitempty: false
+              hostname:
+                type: string
+              action:
+                type: string
+              score:
+                type: number
+              error-codes:
+                type: array
+                items:
+                  type: string
+        500:
+          description: Simulated provider outage
 
   /e2e/webhook-sink:
     post:
@@ -5489,6 +5971,22 @@ paths:
               type: string
 
   /e2e/users/{uuid}/attrs:
+    get:
+      operationId: E2eUserGetAttrs
+      summary: Get the attributes of specified user
+      tags:
+        - ApiE2e
+      security: []
+      parameters:
+        - $ref: "#/parameters/pathUuid"
+      responses:
+        200:
+          description: User's attributes
+          schema:
+            type: object
+            properties:
+              values:
+                $ref: "#/definitions/keyValueMap"
     put:
       operationId: E2eUserUpdateAttrs
       summary: Update the attributes of specified user

@@ -217,6 +217,11 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		TermsOfServiceURL:           config.ServerConfig.TermsOfServiceURL,
 	}
 
+	// Tell the client which actions require solving a CAPTCHA, if any
+	if pageInfo.Captcha, err = svc.Services.CaptchaService().Info(domain); err != nil {
+		return newError(err)
+	}
+
 	// Fetch the domain's identity providers
 	if idpIDs, err := svc.Services.DomainService(nil).ListDomainFederatedIdPs(&domain.ID); err != nil {
 		return newError(err)
@@ -389,6 +394,23 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 		comment.AuthorName = domainUser.CustomName
 	}
 
+	// A comment by an unregistered user may require solving a CAPTCHA. The check comes after the validations above, so
+	// that a request that would get refused anyway doesn't spend a solution, and before anything costly or lasting. If
+	// the provider is unavailable, the comment is accepted, but held for moderation: an outage shouldn't silence a site
+	captchaUnverified := false
+	if user.IsAnonymous() {
+		var errm *exmodels.Error
+		check := CaptchaCheck{
+			Domain:        domain,
+			Action:        svc.CaptchaActionUnregisteredComment,
+			IfUnavailable: CaptchaFailOpen,
+			Audit:         captchaAuditDomain(domain),
+		}
+		if captchaUnverified, errm = Verifier.CaptchaPassed(params.HTTPRequest, &check); errm != nil {
+			return errm
+		}
+	}
+
 	// Process the markdown into HTML
 	if err := svc.Services.CommentService(nil).SetMarkdown(comment, params.Body.Markdown, &domain.ID, nil); err != nil {
 		return newError(err)
@@ -398,7 +420,9 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 	comment.AuthorIP, comment.AuthorCountry = util.UserIPCountry(params.HTTPRequest, !config.ServerConfig.Logging.FullIPs)
 
 	// Determine comment state
-	if b, reason, err := svc.Services.PerlustrationService().NeedsModeration(params.HTTPRequest, comment, domain, page, user, domainUser, false); err != nil {
+	if captchaUnverified {
+		comment.WithModerated(nil, true, false, "CAPTCHA could not be verified")
+	} else if b, reason, err := svc.Services.PerlustrationService().NeedsModeration(params.HTTPRequest, comment, domain, page, user, domainUser, false); err != nil {
 		return newError(err)
 	} else if b {
 		// Comment needs to be approved

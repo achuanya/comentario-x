@@ -120,6 +120,7 @@ func (m *mockUserService) FindUserByEmail(string) (*data.User, error) {
 type mockServiceManager struct {
 	svc.ServiceManager
 	domainConfig *mockDomainConfigService
+	domainExtReg svc.DomainExtensionRegistry
 	dynConfig    *mockDynConfigService
 	domain       *mockDomainService
 	i18n         svc.I18nService
@@ -129,6 +130,10 @@ type mockServiceManager struct {
 
 func (m *mockServiceManager) DomainConfigService(*persistence.DatabaseTx) svc.DomainConfigService {
 	return m.domainConfig
+}
+
+func (m *mockServiceManager) DomainExtensionRegistry() svc.DomainExtensionRegistry {
+	return m.domainExtReg
 }
 
 func (m *mockServiceManager) DomainService(*persistence.DatabaseTx) svc.DomainService {
@@ -847,6 +852,24 @@ func TestVerifier_UserIsSuperuser(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(strings.TrimSpace(tt.name), func(t *testing.T) {
 			checkError(t, Verifier.UserIsSuperuser(tt.user), tt.want, "")
+		})
+	}
+}
+
+func Test_captchaErrorDetails(t *testing.T) {
+	tests := []struct {
+		name string
+		p    *svc.CaptchaPolicy
+		want string
+	}{
+		{"no site key", &svc.CaptchaPolicy{Provider: "pow"}, `{"provider":"pow"}`},
+		{"site key   ", &svc.CaptchaPolicy{Provider: "turnstile", SiteKey: "0x4AA"}, `{"provider":"turnstile","siteKey":"0x4AA"}`},
+	}
+	for _, tt := range tests {
+		t.Run(strings.TrimSpace(tt.name), func(t *testing.T) {
+			if got := captchaErrorDetails(tt.p); got != tt.want {
+				t.Errorf("captchaErrorDetails() = %s, want %s", got, tt.want)
+			}
 		})
 	}
 }

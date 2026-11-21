@@ -15,6 +15,9 @@ var Handler intf.End2EndHandler = &handler{}
 //go:embed db-seed.sql
 var dbSeedSQL string
 
+//go:embed console.html
+var consoleHTML []byte
+
 // handler is an End2EndHandler implementation
 type handler struct {
 	app        intf.End2EndApp    // Host app
@@ -24,6 +27,10 @@ type handler struct {
 
 func (h *handler) AddMailerFailure(email string) {
 	h.mailer.addFailure(email)
+}
+
+func (h *handler) ConsoleHTML() []byte {
+	return consoleHTML
 }
 
 func (h *handler) HandleReset() error {

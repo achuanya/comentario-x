@@ -7,6 +7,11 @@ import { ConfigKeyDomainDefaultsPrefix, InstanceConfigItemKey } from '../../../_
 export class DynConfigItemNamePipe implements PipeTransform {
 
     private static ITEM_NAMES: Record<InstanceConfigItemKey, string> = {
+        [InstanceConfigItemKey.authCaptchaLoginAfterFailures]:            $localize`Failed login attempts before a CAPTCHA is required`,
+        [InstanceConfigItemKey.authCaptchaPasswordReset]:                 $localize`Require a CAPTCHA for password reset requests`,
+        [InstanceConfigItemKey.authCaptchaPowMaxNumber]:                  $localize`Proof-of-work CAPTCHA difficulty`,
+        [InstanceConfigItemKey.authCaptchaProvider]:                      $localize`CAPTCHA provider for Administration UI`,
+        [InstanceConfigItemKey.authCaptchaSignup]:                        $localize`Require a CAPTCHA for user registration`,
         [InstanceConfigItemKey.authEmailUpdateEnabled]:                   $localize`Allow users to update their emails`,
         [InstanceConfigItemKey.authLoginLocalMaxAttempts]:                $localize`Max. failed login attempts`,
         [InstanceConfigItemKey.authSignupConfirmCommenter]:               $localize`New commenters must confirm their email`,
@@ -35,6 +40,8 @@ export class DynConfigItemNamePipe implements PipeTransform {
         [InstanceConfigItemKey.domainDefaultsFederatedSignupEnabled]:     $localize`Enable commenter registration via external provider`,
         [InstanceConfigItemKey.domainDefaultsSsoSignupEnabled]:           $localize`Enable commenter registration via SSO`,
         [InstanceConfigItemKey.domainDefaultsEmbedOriginsAllowed]:        $localize`Allowed origins for embedded Comentario`,
+        [InstanceConfigItemKey.domainDefaultsCaptchaUnregistered]:        $localize`Require a CAPTCHA for unregistered comments`,
+        [InstanceConfigItemKey.domainDefaultsCaptchaSignup]:              $localize`Require a CAPTCHA for commenter registration`,
     };
 
     transform(key: string | null | undefined): string {

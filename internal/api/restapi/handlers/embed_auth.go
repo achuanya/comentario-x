@@ -23,20 +23,23 @@ func EmbedAuthLogin(params api_embed.EmbedAuthLoginParams) middleware.Responder 
 		return errm
 	}
 
+	// Check the user's credentials
+	user, errm := verifyLocalLogin(
+		data.EmailPtrToString(params.Body.Email),
+		conv.Value(params.Body.Password),
+		domain,
+		params.HTTPRequest)
+	if errm != nil {
+		return errm
+	}
+
 	// Log the user in
-	var user *data.User
 	var us *data.UserSession
 	var attr intf.AttrValues
 	var du *data.DomainUser
 	if errm := svc.Services.WithTxEx(func(tx *persistence.DatabaseTx) *exmodels.Error {
 		var e *exmodels.Error
-		if user, us, e = loginLocalUser(
-			tx,
-			data.EmailPtrToString(params.Body.Email),
-			conv.Value(params.Body.Password),
-			domain.Host,
-			params.HTTPRequest,
-		); e != nil {
+		if us, e = loginUser(tx, user, domain.Host, params.HTTPRequest); e != nil {
 			return e
 		}
 
@@ -157,14 +160,25 @@ func EmbedAuthLogout(params api_embed.EmbedAuthLogoutParams, user *data.User) mi
 }
 
 func EmbedAuthSignup(params api_embed.EmbedAuthSignupParams) middleware.Responder {
-	// Extract domain ID
-	domainID, errm := parseUUID(params.Body.DomainID)
+	// Find the domain
+	domain, errm := domainGet(params.Body.DomainID)
 	if errm != nil {
 		return errm
 	}
 
 	// Verify new users are allowed
-	if errm := Verifier.LocalSignupEnabled(domainID); errm != nil {
+	if errm := Verifier.LocalSignupEnabled(&domain.ID); errm != nil {
+		return errm
+	}
+
+	// Verify the CAPTCHA, if required, before anything that could tell whether the email is registered
+	check := CaptchaCheck{
+		Domain:        domain,
+		Action:        svc.CaptchaActionSignup,
+		IfUnavailable: CaptchaFailClosed,
+		Audit:         captchaAuditDomain(domain),
+	}
+	if _, errm := Verifier.CaptchaPassed(params.HTTPRequest, &check); errm != nil {
 		return errm
 	}
 

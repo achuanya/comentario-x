@@ -34,6 +34,9 @@
     ------------------------------------------------------------------------------------------------------------------->
     @case ('attrs-changed')           { <ng-container i18n>Attributes have been changed by someone else in the meantime. Please reload the page and try again.</ng-container> }
     @case ('bad-token')               { <ng-container i18n>Required token is missing or invalid.</ng-container> }
+    @case ('captcha-failed')          { <ng-container i18n>Could not verify you are not a bot. Please try again.</ng-container> }
+    @case ('captcha-required')        { <ng-container i18n>Could not verify you are not a bot. Please try again.</ng-container> }
+    @case ('captcha-unavailable')     { <ng-container i18n>Could not verify you are not a bot right now. Please try again later.</ng-container> }
     @case ('comment-text-too-long')   { <ng-container i18n>Comment text is too long.</ng-container> }
     @case ('deleting-last-superuser') { <ng-container i18n>You can't delete the last superuser in the system. Please appoint another first.</ng-container> }
     @case ('deleting-last-owner')     { <ng-container i18n>You appear to be the last owner in the following domains, please appoint other owner(s) or delete those domains first:</ng-container> }

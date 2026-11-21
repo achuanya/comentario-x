@@ -356,9 +356,13 @@ func (c *FederatedIdPConfig) Validate() error {
 
 // ExtensionsConfig describes Comentario extensions settings
 type ExtensionsConfig struct {
-	Akismet             APIKey `yaml:"akismet"`
-	Perspective         APIKey `yaml:"perspective"`
-	APILayerSpamChecker APIKey `yaml:"apiLayerSpamChecker"`
+	Akismet             APIKey      `yaml:"akismet"`
+	Perspective         APIKey      `yaml:"perspective"`
+	APILayerSpamChecker APIKey      `yaml:"apiLayerSpamChecker"`
+	Pow                 Disableable `yaml:"pow"`
+	Turnstile           KeySecret   `yaml:"turnstile"`  // Cloudflare Turnstile site key and secret
+	HCaptcha            KeySecret   `yaml:"hcaptcha"`   // hCaptcha site key and secret
+	Recaptcha3          KeySecret   `yaml:"recaptcha3"` // Google reCAPTCHA v3 site key and secret
 }
 
 // SecretsConfiguration accumulates the entire configuration provided in a secrets file

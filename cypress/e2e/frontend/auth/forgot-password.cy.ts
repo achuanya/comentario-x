@@ -1,4 +1,4 @@
-import { PATHS, USERS } from '../../../support/cy-utils';
+import { InstanceConfigKey, PATHS, USERS } from '../../../support/cy-utils';
 
 context('Forgot password', () => {
 
@@ -102,5 +102,61 @@ context('Forgot password', () => {
 
         // But there's no email
         cy.backendHasNoEmail();
+    });
+
+    it('solves a CAPTCHA when required', () => {
+        // Require a proof-of-work CAPTCHA, with no shortcut, and reload the page to pick up the config
+        cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaProvider]: 'pow'});
+        cy.backendUpdateCaptchaConfig({passToken: ''});
+        cy.intercept('GET', '/api/auth/captcha/challenge*').as('challenge');
+        cy.intercept('POST', '/api/auth/password-reset').as('pwdReset');
+        cy.reload();
+
+        // Proof of work shows nothing on the page
+        cy.get('app-captcha').should('be.empty');
+
+        // Submit the form
+        cy.get('#email').setValue(USERS.commenterOne.email);
+        cy.get('button[type=submit]').click();
+        cy.wait('@challenge').its('request.url').should('contain', 'action=passwordReset');
+        cy.wait('@pwdReset').then(({request, response}) => {
+            expect(JSON.parse(atob(request.headers['x-comentario-captcha'] as string))).to.have.keys('algorithm', 'challenge', 'number', 'salt', 'signature');
+            expect(response.statusCode).eq(204);
+        });
+        cy.isAt(PATHS.home);
+        cy.dismissNotice('pwd-reset-email-sent');
+    });
+
+    it('solves a CAPTCHA the server unexpectedly asks for, without reporting it', () => {
+        // The page has loaded without a CAPTCHA, which gets turned on behind its back
+        cy.backendUpdateDynConfig({[InstanceConfigKey.authCaptchaProvider]: 'pow'});
+        cy.backendUpdateCaptchaConfig({passToken: ''});
+        cy.intercept('GET', '/api/auth/captcha/challenge*').as('challenge');
+        // Hold up the retry, as its success leaves the page, taking any error notice along
+        let retried = false;
+        let calls = 0;
+        cy.intercept('POST', '/api/auth/password-reset', req => {
+            if (++calls > 1) {
+                retried = true;
+                req.on('response', res => { res.setDelay(2000); });
+            }
+        }).as('pwdReset');
+
+        // Submit the form: the server's request for a solution goes unreported
+        cy.get('#email').setValue(USERS.commenterOne.email);
+        cy.get('button[type=submit]').click();
+        cy.wait('@pwdReset').its('response.body.id').should('eq', 'captcha-required');
+        cy.wait('@challenge').its('request.url').should('contain', 'action=passwordReset');
+        // By the time the retry is sent, the error has been through the error handling, and the retry's response is
+        // held up, so the page is still there to show a notice
+        cy.wrap(null).should(() => expect(retried).true);
+        cy.document().then(doc => expect(Array.from(doc.querySelectorAll('app-notice .message-id'), el => el.textContent))
+            .not.include('captcha-required'));
+        cy.wait('@pwdReset').then(({request, response}) => {
+            expect(request.headers['x-comentario-captcha']).not.to.be.undefined;
+            expect(response.statusCode).eq(204);
+        });
+        cy.isAt(PATHS.home);
+        cy.dismissNotice('pwd-reset-email-sent');
     });
 });

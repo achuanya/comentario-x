@@ -149,7 +149,7 @@ func (c *pluginConnector) DomainStore(tx intf.Tx) intf.DomainStore {
 }
 
 func (c *pluginConnector) KVStore(tx intf.Tx, name string, defaultTTL time.Duration) intf.KVStore {
-	return Services.PluginKVStore(castTx(tx), c.id, name, defaultTTL)
+	return Services.KVStore(castTx(tx), c.id, name, defaultTTL)
 }
 
 func (c *pluginConnector) Mailer() intf.Mailer {
@@ -543,8 +543,11 @@ func (pm *pluginManager) loadPlugin(filename string) (*pluginEntry, error) {
 		return nil, fmt.Errorf("symbol PluginImpl from plugin %q doesn't implement ComentarioPlugin", filename)
 	}
 
-	// Fetch plugin ID
+	// Fetch plugin ID. It can't be empty, which is reserved for Comentario's own key-value stores
 	id := (*hPtr).ID()
+	if id == "" {
+		return nil, fmt.Errorf("plugin %q returned an empty ID", filename)
+	}
 
 	// Find the plugin's secrets config
 	secConf := config.SecretsConfig.Plugins[id]

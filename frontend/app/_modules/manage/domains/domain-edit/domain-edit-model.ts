@@ -1,4 +1,4 @@
-import { CommentSort, DomainModNotifyPolicy } from '../../../../../generated-api';
+import { CommentSort, DomainExtensionParam, DomainModNotifyPolicy } from '../../../../../generated-api';
 import { ConfigItemValue } from '../../../../_models/typed-config-item';
 
 export interface DomainEditGeneralModel {
@@ -52,6 +52,26 @@ export interface DomainEditModerationModel {
 export interface ConfiguredDomainExtension {
     enabled: boolean;
     config: string;
+}
+
+/**
+ * Clear the values of secret parameters in the given extension configuration, leaving everything else as is. The
+ * backend only ever returns secret values masked, and a masked value can't be kept for a domain that has nothing
+ * stored yet, such as a clone.
+ * @param config Extension configuration, a linebreak-separated list of key=value pairs.
+ * @param params Parameters accepted by the extension.
+ */
+export function clearExtensionSecrets(config: string, params: DomainExtensionParam[] | undefined): string {
+    const secrets = new Set(params?.filter(p => p.secret).map(p => p.name));
+    return config
+        .split('\n')
+        .map(line => {
+            const i = line.indexOf('=');
+            return i < 0 || line.trim().startsWith('#') || !secrets.has(line.substring(0, i).trim()) ?
+                line :
+                line.substring(0, i + 1);
+        })
+        .join('\n');
 }
 
 export interface DomainEditModel {

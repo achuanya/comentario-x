@@ -1,5 +1,6 @@
 import { HttpClientError } from './http-client';
 import { ApiErrorResponse } from './api';
+import { CaptchaInfo } from './captcha';
 
 export type UUID = string;
 
@@ -147,6 +148,8 @@ export interface PageInfo {
     readonly notifyNewComments: boolean;
     /** Notifications to be displayed above the comments */
     readonly notifications?: EmbedNotification[];
+    /** CAPTCHA in effect on the domain, absent when no action requires one */
+    readonly captcha?: CaptchaInfo;
 }
 
 /** Severity of a notification, which decides how prominently it's presented. */
@@ -311,6 +314,15 @@ export class ErrorMessage implements Message {
             switch (resp?.id) {
                 case 'unknown-host':
                     text = t?.('errorUnknownHost') || resp.id;
+                    break;
+
+                case 'captcha-failed':
+                case 'captcha-required':
+                    text = t?.('errorCaptchaFailed') || resp.message || resp.id;
+                    break;
+
+                case 'captcha-unavailable':
+                    text = t?.('errorCaptchaUnavailable') || resp.message || resp.id;
                     break;
 
                 // Not a known error ID

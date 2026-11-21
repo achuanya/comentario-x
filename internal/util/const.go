@@ -39,6 +39,7 @@ const (
 // Header names
 
 const (
+	HeaderCaptcha       = "X-Comentario-Captcha"        // Name of the request header that carries the solution of a CAPTCHA challenge
 	HeaderCorrelationID = "X-Comentario-Correlation-Id" // Name of the response header that contains the request's correlation ID
 	HeaderUserSession   = "X-User-Session"              // Name of the header that contains the session of the authenticated user
 )

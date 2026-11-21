@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -334,7 +335,7 @@ func DomainNew(params api_general.DomainNewParams, user *data.User) middleware.R
 	}
 
 	// Convert extensions
-	exts, errm := domainConvertExtensions(params.Body.Extensions)
+	exts, errm := domainConvertExtensions(params.Body.Extensions, nil)
 	if errm != nil {
 		return errm
 	}
@@ -477,8 +478,12 @@ func DomainUpdate(params api_general.DomainUpdateParams, user *data.User) middle
 		return errm
 	}
 
-	// Convert extensions
-	exts, errm := domainConvertExtensions(params.Body.Extensions)
+	// Convert extensions, keeping the stored secrets sent back masked
+	stored, err := svc.Services.DomainService(nil).ListDomainExtensions(&domain.ID)
+	if err != nil {
+		return newError(err)
+	}
+	exts, errm := domainConvertExtensions(params.Body.Extensions, stored)
 	if errm != nil {
 		return errm
 	}
@@ -513,27 +518,40 @@ func DomainUpdate(params api_general.DomainUpdateParams, user *data.User) middle
 	return api_general.NewDomainUpdateOK().WithPayload(domain.ToDTO())
 }
 
-// domainConvertExtensions converts domain extensions from DTOs into data models, verifying the given extensions are enabled
-func domainConvertExtensions(exIn []*models.DomainExtension) ([]*data.DomainExtension, *exmodels.Error) {
+// domainConvertExtensions converts domain extensions from DTOs into data models, verifying the given extensions are
+// available, their configurations are valid, and they can be enabled together. stored lists the domain's currently
+// stored extensions (nil for a new domain), whose secret values are kept wherever the DTO sends them back masked
+func domainConvertExtensions(exIn []*models.DomainExtension, stored []*data.DomainExtension) ([]*data.DomainExtension, *exmodels.Error) {
+	reg := svc.Services.DomainExtensionRegistry()
 	var exOut []*data.DomainExtension
 	for _, e := range exIn {
-		// Check the extension is known
-		if ex, ok := data.DomainExtensions[e.ID]; !ok {
-			return nil, exmodels.ErrorInvalidPropertyValue.WithDetailsf("unknown extension (ID=%q)", e.ID)
-
-			// Check the extension is enabled
-		} else if !ex.Enabled {
+		// Check the extension is available
+		ex := reg.Find(e.ID)
+		if ex == nil {
+			if _, known := data.DomainExtensions[e.ID]; !known {
+				return nil, exmodels.ErrorInvalidPropertyValue.WithDetailsf("unknown extension (ID=%q)", e.ID)
+			}
 			return nil, exmodels.ErrorInvalidPropertyValue.WithDetailsf("extension (ID=%q) is disabled", e.ID)
-
-		} else {
-			// Convert the model
-			exOut = append(exOut, &data.DomainExtension{
-				ID:      ex.ID,
-				Name:    ex.Name,
-				Config:  e.Config,
-				Enabled: true,
-			})
 		}
+
+		// Restore masked secrets from the stored extension, then validate the resulting config
+		ex.Config = e.Config
+		var st *data.DomainExtension
+		if i := slices.IndexFunc(stored, func(s *data.DomainExtension) bool { return s.ID == e.ID }); i >= 0 {
+			st = stored[i]
+		}
+		if err := ex.UnmaskSecrets(st); err != nil {
+			return nil, exmodels.ErrorInvalidPropertyValue.WithDetailsf("extension (ID=%q): %v", e.ID, err)
+		}
+		if err := ex.ValidateConfig(); err != nil {
+			return nil, exmodels.ErrorInvalidPropertyValue.WithDetailsf("extension (ID=%q): %v", e.ID, err)
+		}
+		exOut = append(exOut, ex)
+	}
+
+	// Check the extensions can be enabled together
+	if err := data.ValidateDomainExtensionSet(exOut); err != nil {
+		return nil, exmodels.ErrorInvalidPropertyValue.WithDetails(err.Error())
 	}
 	return exOut, nil
 }

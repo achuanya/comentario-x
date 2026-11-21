@@ -29,6 +29,13 @@ func (e *Error) Error() error {
 	return errors.New(e.String())
 }
 
+// Matches returns whether this error is of the same kind as the given one, i.e. both are non-nil and have the same ID,
+// regardless of their details and status. Use it rather than comparing pointers, as WithDetails() and the like return a
+// copy of a predefined error
+func (e *Error) Matches(other *Error) bool {
+	return e != nil && other != nil && e.ID == other.ID
+}
+
 // StatusCode returns the HTTP status code the error is responded with, blaming it on the client unless set otherwise
 func (e *Error) StatusCode() int {
 	if e.Status == 0 {
@@ -77,6 +84,9 @@ func (e *Error) WriteResponse(writer http.ResponseWriter, producer runtime.Produ
 
 var (
 	ErrorBadToken              = &Error{ID: "bad-token", Message: "Token is missing or invalid", Status: http.StatusUnauthorized}
+	ErrorCaptchaFailed         = &Error{ID: "captcha-failed", Message: "CAPTCHA verification failed", Status: http.StatusForbidden}
+	ErrorCaptchaRequired       = &Error{ID: "captcha-required", Message: "CAPTCHA solution is required", Status: http.StatusForbidden}
+	ErrorCaptchaUnavailable    = &Error{ID: "captcha-unavailable", Message: "CAPTCHA could not be verified, please try again later", Status: http.StatusServiceUnavailable}
 	ErrorDeletingLastSuperuser = &Error{ID: "deleting-last-superuser", Message: "Can't delete the last superuser in the system"}
 	ErrorDeletingLastOwner     = &Error{ID: "deleting-last-owner", Message: "Can't delete the last owner in domain(s)"}
 	ErrorDomainReadonly        = &Error{ID: "domain-readonly", Message: "This domain is read-only", Status: http.StatusForbidden}

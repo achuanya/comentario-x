@@ -298,18 +298,6 @@ func (u *User) IsLocal() bool {
 	return (!u.FederatedIdP.Valid || u.FederatedIdP.String == "") && !u.FederatedSSO
 }
 
-// LoginFailed registers a failed login attempt of the user, locking them out once they exceed the given number of
-// allowed attempts (no limit if it isn't positive). Returns whether this very attempt locked the user out: a user
-// already locked stays so, keeping the time they got locked
-func (u *User) LoginFailed(maxAttempts int) bool {
-	u.WithLastLogin(false)
-	if u.IsLocked || maxAttempts <= 0 || u.FailedLoginAttempts <= maxAttempts {
-		return false
-	}
-	u.WithLocked(true)
-	return true
-}
-
 // String returns a string representation of this instance
 func (u *User) String() string {
 	if u == nil {
@@ -1421,96 +1409,4 @@ type CommentVote struct {
 	UserID     uuid.UUID `db:"user_id"    goqu:"skipupdate"` // Reference to the user
 	IsNegative bool      `db:"negative"`                     // Whether the vote is negative (true) or positive (false)
 	VotedTime  time.Time `db:"ts_voted"`                     // When the vote was created or updated
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-
-// DomainExtension represents a known domain extension
-type DomainExtension struct {
-	ID          models.DomainExtensionID // Extension ID
-	Name        string                   // Extension display name
-	Config      string                   // Extension configuration, linebreak-separated list of key=value pairs
-	KeyRequired bool                     // Whether the extension requires an API key to be usable
-	KeyProvided bool                     // Whether an API key is globally provided for the extension
-	Enabled     bool                     // Whether the extension is globally enabled
-}
-
-// ConfigParams returns the extension configuration parsed into a parameter map
-func (de *DomainExtension) ConfigParams() map[string]string {
-	params := make(map[string]string)
-	for kv := range strings.SplitSeq(de.Config, "\n") {
-		// Ignore comments and empty lines
-		if kv == "" || strings.HasPrefix(kv, "#") {
-			continue
-		}
-
-		// Split the key=value pair
-		parts := strings.SplitN(kv, "=", 2)
-		if len(parts) == 2 {
-			// Remove all leading/trailing whitespace from the key and the value
-			if k := strings.TrimSpace(parts[0]); k != "" {
-				params[k] = strings.TrimSpace(parts[1])
-			}
-		}
-	}
-	return params
-}
-
-// CloneWithClearance returns a clone of the extension with a limited set of properties, depending on the specified
-// authorisations. The configuration may hold API keys and other secrets, so only a superuser or a domain owner gets it
-func (de *DomainExtension) CloneWithClearance(isSuperuser, isOwner bool) *DomainExtension {
-	c := *de
-	if !isSuperuser && !isOwner {
-		c.Config = ""
-	}
-	return &c
-}
-
-// HasDefaultConfig returns whether the extension has a configuration matching the default
-func (de *DomainExtension) HasDefaultConfig() bool {
-	if ex, ok := DomainExtensions[de.ID]; ok && strings.TrimSpace(de.Config) == ex.Config {
-		return true
-	}
-	return false
-}
-
-// ToDTO converts this model into an API model
-func (de *DomainExtension) ToDTO() *models.DomainExtension {
-	return &models.DomainExtension{
-		ID:          de.ID,
-		Name:        de.Name,
-		Config:      de.Config,
-		RequiresKey: new(de.KeyRequired && !de.KeyProvided),
-	}
-}
-
-// DomainExtensions is a map of known domain extensions and their default configurations. All disabled initially
-var DomainExtensions = map[models.DomainExtensionID]*DomainExtension{
-	models.DomainExtensionIDAkismet: {
-		ID:          models.DomainExtensionIDAkismet,
-		Name:        "Akismet",
-		Config:      "#apiKey=...",
-		KeyRequired: true,
-	},
-	models.DomainExtensionIDPerspective: {
-		ID:          models.DomainExtensionIDPerspective,
-		Name:        "Perspective",
-		Config:      "#apiKey=...\ntoxicity=0.5\nsevereToxicity=0.5\nidentityAttack=0.5\ninsult=0.5\nprofanity=0.5\nthreat=0.5",
-		KeyRequired: true,
-	},
-	models.DomainExtensionIDAPILayerDotSpamChecker: {
-		ID:          models.DomainExtensionIDAPILayerDotSpamChecker,
-		Name:        "APILayer SpamChecker",
-		Config:      "#apiKey=...\nthreshold=5",
-		KeyRequired: true,
-	},
-}
-
-//----------------------------------------------------------------------------------------------------------------------
-
-// DomainExtensionConfig represents a domain extension configured for a specific domain
-type DomainExtensionConfig struct {
-	DomainID    uuid.UUID                `db:"domain_id"`    // Reference to the domain
-	ExtensionID models.DomainExtensionID `db:"extension_id"` // Extension ID
-	Config      string                   `db:"config"`       // Extension configuration parameters
 }

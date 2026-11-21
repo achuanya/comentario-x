@@ -13,6 +13,7 @@
 - {id: actionEditComentarioProfile, translation: '编辑Comentario个人资料'}
 - {id: actionLogIn,                 translation: '登录'}
 - {id: actionOk,                    translation: '确定'}
+- {id: actionOpenDomain,            translation: '打开域名属性'}
 - {id: actionPreview,               translation: '预览'}
 - {id: actionReject,                translation: '拒绝'}
 - {id: actionReply,                 translation: '回复'}
@@ -28,6 +29,55 @@
 - {id: actionUnsubscribe,           translation: '取消订阅'}
 - {id: actionUpvote,                translation: '赞'}
 - {id: addCommentPlaceholder,       translation: '添加评论'}
+- {id: auditAuthForgotPwd,          translation: '请求重置密码'}
+- {id: auditAuthForgotPwdSummary,   translation: '另有 {{ .count }} 次密码重置请求未单独记录'}
+- {id: auditAuthLogin,              translation: '登录'}
+- {id: auditAuthLoginFailed,        translation: '登录失败'}
+- {id: auditAuthLoginFailedSummary, translation: '另有 {{ .count }} 次登录失败未单独记录'}
+- {id: auditAuthLogout,             translation: '登出'}
+- {id: auditCaptchaFailed,          translation: 'CAPTCHA 验证失败'}
+- {id: auditCaptchaFailedSummary,   translation: '另有 {{ .count }} 次 CAPTCHA 验证失败未单独记录'}
+- {id: auditCommentApprove,         translation: '批准了评论'}
+- {id: auditCommentDelete,          translation: '删除了评论'}
+- {id: auditCommentEdit,            translation: '编辑了评论'}
+- {id: auditCommentPending,         translation: '将评论退回审核'}
+- {id: auditCommentReject,          translation: '拒绝了评论'}
+- {id: auditCommentSticky,          translation: '置顶了评论'}
+- {id: auditCommentUnsticky,        translation: '取消了评论置顶'}
+- {id: auditConfigDynamicReset,     translation: '将配置重置为默认值'}
+- {id: auditConfigDynamicUpdate,    translation: '更新了配置'}
+- {id: auditDomainAttrs,            translation: '编辑了域名附加属性'}
+- {id: auditDomainClear,            translation: '清空了域名'}
+- {id: auditDomainCreate,           translation: '创建了域名'}
+- {id: auditDomainDelete,           translation: '删除了域名'}
+- {id: auditDomainExport,           translation: '导出了域名数据'}
+- {id: auditDomainImport,           translation: '向域名导入了数据'}
+- {id: auditDomainPurge,            translation: '永久删除了 {{.countComments}} 条评论'}
+- {id: auditDomainReadonly,         translation: '更改了域名的只读状态'}
+- {id: auditDomainSsoSecretNew,     translation: '生成了新的 SSO 密钥'}
+- {id: auditDomainUpdate,           translation: '更新了域名'}
+- {id: auditDomainUserRemove,       translation: '移除了域名用户'}
+- {id: auditDomainUserUpdate,       translation: '更新了域名用户'}
+- {id: auditPageDelete,             translation: '删除了含 {{ .countComments }} 条评论的页面'}
+- {id: auditPageMove,               translation: '将 {{ .countComments }} 条评论移至 {{ .targetPath }}'}
+- {id: auditPageUpdate,             translation: '更新了页面'}
+- {id: auditUserAttrs,              translation: '编辑了用户附加属性'}
+- {id: auditUserBan,                translation: '封禁了用户'}
+- {id: auditUserConfirm,            translation: '确认了邮箱'}
+- {id: auditUserCreate,             translation: '创建了账户'}
+- {id: auditUserDelete,             translation: '删除了用户'}
+- {id: auditUserEmailChange,        translation: '更改了邮箱'}
+- {id: auditUserLock,               translation: '登录失败 {{ .attempts }} 次后账户被锁定'}
+- {id: auditUserPasswordChange,     translation: '更改了密码'}
+- {id: auditUserPasswordReset,      translation: '重置了密码'}
+- {id: auditUserSessionsExpire,     translation: '使用户的所有会话失效'}
+- {id: auditUserUnban,              translation: '解除了用户封禁'}
+- {id: auditUserUnlock,             translation: '解锁了用户'}
+- {id: auditUserUpdate,             translation: '更新了用户'}
+- {id: auditWebhookCreate,          translation: '创建了 Webhook'}
+- {id: auditWebhookDelete,          translation: '删除了 Webhook'}
+- {id: auditWebhookSecretNew,       translation: '生成了新的 Webhook 签名密钥'}
+- {id: auditWebhookUpdate,          translation: '更新了 Webhook'}
 - {id: avatarAlt,                   translation: '头像'}
 - {id: btnBold,                     translation: '粗体'}
 - {id: btnBulletList,               translation: '无序列表'}
@@ -45,7 +95,9 @@
 - {id: btnStrikethrough,            translation: '删除线'}
 - {id: btnTable,                    translation: '表格'}
 - {id: btnUnlock,                   translation: '解锁'}
+- {id: captchaPrompt,               translation: '请确认您不是机器人。'}
 - {id: clickButtonBelow,            translation: '请点击下方按钮以完成操作。'}
+- {id: commentCount,                translation: '条评论'}
 - {id: commentIsApproved,           translation: '此评论已被审核员批准。'}
 - {id: commentIsPending,            translation: '此评论正在等待审核员批准。'}
 - {id: commentIsRejected,           translation: '此评论因含有垃圾信息或不当内容而被审核员拒绝。'}
@@ -61,6 +113,8 @@
 - {id: confirmEmailUpdateRequest,   translation: '您最近请求更改您的Comentario邮箱至此地址。'}
 - {id: confirmYourEmail,            translation: '确认您的邮箱'}
 - {id: confirmYourEmailUpdate,      translation: '确认更改您的邮箱'}
+- {id: dlgTitleCaptcha,             translation: '验证'}
+- {id: dlgTitleCommentRssFeed,      translation: '评论 RSS 订阅'}
 - {id: dlgTitleConfirm,             translation: '确认'}
 - {id: dlgTitleCreateAccount,       translation: '创建账户'}
 - {id: dlgTitleLogIn,               translation: '登录'}
@@ -68,12 +122,18 @@
 - {id: dlgTitleUserSettings,        translation: '用户设置'}
 - {id: domainAuthUnconfigured,      translation: '此域名未配置任何认证方式。您无法添加新评论。'}
 - {id: error,                       translation: '错误'}
+- {id: errorCaptchaFailed,          translation: '无法验证您不是机器人，请重试。'}
+- {id: errorCaptchaUnavailable,     translation: '暂时无法验证您不是机器人，请稍后再试。'}
 - {id: errorUnknown,                translation: '未知错误'}
 - {id: errorUnknownHost,            translation: '此域名未在Comentario中注册'}
 - {id: fieldComment,                translation: '评论'}
+- {id: fieldComNewNotifications,    translation: '新评论通知'}
 - {id: fieldComStatusNotifications, translation: '评论状态通知'}
+- {id: fieldCustomNameOptional,     translation: '自定义名称（可选）'}
 - {id: fieldEmail,                  translation: '电子邮箱'}
 - {id: fieldModNotifications,       translation: '审核员通知'}
+- {id: fieldOnlyReplies,            translation: '仅限对您评论的回复'}
+- {id: fieldOnlyThisPage,           translation: '仅限此页面'}
 - {id: fieldPassword,               translation: '密码'}
 - {id: fieldRealName,               translation: '真实姓名'}
 - {id: fieldReplyNotifications,     translation: '回复通知'}
@@ -86,6 +146,9 @@
 - {id: ignoreEmail,                 translation: '如果这不是您的操作，请忽略此邮件。'}
 - {id: labelCommentToolbar,         translation: '评论格式'}
 - {id: labelSortBy,                 translation: '排序方式'}
+- {id: labelThisPage,               translation: '此页面'}
+- {id: labelUseRssLink,             translation: '在您的 RSS 阅读器中使用此链接'}
+- {id: labelWebsite,                translation: '网站'}
 - {id: loginViaLocalAuth,           translation: '使用邮箱和密码登录'}
 - {id: loginWith,                   translation: '使用以下方式登录'}
 - {id: newComment,                  translation: '新评论'}
@@ -94,6 +157,7 @@
 - {id: notificationCommentStatus,   translation: '您收到此邮件是因为您选择接收评论状态更新的邮件通知。'}
 - {id: notificationModAll,          translation: '您收到此邮件是因为域名所有者选择邮件通知审核员所有新评论。'}
 - {id: notificationModPending,      translation: '您收到此邮件是因为域名所有者选择邮件通知审核员待审核的评论。'}
+- {id: notificationNewPageComment,  translation: '您收到此邮件是因为您选择接收此页面新评论的邮件通知。'}
 - {id: notificationNewReply,        translation: '您收到此邮件是因为您选择接收评论回复的邮件通知。'}
 - {id: notWillingToSignup,          translation: '不愿意注册？您无需注册即可评论'}
 - {id: pageIsReadonly,              translation: '此主题已锁定。您无法添加新评论。'}
@@ -127,3 +191,7 @@
 - {id: technicalDetails,            translation: '技术细节'}
 - {id: timeJustNow,                 translation: '刚刚'}
 - {id: unreadReply,                 translation: '未读回复'}
+- {id: webhookDisabled,             translation: '一个 Webhook 已被停用'}
+- {id: webhookDisabledAct,          translation: '请修复接收端的问题，然后重新启用该 Webhook：'}
+- {id: webhookDisabledExplanation,  translation: '您收到此邮件是因为您是注册此 Webhook 的域名的所有者。'}
+- {id: webhookDisabledReason,       translation: '{{ .Host }} 上的 Webhook“{{ .Webhook }}”已被自动停用：{{ .Reason }}。'}

@@ -1,6 +1,7 @@
 package svc
 
 import (
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -55,12 +56,16 @@ type ServiceManager interface {
 	AuthSessionService(tx *persistence.DatabaseTx) AuthSessionService
 	// AvatarService returns an instance of AvatarService
 	AvatarService(tx *persistence.DatabaseTx) AvatarService
+	// CaptchaService returns the CaptchaService singleton
+	CaptchaService() CaptchaService
 	// CommentService returns an instance of CommentService
 	CommentService(tx *persistence.DatabaseTx) CommentService
 	// DomainAttrStore returns an instance of a generic domain AttrStore
 	DomainAttrStore(tx *persistence.DatabaseTx) xintf.AttrStore
 	// DomainConfigService returns an instance of DomainConfigService
 	DomainConfigService(tx *persistence.DatabaseTx) DomainConfigService
+	// DomainExtensionRegistry returns the DomainExtensionRegistry singleton
+	DomainExtensionRegistry() DomainExtensionRegistry
 	// DomainService returns an instance of DomainService
 	DomainService(tx *persistence.DatabaseTx) DomainService
 	// DynConfigService returns an instance of DynConfigService
@@ -71,6 +76,11 @@ type ServiceManager interface {
 	I18nService() I18nService
 	// ImportExportService returns an instance of ImportExportService
 	ImportExportService(tx *persistence.DatabaseTx) ImportExportService
+	// KVStore returns the named key-value store, optionally scoped to a plugin with the given ID; if no store by that
+	// name exists yet, it will be created on first write. tx is the transaction the store's operations run in, nil if
+	// the database doesn't support transactions, in which case they run on the database itself. defaultTTL is the
+	// store's default lifetime
+	KVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore
 	// MailService returns an instance of MailService
 	MailService() MailService
 	// PageService returns an instance of PageService
@@ -82,10 +92,6 @@ type ServiceManager interface {
 	// PluginAuditLog returns the audit log recording entries on behalf of the plugin with the given ID, in the given
 	// optional transaction (nil when there's none)
 	PluginAuditLog(tx *persistence.DatabaseTx, pluginID string) xintf.AuditLog
-	// PluginKVStore returns the named key-value store belonging to the plugin with the given ID; if no store by that
-	// name exists yet, it will be created on first write. tx is the transaction the store's operations run in, and is
-	// required. defaultTTL is the store's default lifetime
-	PluginKVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore
 	// PluginManager returns an instance of PluginManager
 	PluginManager() PluginManager
 	// StartOfDay returns an expression for truncating the given datetime database table column to the start of day
@@ -140,12 +146,14 @@ type serviceManager struct {
 	inited        bool
 	db            *persistence.Database              // Connected database instance
 	audThrottle   *auditThrottle                     // Audit throttle singleton
+	captchaSvc    *captchaService                    // CAPTCHA service singleton
 	webAvatarProc AvatarProcessor[*WebAvatarRequest] // Instance of a web avatar processor
 	gravatarProc  AvatarProcessor[*GravatarRequest]  // Instance of a Gravatar processor
 	ptf           PageTitleFetcher                   // Instance of a PageTitleFetcher (lazy-inited)
 	ptfMu         sync.Mutex                         // Mutex for ptf
 	cleanSvc      CleanupService                     // Cleanup service singleton
 	domCfgCache   *domainConfigCache                 // Domain config cache singleton
+	domExtReg     *domainExtensionRegistry           // Domain extension registry singleton
 	dynCfgSvc     DynConfigService                   // Dynamic config service singleton
 	i18nSvc       I18nService                        // I18n service singleton
 	mailSvc       MailService                        // Mail service singleton
@@ -160,7 +168,9 @@ type serviceManager struct {
 
 func newServiceManager() *serviceManager {
 	sm := &serviceManager{
+		captchaSvc:  newCaptchaService(),
 		domCfgCache: newDomainConfigCache(),
+		domExtReg:   newDomainExtensionRegistry(),
 		i18nSvc:     newI18nService(),
 		mailSvc:     newMailService(),
 		perlSvc:     &perlustrationService{},
@@ -201,6 +211,10 @@ func (m *serviceManager) AvatarService(tx *persistence.DatabaseTx) AvatarService
 	return &avatarService{tx: tx, db: m.db}
 }
 
+func (m *serviceManager) CaptchaService() CaptchaService {
+	return m.captchaSvc
+}
+
 func (m *serviceManager) CommentService(tx *persistence.DatabaseTx) CommentService {
 	return &commentService{tx: tx, db: m.db}
 }
@@ -221,6 +235,10 @@ func (m *serviceManager) DomainConfigService(tx *persistence.DatabaseTx) DomainC
 	return newDomainConfigService(m.domCfgCache, tx, m.db)
 }
 
+func (m *serviceManager) DomainExtensionRegistry() DomainExtensionRegistry {
+	return m.domExtReg
+}
+
 func (m *serviceManager) DomainService(tx *persistence.DatabaseTx) DomainService {
 	return &domainService{tx: tx, db: m.db}
 }
@@ -229,7 +247,7 @@ func (m *serviceManager) DynConfigService() DynConfigService {
 	return m.dynCfgSvc
 }
 
-func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) error {
+func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) (retErr error) {
 	logger.Debug("serviceManager.E2eRecreateDBSchema(...)")
 
 	// Make sure the services are initialised
@@ -248,6 +266,22 @@ func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) error {
 		m.cleanSvc.Shutdown()
 	}
 
+	// Bring the background services back up whatever the outcome: a failed reset must not leave them stopped for the
+	// rest of the run, the next one may well succeed. The cleaners are resumed rather than run: a regular start has each
+	// of them clean up right away, which would remove the deliberately expired rows the seed puts in place
+	defer func() {
+		if restartDispatcher {
+			if err := m.whDisp.Run(m.db); err != nil {
+				retErr = errors.Join(retErr, err)
+			}
+		}
+		if restartCleanup {
+			if err := m.cleanSvc.Resume(); err != nil {
+				retErr = errors.Join(retErr, err)
+			}
+		}
+	}()
+
 	// Drop and recreate the current schema
 	if err := m.db.RecreateSchema(); err != nil {
 		return err
@@ -259,26 +293,7 @@ func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) error {
 	}
 
 	// Run post-init tasks
-	if err := m.postDBInit(); err != nil {
-		return err
-	}
-
-	// Bring the background services back up against the fresh schema. The cleaners are resumed rather than run: a
-	// regular start has each of them clean up right away, which would remove the deliberately expired rows the seed
-	// puts in place
-	if restartDispatcher {
-		if err := m.whDisp.Run(m.db); err != nil {
-			return err
-		}
-	}
-	if restartCleanup {
-		if err := m.cleanSvc.Resume(); err != nil {
-			return err
-		}
-	}
-
-	// Succeeded
-	return nil
+	return m.postDBInit()
 }
 
 func (m *serviceManager) I18nService() I18nService {
@@ -313,7 +328,14 @@ func (m *serviceManager) Initialise() {
 	}
 
 	// Init content scanners
-	m.perlSvc.Init()
+	if err = m.perlSvc.Init(m.domExtReg); err != nil {
+		logger.Fatalf("Failed to initialise comment scanners: %v", err)
+	}
+
+	// Init CAPTCHA providers
+	if err = m.captchaSvc.Init(m.domExtReg); err != nil {
+		logger.Fatalf("Failed to initialise CAPTCHA providers: %v", err)
+	}
 
 	// Initiate a DB connection
 	if m.db, err = persistence.InitDB(); err != nil {
@@ -336,6 +358,10 @@ func (m *serviceManager) Initialise() {
 			logger.Fatalf("Failed to activate plugin manager: %v", err)
 		}
 	}
+}
+
+func (m *serviceManager) KVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore {
+	return newKVStore(tx, m.db, pluginID, name, defaultTTL)
 }
 
 func (m *serviceManager) MailService() MailService {
@@ -361,10 +387,6 @@ func (m *serviceManager) PerlustrationService() PerlustrationService {
 
 func (m *serviceManager) PluginAuditLog(tx *persistence.DatabaseTx, pluginID string) xintf.AuditLog {
 	return newPluginAuditLog(&auditService{tx: tx, db: m.db, pluginID: pluginID})
-}
-
-func (m *serviceManager) PluginKVStore(tx *persistence.DatabaseTx, pluginID, name string, defaultTTL time.Duration) xintf.KVStore {
-	return newKVStore(tx, pluginID, name, defaultTTL)
 }
 
 func (m *serviceManager) PluginManager() PluginManager {

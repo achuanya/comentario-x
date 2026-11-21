@@ -1,11 +1,13 @@
 package handlers
 
 import (
+	"errors"
 	"iter"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -131,6 +133,7 @@ func (m *mockWebSocketsService) Active() bool { return m.active }
 type mockConfigServiceManager struct {
 	*mockServiceManager
 	audit     *mockAuditService
+	captcha   *mockCaptchaService
 	dynConfig *mockConfigDynConfigService
 	plugins   *mockPluginManager
 	version   *mockVersionService
@@ -140,10 +143,31 @@ type mockConfigServiceManager struct {
 func (m *mockConfigServiceManager) AuditService(*persistence.DatabaseTx) svc.AuditService {
 	return m.audit
 }
+func (m *mockConfigServiceManager) CaptchaService() svc.CaptchaService       { return m.captcha }
 func (m *mockConfigServiceManager) DynConfigService() svc.DynConfigService   { return m.dynConfig }
 func (m *mockConfigServiceManager) PluginManager() svc.PluginManager         { return m.plugins }
 func (m *mockConfigServiceManager) VersionService() iintf.VersionService     { return m.version }
 func (m *mockConfigServiceManager) WebSocketsService() svc.WebSocketsService { return m.ws }
+
+// mockCaptchaService is a svc.CaptchaService stub serving a fixed Administration UI CAPTCHA, and accepting the given
+// providers only
+type mockCaptchaService struct {
+	svc.CaptchaService
+	info      *exmodels.CaptchaInfo // What Info returns
+	infoErr   error                 // Error Info returns
+	providers []string              // Providers ValidateInstanceProvider accepts, besides "none"
+}
+
+func (m *mockCaptchaService) Info(*data.Domain) (*exmodels.CaptchaInfo, error) {
+	return m.info, m.infoErr
+}
+
+func (m *mockCaptchaService) ValidateInstanceProvider(id string) error {
+	if id == data.CaptchaProviderNone || slices.Contains(m.providers, id) {
+		return nil
+	}
+	return errors.New("unavailable")
+}
 
 //----------------------------------------------------------------------------------------------------------------------
 // Test helpers
@@ -246,12 +270,18 @@ func TestConfigDynamicUpdate(t *testing.T) {
 		{"known & new keys", superuser, []*models.DynamicConfigItem{item(keyB, "x"), item(keyA, "true")}, nil, nil, nil,
 			map[data.DynConfigItemKey]string{keyA: "true", keyB: "x"},
 			data.AuditChanges{}.Add(string(keyB), "", "x").Add(string(keyA), "false", "true").Details()},
+		{"CAPTCHA unusable", superuser, []*models.DynamicConfigItem{item(keyA, "true"), item(data.ConfigKeyAuthCaptchaProvider, "turnstile")}, nil, nil,
+			exmodels.ErrorInvalidPropertyValue, nil, nil},
+		{"CAPTCHA usable  ", superuser, []*models.DynamicConfigItem{item(data.ConfigKeyAuthCaptchaProvider, "pow")}, nil, nil, nil,
+			map[data.DynConfigItemKey]string{data.ConfigKeyAuthCaptchaProvider: "pow"},
+			data.AuditChanges{}.Add(string(data.ConfigKeyAuthCaptchaProvider), "", "pow").Details()},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := &mockConfigServiceManager{
 				mockServiceManager: &mockServiceManager{},
 				audit:              &mockAuditService{},
+				captcha:            &mockCaptchaService{providers: []string{"pow"}},
 				dynConfig:          &mockConfigDynConfigService{all: current, getAllErr: tt.getAllErr, updateErr: tt.updateErr},
 			}
 			setupServices(t, m)
@@ -280,26 +310,57 @@ func TestConfigDynamicUpdate(t *testing.T) {
 	}
 }
 
-func TestConfigExtensionsGet(t *testing.T) {
-	orig := data.DomainExtensions
-	t.Cleanup(func() { data.DomainExtensions = orig })
-	data.DomainExtensions = map[models.DomainExtensionID]*data.DomainExtension{
-		"zeta":  {ID: "zeta", Name: "Zeta", Enabled: true, KeyRequired: true},
-		"alpha": {ID: "alpha", Name: "Alpha", Config: "a=1", Enabled: true, KeyRequired: true, KeyProvided: true},
-		"off":   {ID: "off", Name: "Off"},
-		"mid":   {ID: "mid", Name: "Mid", Enabled: true},
+// mockDomainExtensionRegistry is a svc.DomainExtensionRegistry stub serving the given extensions as available
+type mockDomainExtensionRegistry struct {
+	exts []*data.DomainExtension // Available extensions, in the order List() returns them
+}
+
+func (m *mockDomainExtensionRegistry) Find(id models.DomainExtensionID) *data.DomainExtension {
+	for _, de := range m.exts {
+		if de.ID == id {
+			c := *de
+			c.Config = de.DefaultConfig()
+			return &c
+		}
 	}
+	return nil
+}
+
+func (m *mockDomainExtensionRegistry) List() []*data.DomainExtension {
+	res := make([]*data.DomainExtension, len(m.exts))
+	for i, de := range m.exts {
+		res[i] = m.Find(de.ID)
+	}
+	return res
+}
+
+func (m *mockDomainExtensionRegistry) Register(models.DomainExtensionID, bool) error {
+	panic("not implemented")
+}
+
+func TestConfigExtensionsGet(t *testing.T) {
+	param := data.DomainExtensionParam{Name: "a", Type: models.DomainExtensionParamTypeNumber, Default: "1", Min: new(0.0)}
+	setupServices(t, &mockServiceManager{domainExtReg: &mockDomainExtensionRegistry{exts: []*data.DomainExtension{
+		{ID: "alpha", Name: "Alpha", Kind: models.DomainExtensionKindCommentScanner, KeyRequired: true, KeyProvided: true, Params: []data.DomainExtensionParam{param}},
+		{ID: "mid", Name: "Mid", Kind: models.DomainExtensionKindCaptcha},
+		{ID: "zeta", Name: "Zeta", Kind: models.DomainExtensionKindCommentScanner, KeyRequired: true},
+	}}})
 
 	r, ok := ConfigExtensionsGet(api_general.ConfigExtensionsGetParams{}, regularUser).(*api_general.ConfigExtensionsGetOK)
 	if !ok {
 		t.Fatalf("got response %T, want OK", r)
 	}
 
-	// Only enabled extensions are listed, by ID, and an extension only requires a key when none is provided globally
+	// The available extensions are listed as the registry returns them, with their default config, kind and params, and
+	// an extension only requires a key when none is provided globally
 	want := []*models.DomainExtension{
-		{ID: "alpha", Name: "Alpha", Config: "a=1", RequiresKey: new(false)},
-		{ID: "mid", Name: "Mid", RequiresKey: new(false)},
-		{ID: "zeta", Name: "Zeta", RequiresKey: new(true)},
+		{
+			ID: "alpha", Name: "Alpha", Kind: models.DomainExtensionKindCommentScanner, Exclusive: new(false), Config: "a=1",
+			RequiresKey: new(false),
+			Params:      []*models.DomainExtensionParam{{Name: new("a"), Type: models.DomainExtensionParamTypeNumber, Default: "1", Min: new(0.0)}},
+		},
+		{ID: "mid", Name: "Mid", Kind: models.DomainExtensionKindCaptcha, Exclusive: new(true), RequiresKey: new(false), Params: []*models.DomainExtensionParam{}},
+		{ID: "zeta", Name: "Zeta", Kind: models.DomainExtensionKindCommentScanner, Exclusive: new(false), RequiresKey: new(true), Params: []*models.DomainExtensionParam{}},
 	}
 	if got := r.Payload.Extensions; !reflect.DeepEqual(got, want) {
 		t.Errorf("extensions = %v, want %v", got, want)
@@ -370,9 +431,21 @@ func TestConfigGet(t *testing.T) {
 		checkError(t, asError(r), exmodels.ErrorUnknown, "")
 	})
 
-	t.Run("succeeds", func(t *testing.T) {
+	t.Run("CAPTCHA info fails", func(t *testing.T) {
 		setupServices(t, &mockConfigServiceManager{
 			mockServiceManager: &mockServiceManager{i18n: &mockConfigI18nService{userLang: "en"}},
+			captcha:            &mockCaptchaService{infoErr: errDB},
+			dynConfig:          &mockConfigDynConfigService{},
+		})
+		r := ConfigGet(api_general.ConfigGetParams{HTTPRequest: httptest.NewRequest("GET", "/", nil)})
+		checkError(t, asError(r), exmodels.ErrorUnknown, "")
+	})
+
+	t.Run("succeeds", func(t *testing.T) {
+		captcha := &exmodels.CaptchaInfo{Provider: "turnstile", SiteKey: "site", Actions: []string{"signup"}}
+		setupServices(t, &mockConfigServiceManager{
+			mockServiceManager: &mockServiceManager{i18n: &mockConfigI18nService{userLang: "en"}},
+			captcha:            &mockCaptchaService{info: captcha},
 			dynConfig:          &mockConfigDynConfigService{all: data.DynConfigMap{data.ConfigKeyOperationNewOwnerEnabled: {Value: "true"}}},
 			plugins:            &mockPluginManager{cfgs: map[string]*plugin.Config{"acme": {Version: "1.0", Path: "acme"}}},
 			ws:                 &mockWebSocketsService{active: true},
@@ -403,6 +476,7 @@ func TestConfigGet(t *testing.T) {
 			{"WebhooksEnabled      ", sc.WebhooksEnabled, true},
 			{"WebhooksAllowInsecure", sc.WebhooksAllowInsecure, false},
 			{"WebhooksMaxPerDomain ", sc.WebhooksMaxPerDomain, uint64(7)},
+			{"Captcha              ", sc.Captcha, captcha},
 		} {
 			if !reflect.DeepEqual(c.got, c.want) {
 				t.Errorf("%s = %#v, want %#v", c.name, c.got, c.want)

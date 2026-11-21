@@ -69,7 +69,7 @@ func corsHandler(next http.Handler) http.Handler {
 		handlers.AllowCredentials(),
 		handlers.AllowedHeaders([]string{
 			"Accept-Encoding", "Authorization", "Content-Type", "Content-Length", "X-Requested-With",
-			util.HeaderUserSession}),
+			util.HeaderUserSession, util.HeaderCaptcha}),
 		handlers.AllowedMethods([]string{"GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"}),
 		// Let the embed read the correlation ID cross-origin
 		handlers.ExposedHeaders([]string{util.HeaderCorrelationID}),

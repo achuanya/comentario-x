@@ -33,6 +33,8 @@ type End2EndHandler interface {
 	HandleReset() error
 	// SetLatestRelease sets the data to be returned by LatestRelease()
 	SetLatestRelease(name, version, pageURL string)
+	// ConsoleHTML returns the e2e console page
+	ConsoleHTML() []byte
 }
 
 // MockMail stores information about a "sent" email

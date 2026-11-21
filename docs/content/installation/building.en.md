@@ -66,6 +66,14 @@ This will do the following:
 
 If everything was successful, the backend will start and connect to the database, then fill it with the seed data.
 
+The server reads its [secrets](/configuration/backend/secrets) from the stock `resources/k8s/secrets.postgres.yaml`, with the database host set to `localhost`, where Docker Compose publishes the database (the file itself names the host as it is in the CI pipeline). To use another file, for instance one with your own API keys, pass it with `-s`:
+
+```bash
+./scripts/e2e-backend -s resources/k8s/my-secrets.yaml
+```
+
+The end-to-end tests expect the stock file: with API keys configured at the instance level, some of them fail. Run `./scripts/e2e-backend -h` to see all the options.
+
 ### Administration console
 
 You can open the Comentario administration console at [localhost:8080](http://localhost:8080) and use one of the following predefined owner users/passwords:

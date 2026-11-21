@@ -72,6 +72,8 @@ context('Domain Properties page', () => {
             ['Read-only',                                               'No'],
             ['Default comment sort',                                    'Oldest first'],
             ['Authentication'],
+                ['Require a CAPTCHA for commenter registration',        'Yes'],
+                ['Require a CAPTCHA for unregistered comments',         'Yes'],
                 ['Show login dialog for unauthenticated users',         'Yes'],
                 ['Require a name for unregistered commenters',          'No'],
                 ['Enable commenter registration via external provider', 'Yes'],
@@ -108,6 +110,7 @@ context('Domain Properties page', () => {
                         `via ${baseUrl}/api/e2e/oauth/${DOMAINS.localhost.id}/sso/noninteractive`,
                 ],
             ],
+            ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
             ['Require moderator approval on comment, if', 'Author is unregistered'],
             ['Email moderators',                          'For comments pending moderation'],
             ['Created',                                   REGEXES.datetime],
@@ -153,6 +156,8 @@ context('Domain Properties page', () => {
             ['Read-only',                                               'No'],
             ['Default comment sort',                                    'Oldest first'],
             ['Authentication'],
+                ['Require a CAPTCHA for commenter registration',        'Yes'],
+                ['Require a CAPTCHA for unregistered comments',         'Yes'],
                 ['Show login dialog for unauthenticated users',         'Yes'],
                 ['Require a name for unregistered commenters',          'No'],
                 ['Enable commenter registration via external provider', 'Yes'],
@@ -176,6 +181,7 @@ context('Domain Properties page', () => {
             ['Miscellaneous'],
                 ['Allowed origins for embedded Comentario',             '$,null'],
             ['Authentication methods',                                  ['Commenting without registration', 'Local (password-based)']],
+            ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
             ['Comment RSS feed',                                        null],
         ]);
         checkNoAttributes();
@@ -190,6 +196,8 @@ context('Domain Properties page', () => {
             ['Read-only',                                               'Yes'],
             ['Default comment sort',                                    'Most upvoted first'],
             ['Authentication'],
+                ['Require a CAPTCHA for commenter registration',        'Yes'],
+                ['Require a CAPTCHA for unregistered comments',         'Yes'],
                 ['Show login dialog for unauthenticated users',         'Yes'],
                 ['Require a name for unregistered commenters',          'No'],
                 ['Enable commenter registration via external provider', 'Yes'],
@@ -213,6 +221,7 @@ context('Domain Properties page', () => {
             ['Miscellaneous'],
                 ['Allowed origins for embedded Comentario',             '$,null'],
             ['Authentication methods',                                  'Local (password-based)'],
+            ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
             ['Comment RSS feed',                                        null], // Checked separately below
         ]);
         checkNoAttributes();
@@ -230,6 +239,8 @@ context('Domain Properties page', () => {
             ['Read-only',                                               'No'],
             ['Default comment sort',                                    'Oldest first'],
             ['Authentication'],
+                ['Require a CAPTCHA for commenter registration',        'Yes'],
+                ['Require a CAPTCHA for unregistered comments',         'Yes'],
                 ['Show login dialog for unauthenticated users',         'Yes'],
                 ['Require a name for unregistered commenters',          'No'],
                 ['Enable commenter registration via external provider', 'Yes'],
@@ -266,6 +277,7 @@ context('Domain Properties page', () => {
                         `via ${baseUrl}/api/e2e/oauth/${DOMAINS.localhost.id}/sso/noninteractive`,
                 ],
             ],
+            ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
             ['Comment RSS feed',                                        null], // Checked separately below
         ]);
         checkNoAttributes();

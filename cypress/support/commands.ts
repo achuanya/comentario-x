@@ -1124,6 +1124,12 @@ Cypress.Commands.add('backendGetWebhookDeliveries', () =>
 Cypress.Commands.add('backendUpdateWebhookConfig', (values: Cypress.WebhookConfig): void =>
     void cy.request('PUT', '/api/e2e/config/static/webhooks', values).its('status').should('eq', 204));
 
+Cypress.Commands.add('backendUpdateCaptchaConfig', (values: Cypress.CaptchaConfig): void =>
+    void cy.request('PUT', '/api/e2e/config/static/captcha', values).its('status').should('eq', 204));
+
+Cypress.Commands.add('backendUpdateDomainExtensions', (id: string, extensions: {id: string; config?: string}[]): void =>
+    void cy.request('PUT', `/api/e2e/domains/${id}/extensions`, extensions).its('status').should('eq', 204));
+
 Cypress.Commands.add('backendPatchDomain', (id: string, values: any): void =>
     void cy.request('PATCH', `/api/e2e/domains/${id}`, values).its('status').should('eq', 204));
 

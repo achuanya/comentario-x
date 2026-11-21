@@ -66,8 +66,7 @@ context('API', () => {
         const userUrl   = `/api/users/${USERS.king.id}/attrs`;
         const domainUrl = `/api/domains/${DOMAINS.localhost.id}/attrs`;
 
-        beforeEach(cy.backendReset);
-
+        // The tests share the outer reset, so each of them must remove the attributes it adds
         [userUrl, domainUrl].forEach(url => {
 
             it(`is refused to a non-superuser at ${url}`, () => {
@@ -91,6 +90,7 @@ context('API', () => {
                         expect(r.status).eq(200);
                         expect(r.body)  .deep.eq({applied: true, attributes: {b: '22'}});
                     });
+                edit(url, {changes: [{key: 'b', oldValue: '22', newValue: ''}]}).its('status').should('eq', 200);
             });
 
             it(`refuses changes based on outdated values at ${url}`, () => {
@@ -102,6 +102,7 @@ context('API', () => {
                         expect(r.body.id)     .eq('attrs-changed');
                         expect(r.body.details).eq('a');
                     });
+                edit(url, {changes: [{key: 'a', oldValue: '1', newValue: ''}]}).its('status').should('eq', 200);
             });
 
             it(`refuses invalid changes at ${url}`, () => {
@@ -166,23 +167,27 @@ context('API', () => {
     context('domain extension config', () => {
 
         const url = `/api/domains/${DOMAINS.localhost.id}`;
+        const mask = '********';
 
-        before(() => {
-            // Configure an extension, holding an API key, as the domain owner
-            cy.loginViaApi(USERS.ace);
+        /** Save the localhost domain as is, with the given extensions, as the currently logged-in user. */
+        const saveExtensions = (extensions: {id: string; config: string}[]) =>
             cy.request(url).then(r => {
                 // Send the domain back, minus its read-only properties
                 const domain = {...r.body.domain};
                 ['id', 'createdTime', 'isReadonly', 'ssoSecretConfigured', 'countComments', 'countViews', 'rootUrl']
                     .forEach(k => delete domain[k]);
-                cy.request('PUT', url, {
-                    domain,
-                    configuration:   r.body.configuration.map(({key, value}: {key: string; value: string}) => ({key, value})),
-                    federatedIdpIds: r.body.federatedIdpIds,
-                    extensions:      [{id: 'akismet', config: 'apiKey=s3cret'}],
-                }).its('status').should('eq', 200);
+                return cy.request({
+                    method: 'PUT',
+                    url,
+                    body: {
+                        domain,
+                        configuration:   r.body.configuration.map(({key, value}: {key: string; value: string}) => ({key, value})),
+                        federatedIdpIds: r.body.federatedIdpIds,
+                        extensions,
+                    },
+                    failOnStatusCode: false,
+                });
             });
-        });
 
         /** Fetch the domain as the given user and return its extensions. */
         const getExtensions = (user: typeof USERS.ace) => {
@@ -192,6 +197,12 @@ context('API', () => {
                 return r.body.extensions;
             });
         };
+
+        before(() => {
+            // Configure an extension, holding an API key, as the domain owner
+            cy.loginViaApi(USERS.ace);
+            saveExtensions([{id: 'akismet', config: '# Key\napiKey=s3cret'}]).its('status').should('eq', 200);
+        });
 
         [
             {name: 'moderator',           user: USERS.king},
@@ -205,10 +216,107 @@ context('API', () => {
                         expect(exts[0]).not.to.have.property('config');
                     })));
 
-        it('returns it to the owner', () =>
-            getExtensions(USERS.ace).its('0.config').should('eq', 'apiKey=s3cret'));
+        it('returns it masked to the owner', () =>
+            getExtensions(USERS.ace).its('0.config').should('eq', `# Key\napiKey=${mask}`));
 
-        it('returns it to a superuser', () =>
-            getExtensions(USERS.root).its('0.config').should('eq', 'apiKey=s3cret'));
+        it('returns it masked to a superuser', () =>
+            getExtensions(USERS.root).its('0.config').should('eq', `# Key\napiKey=${mask}`));
+
+        it('returns kind and params of an extension', () =>
+            getExtensions(USERS.ace).its('0').then(ex => {
+                expect(ex.kind)     .eq('commentScanner');
+                expect(ex.exclusive).eq(false);
+                expect(ex.params)   .deep.eq([{name: 'apiKey', type: 'string', secret: true, public: false}]);
+            }));
+
+        it('lists kind and params of available extensions', () => {
+            cy.loginViaApi(USERS.ace);
+            cy.request('/api/config/extensions').its('body.extensions').then(exts => {
+                expect(exts.map((e: any) => e.id)).deep.eq([
+                    'akismet', 'apiLayer.spamChecker', 'cloudflare.turnstile', 'comentario.pow', 'google.recaptcha3', 'hcaptcha',
+                    'perspective']);
+                expect(exts.map((e: any) => e.kind)).deep.eq([
+                    'commentScanner', 'commentScanner', 'captcha', 'captcha', 'captcha', 'captcha', 'commentScanner']);
+                expect(exts.map((e: any) => e.exclusive)).deep.eq([false, false, true, true, true, true, false]);
+                expect(exts[1].config).eq('#apiKey=...\nthreshold=5');
+                expect(exts[1].params[1]).deep.eq({name: 'threshold', type: 'number', default: '5', min: 1, max: 10, secret: false, public: false});
+                // Proof of work needs no key, only its difficulty can be configured
+                expect(exts[3].config).eq('maxNumber=100000');
+                expect(exts[3].requiresKey).eq(false);
+                expect(exts[3].params).deep.eq([
+                    {name: 'maxNumber', type: 'integer', default: '100000', min: 1000, max: 10000000, secret: false, public: false},
+                ]);
+                // The third-party CAPTCHAs need a key, none of which is configured globally in e2e
+                expect(exts[2].config).eq('#siteKey=...\n#secret=...');
+                expect(exts[2].requiresKey).eq(true);
+                expect(exts[2].params).deep.eq([
+                    {name: 'siteKey', type: 'string', secret: false, public: true},
+                    {name: 'secret',  type: 'string', secret: true,  public: false},
+                ]);
+                expect(exts[4].config).eq('#siteKey=...\n#secret=...\nminScore=0.5');
+            });
+        });
+
+        context('when saving', () => {
+
+            beforeEach(() => cy.loginViaApi(USERS.ace));
+
+            /** Expect a save of the given extensions to be rejected with details containing the given text. */
+            const expectRejected = (extensions: {id: string; config: string}[], details: string) =>
+                saveExtensions(extensions).then(r => {
+                    expect(r.status)      .eq(400);
+                    expect(r.body.id)     .eq('invalid-prop-value');
+                    expect(r.body.details).contains(details);
+                });
+
+            it('rejects an unknown parameter', () =>
+                expectRejected([{id: 'akismet', config: 'name=akismet'}], 'name: unknown parameter'));
+
+            it('rejects a malformed line', () =>
+                expectRejected([{id: 'perspective', config: 'toxicity'}], 'line 1: expected key=value'));
+
+            it('rejects a value out of range', () =>
+                expectRejected([{id: 'perspective', config: 'toxicity=1.5'}], 'toxicity: 1.5 is greater than 1'));
+
+            it('rejects a non-number value', () =>
+                expectRejected([{id: 'apiLayer.spamChecker', config: 'threshold=high'}], 'threshold: "high" is not a number'));
+
+            it('rejects the same extension twice', () =>
+                expectRejected([{id: 'akismet', config: ''}, {id: 'akismet', config: ''}], 'extension "akismet" is listed more than once'));
+
+            it('rejects a masked secret with nothing stored', () =>
+                expectRejected([{id: 'perspective', config: `apiKey=${mask}`}], 'apiKey: the value is hidden'));
+
+            it('keeps the stored secret sent back masked', () => {
+                // Save with the masked value, adding another param
+                saveExtensions([{id: 'akismet', config: `# Key\napiKey=${mask}`}, {id: 'perspective', config: 'toxicity=0.2'}])
+                    .its('status').should('eq', 200);
+                getExtensions(USERS.ace).then(exts => {
+                    expect(exts.map((e: any) => e.config)).deep.eq([`# Key\napiKey=${mask}`, 'toxicity=0.2']);
+                });
+
+                // The stored value is still there: a masked value now saves for Akismet but not for Perspective, which
+                // got no key
+                saveExtensions([{id: 'akismet', config: `apiKey=${mask}`}]).its('status').should('eq', 200);
+                expectRejected([{id: 'perspective', config: `apiKey=${mask}`}], 'apiKey: the value is hidden');
+            });
+
+            it('rejects a parameter of the proof-of-work CAPTCHA', () =>
+                expectRejected([{id: 'comentario.pow', config: 'difficulty=5'}], 'difficulty: unknown parameter'));
+
+            it('rejects two CAPTCHA extensions', () =>
+                expectRejected([{id: 'comentario.pow', config: ''}, {id: 'comentario.pow', config: ''}], 'listed more than once'));
+
+            it('rejects a proof-of-work difficulty that is out of range or not an integer', () => {
+                expectRejected([{id: 'comentario.pow', config: 'maxNumber=999'}],      'maxNumber: 999 is less than 1000');
+                expectRejected([{id: 'comentario.pow', config: 'maxNumber=10000001'}], 'maxNumber: 10000001 is greater than 10000000');
+                expectRejected([{id: 'comentario.pow', config: 'maxNumber=5e4'}],      'maxNumber: "5e4" is not an integer');
+            });
+
+            it('accepts the proof-of-work CAPTCHA, with or without a difficulty', () => {
+                saveExtensions([{id: 'comentario.pow', config: ''}]).its('status').should('eq', 200);
+                saveExtensions([{id: 'comentario.pow', config: 'maxNumber=250000'}]).its('status').should('eq', 200);
+            });
+        });
     });
 });

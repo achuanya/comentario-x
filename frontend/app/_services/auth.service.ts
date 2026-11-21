@@ -25,9 +25,11 @@ export class AuthService {
      * Log into the server and return the principal.
      * @param email User's email.
      * @param password User's password.
+     * @param captcha Solution of a CAPTCHA challenge, if the server asked for one.
+     * @param context Optional HTTP context for the request.
      */
-    login(email: string, password: string): Observable<Principal> {
-        return this.api.authLogin({email, password})
+    login(email: string, password: string, captcha?: string, context?: HttpContext): Observable<Principal> {
+        return this.api.authLogin({email, password}, captcha, undefined, undefined, {context})
             // Store the returned principal
             .pipe(tap(p => this.principalSvc.setPrincipal(p)));
     }

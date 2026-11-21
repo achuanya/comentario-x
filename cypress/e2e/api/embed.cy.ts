@@ -98,10 +98,15 @@ const verifyCommentCount = (path: string, want: number, attempt = 0): Cypress.Ch
             return cy.wrap(cnt, {log: false});
         });
 
+/*
+ * Each endpoint context resets the backend once, and its tests share that state: none of them may write anything
+ * another test in the context depends on. Tests needing a changed domain config go into a nested context applying it,
+ * and those writing what others depend on into one resetting the backend for itself. Mocha runs a context's own tests
+ * before its nested ones, so the context's own tests always see the pristine seed.
+ */
 context('API / Embed', () => {
 
-    before(cy.backendReset);
-
+    // Serving messages involves no database state, hence no reset
     context('i18n', () => {
 
         /**
@@ -168,7 +173,7 @@ context('API / Embed', () => {
 
     context('EmbedAuthLogin', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         it('signs a domain owner in', () =>
             embedRequest('POST', 'auth/login', {
@@ -257,7 +262,7 @@ context('API / Embed', () => {
 
     context('EmbedAuthLoginToken', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         it('issues an anonymous token without authentication', () =>
             embedRequest('POST', 'auth/login/token')
@@ -328,7 +333,7 @@ context('API / Embed', () => {
 
     context('EmbedAuthLogout', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         it('signs the commenter out, invalidating their session', () =>
             commenterLogin(USERS.queen)
@@ -353,7 +358,7 @@ context('API / Embed', () => {
 
     context('EmbedAuthSignup', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         const signupBody = {
             domainId:   DOMAIN_ID,
@@ -399,12 +404,6 @@ context('API / Embed', () => {
             embedRequest('POST', 'auth/signup', {body: {...signupBody, email: USERS.githubUser.email}})
                 .should('be.apiError', 401, 'login-using-idp', 'github'));
 
-        it('refuses when local signup is disabled for the domain', () => {
-            cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.localSignupEnabled]: false});
-            embedRequest('POST', 'auth/signup', {body: signupBody})
-                .should('be.apiError', 403, 'signups-forbidden');
-        });
-
         it('rejects a malformed signup URL', () =>
             embedRequest('POST', 'auth/signup', {body: {...signupBody, url: 'gibberish'}})
                 .should('be.validationError'));
@@ -412,6 +411,18 @@ context('API / Embed', () => {
         it('rejects an incomplete body', () =>
             embedRequest('POST', 'auth/signup', {body: {domainId: DOMAIN_ID}})
                 .should('be.validationError'));
+
+        context('when local signup is disabled for the domain', () => {
+
+            before(() => {
+                cy.backendReset();
+                cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.localSignupEnabled]: false});
+            });
+
+            it('refuses a signup', () =>
+                embedRequest('POST', 'auth/signup', {body: signupBody})
+                    .should('be.apiError', 403, 'signups-forbidden'));
+        });
     });
 
     context('EmbedAuthCurUserGet', () => {
@@ -446,7 +457,7 @@ context('API / Embed', () => {
 
     context('EmbedAuthCurUserUpdate', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         it('fails without a session header', () =>
             embedRequest('PUT', 'auth/user', {body: {pageId: DOMAIN_PAGES.comments.id}})
@@ -499,38 +510,6 @@ context('API / Embed', () => {
                 }))
                 .should('be.apiError', 400, 'invalid-prop-value', 'customName'));
 
-        it('rejects a custom name for a non-moderator', () => {
-            cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.commentCustomNameModerator]: true});
-            commenterLogin(USERS.commenterTwo)
-                .then(token => embedRequest('PUT', 'auth/user', {
-                    token,
-                    body: {pageId: DOMAIN_PAGES.comments.id, customName: 'Numero Dos'},
-                }))
-                .should('be.apiError', 400, 'invalid-prop-value', 'customName');
-        });
-
-        it('applies a custom name of a moderator, which is used for new comments', () => {
-            cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.commentCustomNameModerator]: true});
-            commenterLogin(USERS.ace)
-                .then(token =>
-                    embedRequest('PUT', 'auth/user', {
-                        token,
-                        body: {pageId: DOMAIN_PAGES.comments.id, customName: 'El Capitan'},
-                    })
-                        .then(r => {
-                            expect(r.status).eq(204);
-                            return embedRequest('POST', 'auth/user', {token});
-                        })
-                        .then(r => {
-                            expect(r.status)         .eq(200);
-                            expect(r.body.customName).eq('El Capitan');
-
-                            // A new comment carries the custom name
-                            return commentAdd(TEST_PATHS.comments, 'Aye aye', {token});
-                        }))
-                .then(c => expect(c.authorName).eq('El Capitan'));
-        });
-
         it('errors on an unknown page', () =>
             commenterLogin(USERS.ace)
                 .then(token => embedRequest('PUT', 'auth/user', {token, body: {pageId: UNKNOWN_ID}}))
@@ -540,11 +519,44 @@ context('API / Embed', () => {
             commenterLogin(USERS.ace)
                 .then(token => embedRequest('PUT', 'auth/user', {token, body: {}}))
                 .should('be.validationError'));
+
+        context('when the domain allows custom names to moderators', () => {
+
+            before(() => cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.commentCustomNameModerator]: true}));
+
+            it('rejects a custom name for a non-moderator', () =>
+                commenterLogin(USERS.commenterTwo)
+                    .then(token => embedRequest('PUT', 'auth/user', {
+                        token,
+                        body: {pageId: DOMAIN_PAGES.comments.id, customName: 'Numero Dos'},
+                    }))
+                    .should('be.apiError', 400, 'invalid-prop-value', 'customName'));
+
+            it('applies a custom name of a moderator, which is used for new comments', () =>
+                commenterLogin(USERS.ace)
+                    .then(token =>
+                        embedRequest('PUT', 'auth/user', {
+                            token,
+                            body: {pageId: DOMAIN_PAGES.comments.id, customName: 'El Capitan'},
+                        })
+                            .then(r => {
+                                expect(r.status).eq(204);
+                                return embedRequest('POST', 'auth/user', {token});
+                            })
+                            .then(r => {
+                                expect(r.status)         .eq(200);
+                                expect(r.body.customName).eq('El Capitan');
+
+                                // A new comment carries the custom name
+                                return commentAdd(TEST_PATHS.comments, 'Aye aye', {token});
+                            }))
+                    .then(c => expect(c.authorName).eq('El Capitan')));
+        });
     });
 
     context('EmbedCommentList', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         const listComments = (body: any, options?: EmbedRequestOptions) =>
             embedRequest('POST', 'comments', {origin: ORIGIN, ...options, body});
@@ -712,12 +724,6 @@ context('API / Embed', () => {
             listComments({domainId: DOMAIN_ID, path: TEST_PATHS.comments}, {origin: 'http://evil.example.org'})
                 .should('be.apiError', 403, 'domain-verification', 'failed check for origin host "evil.example.org"'));
 
-        it('allows any origin when the domain says so', () => {
-            cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.embedOriginsAllowed]: '*'});
-            listComments({domainId: DOMAIN_ID, path: TEST_PATHS.comments}, {origin: 'http://evil.example.org'})
-                .then(r => expect(r.status).eq(200));
-        });
-
         it('errors on an unknown host', () =>
             listComments({host: 'nonexistent.example.com', path: TEST_PATHS.home})
                 .should('be.apiError', 403, 'unknown-host'));
@@ -729,6 +735,15 @@ context('API / Embed', () => {
         it('rejects a missing path', () =>
             listComments({domainId: DOMAIN_ID})
                 .should('be.validationError'));
+
+        context('when the domain allows any origin', () => {
+
+            before(() => cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.embedOriginsAllowed]: '*'}));
+
+            it('accepts a request from a foreign origin', () =>
+                listComments({domainId: DOMAIN_ID, path: TEST_PATHS.comments}, {origin: 'http://evil.example.org'})
+                    .then(r => expect(r.status).eq(200)));
+        });
     });
 
     context('EmbedCommentCount', () => {
@@ -867,7 +882,7 @@ context('API / Embed', () => {
 
     context('EmbedCommentNew', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         it('adds an unregistered comment, which lands in moderation', () =>
             embedRequest('PUT', 'comments', {
@@ -897,14 +912,6 @@ context('API / Embed', () => {
                     expect(r.body.comment.id) .match(REGEXES.uuid);
                     expect(r.body.commenter.id).eq(USERS.anonymous.id);
                 }));
-
-        it('requires an author name when the domain says so', () => {
-            cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.unregisteredRequireName]: true});
-            embedRequest('PUT', 'comments', {
-                body: {domainId: DOMAIN_ID, path: TEST_PATHS.comments, unregistered: true, markdown: 'Hi'},
-            })
-                .should('be.apiError', 400, 'missing-prop-value', 'authorName');
-        });
 
         it('adds an authenticated comment, approved right away', () =>
             commenterLogin(USERS.ace)
@@ -980,11 +987,22 @@ context('API / Embed', () => {
                 body: {domainId: DOMAIN_ID, path: TEST_PATHS.comments, unregistered: true, markdown: ''},
             })
                 .should('be.validationError'));
+
+        context('when the domain requires an author name', () => {
+
+            before(() => cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.unregisteredRequireName]: true}));
+
+            it('refuses an unregistered comment without one', () =>
+                embedRequest('PUT', 'comments', {
+                    body: {domainId: DOMAIN_ID, path: TEST_PATHS.comments, unregistered: true, markdown: 'Hi'},
+                })
+                    .should('be.apiError', 400, 'missing-prop-value', 'authorName'));
+        });
     });
 
     context('EmbedCommentUpdate', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         it('lets the author update their own comment', () =>
             commenterLogin(USERS.commenterTwo)
@@ -1019,16 +1037,6 @@ context('API / Embed', () => {
                     .then(token => embedRequest('PUT', `comments/${c.id}`, {token, body: {markdown: 'Hacked'}})))
                 .should('be.apiError', 403, 'not-allowed'));
 
-        it('refuses when author editing is disabled', () =>
-            commenterLogin(USERS.commenterTwo)
-                .then(token =>
-                    commentAdd(TEST_PATHS.comments, 'Original', {token})
-                        .then(c => {
-                            cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.commentEditingAuthor]: false});
-                            return embedRequest('PUT', `comments/${c.id}`, {token, body: {markdown: 'Updated'}});
-                        }))
-                .should('be.apiError', 403, 'not-allowed'));
-
         it('fails without a session header', () =>
             embedRequest('PUT', `comments/${COMMENT.comments.sticky}`, {body: {markdown: 'Hi'}})
                 .then(r => expect(r.status).eq(401)));
@@ -1037,11 +1045,23 @@ context('API / Embed', () => {
             commenterLogin(USERS.ace)
                 .then(token => embedRequest('PUT', `comments/${UNKNOWN_ID}`, {token, body: {markdown: 'Hi'}}))
                 .should('be.apiError', 404, 'not-found'));
+
+        context('when author editing is disabled', () => {
+
+            before(() => cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.commentEditingAuthor]: false}));
+
+            it('refuses to let the author update their own comment', () =>
+                commenterLogin(USERS.commenterTwo)
+                    .then(token =>
+                        commentAdd(TEST_PATHS.comments, 'Original', {token})
+                            .then(c => embedRequest('PUT', `comments/${c.id}`, {token, body: {markdown: 'Updated'}})))
+                    .should('be.apiError', 403, 'not-allowed'));
+        });
     });
 
     context('EmbedCommentDelete', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         it('lets the author delete their own comment', () =>
             commenterLogin(USERS.commenterTwo)
@@ -1077,72 +1097,26 @@ context('API / Embed', () => {
                     .then(token => embedRequest('DELETE', `comments/${c.id}`, {token})))
                 .should('be.apiError', 403, 'not-allowed'));
 
-        it('refuses when author deletion is disabled', () =>
-            commenterLogin(USERS.commenterTwo)
-                .then(token =>
-                    commentAdd(TEST_PATHS.comments, 'Doomed', {token})
-                        .then(c => {
-                            cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.commentDeletionAuthor]: false});
-                            return embedRequest('DELETE', `comments/${c.id}`, {token});
-                        }))
-                .should('be.apiError', 403, 'not-allowed'));
-
         it('fails without a session header', () =>
             embedRequest('DELETE', `comments/${COMMENT.comments.sticky}`)
                 .then(r => expect(r.status).eq(401)));
+
+        context('when author deletion is disabled', () => {
+
+            before(() => cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.commentDeletionAuthor]: false}));
+
+            it('refuses to let the author delete their own comment', () =>
+                commenterLogin(USERS.commenterTwo)
+                    .then(token =>
+                        commentAdd(TEST_PATHS.comments, 'Doomed', {token})
+                            .then(c => embedRequest('DELETE', `comments/${c.id}`, {token})))
+                    .should('be.apiError', 403, 'not-allowed'));
+        });
     });
 
     context('EmbedCommentModerate', () => {
 
-        beforeEach(cy.backendReset);
-
-        it('lets a moderator approve a pending comment', () =>
-            commenterLogin(USERS.king)
-                .then(token =>
-                    embedRequest('POST', `comments/${COMMENT.dynamic.pending}/moderate`, {token, body: {approve: true}})
-                        .then(r => {
-                            expect(r.status).eq(204);
-
-                            // The moderator sees who approved the comment
-                            return embedRequest('GET', `comments/${COMMENT.dynamic.pending}`, {token});
-                        })
-                        .then(r => {
-                            expect(r.status).eq(200);
-                            expect(r.body.comment).to.deep.include({
-                                isPending:     false,
-                                isApproved:    true,
-                                userModerated: USERS.king.id,
-                            });
-
-                            // The comment is now visible to everyone
-                            return embedRequest('GET', `comments/${COMMENT.dynamic.pending}`);
-                        }))
-                .then(r => {
-                    expect(r.status).eq(200);
-                    expect(r.body.comment).to.deep.include({isPending: false, isApproved: true});
-                    // A non-moderator doesn't get to know who moderated the comment
-                    expect(r.body.comment.userModerated).undefined;
-                }));
-
-        it('counts a comment in only once it gets approved', () =>
-            // Only the root comment on the page is approved, the pending one isn't counted yet
-            verifyCommentCount(TEST_PATHS.dynamic, 1)
-                .then(() => commenterLogin(USERS.king))
-                .then(token =>
-                    embedRequest('POST', `comments/${COMMENT.dynamic.pending}/moderate`, {token, body: {approve: true}}))
-                .then(r => {
-                    expect(r.status).eq(204);
-                    return verifyCommentCount(TEST_PATHS.dynamic, 2);
-                }));
-
-        it('counts a comment out again when it gets rejected', () =>
-            commenterLogin(USERS.king)
-                .then(token =>
-                    embedRequest('POST', `comments/${COMMENT.dynamic.root}/moderate`, {token, body: {approve: false}}))
-                .then(r => {
-                    expect(r.status).eq(204);
-                    return verifyCommentCount(TEST_PATHS.dynamic, 0);
-                }));
+        before(cy.backendReset);
 
         it('lets a moderator reject a comment', () =>
             commenterLogin(USERS.king)
@@ -1170,11 +1144,59 @@ context('API / Embed', () => {
             commenterLogin(USERS.king)
                 .then(token => embedRequest('POST', `comments/${COMMENT.dynamic.pending}/moderate`, {token, body: {}}))
                 .should('be.validationError'));
+
+        context('on the Dynamic page', () => {
+
+            // Each of these moderates the seeded comments the others count on
+            beforeEach(cy.backendReset);
+
+            it('lets a moderator approve a pending comment, counting it in', () =>
+                // Only the root comment on the page is approved, the pending one isn't counted yet
+                verifyCommentCount(TEST_PATHS.dynamic, 1)
+                    .then(() => commenterLogin(USERS.king))
+                    .then(token =>
+                        embedRequest('POST', `comments/${COMMENT.dynamic.pending}/moderate`, {token, body: {approve: true}})
+                            .then(r => {
+                                expect(r.status).eq(204);
+
+                                // The moderator sees who approved the comment
+                                return embedRequest('GET', `comments/${COMMENT.dynamic.pending}`, {token});
+                            })
+                            .then(r => {
+                                expect(r.status).eq(200);
+                                expect(r.body.comment).to.deep.include({
+                                    isPending:     false,
+                                    isApproved:    true,
+                                    userModerated: USERS.king.id,
+                                });
+
+                                // The comment is now visible to everyone
+                                return embedRequest('GET', `comments/${COMMENT.dynamic.pending}`);
+                            }))
+                    .then(r => {
+                        expect(r.status).eq(200);
+                        expect(r.body.comment).to.deep.include({isPending: false, isApproved: true});
+                        // A non-moderator doesn't get to know who moderated the comment
+                        expect(r.body.comment.userModerated).undefined;
+
+                        // The comment is now counted in
+                        return verifyCommentCount(TEST_PATHS.dynamic, 2);
+                    }));
+
+            it('counts a comment out again when it gets rejected', () =>
+                commenterLogin(USERS.king)
+                    .then(token =>
+                        embedRequest('POST', `comments/${COMMENT.dynamic.root}/moderate`, {token, body: {approve: false}}))
+                    .then(r => {
+                        expect(r.status).eq(204);
+                        return verifyCommentCount(TEST_PATHS.dynamic, 0);
+                    }));
+        });
     });
 
     context('EmbedCommentSticky', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         it('lets a moderator toggle stickiness of a root comment', () =>
             commenterLogin(USERS.king)
@@ -1215,7 +1237,7 @@ context('API / Embed', () => {
 
     context('EmbedCommentVote', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         it('applies up-, down- and zero votes', () =>
             commenterLogin(USERS.commenterTwo)
@@ -1244,14 +1266,6 @@ context('API / Embed', () => {
                     'POST', `comments/${COMMENT.dynamic.root}/vote`, {token, body: {direction: 1}}))
                 .should('be.apiError', 403, 'self-vote'));
 
-        it('refuses when voting is disabled for the domain', () => {
-            cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.enableCommentVoting]: false});
-            commenterLogin(USERS.commenterTwo)
-                .then(token => embedRequest(
-                    'POST', `comments/${COMMENT.dynamic.root}/vote`, {token, body: {direction: 1}}))
-                .should('be.apiError', 403, 'feature-disabled', 'comment voting');
-        });
-
         it('rejects an invalid direction', () =>
             commenterLogin(USERS.commenterTwo)
                 .then(token => embedRequest(
@@ -1261,11 +1275,22 @@ context('API / Embed', () => {
         it('fails without a session header', () =>
             embedRequest('POST', `comments/${COMMENT.dynamic.root}/vote`, {body: {direction: 1}})
                 .then(r => expect(r.status).eq(401)));
+
+        context('when voting is disabled for the domain', () => {
+
+            before(() => cy.backendUpdateDomainConfig(DOMAIN_ID, {[DomainConfigKey.enableCommentVoting]: false}));
+
+            it('refuses a vote', () =>
+                commenterLogin(USERS.commenterTwo)
+                    .then(token => embedRequest(
+                        'POST', `comments/${COMMENT.dynamic.root}/vote`, {token, body: {direction: 1}}))
+                    .should('be.apiError', 403, 'feature-disabled', 'comment voting'));
+        });
     });
 
     context('EmbedCommentPreview', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         const markdown = '# Title\n\n' +
             'Some *emphasis*, a [link](https://example.com) and an image ![img](https://example.com/i.png)\n\n' +
@@ -1284,22 +1309,6 @@ context('API / Embed', () => {
                         '<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n');
                 }));
 
-        it('honours the domain markdown settings', () => {
-            cy.backendUpdateDomainConfig(DOMAIN_ID, {
-                [DomainConfigKey.markdownLinksEnabled]:  false,
-                [DomainConfigKey.markdownImagesEnabled]: false,
-                [DomainConfigKey.markdownTablesEnabled]: false,
-            });
-            embedRequest('POST', 'comments/preview', {body: {domainId: DOMAIN_ID, markdown}})
-                .then(r => {
-                    expect(r.status).eq(200);
-                    expect(r.body.html).eq(
-                        '<h1>Title</h1>\n' +
-                        '<p>Some <em>emphasis</em>, a link and an image </p>\n' +
-                        '<p>| a | b |<br>\n|---|---|<br>\n| 1 | 2 |</p>\n');
-                });
-        });
-
         it('rejects empty markdown', () =>
             embedRequest('POST', 'comments/preview', {body: {domainId: DOMAIN_ID, markdown: ''}})
                 .should('be.validationError'));
@@ -1307,11 +1316,32 @@ context('API / Embed', () => {
         it('rejects a malformed domain ID', () =>
             embedRequest('POST', 'comments/preview', {body: {domainId: 'not-a-uuid', markdown: 'Hi'}})
                 .should('be.validationError'));
+
+        context('when links, images and tables are disabled for the domain', () => {
+
+            before(() => {
+                cy.backendUpdateDomainConfig(DOMAIN_ID, {
+                    [DomainConfigKey.markdownLinksEnabled]:  false,
+                    [DomainConfigKey.markdownImagesEnabled]: false,
+                    [DomainConfigKey.markdownTablesEnabled]: false,
+                });
+            });
+
+            it('honours the domain markdown settings', () =>
+                embedRequest('POST', 'comments/preview', {body: {domainId: DOMAIN_ID, markdown}})
+                    .then(r => {
+                        expect(r.status).eq(200);
+                        expect(r.body.html).eq(
+                            '<h1>Title</h1>\n' +
+                            '<p>Some <em>emphasis</em>, a link and an image </p>\n' +
+                            '<p>| a | b |<br>\n|---|---|<br>\n| 1 | 2 |</p>\n');
+                    }));
+        });
     });
 
     context('EmbedPageUpdate', () => {
 
-        beforeEach(cy.backendReset);
+        before(cy.backendReset);
 
         it('lets a moderator make a page readonly and back', () =>
             commenterLogin(USERS.king)

@@ -13,6 +13,7 @@
 - {id: actionEditComentarioProfile, translation: 'Редактировать профиль Comentario'}
 - {id: actionLogIn,                 translation: 'Войти'}
 - {id: actionOk,                    translation: 'ОК'}
+- {id: actionOpenDomain,            translation: 'Открыть свойства домена'}
 - {id: actionPreview,               translation: 'Предпросмотр'}
 - {id: actionReject,                translation: 'Отклонить'}
 - {id: actionReply,                 translation: 'Ответить'}
@@ -28,6 +29,55 @@
 - {id: actionUnsubscribe,           translation: 'Отписаться'}
 - {id: actionUpvote,                translation: 'Хороший комментарий'}
 - {id: addCommentPlaceholder,       translation: 'Добавить комментарий'}
+- {id: auditAuthForgotPwd,          translation: 'Запрошен сброс пароля'}
+- {id: auditAuthForgotPwdSummary,   translation: 'Ещё запросов сброса пароля, не записанных по отдельности: {{ .count }}'}
+- {id: auditAuthLogin,              translation: 'Вход в систему'}
+- {id: auditAuthLoginFailed,        translation: 'Неудачная попытка входа'}
+- {id: auditAuthLoginFailedSummary, translation: 'Ещё неудачных попыток входа, не записанных по отдельности: {{ .count }}'}
+- {id: auditAuthLogout,             translation: 'Выход из системы'}
+- {id: auditCaptchaFailed,          translation: 'Проверка CAPTCHA не пройдена'}
+- {id: auditCaptchaFailedSummary,   translation: 'Ещё непройденных проверок CAPTCHA, не записанных по отдельности: {{ .count }}'}
+- {id: auditCommentApprove,         translation: 'Комментарий утверждён'}
+- {id: auditCommentDelete,          translation: 'Комментарий удалён'}
+- {id: auditCommentEdit,            translation: 'Комментарий изменён'}
+- {id: auditCommentPending,         translation: 'Комментарий возвращён на модерацию'}
+- {id: auditCommentReject,          translation: 'Комментарий отклонён'}
+- {id: auditCommentSticky,          translation: 'Комментарий прилеплен'}
+- {id: auditCommentUnsticky,        translation: 'Комментарий отлеплен'}
+- {id: auditConfigDynamicReset,     translation: 'Конфигурация сброшена к значениям по умолчанию'}
+- {id: auditConfigDynamicUpdate,    translation: 'Конфигурация изменена'}
+- {id: auditDomainAttrs,            translation: 'Изменены атрибуты домена'}
+- {id: auditDomainClear,            translation: 'Домен очищен'}
+- {id: auditDomainCreate,           translation: 'Домен создан'}
+- {id: auditDomainDelete,           translation: 'Домен удалён'}
+- {id: auditDomainExport,           translation: 'Данные домена экспортированы'}
+- {id: auditDomainImport,           translation: 'Данные импортированы в домен'}
+- {id: auditDomainPurge,            translation: 'Удалено комментариев: {{.countComments}}'}
+- {id: auditDomainReadonly,         translation: 'Изменён режим «только чтение» домена'}
+- {id: auditDomainSsoSecretNew,     translation: 'Сгенерирован новый секрет SSO'}
+- {id: auditDomainUpdate,           translation: 'Домен изменён'}
+- {id: auditDomainUserRemove,       translation: 'Пользователь домена удалён'}
+- {id: auditDomainUserUpdate,       translation: 'Пользователь домена изменён'}
+- {id: auditPageDelete,             translation: 'Удалена страница; комментариев на ней: {{ .countComments }}'}
+- {id: auditPageMove,               translation: 'Комментарии перенесены на {{ .targetPath }}; всего: {{ .countComments }}'}
+- {id: auditPageUpdate,             translation: 'Страница изменена'}
+- {id: auditUserAttrs,              translation: 'Изменены атрибуты пользователя'}
+- {id: auditUserBan,                translation: 'Пользователь забанен'}
+- {id: auditUserConfirm,            translation: 'Емэйл подтверждён'}
+- {id: auditUserCreate,             translation: 'Аккаунт создан'}
+- {id: auditUserDelete,             translation: 'Пользователь удалён'}
+- {id: auditUserEmailChange,        translation: 'Емэйл изменён'}
+- {id: auditUserLock,               translation: 'Аккаунт заблокирован после неудачных попыток входа: {{ .attempts }}'}
+- {id: auditUserPasswordChange,     translation: 'Пароль изменён'}
+- {id: auditUserPasswordReset,      translation: 'Пароль сброшен'}
+- {id: auditUserSessionsExpire,     translation: 'Все сессии пользователя завершены'}
+- {id: auditUserUnban,              translation: 'Пользователь разбанен'}
+- {id: auditUserUnlock,             translation: 'Пользователь разблокирован'}
+- {id: auditUserUpdate,             translation: 'Пользователь изменён'}
+- {id: auditWebhookCreate,          translation: 'Вебхук создан'}
+- {id: auditWebhookDelete,          translation: 'Вебхук удалён'}
+- {id: auditWebhookSecretNew,       translation: 'Сгенерирован новый секрет подписи вебхука'}
+- {id: auditWebhookUpdate,          translation: 'Вебхук изменён'}
 - {id: avatarAlt,                   translation: 'Аватар'}
 - {id: btnBold,                     translation: 'Жирный'}
 - {id: btnBulletList,               translation: 'Маркированный список'}
@@ -45,6 +95,7 @@
 - {id: btnStrikethrough,            translation: 'Зачёркнутый'}
 - {id: btnTable,                    translation: 'Таблица'}
 - {id: btnUnlock,                   translation: 'Разблокировать'}
+- {id: captchaPrompt,               translation: 'Пожалуйста, подтвердите, что вы не робот.'}
 - {id: clickButtonBelow,            translation: 'Чтобы сделать это, кликните по кнопке ниже.'}
 - {id: commentCount,                translation: 'комментариев'}
 - {id: commentIsApproved,           translation: 'Этот комментарий утверждён модератором.'}
@@ -62,6 +113,7 @@
 - {id: confirmEmailUpdateRequest,   translation: 'Вы только что запросили изменение вашего емэйла в Comentario на данный адрес.'}
 - {id: confirmYourEmail,            translation: 'Подтверждение емэйла'}
 - {id: confirmYourEmailUpdate,      translation: 'Подтверждение смены емэйла'}
+- {id: dlgTitleCaptcha,             translation: 'Проверка'}
 - {id: dlgTitleCommentRssFeed,      translation: 'RSS-лента комментариев'}
 - {id: dlgTitleConfirm,             translation: 'Подтверждение'}
 - {id: dlgTitleCreateAccount,       translation: 'Создать аккаунт'}
@@ -70,6 +122,8 @@
 - {id: dlgTitleUserSettings,        translation: 'Настройки пользователя'}
 - {id: domainAuthUnconfigured,      translation: 'Нет доступных методов аутентификации для данного домена, добавление комментариев недоступно.'}
 - {id: error,                       translation: 'Ошибка'}
+- {id: errorCaptchaFailed,          translation: 'Не удалось подтвердить, что вы не робот. Пожалуйста, попробуйте ещё раз.'}
+- {id: errorCaptchaUnavailable,     translation: 'Сейчас не удаётся подтвердить, что вы не робот. Пожалуйста, попробуйте позже.'}
 - {id: errorUnknown,                translation: 'Неизвестная ошибка'}
 - {id: errorUnknownHost,            translation: 'Этот домен не зарегистрирован в Comentario'}
 - {id: fieldComment,                translation: 'Комментарий'}

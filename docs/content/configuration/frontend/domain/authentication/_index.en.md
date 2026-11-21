@@ -39,8 +39,8 @@ The `Authentication` tab of the `Edit domain` page allows to configure commenter
 
 These options include:
 
-* Commenting without registration (optionally [requiring a name](/configuration/backend/dynamic/domain.defaults.login.unregistered.requirename))
-* Local (password-based)
+* Commenting without registration (optionally [requiring a name](/configuration/backend/dynamic/domain.defaults.login.unregistered.requirename), and protected by a [CAPTCHA](/configuration/backend/dynamic/domain.defaults.captcha.unregistered) when the domain has one)
+* Local (password-based), with a [CAPTCHA](/configuration/backend/dynamic/auth.captcha.login.afterfailures) required after a number of failed login attempts: the domain's own, or proof of work if it has none
 * Social login via external identity providers:
     * [Apple](/configuration/idps/apple)
     * [Facebook](/configuration/idps/facebook)

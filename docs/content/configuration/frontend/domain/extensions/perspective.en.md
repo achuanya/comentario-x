@@ -22,6 +22,7 @@ The extension supports all available [production attributes](https://developers.
 
 * Parameters names use camelCased attribute names.
 * If a specific attribute is not mentioned in the configuration, it won't be requested from the service.
+* A threshold is a number from 0 to 1. A threshold of 1 turns the attribute off, as if it wasn't mentioned.
 * A comment will be flagged if *any* of the thresholds was exceeded.
 
 Consult Perspective docs to learn more about attributes and supported languages.

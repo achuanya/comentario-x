@@ -1,6 +1,7 @@
 package svc
 
 import (
+	"database/sql"
 	"fmt"
 	"strings"
 	"time"
@@ -80,6 +81,10 @@ type UserService interface {
 	// Persist persists the given user's data in the database, by updating it. It differs from Update() in that it
 	// doesn't fire update events
 	Persist(u *data.User) error
+	// RegisterLoginFailure atomically counts a failed login attempt of the given user, locking them out once the count
+	// exceeds maxAttempts (no limit if it isn't positive), and updates u with the resulting values. Returns whether this
+	// very attempt locked the user out
+	RegisterLoginFailure(u *data.User, maxAttempts int) (bool, error)
 	// Update updates the given user's data in the database
 	Update(u *data.User) error
 	// UpdateAttrs applies a direct edit of the given user's attributes by the superuser the service acts on behalf of,
@@ -270,6 +275,7 @@ func (svc *userService) EnsureSuperuser(idOrEmail string) error {
 	}
 
 	// Don't bother if the user is already a superuser
+	//goland:noinspection GoMaybeNil
 	if u.IsSuperuser {
 		return nil
 	}
@@ -774,6 +780,77 @@ func (svc *userService) Persist(u *data.User) error {
 
 	// Succeeded
 	return nil
+}
+
+func (svc *userService) RegisterLoginFailure(u *data.User, maxAttempts int) (bool, error) {
+	logger.Debugf("userService.RegisterLoginFailure(%s, %d)", u, maxAttempts)
+
+	// User cannot be anonymous
+	if u.IsAnonymous() {
+		return false, ErrNotFound
+	}
+
+	// Increment the counter in the database rather than writing back a value computed from an earlier read: attempts
+	// made in parallel would otherwise all read the same count and all write the same count plus one
+	now := time.Now().UTC()
+	var r struct {
+		FailedLoginAttempts int          `db:"failed_login_attempts"`
+		IsLocked            bool         `db:"is_locked"`
+		LockedTime          sql.NullTime `db:"ts_locked"`
+	}
+	if b, err := svc.dbx().
+		Update("cm_users").
+		Set(goqu.Record{
+			"failed_login_attempts": goqu.L(`"failed_login_attempts" + 1`),
+			"ts_last_failed_login":  now,
+		}).
+		Where(goqu.Ex{"id": &u.ID}).
+		Returning("failed_login_attempts", "is_locked", "ts_locked").
+		Executor().
+		ScanStruct(&r); err != nil {
+		return false, translateDBErrors("userService.RegisterLoginFailure/Update", err)
+	} else if !b {
+		return false, ErrNotFound
+	}
+
+	// Lock the user out once they've exceeded the allowed attempts. The condition on the locked flag lets only one of
+	// parallel attempts lock them, so that it's reported once, and a user already locked keeps the time they got locked
+	lockedNow := false
+	if maxAttempts > 0 && r.FailedLoginAttempts > maxAttempts && !r.IsLocked {
+		res, err := svc.dbx().
+			Update("cm_users").
+			Set(goqu.Record{"is_locked": true, "ts_locked": now}).
+			Where(goqu.Ex{"id": &u.ID, "is_locked": false}).
+			Executor().
+			Exec()
+		if err != nil {
+			return false, translateDBErrors("userService.RegisterLoginFailure/Lock", err)
+		}
+		cnt, err := res.RowsAffected()
+		if err != nil {
+			return false, translateDBErrors("userService.RegisterLoginFailure/RowsAffected", err)
+		}
+		lockedNow = cnt == 1
+		r.IsLocked = true
+		if lockedNow {
+			r.LockedTime = sql.NullTime{Time: now, Valid: true}
+		}
+	}
+
+	// Reflect the outcome in the user. If another attempt got to lock them first, the lock time is its, which isn't
+	// known here, but is of no use to the caller either
+	u.FailedLoginAttempts = r.FailedLoginAttempts
+	u.LastFailedLoginTime = sql.NullTime{Time: now, Valid: true}
+	u.IsLocked = r.IsLocked
+	u.LockedTime = r.LockedTime
+
+	// Fire an event, now that the resulting values are known
+	if err := handleUserEvent(&plugin.UserLoginLockedStatusEvent{}, u, svc.tx); err != nil {
+		return lockedNow, err
+	}
+
+	// Succeeded
+	return lockedNow, nil
 }
 
 func (svc *userService) Update(u *data.User) error {

@@ -126,6 +126,33 @@ func TestError_WithStatus(t *testing.T) {
 	}
 }
 
+func TestError_Matches(t *testing.T) {
+	a := &Error{ID: "a", Message: "A", Status: http.StatusForbidden}
+	tests := []struct {
+		name  string
+		e     *Error
+		other *Error
+		want  bool
+	}{
+		{"same instance         ", a, a, true},
+		{"copy with details     ", a.WithDetails("x"), a, true},
+		{"copy with status      ", a.WithStatus(http.StatusTeapot), a, true},
+		{"other way round       ", a, a.WithDetails("x"), true},
+		{"same ID, other message", &Error{ID: "a", Message: "Other"}, a, true},
+		{"other ID              ", &Error{ID: "b", Message: "A"}, a, false},
+		{"nil receiver          ", nil, a, false},
+		{"nil other             ", a, nil, false},
+		{"both nil              ", nil, nil, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.e.Matches(tt.other); got != tt.want {
+				t.Errorf("Matches() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestError_StatusCode(t *testing.T) {
 	tests := []struct {
 		name string

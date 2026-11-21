@@ -156,6 +156,22 @@
                             </ul>
                         </dd>
                     </div>
+                    <!-- CAPTCHA provider, which the CAPTCHA settings above need to take effect -->
+                    @if (captchaExtension() !== undefined) {
+                        <div>
+                            <dt>
+                                <ng-container>CAPTCHA</ng-container>
+                                <app-info-icon docLink="configuration/frontend/domain/extensions/" position="right"/>
+                            </dt>
+                            <dd id="domain-captcha">
+                                @if (captchaExtension(); as ex) {
+                                    {{ ex.name }}
+                                } @else {
+                                    <span class="text-muted" i18n>None: no CAPTCHA extension is enabled</span>
+                                }
+                            </dd>
+                        </div>
+                    }
                     <!-- Require moderator approval on comments -->
                     @if (hasApprovalPolicy()) {
                         <div>
