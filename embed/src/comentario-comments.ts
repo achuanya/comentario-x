@@ -15,7 +15,8 @@ import { PopupBlockedDialog } from './popup-blocked-dialog';
 import { RssDialog } from './rss-dialog';
 import { CssLoader } from './css-loader';
 import { CaptchaDialog } from './captcha-dialog';
-import { CaptchaAction, CaptchaInfo } from './captcha';
+import { CaptchaAction } from './captcha';
+import { CaptchaDemand } from '../../shared/captcha';
 import { DialogPositioning } from './dialog';
 
 /**
@@ -1532,7 +1533,7 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
      * @param info CAPTCHA in effect.
      * @param action Action the challenge is solved for.
      */
-    private async solveWidgetCaptcha(info: CaptchaInfo, action: CaptchaAction): Promise<string> {
+    private async solveWidgetCaptcha(info: CaptchaDemand, action: CaptchaAction): Promise<string> {
         // Show the challenge next to the editor, if there's one, otherwise next to the profile bar, where sign-up starts
         const pos: DialogPositioning | undefined = this.editor?.ok ?
             {ref: this.editor, placement: 'top'} :

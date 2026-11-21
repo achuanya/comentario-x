@@ -2,7 +2,7 @@ import { Comment, Commenter, PageInfo, Principal, UserSettings, UUID } from './m
 import { HttpClient, HttpClientError, HttpRequestOptions } from './http-client';
 import { Utils } from './utils';
 import { CaptchaAction, CaptchaInfo, PowSolver } from './captcha';
-import { CaptchaErrorIds, parseCaptchaDemand, runWithCaptcha } from '../../shared/captcha';
+import { CaptchaDemand, CaptchaErrorIds, parseCaptchaDemand, runWithCaptcha } from '../../shared/captcha';
 import { PowChallenge } from '../../shared/pow';
 
 export interface ApiErrorResponse {
@@ -89,7 +89,7 @@ export class ApiService {
      * Function solving a challenge of a third-party CAPTCHA provider, which needs a UI. Proof-of-work challenges are
      * solved by the service itself.
      */
-    captchaWidgetSolver?: (info: CaptchaInfo, action: CaptchaAction) => Promise<string>;
+    captchaWidgetSolver?: (info: CaptchaDemand, action: CaptchaAction) => Promise<string>;
 
     /** Authenticated principal, undefined if unknown, null if unauthenticated. */
     private _principal: Principal | null | undefined;
@@ -130,9 +130,8 @@ export class ApiService {
      * provider needs one, the site key.
      * @param err Error to examine.
      */
-    static demandedCaptcha(err: any): CaptchaInfo | undefined {
-        const d = this.isCaptchaError(err) ? parseCaptchaDemand(this.errorResponse(err)?.details) : undefined;
-        return d && {...d, actions: []};
+    static demandedCaptcha(err: any): CaptchaDemand | undefined {
+        return this.isCaptchaError(err) ? parseCaptchaDemand(this.errorResponse(err)?.details) : undefined;
     }
 
     /**
@@ -448,7 +447,7 @@ export class ApiService {
      * @private
      */
     private withCaptcha<T>(domainId: UUID, action: CaptchaAction, run: (options: HttpRequestOptions) => Promise<T>): Promise<T> {
-        return runWithCaptcha<T, CaptchaInfo>({
+        return runWithCaptcha<T>({
             listed:         !!this.captcha?.actions.includes(action),
             solve:          demand => this.solveCaptcha(domainId, action, demand),
             run:            (solution, holdBack) => run({
@@ -469,7 +468,7 @@ export class ApiService {
      * the page info tells of.
      * @private
      */
-    private async solveCaptcha(domainId: UUID, action: CaptchaAction, demanded?: CaptchaInfo): Promise<string> {
+    private async solveCaptcha(domainId: UUID, action: CaptchaAction, demanded?: CaptchaDemand): Promise<string> {
         // Without any info at hand, it can only be proof of work, which needs no site key
         const info = demanded ?? this.captcha;
         if (!info || info.provider === 'pow') {

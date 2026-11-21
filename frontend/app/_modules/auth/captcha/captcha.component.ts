@@ -1,10 +1,10 @@
 import { afterRenderEffect, Component, computed, DestroyRef, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, isObservable, Observable } from 'rxjs';
-import { ApiGeneralService, CaptchaInfo } from '../../../../generated-api';
+import { ApiGeneralService } from '../../../../generated-api';
 import { ConfigService } from '../../../_services/config.service';
 import { CaptchaUtils } from '../../../_utils/captcha';
-import { CaptchaErrorIds, CaptchaScripts, isVisibleCaptcha, PowSolver, RenderingCaptchaApi, runWithCaptcha } from '../../../../../shared/captcha';
+import { CaptchaDemand, CaptchaErrorIds, CaptchaScripts, isVisibleCaptcha, PowSolver, RenderingCaptchaApi, runWithCaptcha } from '../../../../../shared/captcha';
 import { NoticeService } from '../../../_services/notice.service';
 import { HTTP_ERROR_IGNORED_IDS } from '../../../_services/http-error-handler.interceptor';
 
@@ -47,10 +47,10 @@ export class CaptchaComponent {
     readonly action = input.required<AdminCaptchaAction>();
 
     /** CAPTCHA the server has asked to solve, though the configuration doesn't list the action (login). */
-    private readonly demanded = signal<CaptchaInfo | undefined>(undefined);
+    private readonly demanded = signal<CaptchaDemand | undefined>(undefined);
 
     /** CAPTCHA protecting the action, undefined if there's none. */
-    readonly info = computed<CaptchaInfo | undefined>(() => {
+    readonly info = computed<CaptchaDemand | undefined>(() => {
         const d = this.demanded();
         if (d) {
             return d;
@@ -112,7 +112,7 @@ export class CaptchaComponent {
      * HTTP context for the request, if it needs one.
      */
     run<T>(request: (captcha: string | undefined, context?: HttpContext) => Observable<T> | Promise<T>): Promise<T> {
-        return runWithCaptcha<T, CaptchaInfo>({
+        return runWithCaptcha<T>({
             listed: this.info() !== undefined,
             solve:  demand => {
                 // The server names the CAPTCHA to solve: for a visible challenge, the user has to solve it and resubmit
@@ -197,7 +197,7 @@ export class CaptchaComponent {
     /**
      * Load the provider's script and render the visible challenge in the given element.
      */
-    private async renderWidget(el: HTMLElement, info: CaptchaInfo) {
+    private async renderWidget(el: HTMLElement, info: CaptchaDemand) {
         const provider = info.provider;
         if (!isVisibleCaptcha(provider)) {
             return;

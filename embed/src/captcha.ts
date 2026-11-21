@@ -41,7 +41,7 @@ export class WidgetCaptcha {
      * @param action Action the challenge is solved for.
      * @param container Element to render the challenge in. Only used by the visible providers.
      */
-    static async render(info: CaptchaInfo, action: CaptchaAction, container?: HTMLElement): Promise<CaptchaWidget> {
+    static async render(info: CaptchaDemand, action: CaptchaAction, container?: HTMLElement): Promise<CaptchaWidget> {
         const provider = info.provider;
         const siteKey = info.siteKey ?? '';
 

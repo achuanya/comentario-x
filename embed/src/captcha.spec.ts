@@ -203,8 +203,8 @@ describe('ApiService CAPTCHA handling', () => {
 
     it('reads the CAPTCHA the server asks for from the error details', () => {
         const err = (details: any) => new HttpClientError(403, 'Forbidden', JSON.stringify({id: 'captcha-required', details}));
-        expect(ApiService.demandedCaptcha(err('{"provider":"turnstile","siteKey":"site"}'))).toEqual({provider: 'turnstile', siteKey: 'site', actions: []});
-        expect(ApiService.demandedCaptcha(err('{"provider":"pow"}'))).toEqual({provider: 'pow', siteKey: undefined, actions: []});
+        expect(ApiService.demandedCaptcha(err('{"provider":"turnstile","siteKey":"site"}'))).toEqual({provider: 'turnstile', siteKey: 'site'});
+        expect(ApiService.demandedCaptcha(err('{"provider":"pow"}'))).toEqual({provider: 'pow', siteKey: undefined});
         expect(ApiService.demandedCaptcha(err('pow'))).toBeUndefined();
         expect(ApiService.demandedCaptcha(err(undefined))).toBeUndefined();
         expect(ApiService.demandedCaptcha(new HttpClientError(403, 'Forbidden', JSON.stringify({id: 'forbidden', details: '{"provider":"pow"}'})))).toBeUndefined();
@@ -233,7 +233,7 @@ describe('ApiService CAPTCHA handling', () => {
         await api.authLogin('a@b.c', 'pwd', domainId);
         // Login isn't listed among the protected actions, so the first attempt goes without a solution
         expect(posts[0]['X-Comentario-Captcha']).toBeUndefined();
-        expect(solver).toHaveBeenCalledWith({provider: 'turnstile', siteKey: 'site', actions: []}, 'login');
+        expect(solver).toHaveBeenCalledWith({provider: 'turnstile', siteKey: 'site'}, 'login');
         expect(posts[1]['X-Comentario-Captcha']).toBe('solved');
         expect(onError).not.toHaveBeenCalled();
     });
@@ -363,7 +363,7 @@ describe('WidgetCaptcha', () => {
         const remove = jest.fn();
         (window as any).turnstile = {render, remove};
         const container = document.createElement('div');
-        const w = await WidgetCaptcha.render({provider: 'turnstile', siteKey: 'site', actions: []}, 'signup', container);
+        const w = await WidgetCaptcha.render({provider: 'turnstile', siteKey: 'site'}, 'signup', container);
         await expect(w.token).resolves.toBe('tok-signup');
         expect(render.mock.calls[0][0]).toBe(container);
         expect(render.mock.calls[0][1]).toMatchObject({sitekey: 'site', action: 'signup'});
@@ -378,25 +378,25 @@ describe('WidgetCaptcha', () => {
             return 'h1';
         });
         (window as any).hcaptcha = {render, remove: jest.fn()};
-        const w = await WidgetCaptcha.render({provider: 'hcaptcha', siteKey: 'site', actions: []}, 'signup', document.createElement('div'));
+        const w = await WidgetCaptcha.render({provider: 'hcaptcha', siteKey: 'site'}, 'signup', document.createElement('div'));
         await expect(w.token).rejects.toThrow('hcaptcha challenge failed: network-error');
         expect(render.mock.calls[0][1].action).toBeUndefined();
     });
 
     it('requires a container for a visible provider', async () => {
         (window as any).turnstile = {render: jest.fn(), remove: jest.fn()};
-        await expect(WidgetCaptcha.render({provider: 'turnstile', siteKey: 'site', actions: []}, 'signup')).rejects.toThrow('container');
+        await expect(WidgetCaptcha.render({provider: 'turnstile', siteKey: 'site'}, 'signup')).rejects.toThrow('container');
     });
 
     it('executes reCAPTCHA with the site key and the action', async () => {
         const execute = jest.fn().mockResolvedValue('rtok');
         (window as any).grecaptcha = {ready: (cb: () => void) => cb(), execute};
-        const w = await WidgetCaptcha.render({provider: 'recaptcha3', siteKey: 'a b', actions: []}, 'unregisteredComment');
+        const w = await WidgetCaptcha.render({provider: 'recaptcha3', siteKey: 'a b'}, 'unregisteredComment');
         await expect(w.token).resolves.toBe('rtok');
         expect(execute).toHaveBeenCalledWith('a b', {action: 'unregisteredComment'});
         expect(loaded).toContain('https://www.google.com/recaptcha/api.js?render=a%20b');
     });
 
     it('refuses proof of work', async () =>
-        await expect(WidgetCaptcha.render({provider: 'pow', actions: []}, 'signup')).rejects.toThrow('Not a third-party'));
+        await expect(WidgetCaptcha.render({provider: 'pow'}, 'signup')).rejects.toThrow('Not a third-party'));
 });

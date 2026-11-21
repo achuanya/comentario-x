@@ -2,7 +2,8 @@ import { Wrap } from './element-wrap';
 import { Dialog, DialogPositioning } from './dialog';
 import { UIToolkit } from './ui-toolkit';
 import { TranslateFunc } from './models';
-import { CaptchaAction, CaptchaInfo, CaptchaWidget, WidgetCaptcha } from './captcha';
+import { CaptchaAction, CaptchaWidget, WidgetCaptcha } from './captcha';
+import { CaptchaDemand } from '../../shared/captcha';
 
 /**
  * Dialog hosting the challenge of a visible third-party CAPTCHA provider. It closes by itself once the challenge is
@@ -20,7 +21,7 @@ export class CaptchaDialog extends Dialog {
         t: TranslateFunc,
         parent: Wrap<any>,
         pos: DialogPositioning | undefined,
-        private readonly info: CaptchaInfo,
+        private readonly info: CaptchaDemand,
         private readonly action: CaptchaAction,
     ) {
         super(t, parent, t('dlgTitleCaptcha'), pos);
@@ -35,7 +36,7 @@ export class CaptchaDialog extends Dialog {
      * @param info CAPTCHA in effect.
      * @param action Action the challenge is solved for.
      */
-    static async solve(t: TranslateFunc, parent: Wrap<any>, pos: DialogPositioning | undefined, info: CaptchaInfo, action: CaptchaAction): Promise<string> {
+    static async solve(t: TranslateFunc, parent: Wrap<any>, pos: DialogPositioning | undefined, info: CaptchaDemand, action: CaptchaAction): Promise<string> {
         // An invisible provider needs no dialog
         if (!WidgetCaptcha.isVisible(info.provider)) {
             return (await WidgetCaptcha.render(info, action)).token;
