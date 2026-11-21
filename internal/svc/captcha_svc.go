@@ -47,7 +47,7 @@ var instanceCaptchaActions = []captchaActionItem{
 }
 
 // captchaActionKey returns the config item that tells whether the given action is protected, looking it up in the
-// given list. Login isn't among them: it's protected depending on the account, see captchaService.LoginNeedsCaptcha
+// given list. Login isn't among them: it's protected depending on the account, see CaptchaService.VerifyLogin
 func captchaActionKey(items []captchaActionItem, action CaptchaAction) (data.DynConfigItemKey, error) {
 	for _, a := range items {
 		if a.action == action {
@@ -134,23 +134,18 @@ type CaptchaService interface {
 	// key to verify solutions with. Login is never listed among the actions, as whether it requires a CAPTCHA depends
 	// on the account
 	Info(domain *data.Domain) (*exmodels.CaptchaInfo, error)
-	// LoginNeedsCaptcha returns whether logging in with an account that has had the given number of failed login
-	// attempts in a row requires a CAPTCHA. The threshold is instance-wide, as is the account and its failure count:
-	// an account past it needs a CAPTCHA wherever it logs in, with proof of work where there's no usable provider
-	LoginNeedsCaptcha(failedAttempts int) bool
-	// Policy returns the policy protecting the given action on the given domain, or nil if the action isn't protected.
-	// Login counts as protected when any account may need to solve a CAPTCHA to log in, see LoginNeedsCaptcha; it falls
-	// back to proof of work when the domain, or the Administration UI, has no usable provider. Otherwise, for the
-	// Administration UI, an error wrapping ErrCaptchaUnavailable means the configured provider isn't usable
-	Policy(domain *data.Domain, action CaptchaAction) (*CaptchaPolicy, error)
 	// ValidateInstanceProvider checks the provider with the given ID can protect the Administration UI
 	ValidateInstanceProvider(id string) error
 	// Verify checks the CAPTCHA solution carried by the given request, if the given action on the given domain requires
-	// one. For login, the caller decides with LoginNeedsCaptcha whether a solution is needed in the first place. It
-	// returns the policy in effect (nil if there's none), and ErrCaptchaRequired if the request carries no solution, a
-	// *CaptchaFailedError if the solution is wrong, an error wrapping ErrCaptchaUnavailable if it can't be verified, or
-	// any other error that occurred
+	// one. It returns the policy in effect (nil if there's none), and ErrCaptchaRequired if the request carries no
+	// solution, a *CaptchaFailedError if the solution is wrong, an error wrapping ErrCaptchaUnavailable if it can't be
+	// verified, or any other error that occurred. Login depends on the account, so it's refused here: see VerifyLogin
 	Verify(r *http.Request, domain *data.Domain, action CaptchaAction) (*CaptchaPolicy, error)
+	// VerifyLogin checks the CAPTCHA solution carried by the given request logging in to the given domain with an
+	// account that has had the given number of failed login attempts in a row, if that requires one. The threshold is
+	// instance-wide, as is the account and its failure count: an account past it needs a CAPTCHA wherever it logs in,
+	// with proof of work where there's no usable provider. It returns the same as Verify
+	VerifyLogin(r *http.Request, domain *data.Domain, failedAttempts int) (*CaptchaPolicy, error)
 }
 
 // captchaVerification is everything a provider needs to verify a solution
@@ -228,7 +223,7 @@ func (svc *captchaService) Init(reg DomainExtensionRegistry) error {
 
 func (svc *captchaService) Challenge(domain *data.Domain, action CaptchaAction) (*models.CaptchaChallenge, error) {
 	// Only issue a challenge if the action is protected with proof of work
-	p, err := svc.Policy(domain, action)
+	p, err := svc.policy(domain, action)
 	if errors.Is(err, ErrCaptchaUnavailable) {
 		return nil, ErrCaptchaNoChallenge
 	} else if err != nil {
@@ -296,12 +291,12 @@ func (svc *captchaService) Info(domain *data.Domain) (*exmodels.CaptchaInfo, err
 	return &exmodels.CaptchaInfo{Provider: p.Provider, SiteKey: p.SiteKey, Actions: actions}, nil
 }
 
-func (svc *captchaService) LoginNeedsCaptcha(failedAttempts int) bool {
-	n := svc.loginAfterFailures()
-	return n > 0 && failedAttempts >= n
-}
-
-func (svc *captchaService) Policy(domain *data.Domain, action CaptchaAction) (*CaptchaPolicy, error) {
+// policy returns the policy protecting the given action on the given domain, or nil if the action isn't protected.
+// Login counts as protected when any account may need to solve a CAPTCHA to log in, so that a challenge can be issued
+// to a client that doesn't know the account's failure count; it falls back to proof of work when the domain, or the
+// Administration UI, has no usable provider. Otherwise, for the Administration UI, an error wrapping
+// ErrCaptchaUnavailable means the configured provider isn't usable
+func (svc *captchaService) policy(domain *data.Domain, action CaptchaAction) (*CaptchaPolicy, error) {
 	// Check the action is protected
 	if action == CaptchaActionLogin {
 		if svc.loginAfterFailures() <= 0 {
@@ -331,11 +326,36 @@ func (svc *captchaService) ValidateInstanceProvider(id string) error {
 }
 
 func (svc *captchaService) Verify(r *http.Request, domain *data.Domain, action CaptchaAction) (*CaptchaPolicy, error) {
+	// Login is only protected for some accounts
+	if action == CaptchaActionLogin {
+		return nil, errors.New("captchaService.Verify: login must be verified with VerifyLogin")
+	}
+
 	// Find the policy protecting the action, if any
-	p, err := svc.Policy(domain, action)
+	p, err := svc.policy(domain, action)
 	if err != nil || p == nil {
 		return nil, err
 	}
+	return svc.verify(r, domain, action, p)
+}
+
+func (svc *captchaService) VerifyLogin(r *http.Request, domain *data.Domain, failedAttempts int) (*CaptchaPolicy, error) {
+	// Only challenge an account that has had enough failed attempts
+	if n := svc.loginAfterFailures(); n <= 0 || failedAttempts < n {
+		return nil, nil
+	}
+
+	// Find the policy protecting logging in there, if any
+	p, err := svc.loginPolicy(domain)
+	if err != nil || p == nil {
+		return nil, err
+	}
+	return svc.verify(r, domain, CaptchaActionLogin, p)
+}
+
+// verify checks the CAPTCHA solution carried by the given request performing the given action on the given domain,
+// protected by the given policy. See Verify for what it returns
+func (svc *captchaService) verify(r *http.Request, domain *data.Domain, action CaptchaAction, p *CaptchaPolicy) (*CaptchaPolicy, error) {
 
 	// Don't ask for a solution when the provider can't verify it: clients couldn't render its challenge without a key
 	if !p.usable() {
@@ -352,7 +372,7 @@ func (svc *captchaService) Verify(r *http.Request, domain *data.Domain, action C
 	}
 
 	// Verify it
-	err = p.provider.Verify(&captchaVerification{
+	err := p.provider.Verify(&captchaVerification{
 		Token:    token,
 		Action:   action,
 		DomainID: domainIDOf(domain),

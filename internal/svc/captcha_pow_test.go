@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"strconv"
 	"testing"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/api/models"
 	"gitlab.com/comentario/comentario/internal/config"
+	"gitlab.com/comentario/comentario/internal/util"
 )
 
 // testPowMaxNumber is the difficulty of the challenges issued in the tests: easy
@@ -306,5 +308,15 @@ func Test_captchaService_E2eSetup(t *testing.T) {
 	}
 	if n, tok, u := s.E2eState(); n != 7 || tok != "pass" || u != "http://x.test/" {
 		t.Errorf("E2eState() = (%d, %q, %q), want (7, \"pass\", \"http://x.test/\")", n, tok, u)
+	}
+}
+
+func Test_captchaService_Verify_login(t *testing.T) {
+	// Login depends on the account, so Verify refuses it, solution or not
+	s := &captchaService{}
+	r, _ := http.NewRequest(http.MethodPost, "/", nil)
+	r.Header.Set(util.HeaderCaptcha, "pass")
+	if p, err := s.Verify(r, nil, CaptchaActionLogin); err == nil || p != nil {
+		t.Errorf("Verify(login) = (%v, %v), want (nil, error)", p, err)
 	}
 }

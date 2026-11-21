@@ -36,6 +36,7 @@ const (
 type CaptchaCheck struct {
 	Domain        *data.Domain                            // Domain of the action, nil for the Administration UI
 	Action        svc.CaptchaAction                       // Action the request performs
+	LoginUser     *data.User                              // User logging in, required for the login action
 	IfUnavailable CaptchaUnavailablePolicy                // What becomes of the request if the provider is unavailable
 	Audit         func(data.AuditDetails) *svc.AuditEvent // Makes the event recording a failure, given its details
 }
@@ -145,7 +146,18 @@ func (v *verifier) AbsoluteURL(s string, allowHTTP bool) *exmodels.Error {
 }
 
 func (v *verifier) CaptchaPassed(r *http.Request, check *CaptchaCheck) (bool, *exmodels.Error) {
-	errm := captchaVerify(r, check.Domain, check.Action, check.Audit)
+	// Whether logging in requires a solution depends on the account
+	var p *svc.CaptchaPolicy
+	var err error
+	if check.Action == svc.CaptchaActionLogin {
+		if check.LoginUser == nil {
+			return false, newError(errors.New("CaptchaPassed: no user for the login action"))
+		}
+		p, err = svc.Services.CaptchaService().VerifyLogin(r, check.Domain, check.LoginUser.FailedLoginAttempts)
+	} else {
+		p, err = svc.Services.CaptchaService().Verify(r, check.Domain, check.Action)
+	}
+	errm := captchaError(r, check.Action, check.Audit, p, err)
 	if check.IfUnavailable == CaptchaFailOpen && errm.Matches(exmodels.ErrorCaptchaUnavailable) {
 		return true, nil
 	}
@@ -165,11 +177,10 @@ func captchaErrorDetails(p *svc.CaptchaPolicy) string {
 	return string(b)
 }
 
-// captchaVerify verifies the CAPTCHA solution carried by the request, if the given action on the given domain (nil for
-// the Administration UI) requires one. A failure is recorded as the event made by auditEvent, given the details. If
-// the provider is unavailable, it returns an exmodels.ErrorCaptchaUnavailable, whatever the check's IfUnavailable
-func captchaVerify(r *http.Request, domain *data.Domain, action svc.CaptchaAction, auditEvent func(data.AuditDetails) *svc.AuditEvent) *exmodels.Error {
-	p, err := svc.Services.CaptchaService().Verify(r, domain, action)
+// captchaError translates the outcome of verifying a CAPTCHA solution for the given action, under the policy p, into
+// the API error, nil if it passed. A failure is recorded as the event made by auditEvent, given the details. If the
+// provider is unavailable, it returns an exmodels.ErrorCaptchaUnavailable, whatever the check's IfUnavailable
+func captchaError(r *http.Request, action svc.CaptchaAction, auditEvent func(data.AuditDetails) *svc.AuditEvent, p *svc.CaptchaPolicy, err error) *exmodels.Error {
 	var failed *svc.CaptchaFailedError
 	switch {
 	case err == nil:
