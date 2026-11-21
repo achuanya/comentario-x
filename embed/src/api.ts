@@ -1,8 +1,8 @@
 import { Comment, Commenter, PageInfo, Principal, UserSettings, UUID } from './models';
-import { HttpClient, HttpClientError, HttpHeaders, HttpRequestOptions } from './http-client';
+import { HttpClient, HttpClientError, HttpRequestOptions } from './http-client';
 import { Utils } from './utils';
 import { CaptchaAction, CaptchaInfo, PowSolver } from './captcha';
-import { CaptchaErrorIds, parseCaptchaDemand } from '../../shared/captcha';
+import { CaptchaErrorIds, parseCaptchaDemand, runWithCaptcha } from '../../shared/captcha';
 import { PowChallenge } from '../../shared/pow';
 
 export interface ApiErrorResponse {
@@ -447,49 +447,38 @@ export class ApiService {
      * @param run Function running the request with the given request options.
      * @private
      */
-    private async withCaptcha<T>(domainId: UUID, action: CaptchaAction, run: (options: HttpRequestOptions) => Promise<T>): Promise<T> {
-        // Solve a challenge upfront if the action is known to require one
-        let headers: HttpHeaders | undefined;
-        if (this.captcha?.actions.includes(action)) {
-            headers = await this.solveCaptcha(domainId, action);
-        }
-
-        // Run the request, holding back a CAPTCHA error, which only this request's failure can be: it gets another
-        // chance below
-        let demanded: CaptchaInfo | undefined;
-        try {
-            return await run({headers, silentError: e => ApiService.isCaptchaError(e)});
-        } catch (e) {
-            if (!ApiService.isCaptchaError(e)) {
-                throw e;
-            }
-            demanded = ApiService.demandedCaptcha(e);
-        }
-
-        // The server wants a (new) solution: solve a challenge and retry once
-        return run({headers: await this.solveCaptcha(domainId, action, demanded)});
+    private withCaptcha<T>(domainId: UUID, action: CaptchaAction, run: (options: HttpRequestOptions) => Promise<T>): Promise<T> {
+        return runWithCaptcha<T, CaptchaInfo>({
+            listed:         !!this.captcha?.actions.includes(action),
+            solve:          demand => this.solveCaptcha(domainId, action, demand),
+            run:            (solution, holdBack) => run({
+                headers:     solution === undefined ? undefined : {[ApiService.CaptchaHeaderName]: solution},
+                silentError: holdBack ? e => ApiService.isCaptchaError(e) : undefined,
+            }),
+            isCaptchaError: e => ApiService.isCaptchaError(e),
+            demandOf:       e => ApiService.demandedCaptcha(e),
+            report:         e => this._onError?.(e),
+        });
     }
 
     /**
-     * Obtain and solve a CAPTCHA challenge for the given action, and return the header carrying the solution.
+     * Obtain and solve a CAPTCHA challenge for the given action, and return the solution.
      * @param domainId ID of the current domain.
      * @param action Action the request performs.
      * @param demanded CAPTCHA the server has asked to solve, if it named one, which takes precedence over the one
      * the page info tells of.
      * @private
      */
-    private async solveCaptcha(domainId: UUID, action: CaptchaAction, demanded?: CaptchaInfo): Promise<HttpHeaders> {
+    private async solveCaptcha(domainId: UUID, action: CaptchaAction, demanded?: CaptchaInfo): Promise<string> {
         // Without any info at hand, it can only be proof of work, which needs no site key
         const info = demanded ?? this.captcha;
-        let token: string;
         if (!info || info.provider === 'pow') {
-            token = await PowSolver.solve(await this.captchaChallenge(domainId, action));
-        } else if (this.captchaWidgetSolver) {
-            token = await this.captchaWidgetSolver(info, action);
-        } else {
-            throw new Error(`No solver for ${info.provider} CAPTCHA`);
+            return PowSolver.solve(await this.captchaChallenge(domainId, action));
         }
-        return {[ApiService.CaptchaHeaderName]: token};
+        if (this.captchaWidgetSolver) {
+            return this.captchaWidgetSolver(info, action);
+        }
+        throw new Error(`No solver for ${info.provider} CAPTCHA`);
     }
 
     /**

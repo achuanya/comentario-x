@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import { PowSolver, WidgetCaptcha } from './captcha';
-import { CaptchaScripts } from '../../shared/captcha';
+import { CaptchaDemand, CaptchaScripts, runWithCaptcha } from '../../shared/captcha';
 import { PowChallenge, powSolveRange } from '../../shared/pow';
 import { ApiService } from './api';
 import { HttpClient, HttpClientError } from './http-client';
@@ -51,6 +51,63 @@ describe('PowSolver', () => {
 
     it('fails on an unsolvable challenge', async () =>
         await expect(PowSolver.solve({...challengeFor(20, 10)}, false)).rejects.toThrow('Failed to solve'));
+});
+
+describe('runWithCaptcha', () => {
+
+    const captchaErr = new Error('captcha');
+    const setup = (results: unknown[], listed: boolean, solutions: (string | undefined)[]) => {
+        return {
+            listed,
+            solve: jest.fn<Promise<string | undefined>, [CaptchaDemand?]>(() => Promise.resolve(solutions.shift())),
+            run: jest.fn<Promise<unknown>, [string | undefined, boolean]>(() => {
+                const r = results.shift();
+                return r instanceof Error ? Promise.reject(r) : Promise.resolve(r);
+            }),
+            isCaptchaError: (e: unknown) => e === captchaErr,
+            demandOf: jest.fn<CaptchaDemand | undefined, [unknown]>(() => ({provider: 'pow'})),
+            report: jest.fn(),
+        };
+    };
+
+    it('runs once without a solution when not listed', async () => {
+        const rq = setup(['ok'], false, []);
+        await expect(runWithCaptcha(rq)).resolves.toBe('ok');
+        expect(rq.solve).not.toHaveBeenCalled();
+        expect(rq.run.mock.calls).toEqual([[undefined, true]]);
+    });
+
+    it('solves upfront when listed', async () => {
+        const rq = setup(['ok'], true, ['s1']);
+        await expect(runWithCaptcha(rq)).resolves.toBe('ok');
+        expect(rq.solve).toHaveBeenCalledWith();
+        expect(rq.run.mock.calls).toEqual([['s1', true]]);
+    });
+
+    it('solves the demanded CAPTCHA and retries once, reporting the retry\'s errors', async () => {
+        const rq = setup([captchaErr, captchaErr], true, ['s1', 's2']);
+        await expect(runWithCaptcha(rq)).rejects.toBe(captchaErr);
+        expect(rq.solve).toHaveBeenLastCalledWith({provider: 'pow'});
+        expect(rq.run.mock.calls).toEqual([['s1', true], ['s2', false]]);
+        expect(rq.report).not.toHaveBeenCalled();
+    });
+
+    it('passes on other errors without retrying', async () => {
+        const err = new Error('other');
+        const rq = setup([err], false, []);
+        await expect(runWithCaptcha(rq)).rejects.toBe(err);
+        expect(rq.run).toHaveBeenCalledTimes(1);
+        expect(rq.solve).not.toHaveBeenCalled();
+    });
+
+    it('reports and throws a CAPTCHA error with nothing to solve', async () => {
+        const rq = setup([captchaErr], false, [undefined]);
+        rq.demandOf.mockReturnValue(undefined);
+        await expect(runWithCaptcha(rq)).rejects.toBe(captchaErr);
+        expect(rq.solve).toHaveBeenCalledWith(undefined);
+        expect(rq.run).toHaveBeenCalledTimes(1);
+        expect(rq.report).toHaveBeenCalledWith(captchaErr);
+    });
 });
 
 describe('ApiService CAPTCHA handling', () => {

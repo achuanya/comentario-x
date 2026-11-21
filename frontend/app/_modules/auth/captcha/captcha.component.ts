@@ -4,7 +4,7 @@ import { firstValueFrom, isObservable, Observable } from 'rxjs';
 import { ApiGeneralService, CaptchaInfo } from '../../../../generated-api';
 import { ConfigService } from '../../../_services/config.service';
 import { CaptchaUtils } from '../../../_utils/captcha';
-import { CaptchaErrorIds, CaptchaScripts, isVisibleCaptcha, PowSolver, RenderingCaptchaApi } from '../../../../../shared/captcha';
+import { CaptchaErrorIds, CaptchaScripts, isVisibleCaptcha, PowSolver, RenderingCaptchaApi, runWithCaptcha } from '../../../../../shared/captcha';
 import { NoticeService } from '../../../_services/notice.service';
 import { HTTP_ERROR_IGNORED_IDS } from '../../../_services/http-error-handler.interceptor';
 
@@ -105,32 +105,37 @@ export class CaptchaComponent {
 
     /**
      * Solve the challenge, if the action requires one, run the given request with the solution, and reset the challenge
-     * afterwards, as every solution is only good once. If the request goes without a solution and the server asks for
-     * one, a challenge is solved and the request is run again. Throws a CaptchaNotSolvedError if the user has yet to
+     * afterwards, as every solution is only good once. If the server asks for a solution, or refuses the one sent, a
+     * challenge is solved and the request is run once more. Throws a CaptchaNotSolvedError if the user has yet to
      * solve the visible challenge, or solving fails, both of which it reports to the user.
      * @param request Function running the request with the solution, or undefined if no CAPTCHA is required, and an
      * HTTP context for the request, if it needs one.
      */
-    async run<T>(request: (captcha: string | undefined, context?: HttpContext) => Observable<T> | Promise<T>): Promise<T> {
-        const captcha = await this.solve();
-        try {
-            // Without a solution, the server may yet ask for one: the error isn't to be reported then, as it's handled
-            // below
-            const r = request(captcha, captcha === undefined ? new HttpContext().set(HTTP_ERROR_IGNORED_IDS, CaptchaErrorIds) : undefined);
-            return await (isObservable(r) ? firstValueFrom(r) : r);
-        } catch (e) {
-            const demanded = captcha === undefined ? CaptchaUtils.demandedCaptcha(e) : undefined;
-            if (!demanded) {
-                throw e;
-            }
-            this.demanded.set(demanded);
-        } finally {
-            this.reset();
-        }
-
-        // The server asks for a solution: run the request once more with one, which, for a visible challenge, means
-        // the user has to solve it first and resubmit
-        return this.run(request);
+    run<T>(request: (captcha: string | undefined, context?: HttpContext) => Observable<T> | Promise<T>): Promise<T> {
+        return runWithCaptcha<T, CaptchaInfo>({
+            listed: this.info() !== undefined,
+            solve:  demand => {
+                // The server names the CAPTCHA to solve: for a visible challenge, the user has to solve it and resubmit
+                if (demand) {
+                    this.demanded.set(demand);
+                }
+                return this.solve();
+            },
+            run: async (captcha, holdBack) => {
+                try {
+                    const r = request(captcha, holdBack ? new HttpContext().set(HTTP_ERROR_IGNORED_IDS, CaptchaErrorIds) : undefined);
+                    return await (isObservable(r) ? firstValueFrom(r) : r);
+                } finally {
+                    this.reset();
+                }
+            },
+            isCaptchaError: e => e instanceof HttpErrorResponse && CaptchaErrorIds.includes(e.error?.id),
+            demandOf:       e => CaptchaUtils.demandedCaptcha(e),
+            report:         e => {
+                const err = e as HttpErrorResponse;
+                this.noticeSvc.error({messageId: err.error?.id, errorCode: err.status, details: err.error?.details, error: err});
+            },
+        });
     }
 
     /**

@@ -66,6 +66,66 @@ export function parseCaptchaDemand(details: unknown): CaptchaDemand | undefined 
 }
 
 /**
+ * Request of an action that may require solving a CAPTCHA challenge, as run by runWithCaptcha().
+ * @param T Type of the request's result.
+ * @param D Type of the CAPTCHA the server asks to solve.
+ */
+export interface CaptchaRequest<T, D extends CaptchaDemand = CaptchaDemand> {
+    /** Whether the action is known to require a solution, which is then obtained before the request is first run. */
+    readonly listed: boolean;
+    /**
+     * Obtain a solution, or undefined if there's nothing to solve.
+     * @param demand CAPTCHA the server has asked to solve, if it named one, which takes precedence over the one in
+     * effect.
+     */
+    solve(demand?: D): Promise<string | undefined>;
+    /**
+     * Run the request.
+     * @param solution Solution to send along, if any.
+     * @param holdBack Whether a CAPTCHA error of the request must be held back, rather than reported to the user: it
+     * gets handled by runWithCaptcha(), which reports it with report() if it doesn't retry.
+     */
+    run(solution: string | undefined, holdBack: boolean): Promise<T>;
+    /** Return whether the given error is one the server returns for a missing or wrong CAPTCHA solution. */
+    isCaptchaError(err: unknown): boolean;
+    /** Return the CAPTCHA the server asks to solve in the given CAPTCHA error, or undefined if it names none. */
+    demandOf(err: unknown): D | undefined;
+    /** Report a held-back CAPTCHA error that isn't retried. */
+    report(err: unknown): void;
+}
+
+/**
+ * Run a request of an action that may require solving a CAPTCHA challenge. If the action is known to require one, a
+ * solution is obtained upfront. If the server asks for a solution, or refuses the one sent, a challenge of the provider
+ * the server names is solved, and the request is run once more, now reporting its errors as usual. If there's nothing
+ * to solve, the CAPTCHA error is reported and thrown.
+ * @param rq The request.
+ */
+export async function runWithCaptcha<T, D extends CaptchaDemand = CaptchaDemand>(rq: CaptchaRequest<T, D>): Promise<T> {
+    // Solve a challenge upfront if the action is known to require one
+    const solution = rq.listed ? await rq.solve() : undefined;
+
+    // Run the request, holding back a CAPTCHA error: the request gets another chance below
+    let err: unknown;
+    try {
+        return await rq.run(solution, true);
+    } catch (e) {
+        if (!rq.isCaptchaError(e)) {
+            throw e;
+        }
+        err = e;
+    }
+
+    // The server wants a (new) solution: solve a challenge and retry once
+    const retry = await rq.solve(rq.demandOf(err));
+    if (retry === undefined) {
+        rq.report(err);
+        throw err;
+    }
+    return rq.run(retry, false);
+}
+
+/**
  * Scripts of the third-party providers. They're only loaded when a challenge is to be solved, so merely viewing a page
  * contacts no third party.
  */

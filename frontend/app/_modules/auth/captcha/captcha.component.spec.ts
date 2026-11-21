@@ -145,13 +145,27 @@ describe('CaptchaComponent', () => {
             await expect(component.run(() => Promise.reject(err))).rejects.toBe(err);
         });
 
-        it('doesn\'t retry a request that carried a solution', async () => {
+        it('retries once a request whose solution is refused', async () => {
             authCaptchaChallenge.mockReturnValue(of({algorithm: 'SHA-256', challenge: await sha256('s&1'), maxNumber: 5, salt: 's&', signature: 'sig'}));
             await create({provider: 'pow', actions: ['signup']});
             const err = captchaError('captcha-failed', {provider: 'pow'});
+            const request = vi.fn<(c: string | undefined, ctx?: HttpContext) => Promise<string>>(() => Promise.reject(err));
+            await expect(component.run(request)).rejects.toBe(err);
+            expect(request).toHaveBeenCalledTimes(2);
+            expect(authCaptchaChallenge).toHaveBeenCalledTimes(2);
+            // The first attempt leaves its CAPTCHA error to the component, the retry reports it
+            expect(request.mock.calls[0][1]!.get(HTTP_ERROR_IGNORED_IDS)).toEqual(['captcha-required', 'captcha-failed']);
+            expect(request.mock.calls[1][1]).toBeUndefined();
+        });
+
+        it('reports a CAPTCHA error it has nothing to solve for', async () => {
+            await create(undefined, 'login');
+            const error = vi.spyOn(TestBed.inject(NoticeService), 'error').mockImplementation(() => undefined);
+            const err = captchaError('captcha-required', 'pow');
             const request = vi.fn(() => Promise.reject(err));
             await expect(component.run(request)).rejects.toBe(err);
             expect(request).toHaveBeenCalledTimes(1);
+            expect(error).toHaveBeenCalledWith(expect.objectContaining({messageId: 'captcha-required', errorCode: 403}));
         });
     });
 
@@ -192,7 +206,7 @@ describe('CaptchaComponent', () => {
             callbacks['callback']('tok');
             const request = vi.fn<(captcha: string | undefined) => Observable<string>>(() => of('ok'));
             await component.run(request);
-            expect(request).toHaveBeenCalledWith('tok', undefined);
+            expect(request).toHaveBeenCalledWith('tok', expect.any(HttpContext));
             expect(turnstile.reset).toHaveBeenCalledWith('w1');
 
             // The solution is spent
