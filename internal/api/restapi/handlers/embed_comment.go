@@ -400,7 +400,13 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 	captchaUnverified := false
 	if user.IsAnonymous() {
 		var errm *exmodels.Error
-		if captchaUnverified, errm = Verifier.CaptchaPassed(params.HTTPRequest, domain, svc.CaptchaActionUnregisteredComment, true); errm != nil {
+		check := CaptchaCheck{
+			Domain:        domain,
+			Action:        svc.CaptchaActionUnregisteredComment,
+			IfUnavailable: CaptchaFailOpen,
+			Audit:         captchaAuditDomain(domain),
+		}
+		if captchaUnverified, errm = Verifier.CaptchaPassed(params.HTTPRequest, &check); errm != nil {
 			return errm
 		}
 	}

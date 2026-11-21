@@ -232,7 +232,12 @@ func AuthPwdResetSendEmail(params api_general.AuthPwdResetSendEmailParams) middl
 	const action = "auth.forgotPwd"
 
 	// Verify the CAPTCHA, if required, before anything else: every request may cost an email
-	if errm := Verifier.InstanceCaptchaPassed(r, svc.CaptchaActionPasswordReset, email); errm != nil {
+	check := CaptchaCheck{
+		Action:        svc.CaptchaActionPasswordReset,
+		IfUnavailable: CaptchaFailClosed,
+		Audit:         captchaAuditEmail(email),
+	}
+	if _, errm := Verifier.CaptchaPassed(r, &check); errm != nil {
 		return errm
 	}
 
@@ -297,7 +302,12 @@ func AuthSignup(params api_general.AuthSignupParams) middleware.Responder {
 
 	// Verify the CAPTCHA, if required, before anything that could tell whether the email is registered
 	email := data.EmailPtrToString(params.Body.Email)
-	if errm := Verifier.InstanceCaptchaPassed(params.HTTPRequest, svc.CaptchaActionSignup, email); errm != nil {
+	check := CaptchaCheck{
+		Action:        svc.CaptchaActionSignup,
+		IfUnavailable: CaptchaFailClosed,
+		Audit:         captchaAuditEmail(email),
+	}
+	if _, errm := Verifier.CaptchaPassed(params.HTTPRequest, &check); errm != nil {
 		return errm
 	}
 
@@ -432,9 +442,23 @@ func verifyLocalLogin(email, password string, domain *data.Domain, req *http.Req
 
 	// An account that has had a number of failed attempts may require solving a CAPTCHA, before the password is even
 	// looked at. A missing or wrong solution doesn't count as a failed attempt. Attempts with an unknown email can't be
-	// counted, so they never get a challenge. That tells a known account from an unknown one, but so does signing up
-	if errm := Verifier.LoginCaptchaPassed(req, domain, user); errm != nil {
-		return nil, errm
+	// counted, so they never get a challenge. That tells a known account from an unknown one, but so does signing up.
+	// The check fails open when the provider is unavailable: the failed attempts only reset on a successful login, so
+	// failing closed would keep every account past the threshold, superusers who could fix the CAPTCHA included, out
+	// until the provider is back. Logging in creates nothing, and the lockout still limits password guessing meanwhile
+	if svc.Services.CaptchaService().LoginNeedsCaptcha(user.FailedLoginAttempts) {
+		check := CaptchaCheck{
+			Domain:        domain,
+			Action:        svc.CaptchaActionLogin,
+			IfUnavailable: CaptchaFailOpen,
+			Audit:         captchaAuditUser(user),
+		}
+		if domain != nil {
+			check.Audit = captchaAuditDomain(domain)
+		}
+		if _, errm := Verifier.CaptchaPassed(req, &check); errm != nil {
+			return nil, errm
+		}
 	}
 
 	// Verify the provided password
