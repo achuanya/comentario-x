@@ -68,7 +68,9 @@ func newTurnstileProvider(key *config.KeySecret) *siteverifyProvider {
 	}
 }
 
-// newHCaptchaProvider returns a new siteverifyProvider for hCaptcha
+// newHCaptchaProvider returns a new siteverifyProvider for hCaptcha. Its siteverify response carries no action (outside
+// the Enterprise plan), so its tokens aren't bound to one: a token solved for one action passes for another. hCaptcha
+// accepts each token only once, which limits that to a token per action
 func newHCaptchaProvider(key *config.KeySecret) *siteverifyProvider {
 	return &siteverifyProvider{
 		extID:       models.DomainExtensionIDHcaptcha,
