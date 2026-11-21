@@ -3,7 +3,8 @@ import { HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom, isObservable, Observable } from 'rxjs';
 import { ApiGeneralService, CaptchaInfo } from '../../../../generated-api';
 import { ConfigService } from '../../../_services/config.service';
-import { CaptchaUtils, RecaptchaApi, RenderingCaptchaApi } from '../../../_utils/captcha';
+import { CaptchaUtils } from '../../../_utils/captcha';
+import { CaptchaErrorIds, CaptchaScripts, isVisibleCaptcha, PowSolver, RenderingCaptchaApi } from '../../../../../shared/captcha';
 import { NoticeService } from '../../../_services/notice.service';
 import { HTTP_ERROR_IGNORED_IDS } from '../../../_services/http-error-handler.interceptor';
 
@@ -59,7 +60,7 @@ export class CaptchaComponent {
     });
 
     /** Whether the challenge is a visible one, which the user has to solve before submitting. */
-    readonly isVisible = computed(() => this.info()?.provider === 'turnstile' || this.info()?.provider === 'hcaptcha');
+    readonly isVisible = computed(() => isVisibleCaptcha(this.info()?.provider));
 
     /** Whether a submission was attempted before the visible challenge was solved. */
     readonly incomplete = signal(false);
@@ -115,7 +116,7 @@ export class CaptchaComponent {
         try {
             // Without a solution, the server may yet ask for one: the error isn't to be reported then, as it's handled
             // below
-            const r = request(captcha, captcha === undefined ? new HttpContext().set(HTTP_ERROR_IGNORED_IDS, CaptchaUtils.ErrorIds) : undefined);
+            const r = request(captcha, captcha === undefined ? new HttpContext().set(HTTP_ERROR_IGNORED_IDS, CaptchaErrorIds) : undefined);
             return await (isObservable(r) ? firstValueFrom(r) : r);
         } catch (e) {
             const demanded = captcha === undefined ? CaptchaUtils.demandedCaptcha(e) : undefined;
@@ -162,15 +163,10 @@ export class CaptchaComponent {
                 return undefined;
 
             case 'pow':
-                return CaptchaUtils.solvePow(await firstValueFrom(this.api.authCaptchaChallenge(this.action())));
+                return PowSolver.solve(await firstValueFrom(this.api.authCaptchaChallenge(this.action())));
 
-            case 'recaptcha3': {
-                const siteKey = info.siteKey ?? '';
-                await CaptchaUtils.loadScript(CaptchaUtils.ScriptUrls.recaptcha3(siteKey));
-                const api = (window as any).grecaptcha as RecaptchaApi;
-                await new Promise<void>(resolve => api.ready(resolve));
-                return api.execute(siteKey, {action: this.action()});
-            }
+            case 'recaptcha3':
+                return CaptchaScripts.recaptchaToken(info.siteKey ?? '', this.action());
 
             default: {
                 const t = this.token();
@@ -197,15 +193,18 @@ export class CaptchaComponent {
      * Load the provider's script and render the visible challenge in the given element.
      */
     private async renderWidget(el: HTMLElement, info: CaptchaInfo) {
-        const provider = info.provider as 'turnstile' | 'hcaptcha';
+        const provider = info.provider;
+        if (!isVisibleCaptcha(provider)) {
+            return;
+        }
+        let api: RenderingCaptchaApi;
         try {
-            await CaptchaUtils.loadScript(CaptchaUtils.ScriptUrls[provider](info.siteKey ?? ''));
+            api = await CaptchaScripts.renderingApi(provider, info.siteKey ?? '');
         } catch (e) {
             console.error(e);
             this.loadFailed.set(true);
             return;
         }
-        const api = (window as any)[provider] as RenderingCaptchaApi;
         const id = api.render(el, {
             sitekey:            info.siteKey,
             // Only Turnstile knows of actions, hCaptcha ignores it

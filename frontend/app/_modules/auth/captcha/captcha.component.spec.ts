@@ -6,7 +6,7 @@ import { CaptchaComponent, CaptchaNotSolvedError } from './captcha.component';
 import { mockProvider, provideMockConfigService } from '../../../_testing/_mocks';
 import { ApiGeneralService, CaptchaChallenge, CaptchaInfo } from '../../../../generated-api';
 import { ConfigService } from '../../../_services/config.service';
-import { CaptchaUtils } from '../../../_utils/captcha';
+import { CaptchaScripts } from '../../../../../shared/captcha';
 import { NoticeService } from '../../../_services/notice.service';
 import { HTTP_ERROR_IGNORED_IDS } from '../../../_services/http-error-handler.interceptor';
 
@@ -120,7 +120,7 @@ describe('CaptchaComponent', () => {
         });
 
         it('renders a visible challenge with the site key from the error', async () => {
-            vi.spyOn(CaptchaUtils, 'loadScript').mockResolvedValue();
+            vi.spyOn(CaptchaScripts, 'load').mockResolvedValue();
             const render = vi.fn(() => 'w1');
             (window as any).turnstile = {render, reset: vi.fn(), remove: vi.fn()};
             await create(undefined, 'login');
@@ -161,7 +161,7 @@ describe('CaptchaComponent', () => {
         let turnstile: {render: ReturnType<typeof vi.fn>; reset: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn>};
 
         beforeEach(async () => {
-            vi.spyOn(CaptchaUtils, 'loadScript').mockResolvedValue();
+            vi.spyOn(CaptchaScripts, 'load').mockResolvedValue();
             turnstile = {
                 render: vi.fn((_el: HTMLElement, opts: any) => {
                     callbacks = opts;

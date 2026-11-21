@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import { PowSolver, WidgetCaptcha } from './captcha';
+import { CaptchaScripts } from '../../shared/captcha';
 import { PowChallenge, powSolveRange } from '../../shared/pow';
 import { ApiService } from './api';
 import { HttpClient, HttpClientError } from './http-client';
@@ -292,8 +293,8 @@ describe('WidgetCaptcha', () => {
     });
 
     it('loads a script once', async () => {
-        await Promise.all([WidgetCaptcha.loadScript('https://x.test/a.js'), WidgetCaptcha.loadScript('https://x.test/a.js')]);
-        await WidgetCaptcha.loadScript('https://x.test/a.js');
+        await Promise.all([CaptchaScripts.load('https://x.test/a.js'), CaptchaScripts.load('https://x.test/a.js')]);
+        await CaptchaScripts.load('https://x.test/a.js');
         expect(loaded).toEqual(['https://x.test/a.js']);
     });
 

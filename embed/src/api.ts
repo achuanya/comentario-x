@@ -2,6 +2,7 @@ import { Comment, Commenter, PageInfo, Principal, UserSettings, UUID } from './m
 import { HttpClient, HttpClientError, HttpHeaders, HttpRequestOptions } from './http-client';
 import { Utils } from './utils';
 import { CaptchaAction, CaptchaInfo, PowSolver } from './captcha';
+import { CaptchaErrorIds, parseCaptchaDemand } from '../../shared/captcha';
 import { PowChallenge } from '../../shared/pow';
 
 export interface ApiErrorResponse {
@@ -120,8 +121,7 @@ export class ApiService {
      * @param err Error to check.
      */
     static isCaptchaError(err: any): boolean {
-        const id = this.errorResponse(err)?.id;
-        return id === 'captcha-required' || id === 'captcha-failed';
+        return CaptchaErrorIds.includes(this.errorResponse(err)?.id);
     }
 
     /**
@@ -131,17 +131,8 @@ export class ApiService {
      * @param err Error to examine.
      */
     static demandedCaptcha(err: any): CaptchaInfo | undefined {
-        if (this.isCaptchaError(err)) {
-            try {
-                const d = JSON.parse(this.errorResponse(err)?.details);
-                if (typeof d?.provider === 'string' && d.provider) {
-                    return {provider: d.provider, siteKey: typeof d.siteKey === 'string' ? d.siteKey : undefined, actions: []};
-                }
-            } catch {
-                // Malformed details
-            }
-        }
-        return undefined;
+        const d = this.isCaptchaError(err) ? parseCaptchaDemand(this.errorResponse(err)?.details) : undefined;
+        return d && {...d, actions: []};
     }
 
     /**
