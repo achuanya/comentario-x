@@ -13,6 +13,7 @@
 - {id: actionEditComentarioProfile, translation: 'Comentario-profiel bijwerken'}
 - {id: actionLogIn,                 translation: 'Inloggen'}
 - {id: actionOk,                    translation: 'OK'}
+- {id: actionOpenDomain,            translation: 'Domeineigenschappen openen'}
 - {id: actionPreview,               translation: 'Voorbeeld'}
 - {id: actionReject,                translation: 'Afwijzen'}
 - {id: actionReply,                 translation: 'Reageren'}
@@ -28,6 +29,55 @@
 - {id: actionUnsubscribe,           translation: 'Afmelden'}
 - {id: actionUpvote,                translation: 'Goed comment'}
 - {id: addCommentPlaceholder,       translation: 'Voeg een comment toe'}
+- {id: auditAuthForgotPwd,          translation: 'Wachtwoordreset aangevraagd'}
+- {id: auditAuthForgotPwdSummary,   translation: 'Nog {{ .count }} wachtwoordresetaanvragen niet afzonderlijk vastgelegd'}
+- {id: auditAuthLogin,              translation: 'Ingelogd'}
+- {id: auditAuthLoginFailed,        translation: 'Inloggen mislukt'}
+- {id: auditAuthLoginFailedSummary, translation: 'Nog {{ .count }} mislukte inlogpogingen niet afzonderlijk vastgelegd'}
+- {id: auditAuthLogout,             translation: 'Uitgelogd'}
+- {id: auditCaptchaFailed,          translation: 'CAPTCHA-verificatie mislukt'}
+- {id: auditCaptchaFailedSummary,   translation: 'Nog {{ .count }} mislukte CAPTCHA-verificaties niet afzonderlijk vastgelegd'}
+- {id: auditCommentApprove,         translation: 'Comment goedgekeurd'}
+- {id: auditCommentDelete,          translation: 'Comment verwijderd'}
+- {id: auditCommentEdit,            translation: 'Comment bijgewerkt'}
+- {id: auditCommentPending,         translation: 'Comment teruggezet naar moderatie'}
+- {id: auditCommentReject,          translation: 'Comment afgewezen'}
+- {id: auditCommentSticky,          translation: 'Comment sticky gemaakt'}
+- {id: auditCommentUnsticky,        translation: 'Comment niet langer sticky'}
+- {id: auditConfigDynamicReset,     translation: 'Configuratie teruggezet naar standaardwaarden'}
+- {id: auditConfigDynamicUpdate,    translation: 'Configuratie bijgewerkt'}
+- {id: auditDomainAttrs,            translation: 'Domeinattributen bewerkt'}
+- {id: auditDomainClear,            translation: 'Domein leeggemaakt'}
+- {id: auditDomainCreate,           translation: 'Domein aangemaakt'}
+- {id: auditDomainDelete,           translation: 'Domein verwijderd'}
+- {id: auditDomainExport,           translation: 'Domeingegevens geëxporteerd'}
+- {id: auditDomainImport,           translation: 'Gegevens geïmporteerd in domein'}
+- {id: auditDomainPurge,            translation: '{{.countComments}} comments definitief verwijderd'}
+- {id: auditDomainReadonly,         translation: 'Alleen-lezenstatus van domein gewijzigd'}
+- {id: auditDomainSsoSecretNew,     translation: 'Nieuw SSO-geheim gegenereerd'}
+- {id: auditDomainUpdate,           translation: 'Domein bijgewerkt'}
+- {id: auditDomainUserRemove,       translation: 'Domeingebruiker verwijderd'}
+- {id: auditDomainUserUpdate,       translation: 'Domeingebruiker bijgewerkt'}
+- {id: auditPageDelete,             translation: 'Pagina met {{ .countComments }} comments verwijderd'}
+- {id: auditPageMove,               translation: '{{ .countComments }} comments verplaatst naar {{ .targetPath }}'}
+- {id: auditPageUpdate,             translation: 'Pagina bijgewerkt'}
+- {id: auditUserAttrs,              translation: 'Gebruikersattributen bewerkt'}
+- {id: auditUserBan,                translation: 'Gebruiker verbannen'}
+- {id: auditUserConfirm,            translation: 'E-mailadres bevestigd'}
+- {id: auditUserCreate,             translation: 'Account aangemaakt'}
+- {id: auditUserDelete,             translation: 'Gebruiker verwijderd'}
+- {id: auditUserEmailChange,        translation: 'E-mailadres gewijzigd'}
+- {id: auditUserLock,               translation: 'Account vergrendeld na {{ .attempts }} mislukte inlogpogingen'}
+- {id: auditUserPasswordChange,     translation: 'Wachtwoord gewijzigd'}
+- {id: auditUserPasswordReset,      translation: 'Wachtwoord gereset'}
+- {id: auditUserSessionsExpire,     translation: 'Alle sessies van gebruiker beëindigd'}
+- {id: auditUserUnban,              translation: 'Verbanning van gebruiker opgeheven'}
+- {id: auditUserUnlock,             translation: 'Gebruiker ontgrendeld'}
+- {id: auditUserUpdate,             translation: 'Gebruiker bijgewerkt'}
+- {id: auditWebhookCreate,          translation: 'Webhook aangemaakt'}
+- {id: auditWebhookDelete,          translation: 'Webhook verwijderd'}
+- {id: auditWebhookSecretNew,       translation: 'Nieuw ondertekeningsgeheim voor webhook gegenereerd'}
+- {id: auditWebhookUpdate,          translation: 'Webhook bijgewerkt'}
 - {id: avatarAlt,                   translation: 'Avatar'}
 - {id: btnBold,                     translation: 'Vetgedrukt'}
 - {id: btnBulletList,               translation: 'Bulletlist'}
@@ -45,6 +95,7 @@
 - {id: btnStrikethrough,            translation: 'Doorgestreept'}
 - {id: btnTable,                    translation: 'Tabel'}
 - {id: btnUnlock,                   translation: 'Ontgrendelen'}
+- {id: captchaPrompt,               translation: 'Bevestig dat je geen robot bent.'}
 - {id: clickButtonBelow,            translation: 'Klik hiervoor op de onderstaande knop.'}
 - {id: commentCount,                translation: 'comment(s)'}
 - {id: commentIsApproved,           translation: 'Dit comment is goedgekeurd door een moderator.'}
@@ -62,6 +113,7 @@
 - {id: confirmEmailUpdateRequest,   translation: 'Je hebt onlangs een wijziging van je Comentario account naar dit e-mailadres aangevraagd.'}
 - {id: confirmYourEmail,            translation: 'Bevestig je e-mailadres'}
 - {id: confirmYourEmailUpdate,      translation: 'Bevestig wijziging e-mailadres'}
+- {id: dlgTitleCaptcha,             translation: 'Verificatie'}
 - {id: dlgTitleCommentRssFeed,      translation: 'Comment RSS-feed'}
 - {id: dlgTitleConfirm,             translation: 'Bevestiging'}
 - {id: dlgTitleCreateAccount,       translation: 'Account aanmaken'}
@@ -70,6 +122,8 @@
 - {id: dlgTitleUserSettings,        translation: 'Gebruikersinstellingen'}
 - {id: domainAuthUnconfigured,      translation: 'Dit domein heeft geen authenticatiemethode beschikbaar. Er kan geen nieuw comment worden toegevoegd.'}
 - {id: error,                       translation: 'Fout'}
+- {id: errorCaptchaFailed,          translation: 'We konden niet verifiëren dat je geen bot bent. Probeer het opnieuw.'}
+- {id: errorCaptchaUnavailable,     translation: 'We kunnen op dit moment niet verifiëren dat je geen bot bent. Probeer het later opnieuw.'}
 - {id: errorUnknown,                translation: 'Onbekende fout'}
 - {id: errorUnknownHost,            translation: 'Dit domein is niet geregistreerd in Comentario'}
 - {id: fieldComment,                translation: 'Comment'}
