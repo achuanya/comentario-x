@@ -66,8 +66,7 @@ context('API', () => {
         const userUrl   = `/api/users/${USERS.king.id}/attrs`;
         const domainUrl = `/api/domains/${DOMAINS.localhost.id}/attrs`;
 
-        beforeEach(cy.backendReset);
-
+        // The tests share the outer reset, so each of them must remove the attributes it adds
         [userUrl, domainUrl].forEach(url => {
 
             it(`is refused to a non-superuser at ${url}`, () => {
@@ -91,6 +90,7 @@ context('API', () => {
                         expect(r.status).eq(200);
                         expect(r.body)  .deep.eq({applied: true, attributes: {b: '22'}});
                     });
+                edit(url, {changes: [{key: 'b', oldValue: '22', newValue: ''}]}).its('status').should('eq', 200);
             });
 
             it(`refuses changes based on outdated values at ${url}`, () => {
@@ -102,6 +102,7 @@ context('API', () => {
                         expect(r.body.id)     .eq('attrs-changed');
                         expect(r.body.details).eq('a');
                     });
+                edit(url, {changes: [{key: 'a', oldValue: '1', newValue: ''}]}).its('status').should('eq', 200);
             });
 
             it(`refuses invalid changes at ${url}`, () => {
