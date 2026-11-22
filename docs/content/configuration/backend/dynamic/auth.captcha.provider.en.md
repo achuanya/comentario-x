@@ -24,7 +24,7 @@ The Administration UI belongs to no domain, so the domains' CAPTCHA [extensions]
 
 * `None` (the default): no CAPTCHA.
 * `Proof of work (built in)`: the self-hosted [proof of work](/configuration/frontend/domain/extensions/proof-of-work), which needs no keys. Its difficulty is set by [](auth.captcha.pow.maxnumber).
-* [](/configuration/frontend/domain/extensions/turnstile), [](/configuration/frontend/domain/extensions/hcaptcha), or [](/configuration/frontend/domain/extensions/recaptcha3). These use the site key and the secret configured in the [secrets](/configuration/backend/secrets), which must list Comentario's own hostname. A provider can't be selected without them, or when it's disabled in the secrets.
+* [](/configuration/frontend/domain/extensions/turnstile), [](/configuration/frontend/domain/extensions/hcaptcha), [](/configuration/frontend/domain/extensions/recaptcha2), or [](/configuration/frontend/domain/extensions/recaptcha3). These use the site key and the secret configured in the [secrets](/configuration/backend/secrets), which must list Comentario's own hostname. A provider can't be selected without them, or when it's disabled in the secrets.
 
 Which pages require a CAPTCHA is set by [](auth.captcha.signup), [](auth.captcha.passwordreset), and, for logging in to an account that has had a number of failed attempts, [](auth.captcha.login.afterfailures). All of them are on by default, so selecting a provider is all it takes. Login is protected even with no provider selected: it falls back to proof of work.
 

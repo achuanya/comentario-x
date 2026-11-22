@@ -7,13 +7,13 @@
 import { powEncodeSolution, PowChallenge, powSolveInChunks, powSolveRange } from './pow';
 
 /** CAPTCHA provider: the built-in proof of work, or a third-party service. */
-export type CaptchaProvider = 'pow' | 'turnstile' | 'hcaptcha' | 'recaptcha3';
+export type CaptchaProvider = 'pow' | 'turnstile' | 'hcaptcha' | 'recaptcha2' | 'recaptcha3';
 
 /** Third-party CAPTCHA provider, which renders its own challenge. */
 export type WidgetCaptchaProvider = Exclude<CaptchaProvider, 'pow'>;
 
 /** Third-party provider showing its challenge in a container on the page, as opposed to being invisible. */
-export type VisibleCaptchaProvider = 'turnstile' | 'hcaptcha';
+export type VisibleCaptchaProvider = 'turnstile' | 'hcaptcha' | 'recaptcha2';
 
 /** CAPTCHA the server asks to solve. */
 export interface CaptchaDemand {
@@ -26,15 +26,22 @@ export interface CaptchaDemand {
 /** IDs of the errors the server returns for a missing or wrong CAPTCHA solution. */
 export const CaptchaErrorIds: readonly string[] = ['captcha-required', 'captcha-failed'];
 
-/** Turnstile and hCaptcha globals, the parts of them in use. */
+/** Turnstile and hCaptcha globals, the parts of them in use, and what CaptchaScripts makes of reCAPTCHA v2's. */
 export interface RenderingCaptchaApi {
     render(container: HTMLElement, options: Record<string, unknown>): string | undefined;
     reset(widgetId?: string): void;
     remove(widgetId: string): void;
 }
 
+/** reCAPTCHA v2 global, the parts of it in use. Unlike Turnstile and hCaptcha, it numbers its widgets and can't remove one. */
+export interface RecaptchaV2Api {
+    ready(cb: () => void): void;
+    render(container: HTMLElement, options: Record<string, unknown>): number;
+    reset(widgetId?: number): void;
+}
+
 /** reCAPTCHA v3 global, the parts of it in use. */
-export interface RecaptchaApi {
+export interface RecaptchaV3Api {
     ready(cb: () => void): void;
     execute(siteKey: string, options: {action: string}): Promise<string>;
 }
@@ -43,7 +50,7 @@ export interface RecaptchaApi {
  * Return whether the given provider shows its challenge in a container on the page, as opposed to being invisible.
  */
 export function isVisibleCaptcha(provider: CaptchaProvider | undefined): provider is VisibleCaptchaProvider {
-    return provider === 'turnstile' || provider === 'hcaptcha';
+    return provider === 'turnstile' || provider === 'hcaptcha' || provider === 'recaptcha2';
 }
 
 /**
@@ -131,11 +138,15 @@ export async function runWithCaptcha<T, D extends CaptchaDemand = CaptchaDemand>
  */
 export class CaptchaScripts {
 
-    /** URLs of the providers' scripts. */
+    /**
+     * URLs of the providers' scripts. Both reCAPTCHA versions install themselves as window.grecaptcha, which is fine as
+     * long as a page uses only one of them: a domain, or the instance, has a single CAPTCHA provider.
+     */
     static readonly Urls: Record<WidgetCaptchaProvider, (siteKey: string) => string> = {
-        turnstile: () => 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
+        turnstile:  () => 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',
         // Keep hCaptcha from also installing itself as window.grecaptcha, which would clash with reCAPTCHA's global
-        hcaptcha:  () => 'https://js.hcaptcha.com/1/api.js?render=explicit&recaptchacompat=off',
+        hcaptcha:   () => 'https://js.hcaptcha.com/1/api.js?render=explicit&recaptchacompat=off',
+        recaptcha2: () => 'https://www.google.com/recaptcha/api.js?render=explicit',
         recaptcha3: siteKey => `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`,
     };
 
@@ -171,15 +182,46 @@ export class CaptchaScripts {
      */
     static async renderingApi(provider: VisibleCaptchaProvider, siteKey: string): Promise<RenderingCaptchaApi> {
         await this.load(this.Urls[provider](siteKey));
+        if (provider === 'recaptcha2') {
+            const api = (window as any).grecaptcha as RecaptchaV2Api;
+            // The script loads the rest of the API by itself, so it isn't complete until ready
+            await new Promise<void>(resolve => api.ready(resolve));
+            return this.recaptchaV2Adapter(api);
+        }
         return (window as any)[provider] as RenderingCaptchaApi;
+    }
+
+    /**
+     * Wrap the reCAPTCHA v2 global in a RenderingCaptchaApi. Widget IDs, numbers there, become strings; as reCAPTCHA
+     * can't remove a widget, removing one resets it and empties its container.
+     */
+    private static recaptchaV2Adapter(api: RecaptchaV2Api): RenderingCaptchaApi {
+        const containers = new Map<string, HTMLElement>();
+        return {
+            render: (container, options) => {
+                const id = String(api.render(container, options));
+                containers.set(id, container);
+                return id;
+            },
+            reset: widgetId => api.reset(widgetId === undefined ? undefined : Number(widgetId)),
+            remove: widgetId => {
+                const container = containers.get(widgetId);
+                containers.delete(widgetId);
+                try {
+                    api.reset(Number(widgetId));
+                } finally {
+                    container?.replaceChildren();
+                }
+            },
+        };
     }
 
     /**
      * Load the reCAPTCHA v3 script and obtain a token for the given action.
      */
-    static async recaptchaToken(siteKey: string, action: string): Promise<string> {
+    static async recaptcha3Token(siteKey: string, action: string): Promise<string> {
         await this.load(this.Urls.recaptcha3(siteKey));
-        const api = (window as any).grecaptcha as RecaptchaApi;
+        const api = (window as any).grecaptcha as RecaptchaV3Api;
         await new Promise<void>(resolve => api.ready(resolve));
         return api.execute(siteKey, {action});
     }

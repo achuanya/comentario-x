@@ -11,10 +11,11 @@ export class DynConfigItemOptionPipe implements PipeTransform {
 
     private static OPTION_NAMES: Partial<Record<InstanceConfigItemKey, Record<string, string>>> = {
         [InstanceConfigItemKey.authCaptchaProvider]: {
-            none:      $localize`None`,
-            pow:       $localize`Proof of work (built in)`,
-            turnstile: 'Cloudflare Turnstile',
-            hcaptcha:  'hCaptcha',
+            none:       $localize`None`,
+            pow:        $localize`Proof of work (built in)`,
+            turnstile:  'Cloudflare Turnstile',
+            hcaptcha:   'hCaptcha',
+            recaptcha2: 'Google reCAPTCHA v2',
             recaptcha3: 'Google reCAPTCHA v3',
         },
     };

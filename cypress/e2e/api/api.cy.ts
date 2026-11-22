@@ -233,11 +233,11 @@ context('API', () => {
             cy.loginViaApi(USERS.ace);
             cy.request('/api/config/extensions').its('body.extensions').then(exts => {
                 expect(exts.map((e: any) => e.id)).deep.eq([
-                    'akismet', 'apiLayer.spamChecker', 'cloudflare.turnstile', 'comentario.pow', 'google.recaptcha3', 'hcaptcha',
-                    'perspective']);
+                    'akismet', 'apiLayer.spamChecker', 'cloudflare.turnstile', 'comentario.pow', 'google.recaptcha2',
+                    'google.recaptcha3', 'hcaptcha', 'perspective']);
                 expect(exts.map((e: any) => e.kind)).deep.eq([
-                    'commentScanner', 'commentScanner', 'captcha', 'captcha', 'captcha', 'captcha', 'commentScanner']);
-                expect(exts.map((e: any) => e.exclusive)).deep.eq([false, false, true, true, true, true, false]);
+                    'commentScanner', 'commentScanner', 'captcha', 'captcha', 'captcha', 'captcha', 'captcha', 'commentScanner']);
+                expect(exts.map((e: any) => e.exclusive)).deep.eq([false, false, true, true, true, true, true, false]);
                 expect(exts[1].config).eq('#apiKey=...\nthreshold=5');
                 expect(exts[1].params[1]).deep.eq({name: 'threshold', type: 'number', default: '5', min: 1, max: 10, secret: false, public: false});
                 // Proof of work needs no key, only its difficulty can be configured
@@ -253,7 +253,9 @@ context('API', () => {
                     {name: 'siteKey', type: 'string', secret: false, public: true},
                     {name: 'secret',  type: 'string', secret: true,  public: false},
                 ]);
-                expect(exts[4].config).eq('#siteKey=...\n#secret=...\nminScore=0.5');
+                expect(exts[4].config).eq('#siteKey=...\n#secret=...');
+                expect(exts[4].requiresKey).eq(true);
+                expect(exts[5].config).eq('#siteKey=...\n#secret=...\nminScore=0.5');
             });
         });
 

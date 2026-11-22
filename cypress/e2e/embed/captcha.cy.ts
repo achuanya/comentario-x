@@ -206,18 +206,34 @@ context('CAPTCHA', () => {
                 remove: function () {},
             };`;
 
-        /** Stand-in for the reCAPTCHA script, which solves invisibly for the given action. */
-        const fakeRecaptcha = `
+        /** Stand-in for the reCAPTCHA v3 script, which solves invisibly for the given action. */
+        const fakeRecaptcha3 = `
             window.grecaptcha = {
                 ready:   function (cb) { cb(); },
                 execute: function (siteKey, opts) { return Promise.resolve('pass;action=' + opts.action + ';score=0.9'); },
             };`;
 
+        /** Stand-in for the reCAPTCHA v2 script: the challenge is a checkbox-like button, solving it for no action. */
+        const fakeRecaptcha2 = `
+            window.grecaptcha = {
+                ready:  function (cb) { setTimeout(cb); },
+                render: function (el, opts) {
+                    var b = document.createElement('button');
+                    b.id = 'fake-recaptcha2';
+                    b.type = 'button';
+                    b.textContent = 'I am not a robot (' + opts.sitekey + ')';
+                    b.onclick = function () { opts.callback('pass'); };
+                    el.appendChild(b);
+                    return 0;
+                },
+                reset:  function () {},
+            };`;
+
         beforeEach(() => {
             cy.intercept('GET', 'https://challenges.cloudflare.com/turnstile/v0/api.js*', {body: fakeTurnstile, headers: {'content-type': 'text/javascript'}})
                 .as('turnstileScript');
-            cy.intercept('GET', 'https://www.google.com/recaptcha/api.js*', {body: fakeRecaptcha, headers: {'content-type': 'text/javascript'}})
-                .as('recaptchaScript');
+            cy.intercept('GET', 'https://www.google.com/recaptcha/api.js*', {body: fakeRecaptcha3, headers: {'content-type': 'text/javascript'}})
+                .as('recaptcha3Script');
             cy.intercept('PUT', '/api/embed/comments').as('commentNew');
         });
 
@@ -256,13 +272,36 @@ context('CAPTCHA', () => {
             cy.get('@commentNew.all').should('have.length', 0);
         });
 
-        it('solves reCAPTCHA without a dialog', () => {
+        it('shows the reCAPTCHA v2 challenge in a dialog', () => {
+            cy.intercept('GET', 'https://www.google.com/recaptcha/api.js*', {body: fakeRecaptcha2, headers: {'content-type': 'text/javascript'}})
+                .as('recaptcha2Script');
+            cy.backendUpdateDomainExtensions(domainId, [{id: 'google.recaptcha2', config: 'siteKey=site-key\nsecret=secret-key'}]);
+            cy.testSiteVisit(TEST_PATHS.comments);
+            cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
+            cy.get('@recaptcha2Script.all').should('have.length', 0);
+
+            // Submitting shows the challenge in a dialog
+            EmbedPage.addComment(undefined, 'Not a robot', true);
+            cy.wait('@recaptcha2Script').its('request.url').should('contain', 'render=explicit');
+            EmbedPage.dialog().as('captchaDialog').contains('.comentario-dialog-header', 'Verification');
+            cy.get('@captchaDialog').find('#fake-recaptcha2').should('have.text', 'I am not a robot (site-key)').click();
+
+            // The dialog closes, and the comment goes through with the solution
+            EmbedPage.dialog().should('not.exist');
+            cy.wait('@commentNew').then(({request, response}) => {
+                expect(request.headers['x-comentario-captcha']).eq('pass');
+                expect(response.statusCode).eq(200);
+            });
+            cy.testSiteVerifyNumComments(2);
+        });
+
+        it('solves reCAPTCHA v3 without a dialog', () => {
             cy.backendUpdateDomainExtensions(domainId, [{id: 'google.recaptcha3', config: 'siteKey=site-key\nsecret=secret-key'}]);
             cy.testSiteVisit(TEST_PATHS.comments);
             cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
 
             EmbedPage.addComment(undefined, 'Scored high', true);
-            cy.wait('@recaptchaScript').its('request.url').should('contain', 'render=site-key');
+            cy.wait('@recaptcha3Script').its('request.url').should('contain', 'render=site-key');
             cy.wait('@commentNew').then(({request, response}) => {
                 expect(request.headers['x-comentario-captcha']).eq('pass;action=unregisteredComment;score=0.9');
                 expect(response.statusCode).eq(200);

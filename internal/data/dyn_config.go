@@ -226,7 +226,7 @@ const (
 )
 
 // CaptchaProviderIDs lists the values ConfigKeyAuthCaptchaProvider can take: none, or the ID of a CAPTCHA provider
-var CaptchaProviderIDs = []string{CaptchaProviderNone, "pow", "turnstile", "hcaptcha", "recaptcha3"}
+var CaptchaProviderIDs = []string{CaptchaProviderNone, "pow", "turnstile", "hcaptcha", "recaptcha2", "recaptcha3"}
 
 // ConfigKeyDomainDefaultsPrefix is a prefix given to domain setting keys that turn them into global domain defaults keys
 const ConfigKeyDomainDefaultsPrefix = "domain.defaults."

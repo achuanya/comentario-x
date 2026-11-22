@@ -14,6 +14,7 @@ describe('DynConfigItemOptionPipe', () => {
         {value: 'pow',       key: 'auth.captcha.provider', want: 'Proof of work (built in)'},
         {value: 'turnstile', key: 'auth.captcha.provider', want: 'Cloudflare Turnstile'},
         {value: 'hcaptcha',  key: 'auth.captcha.provider', want: 'hCaptcha'},
+        {value: 'recaptcha2', key: 'auth.captcha.provider', want: 'Google reCAPTCHA v2'},
         {value: 'recaptcha3', key: 'auth.captcha.provider', want: 'Google reCAPTCHA v3'},
     ]
         .forEach(test =>

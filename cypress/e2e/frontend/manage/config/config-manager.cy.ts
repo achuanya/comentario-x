@@ -82,17 +82,26 @@ context('Config Manager', () => {
                     ['Max. number of days in statistics',       '30'],
                     ['Outbound webhooks enabled',               'Yes'],
                     ['Available UI languages',                  Object.entries(UI_LANGUAGES).map(([k, v]) => k+v)],
-                    ['Enabled extensions',                      ['Akismet', 'APILayer SpamChecker', 'Cloudflare Turnstile', 'Proof of work', 'Google reCAPTCHA v3', 'hCaptcha', 'Perspective']],
+                    ['Enabled extensions', [
+                        'Akismet',
+                        'APILayer SpamChecker',
+                        'Cloudflare Turnstile',
+                        'Proof of work',
+                        'Google reCAPTCHA v2',
+                        'Google reCAPTCHA v3',
+                        'hCaptcha',
+                        'Perspective',
+                    ]],
                 ]);
             });
 
             // Check clickable links
             const anchorOpts = {newTab: true, noOpener: true, noReferrer: true, noFollow: false};
-            cy.get('@cfgItems').ddItem('Base Comentario URL')   .find('a').should('be.anchor', Cypress.config().baseUrl + '/',                          anchorOpts);
-            cy.get('@cfgItems').ddItem('Base documentation URL').find('a').should('be.anchor', `${BASE_DOCS_URL}/`,                                     anchorOpts);
-            cy.get('@cfgItems').ddItem('Terms of Service URL')  .find('a').should('be.anchor', `${BASE_DOCS_URL}/en/legal/tos/`,                        anchorOpts);
-            cy.get('@cfgItems').ddItem('Privacy Policy URL')    .find('a').should('be.anchor', `${BASE_DOCS_URL}/en/legal/privacy/`,                    anchorOpts);
-            cy.get('@cfgItems').ddItem('Homepage content URL')  .find('a').should('be.anchor', HOME_CONTENT_URL,                                        anchorOpts);
+            cy.get('@cfgItems').ddItem('Base Comentario URL')   .find('a').should('be.anchor', Cypress.config().baseUrl + '/',       anchorOpts);
+            cy.get('@cfgItems').ddItem('Base documentation URL').find('a').should('be.anchor', `${BASE_DOCS_URL}/`,                  anchorOpts);
+            cy.get('@cfgItems').ddItem('Terms of Service URL')  .find('a').should('be.anchor', `${BASE_DOCS_URL}/en/legal/tos/`,     anchorOpts);
+            cy.get('@cfgItems').ddItem('Privacy Policy URL')    .find('a').should('be.anchor', `${BASE_DOCS_URL}/en/legal/privacy/`, anchorOpts);
+            cy.get('@cfgItems').ddItem('Homepage content URL')  .find('a').should('be.anchor', HOME_CONTENT_URL,                     anchorOpts);
         });
 
         context('with page view stats disabled', () => {
@@ -220,7 +229,7 @@ context('Config Manager', () => {
             cy.contains('app-dynamic-config a', 'Edit').click();
             cy.get('app-config-edit').as('configEdit');
             cy.get('@configEdit').find('#auth_captcha_passwordReset')                    .should('be.checked')    .clickLabel().should('not.be.checked');
-            cy.get('@configEdit').find('#auth_captcha_provider').texts('option')         .should('arrayMatch', ['None', 'Proof of work (built in)', 'Cloudflare Turnstile', 'hCaptcha', 'Google reCAPTCHA v3']);
+            cy.get('@configEdit').find('#auth_captcha_provider').texts('option')         .should('arrayMatch', ['None', 'Proof of work (built in)', 'Cloudflare Turnstile', 'hCaptcha', 'Google reCAPTCHA v2', 'Google reCAPTCHA v3']);
             cy.get('@configEdit').find('#auth_captcha_provider')                         .select('Proof of work (built in)').should('have.value', 'pow');
             cy.get('@configEdit').find('#auth_emailUpdate_enabled')                      .should('not.be.checked').clickLabel().should('be.checked');
             cy.get('@configEdit').find('#auth_login_local_maxAttempts')                  .should('have.value', '5').setValue('42');

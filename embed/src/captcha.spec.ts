@@ -345,6 +345,7 @@ describe('WidgetCaptcha', () => {
     it('tells visible providers apart', () => {
         expect(WidgetCaptcha.isVisible('turnstile')).toBe(true);
         expect(WidgetCaptcha.isVisible('hcaptcha')).toBe(true);
+        expect(WidgetCaptcha.isVisible('recaptcha2')).toBe(true);
         expect(WidgetCaptcha.isVisible('recaptcha3')).toBe(false);
         expect(WidgetCaptcha.isVisible('pow')).toBe(false);
     });
@@ -383,12 +384,42 @@ describe('WidgetCaptcha', () => {
         expect(render.mock.calls[0][1].action).toBeUndefined();
     });
 
+    it('renders reCAPTCHA v2 once ready, without an action, and empties the container on removal', async () => {
+        const calls: string[] = [];
+        const render = jest.fn((el: HTMLElement, opts: any) => {
+            calls.push('render');
+            el.appendChild(document.createElement('iframe'));
+            setTimeout(() => opts.callback('rtok'));
+            return 0;
+        });
+        const reset = jest.fn();
+        (window as any).grecaptcha = {
+            ready: (cb: () => void) => setTimeout(() => {
+                calls.push('ready');
+                cb();
+            }),
+            render,
+            reset,
+        };
+        const container = document.createElement('div');
+        const w = await WidgetCaptcha.render({provider: 'recaptcha2', siteKey: 'site'}, 'signup', container);
+        await expect(w.token).resolves.toBe('rtok');
+        expect(calls).toEqual(['ready', 'render']);
+        expect(render.mock.calls[0][0]).toBe(container);
+        expect(render.mock.calls[0][1]).toMatchObject({sitekey: 'site'});
+        expect(render.mock.calls[0][1].action).toBeUndefined();
+        expect(loaded).toContain('https://www.google.com/recaptcha/api.js?render=explicit');
+        w.remove();
+        expect(reset).toHaveBeenCalledWith(0);
+        expect(container.childElementCount).toBe(0);
+    });
+
     it('requires a container for a visible provider', async () => {
         (window as any).turnstile = {render: jest.fn(), remove: jest.fn()};
         await expect(WidgetCaptcha.render({provider: 'turnstile', siteKey: 'site'}, 'signup')).rejects.toThrow('container');
     });
 
-    it('executes reCAPTCHA with the site key and the action', async () => {
+    it('executes reCAPTCHA v3 with the site key and the action', async () => {
         const execute = jest.fn().mockResolvedValue('rtok');
         (window as any).grecaptcha = {ready: (cb: () => void) => cb(), execute};
         const w = await WidgetCaptcha.render({provider: 'recaptcha3', siteKey: 'a b'}, 'unregisteredComment');

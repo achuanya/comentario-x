@@ -85,6 +85,13 @@ var DomainExtensions = map[models.DomainExtensionID]*DomainExtension{
 		KeyRequired: true,
 		Params:      []DomainExtensionParam{paramSiteKey, paramSecret},
 	},
+	models.DomainExtensionIDGoogleDotRecaptcha2: {
+		ID:          models.DomainExtensionIDGoogleDotRecaptcha2,
+		Name:        "Google reCAPTCHA v2",
+		Kind:        models.DomainExtensionKindCaptcha,
+		KeyRequired: true,
+		Params:      []DomainExtensionParam{paramSiteKey, paramSecret},
+	},
 	models.DomainExtensionIDGoogleDotRecaptcha3: {
 		ID:          models.DomainExtensionIDGoogleDotRecaptcha3,
 		Name:        "Google reCAPTCHA v3",

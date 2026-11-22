@@ -33,7 +33,7 @@ If Google can't be reached, a comment without registration is still accepted, bu
 
 ## Setup
 
-1. Register a site of type *Score based (v3)* in the [reCAPTCHA admin console](https://www.google.com/recaptcha/admin). reCAPTCHA v2 keys don't work with this extension.
+1. Register a site of type *Score based (v3)* in the [reCAPTCHA admin console](https://www.google.com/recaptcha/admin). reCAPTCHA v2 keys don't work with this extension: use [reCAPTCHA v2](recaptcha2) for them.
 2. List the domains the comments are embedded on, i.e. the domain's host and any other origin it [allows](/configuration/backend/dynamic/domain.defaults.embed.origins.allowed). For the [Administration UI](/configuration/backend/dynamic/auth.captcha.provider), list Comentario's own hostname.
 3. Copy the **site key** and the **secret key**.
 

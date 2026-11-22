@@ -24,7 +24,7 @@ export interface CaptchaWidget {
 }
 
 /**
- * Challenges of the third-party providers: Cloudflare Turnstile, hCaptcha, and Google reCAPTCHA v3.
+ * Challenges of the third-party providers: Cloudflare Turnstile, hCaptcha, and Google reCAPTCHA v2 and v3.
  */
 export class WidgetCaptcha {
 
@@ -47,13 +47,13 @@ export class WidgetCaptcha {
 
         // reCAPTCHA v3 is invisible: it executes on demand
         if (provider === 'recaptcha3') {
-            return {token: CaptchaScripts.recaptchaToken(siteKey, action), remove: () => void 0};
+            return {token: CaptchaScripts.recaptcha3Token(siteKey, action), remove: () => void 0};
         }
         if (!isVisibleCaptcha(provider)) {
             throw new Error(`Not a third-party CAPTCHA provider: ${provider}`);
         }
 
-        // Turnstile and hCaptcha render their challenge in the container
+        // Turnstile, hCaptcha, and reCAPTCHA v2 render their challenge in the container
         const api = await CaptchaScripts.renderingApi(provider, siteKey);
         if (!container) {
             throw new Error(`A container is required to render ${provider} challenge`);
@@ -67,7 +67,7 @@ export class WidgetCaptcha {
             };
             widgetId = api.render(container, {
                 sitekey:            siteKey,
-                // Only Turnstile knows of actions, hCaptcha ignores it
+                // Only Turnstile knows of actions, the others ignore it
                 ...provider === 'turnstile' ? {action} : {},
                 'callback':         resolve,
                 'error-callback':   fail('failed'),

@@ -36,6 +36,7 @@ func TestDomainExtensions_DefaultConfig(t *testing.T) {
 		{models.DomainExtensionIDComentarioDotPow, "maxNumber=100000"},
 		{models.DomainExtensionIDCloudflareDotTurnstile, "#siteKey=...\n#secret=..."},
 		{models.DomainExtensionIDHcaptcha, "#siteKey=...\n#secret=..."},
+		{models.DomainExtensionIDGoogleDotRecaptcha2, "#siteKey=...\n#secret=..."},
 		{models.DomainExtensionIDGoogleDotRecaptcha3, "#siteKey=...\n#secret=...\nminScore=0.5"},
 	}
 	for _, tt := range tests {

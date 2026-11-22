@@ -19,7 +19,7 @@ import (
 const (
 	siteverifyTimeout         = 5 * time.Second // How long to wait for a provider to verify a solution
 	siteverifyMaxResponseSize = 64 * 1024       // Maximum size of a provider's response
-	recaptcha3DefaultMinScore = 0.5             // Score below which a reCAPTCHA solution is refused, unless configured otherwise
+	recaptcha3DefaultMinScore = 0.5             // Score below which a reCAPTCHA v3 solution is refused, unless configured otherwise
 )
 
 // siteverifyServerErrors is a set of the error codes a provider returns for a problem on the server's side (a missing
@@ -36,8 +36,8 @@ var siteverifyServerErrors = map[string]bool{
 type siteverifyResponse struct {
 	Success    bool     `json:"success"`     // Whether the solution is valid
 	Hostname   string   `json:"hostname"`    // Hostname of the page the challenge was solved on
-	Action     string   `json:"action"`      // Action the challenge was solved for (Turnstile and reCAPTCHA)
-	Score      *float64 `json:"score"`       // Likelihood the client is a human, from 0 to 1 (reCAPTCHA)
+	Action     string   `json:"action"`      // Action the challenge was solved for (Turnstile and reCAPTCHA v3)
+	Score      *float64 `json:"score"`       // Likelihood the client is a human, from 0 to 1 (reCAPTCHA v3)
 	ErrorCodes []string `json:"error-codes"` // Why the verification failed
 }
 
@@ -79,6 +79,19 @@ func newHCaptchaProvider(key *config.KeySecret) *siteverifyProvider {
 		defaultURL:  "https://api.hcaptcha.com/siteverify",
 		sendSiteKey: true,
 		client:      &http.Client{Timeout: siteverifyTimeout},
+	}
+}
+
+// newRecaptcha2Provider returns a new siteverifyProvider for Google reCAPTCHA v2 (the "I'm not a robot" checkbox). Like
+// hCaptcha's, its siteverify response carries no action, so its tokens aren't bound to one; Google accepts each token
+// only once, which limits that to a token per action
+func newRecaptcha2Provider(key *config.KeySecret) *siteverifyProvider {
+	return &siteverifyProvider{
+		extID:      models.DomainExtensionIDGoogleDotRecaptcha2,
+		id:         "recaptcha2",
+		key:        key,
+		defaultURL: "https://www.google.com/recaptcha/api/siteverify",
+		client:     &http.Client{Timeout: siteverifyTimeout},
 	}
 }
 

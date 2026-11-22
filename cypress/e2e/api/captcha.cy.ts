@@ -506,7 +506,7 @@ context('CAPTCHA', () => {
         });
     });
 
-    context('when reCAPTCHA is enabled', () => {
+    context('when reCAPTCHA v3 is enabled', () => {
 
         const enable = (config: string) =>
             cy.backendUpdateDomainExtensions(DOMAIN_ID, [{id: 'google.recaptcha3', config: `siteKey=site-key\nsecret=secret-key\n${config}`}]);
@@ -521,6 +521,23 @@ context('CAPTCHA', () => {
             enable('minScore=0.3');
             signup('pass;action=signup;score=0.4').its('status').should('eq', 200);
         });
+    });
+
+    context('when reCAPTCHA v2 is enabled', () => {
+
+        beforeEach(() =>
+            cy.backendUpdateDomainExtensions(DOMAIN_ID, [{id: 'google.recaptcha2', config: 'siteKey=site-key\nsecret=secret-key'}]));
+
+        it('accepts a solution regardless of the action', () => {
+            signup('pass').its('status').should('eq', 200);
+            signup('pass;action=login', 'two@example.com').its('status').should('eq', 200);
+        });
+
+        it('refuses a rejected solution', () =>
+            signup('fail').then(r => expectCaptchaError(r, 'captcha-failed', 'recaptcha2', 'site-key')));
+
+        it('refuses a solution from another host', () =>
+            signup('pass;hostname=evil.example.com').then(r => expectCaptchaError(r, 'captcha-failed', 'recaptcha2', 'site-key')));
     });
 
     context('when hCaptcha is enabled', () => {
@@ -698,7 +715,7 @@ context('CAPTCHA', () => {
             it('offers the providers as options', () =>
                 adminRequest('GET', 'config').its('body.dynamicConfig').then((items: any[]) =>
                     expect(items.find(i => i.key === InstanceConfigKey.authCaptchaProvider).options)
-                        .deep.eq(['none', 'pow', 'turnstile', 'hcaptcha', 'recaptcha3'])));
+                        .deep.eq(['none', 'pow', 'turnstile', 'hcaptcha', 'recaptcha2', 'recaptcha3'])));
 
             it('accepts an available provider', () => {
                 setProvider('pow').its('status').should('eq', 204);

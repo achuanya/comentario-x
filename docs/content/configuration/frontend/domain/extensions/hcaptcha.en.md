@@ -29,7 +29,7 @@ When a visitor performs a protected action, their browser loads the hCaptcha scr
 2. The resulting token is sent along with the action.
 3. Comentario has hCaptcha verify the token, and checks that it was obtained on one of the domain's hosts.
 
-Unlike [Turnstile](turnstile) and [reCAPTCHA v3](recaptcha3), hCaptcha doesn't tell which action a token was obtained for, so Comentario can't check it: a token solved for registering, say, is just as good for posting a comment. Every token can be used only once, so each action still costs a solved challenge.
+Like [reCAPTCHA v2](recaptcha2), and unlike [Turnstile](turnstile) and [reCAPTCHA v3](recaptcha3), hCaptcha doesn't tell which action a token was obtained for, so Comentario can't check it: a token solved for registering, say, is just as good for posting a comment. Every token can be used only once, so each action still costs a solved challenge.
 
 If hCaptcha can't be reached, a comment without registration is still accepted, but held for [moderation](/configuration/frontend/domain/moderation), so that an outage doesn't silence your site. Logging in goes ahead without the challenge. Registering a commenter fails with a message to try again later.
 

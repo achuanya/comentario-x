@@ -26,8 +26,8 @@ export class CaptchaNotSolvedError extends Error {
 
 /**
  * Component protecting a form submission with a CAPTCHA, if the instance requires one for the given action, or the
- * server asks for one. A visible challenge (Turnstile, hCaptcha) is rendered in place; proof of work and reCAPTCHA v3
- * are solved on submission. The component renders nothing when no CAPTCHA is required.
+ * server asks for one. A visible challenge (Turnstile, hCaptcha, reCAPTCHA v2) is rendered in place; proof of work and
+ * reCAPTCHA v3 are solved on submission. The component renders nothing when no CAPTCHA is required.
  */
 @Component({
     selector: 'app-captcha',
@@ -171,7 +171,7 @@ export class CaptchaComponent {
                 return PowSolver.solve(await firstValueFrom(this.api.authCaptchaChallenge(this.action())));
 
             case 'recaptcha3':
-                return CaptchaScripts.recaptchaToken(info.siteKey ?? '', this.action());
+                return CaptchaScripts.recaptcha3Token(info.siteKey ?? '', this.action());
 
             default: {
                 const t = this.token();
@@ -212,7 +212,7 @@ export class CaptchaComponent {
         }
         const id = api.render(el, {
             sitekey:            info.siteKey,
-            // Only Turnstile knows of actions, hCaptcha ignores it
+            // Only Turnstile knows of actions, the others ignore it
             ...provider === 'turnstile' ? {action: this.action()} : {},
             'callback':         (t: string) => {
                 this.token.set(t);

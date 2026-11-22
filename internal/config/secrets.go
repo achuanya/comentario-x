@@ -362,6 +362,7 @@ type ExtensionsConfig struct {
 	Pow                 Disableable `yaml:"pow"`
 	Turnstile           KeySecret   `yaml:"turnstile"`  // Cloudflare Turnstile site key and secret
 	HCaptcha            KeySecret   `yaml:"hcaptcha"`   // hCaptcha site key and secret
+	Recaptcha2          KeySecret   `yaml:"recaptcha2"` // Google reCAPTCHA v2 site key and secret
 	Recaptcha3          KeySecret   `yaml:"recaptcha3"` // Google reCAPTCHA v3 site key and secret
 }
 
