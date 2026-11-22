@@ -32,6 +32,7 @@ data:
     delete from cm_domain_attrs;
     delete from cm_user_attrs;
     delete from cm_domain_webhooks;
+    delete from cm_plugin_stores;
 
     -- Cleanup obsolete stats
     delete from cm_domain_page_views where ts_created < current_timestamp - interval '30 days';
@@ -156,6 +157,16 @@ data:
     insert into cm_domain_configuration (domain_id, key, value, ts_updated, user_updated)
     values
         ('9f0b8563-f29e-456e-b53b-3c83fb068b58', 'markdown.images.enabled', 'false', '2024-04-01 10:11:46', '39a71854-bcfd-42d5-af62-5e931d7a72d8');
+
+    -- Enable the proof-of-work CAPTCHA (the provider is instance-wide), and require it on demo.comentario.app for
+    -- unregistered comments and signups
+    insert into cm_configuration (key, value, ts_updated, user_updated)
+    values
+        ('auth.captcha.provider', 'pow', '2026-11-22 00:00:00', '39a71854-bcfd-42d5-af62-5e931d7a72d8');
+    insert into cm_domain_configuration (domain_id, key, value, ts_updated, user_updated)
+    values
+        ('9f0b8563-f29e-456e-b53b-3c83fb068b58', 'captcha.unregistered', 'true', '2026-11-22 00:00:00', '39a71854-bcfd-42d5-af62-5e931d7a72d8'),
+        ('9f0b8563-f29e-456e-b53b-3c83fb068b58', 'captcha.signup',       'true', '2026-11-22 00:00:00', '39a71854-bcfd-42d5-af62-5e931d7a72d8');
 
     -- Reconfigure demo.comentario.app's extensions, remove all other extension config
     delete from cm_domains_extensions;
