@@ -1,5 +1,36 @@
 # Comentario changelog
 
+## v3.20.0 Newferry
+
+This release adds CAPTCHA protection against spam and brute-force attacks: a built-in, privacy-friendly proof-of-work CAPTCHA, as well as Cloudflare Turnstile, hCaptcha, and Google reCAPTCHA v2/v3. It can guard unregistered comments, sign-ups, password resets, and (after a number of failed attempts) logins, both in the embedded widget and in the Administration UI. Instances can now be told apart by a label and colour, and every Administration UI page has its own title. Comentario also logs a lot less noise now.
+
+### ❗ BREAKING
+
+* The `--log.no-color` CLI option (`$LOG_NO_COLOR`, `log.noColor`) is renamed to `--log.no-colour` (`$LOG_NO_COLOUR`, `log.noColour`); the Helm value `comentario.log.noColor` to `comentario.log.noColour`, hence the Helm chart v2.0.0 - 114fa188
+
+### Changes
+
+* Add CAPTCHA: built-in proof-of-work, Turnstile, hCaptcha, reCAPTCHA v2/v3; adaptive login CAPTCHA, tunable proof-of-work difficulty (!42, #149) - 2b85c77f, a30ed658, c7237a4e, 39cd7bb3, b420ff70, dc8bd856, 7704db56, 7c018e15, 1239120e, 50d7f9ff, 6740edcf, 933f0d27, e28e7f3f, fefd8733, 51fa2445, b77c47cf, 63be044a, 05732e5c, 07725f6f, fc8f6c3a, 4c7839e8, e50c0636, 97d7f53a, 973c52e2, f42990ba
+* Refactor domain extensions (add kind, param schema validation); don't return domain extension config to non-owners - c9636aab, 73ab5040, 8bdd030f
+* Add instance label/colour CLI options to distinguish Comentario instances - 91d5ee9a, 114fa188, adbdb7af
+* Only disclose Comentario version to superusers and domain owners - 6c2da701, 824181e2
+* Admin UI: add own titles to each page - c23113bf, ceb59f1b
+* Admin UI: fix race in moderator's comment link handling, and after-login redirect (#235) - 5748c40b
+* Admin UI: notices: add progress property; allow modal for plugins - 065372d3
+* Backend: fix Commento import losing websites/avatars (#236) - 6c44b06c
+* Backend: guard avatar downloads against private addresses; add `--private-avatars` CLI option - 3969c049
+* Backend: reduce log noise: log 4xx responses, routine cookie auth failures, missing DB rows, user-caused failures, and WebSocket events at lower levels; add `--log.missing-i18n` CLI option (missing i18n is no longer logged by default) - 8a6a43d3, 9e554466, 6a89e22b, d70ff650, 31a007ca
+* Backend: don't hang WebSocket client goroutines on shutdown; fix panic on double client removal - 3a31f318, d70ff650
+* Plugins: `domain.page` and `user.page` plug locations, rename `domain.details.badges` → `domain.details.header`, drop `controlCenter`; keyset-paged `DomainStore.ListIDs()`; drop `AttrStore.SetAll()`; hand plugins the docs URL - 54c93e37, cd730696, 87cd31eb, ca9f6c92, e28890c0
+* Helm: chart v2.0.0; add `privateAvatars` and `log.missingI18n` to the values schema - dab0c0a5
+* Docs: add *Migration from Commento* page; compile styles with Dart Sass; implement extension slot and `app://` links; drop default Google Analytics ID; Hugo 0.169.0 - 1c66423e, 696af24e, 67990140, 0439b47c, b17f958d, 88202778
+* Embed: compile styles with `sass-embedded`, asynchronously - 90a0a721
+* I18n: add/fix translations - 24d62b45, bb9c164c
+* E2e: add e2e console with state read-back endpoints; testing in Chrome; page-not-found spec; cut backend resets in specs; other fixes - 7c3ab985, 92baf8c0, 77fb0658, 28812b2b, 36b16f03, 8c99420b, edfe9976, 3f874f7e, a2ddfa60
+* Demo: enable proof-of-work CAPTCHA, label the demo instance - 58b7588d, 981accc4, adbdb7af
+* Go 1.27.3, Yarn 4.18.1, ci-tools v65, openapi-generator 7.27.0, update dependencies - 26266993, 1d2965e7, 8701d571, 20034726, aa48bd51, 4a750622, 9bd5f14a
+* CI: don't deploy tags anymore - 92e112ab
+
 ## v3.19.0 Maghera
 
 This release brings quite a few new features: outbound webhooks for comment events, an audit log recording security and administration related actions, domain and user attribute editors, and a role filter in the Domain User Manager. Comentario can now listen on TLS (`https`) and Unix sockets directly. In the Administration UI, toasts are replaced with notices, which also announce available upgrades. The embedded widget is now significantly more accessible, with all colour contrast issues resolved (thanks to Georgiana Frincu for the initial work).
@@ -126,7 +157,7 @@ In this release we added support for YAML (file-based) Comentario configuration,
 * Backend: domain export: sort comments, pages by ID - 5bcccfe4, 49478818
 * Backend: fix "Concurrent map writes error in embed_i18n.go" (#198) - d79035b4
 * Backend: fix remaining services requiring transaction - 1cbe8352
-* Backend: fix stale transaction in PageService.insertPageView() - 9abced81 
+* Backend: fix stale transaction in PageService.insertPageView() - 9abced81
 * Backend: get rid of "generic error" endpoints - 65aec73d
 * Backend: implement background avatar fetching (#185, obsoletes !22) - 9a7ea1c2
 * Backend: logging improvements - 991ebfba
@@ -199,7 +230,7 @@ In this version we've added RSS support for comments, a new comment count widget
 
 ### Changes
 
-* Implement RSS feeds: for the entire domain, one specific page, and optionally filtering by author or as a reply - ba59e8ba, ef88d1b4, 726bcde0, 5f5a818d, 0c023549, 20d8db0b, 2a059536, 34fdab5b 
+* Implement RSS feeds: for the entire domain, one specific page, and optionally filtering by author or as a reply - ba59e8ba, ef88d1b4, 726bcde0, 5f5a818d, 0c023549, 20d8db0b, 2a059536, 34fdab5b
 * Add <comentario-count> tag (#147) - 2f3b72b4, 94965a66, c20e4a0d
 * Admin UI: add welcome screen to the Dashboard - 7cac91b3, 5f6ba263, f948920f
 * Admin UI: replace spinners on large elements with loaders - 5466d4bb, 3e4fd557
@@ -607,12 +638,12 @@ This is the first major update to Comentario, which phases out the flawed legacy
 
 * New statistical chart in Dashboard, showing graphs for views and comments across all domains (8557838)
 * Optimised stats gathering, which should especially be noticeable on pages with lots of views or comments (8557838)
-* Fix: statistics is now displayed over the correct 30-day interval; use colour-coding for the metrics (7d4da5f) 
-* Embed: Fix password reset for commenter (b6d07dc) 
+* Fix: statistics is now displayed over the correct 30-day interval; use colour-coding for the metrics (7d4da5f)
+* Embed: Fix password reset for commenter (b6d07dc)
 * Embed: Add password reset dialog (c522489)
-* Embed: Fix settings saving for OAuth users (c522489) 
-* Embed: Setting `data-css-override="false"` disables CSS completely (resolves #10) (3590185) 
-* Embed: Don't fail Comentario load on CSS load failure (resolves #12) (d499784) 
+* Embed: Fix settings saving for OAuth users (c522489)
+* Embed: Setting `data-css-override="false"` disables CSS completely (resolves #10) (3590185)
+* Embed: Don't fail Comentario load on CSS load failure (resolves #12) (d499784)
 * Embed: Fix `data-*` attributes not working (6453eb3)
 * Helm: drop `comentario.indexHtmlConfigMapName` config value
 * Chore: add `start` (watch) script for yarn (b8bb54c)
