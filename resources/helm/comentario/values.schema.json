@@ -271,6 +271,10 @@
                         }
                     }
                 },
+                "privateAvatars": {
+                    "description": "Allow fetching avatars from URLs resolving to private/loopback addresses",
+                    "type": "boolean"
+                },
                 "maxImportFileSize": {
                     "description": "Max. import file size, in bytes. NB: unlike the command-line flag, the config file only accepts a number, not a size such as '10MiB'",
                     "type": "integer",
@@ -291,6 +295,10 @@
                         },
                         "fullIPs": {
                             "description": "Log IP addresses in full",
+                            "type": "boolean"
+                        },
+                        "missingI18n": {
+                            "description": "Log IDs of missing translations",
                             "type": "boolean"
                         }
                     }

@@ -70,6 +70,7 @@ comentario:
   #instance:
   #  label: edge
   #  colour: amber  # One of red, amber, green, blue, purple, yellow
+  #privateAvatars: false
   #maxImportFileSize: 10000000  # In bytes: a size such as 10MiB only works as a CLI flag, not here
   #superuser: admin@example.com
   #log:
