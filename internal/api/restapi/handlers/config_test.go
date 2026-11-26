@@ -471,6 +471,7 @@ func TestConfigGet(t *testing.T) {
 			{"PrivacyPolicyURL     ", sc.PrivacyPolicyURL, "https://docs.example.com/en/legal/privacy/"},
 			{"DefaultLangID        ", sc.DefaultLangID, "en"},
 			{"InstanceLabel        ", sc.InstanceLabel, "Staging"},
+			{"InstanceTitlePrefix  ", sc.InstanceTitlePrefix, "[Staging]"},
 			{"InstanceColour       ", sc.InstanceColour, "amber"},
 			{"LiveUpdateEnabled    ", sc.LiveUpdateEnabled, true},
 			{"MaxImportFileSize    ", sc.MaxImportFileSize, uint64(4096)},

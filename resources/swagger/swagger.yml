@@ -1187,6 +1187,10 @@ definitions:
       instanceLabel:
         type: string
         description: Short label identifying this instance in the Admin UI. If not provided, no label is displayed
+      instanceTitlePrefix:
+        type: string
+        description: >
+          Prefix of page titles in the Admin UI, to be used verbatim. If not provided, page titles aren't prefixed
       instanceColour:
         type: string
         enum:

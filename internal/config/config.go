@@ -40,10 +40,26 @@ type Validatable interface {
 // MaxInstanceLabelLength is the maximum length of the instance label, in characters: it has to fit under the logo
 const MaxInstanceLabelLength = 16
 
+// MaxInstanceTitlePrefixLength is the maximum length of the instance title prefix, in characters
+const MaxInstanceTitlePrefixLength = 32
+
 // InstanceConfiguration stores the settings making this instance distinguishable in the Admin UI
 type InstanceConfiguration struct {
-	Label  string `long:"label"  yaml:"label,omitempty"  description:"Label identifying this instance" env:"LABEL"`
-	Colour string `long:"colour" yaml:"colour,omitempty" description:"Colour preset of this instance"  env:"COLOUR" choice:"red" choice:"amber" choice:"green" choice:"blue" choice:"purple" choice:"yellow"`
+	Label       string  `long:"label"        yaml:"label,omitempty"       description:"Label identifying this instance"   env:"LABEL"`
+	Colour      string  `long:"colour"       yaml:"colour,omitempty"      description:"Colour preset of this instance"    env:"COLOUR" choice:"red" choice:"amber" choice:"green" choice:"blue" choice:"purple" choice:"yellow"`
+	TitlePrefix *string `long:"title-prefix" yaml:"titlePrefix,omitempty" description:"Page title prefix in the Admin UI" env:"TITLE_PREFIX"`
+}
+
+// EffectiveTitlePrefix returns the prefix of page titles in the Admin UI: the configured title prefix, if any (which may
+// be empty to suppress the prefix), otherwise the label in square brackets, or an empty string if there's no label
+func (c *InstanceConfiguration) EffectiveTitlePrefix() string {
+	switch {
+	case c.TitlePrefix != nil:
+		return *c.TitlePrefix
+	case c.Label != "":
+		return "[" + c.Label + "]"
+	}
+	return ""
 }
 
 // Validate the configuration
@@ -51,6 +67,13 @@ func (c *InstanceConfiguration) Validate() error {
 	c.Label = strings.TrimSpace(c.Label)
 	if n := utf8.RuneCountInString(c.Label); n > MaxInstanceLabelLength {
 		return fmt.Errorf("instance label %q is too long: %d characters, the maximum is %d", c.Label, n, MaxInstanceLabelLength)
+	}
+	if c.TitlePrefix != nil {
+		tp := strings.TrimSpace(*c.TitlePrefix)
+		if n := utf8.RuneCountInString(tp); n > MaxInstanceTitlePrefixLength {
+			return fmt.Errorf("instance title prefix %q is too long: %d characters, the maximum is %d", tp, n, MaxInstanceTitlePrefixLength)
+		}
+		c.TitlePrefix = &tp
 	}
 
 	// Unlike the command line, a YAML config file bypasses the "choice" validation

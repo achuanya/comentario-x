@@ -170,6 +170,7 @@ func ConfigGet(params api_general.ConfigGetParams) middleware.Responder {
 				HomeContentURL:        strfmt.URI(config.ServerConfig.HomeContentURL),
 				InstanceColour:        config.ServerConfig.Instance.Colour,
 				InstanceLabel:         config.ServerConfig.Instance.Label,
+				InstanceTitlePrefix:   config.ServerConfig.Instance.EffectiveTitlePrefix(),
 				LiveUpdateEnabled:     svc.Services.WebSocketsService().Active(),
 				MaxImportFileSize:     uint64(config.ServerConfig.MaxImportFileSize),
 				PageViewStatsEnabled:  !config.ServerConfig.Stats.DisablePageViews,

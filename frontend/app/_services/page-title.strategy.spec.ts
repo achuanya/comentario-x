@@ -51,12 +51,17 @@ describe('PageTitleStrategy', () => {
             }));
 
     [
-        {url: '/login', want: '[edge] Log in - Comentario'},
-        {url: '/none',  want: '[edge] Comentario'},
+        {url: '/login', prefix: '[edge]', want: '[edge] Log in - Comentario'},
+        {url: '/none',  prefix: '[edge]', want: '[edge] Comentario'},
+        {url: '/login', prefix: '🧪 QA ·', want: '🧪 QA · Log in - Comentario'},
+        {url: '/login', prefix: '',       want: 'Log in - Comentario'},
     ]
         .forEach(test =>
-            it(`prefixes title for ${test.url} with the instance label`, async () => {
-                TestBed.inject(ConfigService).staticConfig.instanceLabel = 'edge';
+            it(`prefixes title for ${test.url} with "${test.prefix}"`, async () => {
+                // The label alone has no effect: the backend works it into the prefix
+                const cfg = TestBed.inject(ConfigService).staticConfig;
+                cfg.instanceLabel       = 'ignored';
+                cfg.instanceTitlePrefix = test.prefix;
                 await router.navigateByUrl(test.url);
                 expect(title.getTitle()).toBe(test.want);
             }));

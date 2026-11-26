@@ -5,11 +5,13 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/jessevdk/go-flags"
 	"gitlab.com/comentario/comentario/internal/util"
+	"gopkg.in/yaml.v3"
 )
 
 func mustParseURL(s string) *url.URL {
@@ -166,32 +168,146 @@ func Test_configureMailer(t *testing.T) {
 
 func TestInstanceConfiguration_Validate(t *testing.T) {
 	tests := []struct {
-		name      string
-		label     string
-		colour    string
-		wantLabel string
-		wantErr   bool
+		name            string
+		label           string
+		colour          string
+		titlePrefix     *string
+		wantLabel       string
+		wantTitlePrefix *string
+		wantErr         bool
 	}{
 		{name: "nothing set"},
-		{name: "label and colour       ", label: "edge", colour: "amber", wantLabel: "edge"},
-		{name: "label gets trimmed     ", label: "  edge ", wantLabel: "edge"},
-		{name: "label of max length    ", label: "0123456789abcdef", wantLabel: "0123456789abcdef"},
-		{name: "length is in characters", label: "ГГГГГГГГГГГГГГГГ", wantLabel: "ГГГГГГГГГГГГГГГГ"},
-		{name: "label too long         ", label: "0123456789abcdefg", wantErr: true},
-		{name: "unknown colour         ", colour: "mauve", wantErr: true},
+		{name: "label and colour              ", label: "edge", colour: "amber", wantLabel: "edge"},
+		{name: "label gets trimmed            ", label: "  edge ", wantLabel: "edge"},
+		{name: "label of max length           ", label: "0123456789abcdef", wantLabel: "0123456789abcdef"},
+		{name: "length is in characters       ", label: "ГГГГГГГГГГГГГГГГ", wantLabel: "ГГГГГГГГГГГГГГГГ"},
+		{name: "label too long                ", label: "0123456789abcdefg", wantErr: true},
+		{name: "unknown colour                ", colour: "mauve", wantErr: true},
+		{name: "empty title prefix stays set  ", titlePrefix: new(""), wantTitlePrefix: new("")},
+		{name: "title prefix gets trimmed     ", titlePrefix: new("  STAGING · "), wantTitlePrefix: new("STAGING ·")},
+		{name: "blank title prefix gets empty ", titlePrefix: new("   "), wantTitlePrefix: new("")},
+		{name: "title prefix of max length    ", titlePrefix: new(strings.Repeat("Г", 32)), wantTitlePrefix: new(strings.Repeat("Г", 32))},
+		{name: "title prefix too long         ", titlePrefix: new(strings.Repeat("Г", 33)), wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := InstanceConfiguration{Label: tt.label, Colour: tt.colour}
+			c := InstanceConfiguration{Label: tt.label, Colour: tt.colour, TitlePrefix: tt.titlePrefix}
 			err := c.Validate()
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Validate() error = %v, wantErr %v", err, tt.wantErr)
 			}
-			if !tt.wantErr && c.Label != tt.wantLabel {
+			if tt.wantErr {
+				return
+			}
+			if c.Label != tt.wantLabel {
 				t.Errorf("Validate() Label = %q, want %q", c.Label, tt.wantLabel)
+			}
+			if !reflect.DeepEqual(c.TitlePrefix, tt.wantTitlePrefix) {
+				t.Errorf("Validate() TitlePrefix = %s, want %s", strPtr(c.TitlePrefix), strPtr(tt.wantTitlePrefix))
 			}
 		})
 	}
+}
+
+func TestInstanceConfiguration_EffectiveTitlePrefix(t *testing.T) {
+	tests := []struct {
+		name        string
+		label       string
+		titlePrefix *string
+		want        string
+	}{
+		{name: "nothing set                ", want: ""},
+		{name: "label only                 ", label: "edge", want: "[edge]"},
+		{name: "title prefix only          ", titlePrefix: new("STAGING"), want: "STAGING"},
+		{name: "title prefix overrides     ", label: "edge", titlePrefix: new("🧪 edge"), want: "🧪 edge"},
+		{name: "empty title prefix removes ", label: "edge", titlePrefix: new(""), want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := InstanceConfiguration{Label: tt.label, TitlePrefix: tt.titlePrefix}
+			if got := c.EffectiveTitlePrefix(); got != tt.want {
+				t.Errorf("EffectiveTitlePrefix() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestInstanceConfiguration_TitlePrefixSources verifies every configuration source tells an unset title prefix from an
+// empty one
+func TestInstanceConfiguration_TitlePrefixSources(t *testing.T) {
+	t.Run("command line and environment", func(t *testing.T) {
+		tests := []struct {
+			name string
+			args []string
+			env  *string
+			want *string
+		}{
+			{name: "unset         "},
+			{name: "empty option  ", args: []string{"--title-prefix="}, want: new("")},
+			{name: "option        ", args: []string{"--title-prefix=STAGING"}, want: new("STAGING")},
+			{name: "empty env var ", env: new(""), want: new("")},
+			{name: "env var       ", env: new("STAGING"), want: new("STAGING")},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				if tt.env != nil {
+					t.Setenv("TITLE_PREFIX", *tt.env)
+				} else {
+					// Make sure the variable isn't inherited from the environment
+					t.Setenv("TITLE_PREFIX", "")
+					_ = os.Unsetenv("TITLE_PREFIX")
+				}
+				var c InstanceConfiguration
+				if _, err := flags.NewParser(&c, flags.None).ParseArgs(tt.args); err != nil {
+					t.Fatalf("ParseArgs() error = %v", err)
+				}
+				if !reflect.DeepEqual(c.TitlePrefix, tt.want) {
+					t.Errorf("TitlePrefix = %s, want %s", strPtr(c.TitlePrefix), strPtr(tt.want))
+				}
+			})
+		}
+	})
+
+	t.Run("YAML", func(t *testing.T) {
+		tests := []struct {
+			name string
+			yaml string
+			want *string
+		}{
+			{name: "absent  ", yaml: "label: edge"},
+			{name: "null    ", yaml: "titlePrefix:"},
+			{name: "empty   ", yaml: `titlePrefix: ""`, want: new("")},
+			{name: "non-empty", yaml: "titlePrefix: STAGING", want: new("STAGING")},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				var c InstanceConfiguration
+				if err := yaml.Unmarshal([]byte(tt.yaml), &c); err != nil {
+					t.Fatalf("Unmarshal() error = %v", err)
+				}
+				if !reflect.DeepEqual(c.TitlePrefix, tt.want) {
+					t.Errorf("TitlePrefix = %s, want %s", strPtr(c.TitlePrefix), strPtr(tt.want))
+				}
+
+				// Writing the config out (--config-write-to) keeps an empty prefix, which isn't the same as no prefix
+				out, err := yaml.Marshal(&c)
+				if err != nil {
+					t.Fatalf("Marshal() error = %v", err)
+				}
+				if got := strings.Contains(string(out), "titlePrefix"); got != (tt.want != nil) {
+					t.Errorf("Marshal() = %q, titlePrefix present = %v, want %v", out, got, tt.want != nil)
+				}
+			})
+		}
+	})
+}
+
+// strPtr renders a string pointer for test messages
+func strPtr(s *string) string {
+	if s == nil {
+		return "<nil>"
+	}
+	return fmt.Sprintf("%q", *s)
 }
 
 func TestServerConfiguration_validateListener(t *testing.T) {
