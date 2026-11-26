@@ -3,7 +3,6 @@ import eslint from '@eslint/js';
 import tsESLint from 'typescript-eslint';
 import angular from 'angular-eslint';
 import pluginCypress from 'eslint-plugin-cypress';
-import pluginImport from 'eslint-plugin-import';
 import pluginNoOnlyTests from 'eslint-plugin-no-only-tests';
 
 export default tsESLint.config(
@@ -17,16 +16,12 @@ export default tsESLint.config(
         ],
     },
 
-    // Everything Typescript. eslint-plugin-import is only worth cherry-picking from: its recommended set is mostly
-    // no-unresolved, which needs a resolver TS already makes redundant, and import/order churns every import block
-    // for no benefit
+    // Everything Typescript. A separate `import type` from a module is fine: merging it into the value import would
+    // only blur what's type-only
     {
         files: ['frontend/**/*.ts', 'embed/**/*.ts', 'shared/**/*.ts', 'cypress/**/*.ts'],
-        plugins: {
-            'import': pluginImport,
-        },
         rules: {
-            'import/no-duplicates': 'error',
+            'no-duplicate-imports': ['error', {allowSeparateTypeImports: true}],
         },
     },
 
