@@ -11,8 +11,8 @@
             <!-- Logo -->
             <div class="cc-logo">
                 <a [routerLink]="Paths.home" role="button">
-                    <img ngSrc="images/logo.svg" width="192" height="48" class="cc-logo-expanded" alt="Comentario">
-                    <img ngSrc="images/icon.svg" width="32" height="32" class="cc-logo-collapsed" alt="Comentario">
+                    <img [ngSrc]="logo.url" width="192" height="48" class="cc-logo-expanded app-logo" [alt]="logo.alt">
+                    <img [ngSrc]="logo.iconUrl" width="32" height="32" class="cc-logo-collapsed app-logo" [alt]="logo.alt">
                     <app-instance-badge class="cc-hide-collapsed"/>
                 </a>
             </div>

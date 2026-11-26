@@ -59,4 +59,7 @@ export class NavbarComponent {
 
     /** UI plugs destined for the navbar. */
     readonly plugs = inject(PluginService).uiPlugsForLocation('navbar.menu');
+
+    /** Logo to show: the host's own, or its replacement supplied by a plugin. */
+    readonly logo = inject(PluginService).logo();
 }

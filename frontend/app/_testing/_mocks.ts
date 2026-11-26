@@ -142,6 +142,7 @@ export const provideMockPluginService = () => mockProvider(PluginService, {
     pluginConfig:       () => undefined,
     pluginAvailable:    () => of(false),
     uiPlugsForLocation: () => undefined,
+    logo:               () => PluginService.DefaultLogo,
 });
 
 export const provideMockPluginMessageService = () => mockProvider(PluginMessageService);

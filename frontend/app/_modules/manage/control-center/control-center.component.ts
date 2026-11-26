@@ -53,6 +53,9 @@ export class ControlCenterComponent {
 
     readonly pendingCommentCount = inject(CommentService).countPending;
 
+    /** Logo to show: the host's own, or its replacement supplied by a plugin. */
+    readonly logo = this.pluginSvc.logo();
+
     /** UI plugs listed in the sidebar, per section. */
     readonly plugs = {
         main:    this.pluginSvc.uiPlugsForLocation('sidebar.main'),

@@ -20,6 +20,16 @@ export interface UIPlug {
     path: string;
 }
 
+/** Logo shown in the UI: the host's own, or its replacement supplied by a plugin. */
+export interface UILogo {
+    /** URL of the full logo. */
+    url: string;
+    /** URL of the square icon shown in the collapsed sidebar. */
+    iconUrl: string;
+    /** Alt text of the images. */
+    alt: string;
+}
+
 /**
  * Context passed to plugs in domain-bound locations. Each field is set as a property on the plug's element.
  * NB: Unstable API.

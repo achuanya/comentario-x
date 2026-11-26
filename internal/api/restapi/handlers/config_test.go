@@ -447,8 +447,11 @@ func TestConfigGet(t *testing.T) {
 			mockServiceManager: &mockServiceManager{i18n: &mockConfigI18nService{userLang: "en"}},
 			captcha:            &mockCaptchaService{info: captcha},
 			dynConfig:          &mockConfigDynConfigService{all: data.DynConfigMap{data.ConfigKeyOperationNewOwnerEnabled: {Value: "true"}}},
-			plugins:            &mockPluginManager{cfgs: map[string]*plugin.Config{"acme": {Version: "1.0", Path: "acme"}}},
-			ws:                 &mockWebSocketsService{active: true},
+			plugins: &mockPluginManager{cfgs: map[string]*plugin.Config{
+				"acme":  {Version: "1.0", Path: "acme"},
+				"brand": {Version: "2.0", Path: "brand", UILogo: &plugin.UILogo{URL: "logo.svg"}},
+			}},
+			ws: &mockWebSocketsService{active: true},
 		})
 		r, ok := ConfigGet(api_general.ConfigGetParams{HTTPRequest: httptest.NewRequest("GET", "/", nil)}).(*api_general.ConfigGetOK)
 		if !ok {
@@ -515,8 +518,16 @@ func TestConfigGet(t *testing.T) {
 		}
 
 		// Plugin config
-		if ps := r.Payload.PluginConfig.Plugins; len(ps) != 1 || ps[0].ID != "acme" || ps[0].Path != "acme" {
-			t.Errorf("PluginConfig.Plugins = %v, want the acme plugin only", ps)
+		var ids []string
+		for _, p := range r.Payload.PluginConfig.Plugins {
+			ids = append(ids, p.ID)
+		}
+		slices.Sort(ids)
+		if want := []string{"acme", "brand"}; !reflect.DeepEqual(ids, want) {
+			t.Errorf("PluginConfig.Plugins IDs = %v, want %v", ids, want)
+		}
+		if l, want := r.Payload.PluginConfig.Logo, (&models.PluginUILogo{URL: "brand/logo.svg"}); !reflect.DeepEqual(l, want) {
+			t.Errorf("PluginConfig.Logo = %+v, want %+v", l, want)
 		}
 	})
 }
@@ -650,6 +661,28 @@ func Test_pluginConfigToDTO(t *testing.T) {
 
 // Test_pluginResourceLang verifies which UI bundle a plugin is served in: the user's language when the plugin has one
 // for it, and the default UI language otherwise -- including when the plugin localises its UI not at all
+func Test_pluginLogoToDTO(t *testing.T) {
+	setupServices(t, &mockServiceManager{i18n: &mockConfigI18nService{}})
+	tests := []struct {
+		name string
+		logo *plugin.UILogo
+		want *models.PluginUILogo
+	}{
+		{"no logo      ", nil, nil},
+		{"URL only     ", &plugin.UILogo{URL: "logo.svg"}, &models.PluginUILogo{URL: "acme/logo.svg"}},
+		{"URL, icon    ", &plugin.UILogo{URL: "img/logo.svg", IconURL: "img/icon.svg"}, &models.PluginUILogo{URL: "acme/img/logo.svg", IconURL: "acme/img/icon.svg"}},
+		{"URL, alt text", &plugin.UILogo{URL: "logo.png", Alt: intf.NewMsg("logoAlt")}, &models.PluginUILogo{URL: "acme/logo.png", Alt: "de:acme:logoAlt"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := pluginLogoToDTO("acme", &plugin.Config{Version: "1.0", Path: "acme", UILogo: tt.logo}, "de")
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("pluginLogoToDTO() = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
 func Test_pluginResourceLang(t *testing.T) {
 	localised := &plugin.Config{UIResources: []plugin.UIResource{
 		{Type: "script", URL: "p/en/main-1.js", Language: "en"},

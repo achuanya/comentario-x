@@ -1,7 +1,8 @@
 <nav id="app-navbar" class="navbar navbar-expand navbar-light flex-wrap flex-md-nowrap">
     <!-- Logo -->
     <div class="nav-row">
-        <a [routerLink]="Paths.home" id="navbar-logo"><img ngSrc="images/logo.svg" priority width="192" height="48" alt="Comentario Logo">
+        <a [routerLink]="Paths.home" id="navbar-logo">
+            <img [ngSrc]="logo.url" priority width="192" height="48" class="app-logo" [alt]="logo.alt">
             <app-instance-badge/>
         </a>
     </div>

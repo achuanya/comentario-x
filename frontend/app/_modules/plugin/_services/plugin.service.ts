@@ -8,7 +8,7 @@ import { PluginPlugComponent } from '../plugin-plug/plugin-plug.component';
 import { ConfigService } from '../../../_services/config.service';
 import { PluginRouteData } from '../../../_models/models';
 import { PluginConfig, PluginUIIcon, PluginUIPlugConfig } from '../../../../generated-api';
-import { UIPlug } from '../_models/plugs';
+import { UILogo, UIPlug } from '../_models/plugs';
 import { PluginMessageService } from './plugin-message.service';
 import { Utils } from '../../../_utils/utils';
 
@@ -34,6 +34,9 @@ type PluginPageKind = 'controlCenter' | 'domain' | 'user' | 'standalone';
 
 @Service()
 export class PluginService {
+
+    /** The host's own logo, shown unless a plugin replaces it. */
+    static readonly DefaultLogo: UILogo = {url: 'images/logo.svg', iconUrl: 'images/icon.svg', alt: 'Comentario'};
 
     private readonly doc       = inject<Document>(DOCUMENT);
     private readonly router    = inject(Router);
@@ -104,6 +107,24 @@ export class PluginService {
                         };
                     }) ??
                 []);
+    }
+
+    /**
+     * Return the logo to show in the UI: the replacement supplied by a plugin, with the URLs resolved against the base
+     * URL, or the host's own if no plugin replaces it. What the plugin leaves out is the host's own as well.
+     */
+    logo(): UILogo {
+        // Since this method is invoked AFTER the app is initialised, it's safe to refer to the configs here
+        const logo = this.configSvc.pluginConfig.logo;
+        if (!logo) {
+            return PluginService.DefaultLogo;
+        }
+        const baseUrl = this.configSvc.staticConfig.baseUrl;
+        return {
+            url:     Location.joinWithSlash(baseUrl, logo.url),
+            iconUrl: logo.iconUrl ? Location.joinWithSlash(baseUrl, logo.iconUrl) : PluginService.DefaultLogo.iconUrl,
+            alt:     logo.alt || PluginService.DefaultLogo.alt,
+        };
     }
 
     /**

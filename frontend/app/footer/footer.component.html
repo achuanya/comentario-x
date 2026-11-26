@@ -4,7 +4,7 @@
         <div class="col-md">
             <!-- Logo -->
             <div class="mb-3">
-                <a [routerLink]="Paths.home"><img ngSrc="images/logo.svg" priority width="200" height="50" alt="Comentario"></a>
+                <a [routerLink]="Paths.home"><img [ngSrc]="logo.url" priority width="200" height="50" class="app-logo" [alt]="logo.alt"></a>
             </div>
             <!-- Links -->
             <div class="my-3 d-flex align-items-start">

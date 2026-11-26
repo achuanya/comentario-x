@@ -492,6 +492,28 @@ func (pm *pluginManager) findByPath(requestPath, prefix string) *pluginEntry {
 	return nil
 }
 
+// addEntry adds the given plugin entry, loaded from the given library, to the loaded ones, making sure it doesn't clash
+// with any of them
+func (pm *pluginManager) addEntry(pe *pluginEntry, filename string) error {
+	// Make sure the ID is unique
+	if _, ok := pm.plugs[pe.id]; ok {
+		return fmt.Errorf("duplicate plugin ID %q returned by library %q", pe.id, filename)
+	}
+
+	// Make sure no other plugin replaces the logo already
+	if pe.c.UILogo != nil {
+		for _, other := range pm.plugs {
+			if other.c.UILogo != nil {
+				return fmt.Errorf("plugins %q and %q (library %q) both replace the logo", other.id, pe.id, filename)
+			}
+		}
+	}
+
+	// Succeeded
+	pm.plugs[pe.id] = pe
+	return nil
+}
+
 // handleTxCommitted notifies the plugins that a database transaction has been committed, passing them the events
 // fired within it
 func (pm *pluginManager) handleTxCommitted(events []any) {
@@ -520,6 +542,17 @@ func (pm *pluginManager) initPlugin(p cplugin.ComentarioPlugin, secrets intf.Dec
 
 	// Correct the path by removing any leading and trailing slash
 	cfg.Path = strings.Trim(cfg.Path, "/")
+
+	// Validate the logo, if any, working on a copy so that the plugin's own isn't touched
+	if cfg.UILogo != nil {
+		logo := *cfg.UILogo
+		logo.URL = strings.TrimLeft(strings.TrimSpace(logo.URL), "/")
+		logo.IconURL = strings.TrimLeft(strings.TrimSpace(logo.IconURL), "/")
+		if logo.URL == "" {
+			return nil, errors.New("plugin config provides a logo without a URL")
+		}
+		cfg.UILogo = &logo
+	}
 	return &cfg, nil
 }
 
@@ -612,15 +645,12 @@ func (pm *pluginManager) scanDir(dir string) (int, error) {
 			continue
 		}
 
-		// Make sure the ID is unique
-		if _, ok := pm.plugs[pe.id]; ok {
-			return 0, fmt.Errorf("duplicate plugin ID %q returned by library %q", pe.id, fullPath)
-		}
-
 		// Store the implementation
+		if err := pm.addEntry(pe, fullPath); err != nil {
+			return 0, err
+		}
 		cnt++
 		logger.Infof("Loaded plugin library %q (ID=%s, servePath=%q)", fullPath, pe.id, pe.c.Path)
-		pm.plugs[pe.id] = pe
 	}
 
 	// Succeeded

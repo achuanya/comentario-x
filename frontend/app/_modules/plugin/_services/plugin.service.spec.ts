@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { PluginService } from './plugin.service';
 import { provideMockConfigService, provideMockPluginMessageService } from '../../../_testing/_mocks';
 import { ConfigService } from '../../../_services/config.service';
-import { PluginConfig } from '../../../../generated-api';
+import { InstancePluginConfig, PluginConfig } from '../../../../generated-api';
 
 describe('PluginService', () => {
 
@@ -24,6 +24,35 @@ describe('PluginService', () => {
 
     it('is created', () => {
         expect(service).toBeTruthy();
+    });
+
+    describe('logo()', () => {
+
+        /** Make the config service serve the given logo, at the given base URL. */
+        const withLogo = (logo: InstancePluginConfig['logo'], baseUrl = 'https://comments.example.com/') => {
+            const cfg = TestBed.inject(ConfigService) as any;
+            cfg.pluginConfig = {plugins: [], logo};
+            cfg.staticConfig = {...cfg.staticConfig, baseUrl};
+        };
+
+        it('returns the host\'s own logo when no plugin replaces it', () => {
+            withLogo(undefined);
+            expect(service.logo()).toEqual({url: 'images/logo.svg', iconUrl: 'images/icon.svg', alt: 'Comentario'});
+        });
+
+        it('resolves the URLs against the base URL', () => {
+            withLogo({url: 'acme/logo.svg', iconUrl: 'acme/icon.svg', alt: 'Acme'});
+            expect(service.logo()).toEqual({
+                url:     'https://comments.example.com/acme/logo.svg',
+                iconUrl: 'https://comments.example.com/acme/icon.svg',
+                alt:     'Acme',
+            });
+        });
+
+        it('keeps the host icon and alt text when the plugin supplies none', () => {
+            withLogo({url: 'acme/logo.svg'}, 'https://comments.example.com');
+            expect(service.logo()).toEqual({url: 'https://comments.example.com/acme/logo.svg', iconUrl: 'images/icon.svg', alt: 'Comentario'});
+        });
     });
 
     describe('controlCenterRoutes()', () => {

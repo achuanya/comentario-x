@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"maps"
+	"path"
 	"slices"
 	"sort"
 	"strings"
@@ -146,16 +147,21 @@ func ConfigGet(params api_general.ConfigGetParams) middleware.Responder {
 
 	// Convert plugin config into DTOs
 	var pluginCfgs []*models.PluginConfig
+	var logo *models.PluginUILogo
 	lang := i18n.GuessFrontendUserLanguage(params.HTTPRequest)
 	for id, cfg := range svc.Services.PluginManager().PluginConfigs() {
 		pluginCfgs = append(pluginCfgs, pluginConfigToDTO(id, cfg, lang))
+		// At most one plugin replaces the logo, which the plugin manager makes sure of
+		if l := pluginLogoToDTO(id, cfg, lang); l != nil {
+			logo = l
+		}
 	}
 
 	// Succeeded
 	return api_general.NewConfigGetOK().
 		WithPayload(&models.InstanceConfig{
 			DynamicConfig: dynConfig.ToDTO(),
-			PluginConfig:  &models.InstancePluginConfig{Plugins: pluginCfgs},
+			PluginConfig:  &models.InstancePluginConfig{Plugins: pluginCfgs, Logo: logo},
 			StaticConfig: &models.InstanceStaticConfig{
 				BaseDocsURL:           config.ServerConfig.BaseDocsURL,
 				BaseURL:               config.ServerConfig.ParsedBaseURL().String(),
@@ -264,6 +270,24 @@ func pluginConfigToDTO(id string, cfg *plugin.Config, lang string) *models.Plugi
 		UIPlugs:     plugs,
 		UIResources: resources,
 	}
+}
+
+// pluginLogoToDTO converts the logo replacement of the given plugin, if any, into a DTO model, in the given user
+// interface language. The URLs are made relative to the base URL, so that the frontend treats them as it does the URLs
+// of the plugin's UI resources. Returns nil if the plugin doesn't replace the logo
+func pluginLogoToDTO(id string, cfg *plugin.Config, lang string) *models.PluginUILogo {
+	l := cfg.UILogo
+	if l == nil {
+		return nil
+	}
+	res := &models.PluginUILogo{
+		URL: path.Join(cfg.Path, l.URL),
+		Alt: svc.Services.I18nService().TranslatePluginMsg(lang, id, l.Alt),
+	}
+	if l.IconURL != "" {
+		res.IconURL = path.Join(cfg.Path, l.IconURL)
+	}
+	return res
 }
 
 // pluginResourceLang returns the language the given plugin's UI resources are to be served in for a user with the

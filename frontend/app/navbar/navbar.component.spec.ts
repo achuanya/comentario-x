@@ -8,7 +8,7 @@ import { NoticeService } from '../_services/notice.service';
 import { Notice, NoticeSeverity } from '../_models/notice';
 import { Principal } from '../../generated-api';
 import { PluginService } from '../_modules/plugin/_services/plugin.service';
-import { UIPlug } from '../_modules/plugin/_models/plugs';
+import { UILogo, UIPlug } from '../_modules/plugin/_models/plugs';
 
 describe('NavbarComponent', () => {
     let component: NavbarComponent;
@@ -25,12 +25,15 @@ describe('NavbarComponent', () => {
         path,
     }));
 
+    /** Logo the plugin service serves. */
+    const logo: UILogo = {url: 'https://comments.example.com/acme/logo.svg', iconUrl: 'https://comments.example.com/acme/icon.svg', alt: 'Acme'};
+
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [NavbarComponent],
             providers: [
                 provideMockDocsService(),
-                mockProvider(PluginService, {uiPlugsForLocation: (location: string) => location === 'navbar.menu' ? plugs : undefined}),
+                mockProvider(PluginService, {uiPlugsForLocation: (location: string) => location === 'navbar.menu' ? plugs : undefined, logo: () => logo}),
                 provideMockPrincipalService(),
                 provideMockNoticeService(),
                 provideMockConfiguration(),
@@ -49,6 +52,13 @@ describe('NavbarComponent', () => {
 
     it('is created', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('shows the logo the plugin service serves', () => {
+        const img = (selector: string): HTMLImageElement => fixture.nativeElement.querySelector(selector);
+        expect(img('#navbar-logo img').getAttribute('src')).toBe(logo.url);
+        expect(img('#navbar-logo img').alt).toBe('Acme');
+        expect(img('#navbar-logo img').classList).toContain('app-logo');
     });
 
     it('links each plug to its page, whatever the number of segments in its path', () => {

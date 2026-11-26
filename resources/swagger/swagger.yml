@@ -1129,6 +1129,9 @@ definitions:
         items:
           $ref: "#/definitions/pluginConfig"
         description: Configured plugins data
+      logo:
+        $ref: "#/definitions/pluginUILogo"
+        description: Logo replacement supplied by a plugin, if any
 
   instanceStaticConfig:
     description: Static instance configuration
@@ -1571,6 +1574,24 @@ definitions:
         items:
           $ref: "#/definitions/pluginUIPlugConfig"
         description: Configuration of the plugin's UI plugs
+
+  pluginUILogo:
+    description: Replacement of the Comentario logo supplied by a plugin
+    type: object
+    readOnly: true
+    required:
+      - url
+    properties:
+      url:
+        type: string
+        description: URL of the full logo, relative to the base URL
+        x-isnullable: false
+      iconUrl:
+        type: string
+        description: Optional URL of the square icon shown in the collapsed sidebar, relative to the base URL
+      alt:
+        type: string
+        description: Optional alt text of the images, translated in the user's language
 
   pluginUIResourceConfig:
     description: Configuration of a plugin UI resource

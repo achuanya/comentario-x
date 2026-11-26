@@ -38,6 +38,9 @@ export class FooterComponent {
     /** UI plugs destined for the footer. */
     readonly plugs = inject(PluginService).uiPlugsForLocation('footer.menu');
 
+    /** Logo to show: the host's own, or its replacement supplied by a plugin. */
+    readonly logo = inject(PluginService).logo();
+
     // Icons
     readonly faGitlab   = faGitlab;
     readonly faLinkedin = faLinkedin;

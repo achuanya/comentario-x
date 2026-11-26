@@ -133,6 +133,17 @@ type UIPlug struct {
 	Path         string         // Optional path the plug's component will be available at. Only required for "standalone" components available on a path
 }
 
+// UILogo replaces the host's logo in the Administration UI (the navbar, the footer and the Control Center sidebar). The
+// URLs are relative to "<base_path>/<plugin_path>", which means they're served by the plugin's StaticHandler. Each
+// image is scaled to fit the host's logo box, keeping its aspect ratio: 4:1 for the logo, square for the icon. At most
+// one plugin may replace the logo: loading a second one that does is an error
+// Warning: Unstable API
+type UILogo struct {
+	URL     string    // URL of the full logo (the navbar, the footer, the expanded sidebar). Mandatory
+	IconURL string    // Optional URL of the square icon shown in the collapsed sidebar; empty keeps the host's own icon
+	Alt     *intf.Msg // Optional alt text of the images, which the host translates in the user's language. nil means the host's default
+}
+
 // MessageEntry combines a message file path and content
 type MessageEntry struct {
 	Path    string // Message file path, which provides language specification
@@ -146,6 +157,7 @@ type Config struct {
 	Path          string         // Path the plugin's handlers are invoked on
 	UIResources   []UIResource   // UI resources to be loaded for the plugin
 	UIPlugs       []UIPlug       // UI plugs
+	UILogo        *UILogo        // Optional replacement of the host's logo; nil keeps the host's own
 	Messages      []MessageEntry // Plugin messages
 	XSRFSafePaths []string       // API endpoint path prefixes to exclude from the XSRF (cross-origin) check, relative to plugin API root (may contain leading "/"). Only relevant for endpoints that must accept cross-origin calls with methods other than GET/HEAD/OPTIONS
 }

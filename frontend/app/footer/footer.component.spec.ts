@@ -10,7 +10,7 @@ import {
     provideMockVersionService,
 } from '../_testing/_mocks';
 import { PluginService } from '../_modules/plugin/_services/plugin.service';
-import { UIPlug } from '../_modules/plugin/_models/plugs';
+import { UILogo, UIPlug } from '../_modules/plugin/_models/plugs';
 
 describe('FooterComponent', () => {
 
@@ -29,13 +29,16 @@ describe('FooterComponent', () => {
         path,
     }));
 
+    /** Logo the plugin service serves. */
+    const logo: UILogo = {url: 'https://comments.example.com/acme/logo.svg', iconUrl: 'https://comments.example.com/acme/icon.svg', alt: 'Acme'};
+
     beforeEach(async () => {
         current = signal(undefined);
         await TestBed.configureTestingModule({
             imports: [FooterComponent],
             providers: [
                 provideMockDocsService(),
-                mockProvider(PluginService, {uiPlugsForLocation: (location: string) => location === 'footer.menu' ? plugs : undefined}),
+                mockProvider(PluginService, {uiPlugsForLocation: (location: string) => location === 'footer.menu' ? plugs : undefined, logo: () => logo}),
                 provideMockPrincipalService(),
                 provideMockConfigService(),
                 provideMockVersionService({current}),
@@ -51,6 +54,13 @@ describe('FooterComponent', () => {
 
     it('is created', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('shows the logo the plugin service serves', () => {
+        const img = (selector: string): HTMLImageElement => fixture.nativeElement.querySelector(selector);
+        expect(img('footer img').getAttribute('src')).toBe(logo.url);
+        expect(img('footer img').alt).toBe('Acme');
+        expect(img('footer img').classList).toContain('app-logo');
     });
 
     it('links each plug to its page, whatever the number of segments in its path', () => {

@@ -386,6 +386,11 @@ dl.detail-table.dt-50 {
     }
 }
 
+// Logo, which is scaled to fit its box whatever its aspect ratio, as one supplied by a plugin may have any
+.app-logo {
+    object-fit: contain;
+}
+
 // Home
 #front-page {
     &.authenticated .hide-authenticated {

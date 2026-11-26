@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { ControlCenterComponent } from './control-center.component';
 import { mockProvider, provideMockApiGeneralService, provideMockAuthService, provideMockCommentService, provideMockConfigService, provideMockConfiguration, provideMockDomainSelectorService } from '../../../_testing/_mocks';
 import { PluginService } from '../../plugin/_services/plugin.service';
-import { UIPlug } from '../../plugin/_models/plugs';
+import { UILogo, UIPlug } from '../../plugin/_models/plugs';
 
 describe('ControlCenterComponent', () => {
 
@@ -31,6 +31,9 @@ describe('ControlCenterComponent', () => {
         ],
     };
 
+    /** Logo the plugin service serves. */
+    const logo: UILogo = {url: 'https://comments.example.com/acme/logo.svg', iconUrl: 'https://comments.example.com/acme/icon.svg', alt: 'Acme'};
+
     beforeEach(async () => {
         await TestBed.configureTestingModule({
             imports: [ControlCenterComponent],
@@ -42,7 +45,7 @@ describe('ControlCenterComponent', () => {
                 provideMockDomainSelectorService(),
                 provideMockAuthService(),
                 provideMockCommentService(),
-                mockProvider(PluginService, {uiPlugsForLocation: (location: string) => plugs[location]}),
+                mockProvider(PluginService, {uiPlugsForLocation: (location: string) => plugs[location], logo: () => logo}),
             ],
         })
             .compileComponents();
@@ -54,6 +57,16 @@ describe('ControlCenterComponent', () => {
 
     it('is created', () => {
         expect(component).toBeTruthy();
+    });
+
+    it('shows the logo the plugin service serves', () => {
+        const img = (selector: string): HTMLImageElement => fixture.nativeElement.querySelector(selector);
+        expect(img('.cc-logo-expanded').getAttribute('src')).toBe(logo.url);
+        expect(img('.cc-logo-expanded').alt).toBe('Acme');
+        expect(img('.cc-logo-expanded').classList).toContain('app-logo');
+        expect(img('.cc-logo-collapsed').getAttribute('src')).toBe(logo.iconUrl);
+        expect(img('.cc-logo-collapsed').alt).toBe('Acme');
+        expect(img('.cc-logo-collapsed').classList).toContain('app-logo');
     });
 
     describe('sidebar plugs', () => {
