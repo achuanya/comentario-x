@@ -9,7 +9,7 @@
         "build": "yarn workspaces foreach --topological-dev -W run build",
         "build:prod": "yarn workspaces foreach --topological-dev -W run build:prod",
         "cy": "cypress open --e2e --browser chrome",
-        "cy:ci": "cypress run --config video=false",
+        "cy:ci": "cypress run --config video=false --browser chrome",
         "generate": "yarn workspace comentario-frontend run generate",
         "lint": "eslint",
         "ng": "yarn workspace comentario-frontend run ng",
