@@ -427,7 +427,7 @@ context('Domain Edit page', () => {
                                 'GitHub',
                                 'GitLab',
                                 'Google',
-                                'Twitter',
+                                'X (Twitter)',
                             ],
                         ],
                         ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],

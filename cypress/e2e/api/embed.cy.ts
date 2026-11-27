@@ -620,7 +620,7 @@ context('API / Embed', () => {
                             - {id: github,   name: GitHub}
                             - {id: gitlab,   name: GitLab}
                             - {id: google,   name: Google}
-                            - {id: twitter,  name: Twitter}
+                            - {id: twitter,  name: X (Twitter)}
                         isDomainReadonly:            false
                         isPageReadonly:              false
                         liveUpdateEnabled:           true

@@ -47,6 +47,6 @@ These options include:
     * [GitHub](/configuration/idps/github)
     * [GitLab](/configuration/idps/gitlab)
     * [Google](/configuration/idps/google)
-    * [Twitter/X](/configuration/idps/twitter)
+    * [X (Twitter)](/configuration/idps/twitter)
     * Any configured [OIDC](/configuration/idps/oidc) provider
 * [Single Sign-On](sso)

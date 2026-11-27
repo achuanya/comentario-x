@@ -70,7 +70,7 @@ context('Signup', () => {
             // Check social buttons
             cy.get('app-federated-login').should('be.visible')
                 .texts('button')
-                .should('arrayMatch', ['Apple', 'Facebook', 'GitHub', 'GitLab', 'Google', 'Twitter']);
+                .should('arrayMatch', ['Apple', 'Facebook', 'GitHub', 'GitLab', 'Google', 'X (Twitter)']);
 
             // Check switch to login
             cy.contains('a', 'Log in here').click();

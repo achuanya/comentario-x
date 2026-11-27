@@ -70,11 +70,11 @@ context('Home', () => {
                 'https://gitlab.com/comentario/comentario',
                 {newTab: true, noOpener: true, noReferrer: false, noFollow: false})
             .should('have.attr', 'title', 'GitLab');
-        cy.get('@footer').find('a[href*="twitter"]')
+        cy.get('@footer').find('a[href*="x.com"]')
             .should('be.anchor',
-                'https://twitter.com/ComentarioApp',
+                'https://x.com/ComentarioApp',
                 {newTab: true, noOpener: true, noReferrer: false, noFollow: false})
-            .should('have.attr', 'title', 'Xwitter');
+            .should('have.attr', 'title', 'X (Twitter)');
         cy.get('@footer').find('a[href*="linkedin"]')
             .should('be.anchor',
                 'https://www.linkedin.com/company/comentario-app/',

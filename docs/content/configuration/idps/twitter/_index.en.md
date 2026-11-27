@@ -1,13 +1,13 @@
 ---
-title: Login via Twitter/X
-description: How to configure OAuth2 login via Twitter (a.k.a. "X")
+title: Login via X (Twitter)
+description: How to configure login via X (formerly Twitter)
 weight: 100
 tags:
     - configuration
     - identity provider
     - idp
     - authentication
-    - OAuth2
+    - OAuth
     - Twitter
     - X
 seeAlso:
@@ -15,11 +15,11 @@ seeAlso:
     - /configuration/frontend/domain/authentication
 ---
 
-To let your users sign in with their **Twitter (X) account**, follow the below steps.
+To let your users sign in with their **X (Twitter) account**, follow the below steps.
 
 <!--more-->
 
-1. Log in to the [Twitter Developer portal dashboard](https://developer.twitter.com/en/portal/dashboard).
+1. Log in to the [X Developer Portal dashboard](https://developer.x.com/en/portal/dashboard).
 2. Click on **Create Project** and choose a project name:
 {{< imgfig "project-settings-1.png" "" "border shadow" >}}
 3. Click **Next** and select the appropriate use case:
@@ -49,8 +49,8 @@ idp:
     secret: Bqd7r8TaS5bcFReV7bcE2YQMt4xIrwrFSaUQ8KVJENk7JndSxV
 ...
 ```
-10. Restart Comentario. You should now see Twitter under **Configured federated identity providers** on the Static configuration page of the Administration UI.
-11. Still in the Admin UI, navigate to the desired domain properties and tick off **Twitter** on the [Authentication tab](/configuration/frontend/domain/authentication), then click **Save**.
+10. Restart Comentario. You should now see X (Twitter) under **Configured federated identity providers** on the Static configuration page of the Administration UI.
+11. Still in the Admin UI, navigate to the desired domain properties and tick off **X (Twitter)** on the [Authentication tab](/configuration/frontend/domain/authentication), then click **Save**.
     {{< imgfig "domain-auth.png" "" "border shadow" >}}
 
-That's it! Your users should now be able to login using the **Twitter** button in the Login dialog.
+That's it! Your users should now be able to login using the **X (Twitter)** button in the Login dialog.

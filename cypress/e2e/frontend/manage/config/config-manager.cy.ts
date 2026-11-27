@@ -75,7 +75,7 @@ context('Config Manager', () => {
                     ...(plugins?.length ? [['Plugins', plugins.map(p => `${p.id} ${p.version}`)]] : []),
                     ['Default UI language ID',                  'en'],
                     ['Homepage content URL',                    HOME_CONTENT_URL],
-                    ['Configured federated identity providers', ['Apple', 'Facebook', 'GitHub', 'GitLab', 'Google', 'Twitter']],
+                    ['Configured federated identity providers', ['Apple', 'Facebook', 'GitHub', 'GitLab', 'Google', 'X (Twitter)']],
                     ['Max. number of items per page',           '25'],
                     ['Live update enabled',                     'Yes'],
                     ['Page view statistics enabled',            'Yes'],

@@ -329,7 +329,7 @@ type FederatedIdPConfig struct {
 	GitHub   KeySecret      `yaml:"github"`   // GitHub auth config
 	GitLab   KeySecretURL   `yaml:"gitlab"`   // GitLab auth config
 	Google   KeySecret      `yaml:"google"`   // Google auth config
-	Twitter  KeySecret      `yaml:"twitter"`  // Twitter auth config
+	Twitter  KeySecret      `yaml:"twitter"`  // X (Twitter) auth config
 	OIDC     []OIDCProvider `yaml:"oidc"`     // OIDC provider specs
 }
 

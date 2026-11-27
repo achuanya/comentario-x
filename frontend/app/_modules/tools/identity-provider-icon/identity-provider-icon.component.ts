@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { faIdCard, faQuestionCircle, IconDefinition } from '@fortawesome/free-solid-svg-icons';
-import { faApple, faFacebook, faGithub, faGitlab, faGoogle, faOpenid, faTwitter } from '@fortawesome/free-brands-svg-icons';
+import { faApple, faFacebook, faGithub, faGitlab, faGoogle, faOpenid, faXTwitter } from '@fortawesome/free-brands-svg-icons';
 
 @Component({
     selector: 'app-idp-icon',
@@ -37,7 +37,7 @@ export class IdentityProviderIconComponent {
                 return faGoogle;
 
             case 'twitter':
-                return faTwitter;
+                return faXTwitter;
 
             case null:
             case undefined:
@@ -67,7 +67,7 @@ export class IdentityProviderIconComponent {
                 return 'Google';
 
             case 'twitter':
-                return 'Twitter/X';
+                return 'X (Twitter)';
         }
         return id?.startsWith('oidc:') ? id?.substring(5) : '';
     });

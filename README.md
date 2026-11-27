@@ -26,7 +26,7 @@ Deploy Comentario using a cloud provider:
 * **Multiple login options**
   * Optional commenting without registration, including anonymous comments;
   * Local authentication with email and password;
-  * Social login via Google, Twitter/X, Facebook, GitHub, GitLab, Apple, as well as any OpenID Connect provider (such as LinkedIn);
+  * Social login via Google, X (Twitter), Facebook, GitHub, GitLab, Apple, as well as any OpenID Connect provider (such as LinkedIn);
   * Single Sign-On (interactive and non-interactive).
 * **Hierarchical comments**\
   Each comment can be replied to, which results in nested comments. The number of nesting levels is unlimited, but you can opt to limit the maximum visual nesting level.

@@ -45,7 +45,7 @@ While using our Service we may collect information that identifies, relates to, 
 ### 2.1. Data provided by User
 
 * **Account creation**\
-  When you create a new account as a User, your full name, email address, and IP address will be collected. If you create an Account using your login from a third-party account, such as Google, Facebook, or Twitter, we will access and collect your personal information provided by that third-party account. The amount of information that is shared with us from that third-party account depends on your privacy settings on your third-party account.\
+  When you create a new account as a User, your full name, email address, and IP address will be collected. If you create an Account using your login from a third-party account, such as Google, Facebook, or X (Twitter), we will access and collect your personal information provided by that third-party account. The amount of information that is shared with us from that third-party account depends on your privacy settings on your third-party account.\
   The email address provided by you will serve as your identity for all operations on the Service. You will receive all important notifications such as confirmation emails, password reset links, and any updates to our Policies and Terms of Service through this email address. Your email address will not be shared with any external entity or used for any other purpose, except in cases when we are obliged to do so by law.
 * **Viewing comments**\
   When you as a Visitor view a page embedding Comentario, Comentario collects and stores the page's URL and depersonalised properties of your web browser, as well as your country.
@@ -101,7 +101,7 @@ We may also share aggregated information that does not include Personal Informat
 
 ## 4. Marketing and advertising
 
-We use your Personal Information to tailor our marketing and advertising efforts. To do this, we provide your information to third party advertising networks (such as Google AdSense) and social media companies (such as Facebook, Twitter, and other social media platforms). When we provide data to agencies, ad networks, and other parties for targeted advertising, we do not provide them with your name, financial information, or any other sensitive information. We use online identifiers such as email, cookies, and device identifiers to help us provide targeted advertising to you and others like you.
+We use your Personal Information to tailor our marketing and advertising efforts. To do this, we provide your information to third party advertising networks (such as Google AdSense) and social media companies (such as Facebook, X (Twitter), and other social media platforms). When we provide data to agencies, ad networks, and other parties for targeted advertising, we do not provide them with your name, financial information, or any other sensitive information. We use online identifiers such as email, cookies, and device identifiers to help us provide targeted advertising to you and others like you.
 
 We may also use aggregate information to help advertisers reach the kind of audience they want to target. We may make use of the personal information we have collected from you to enable us to display advertisements to target audiences.
 

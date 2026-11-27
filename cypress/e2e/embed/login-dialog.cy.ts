@@ -90,12 +90,12 @@ context('Login dialog', () => {
     context('federated auth', () => {
 
         const knownIdps = [
-            {id: 'apple',         label: 'Apple'},
-            {id: 'facebook',      label: 'Facebook'},
-            {id: 'github',        label: 'GitHub'},
-            {id: 'gitlab',        label: 'GitLab'},
-            {id: 'google',        label: 'Google'},
-            {id: 'twitter',       label: 'Twitter'},
+            {id: 'apple',    label: 'Apple'},
+            {id: 'facebook', label: 'Facebook'},
+            {id: 'github',   label: 'GitHub'},
+            {id: 'gitlab',   label: 'GitLab'},
+            {id: 'google',   label: 'Google'},
+            {id: 'twitter',  label: 'X (Twitter)'},
         ];
 
         it('shows no login buttons when no IdP enabled', () => {

@@ -27,7 +27,7 @@ var FederatedIdProviders = map[models.FederatedIdpID]*data.FederatedIdentityProv
 	"github":   {ID: "github", Name: "GitHub", GothName: "github"},
 	"gitlab":   {ID: "gitlab", Name: "GitLab", GothName: "gitlab"},
 	"google":   {ID: "google", Name: "Google", GothName: "google"},
-	"twitter":  {ID: "twitter", Name: "Twitter", GothName: "twitter"},
+	"twitter":  {ID: "twitter", Name: "X (Twitter)", GothName: "twitter"},
 }
 
 // GetFederatedIdP returns whether federated identity provider is known and configured, and if yes, its Provider
@@ -244,14 +244,14 @@ func googleOauthConfigure() {
 	)
 }
 
-// twitterOauthConfigure configures federated authentication via Twitter
+// twitterOauthConfigure configures federated authentication via X (Twitter)
 func twitterOauthConfigure() {
 	if !SecretsConfig.IdP.Twitter.Usable() {
-		logger.Debug("Twitter auth isn't configured or enabled")
+		logger.Debug("X (Twitter) auth isn't configured or enabled")
 		return
 	}
 
-	logger.Infof("Registering Twitter OAuth2 provider for client %s", SecretsConfig.IdP.Twitter.Key)
+	logger.Infof("Registering X (Twitter) OAuth provider for client %s", SecretsConfig.IdP.Twitter.Key)
 	goth.UseProviders(
 		twitter.New(
 			SecretsConfig.IdP.Twitter.Key,
