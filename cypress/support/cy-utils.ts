@@ -43,6 +43,12 @@ export const HOME_CONTENT_URL: string = Cypress.expose('homeContentUrl') ?? `${B
 /** Instance label the backend is started with, which prefixes page titles. Overridable like BASE_DOCS_URL. */
 export const INSTANCE_LABEL: string = Cypress.expose('instanceLabel') ?? 'e2e';
 
+/**
+ * Logo the administration UI shows in the navbar and the footer: the image's src attribute and its alt text. Defaults to
+ * the host's own; a plugin replacing the logo names its replacement in the `expose` section of its Cypress config.
+ */
+export const LOGO: { src: string; alt: string } = Cypress.expose('logo') ?? {src: 'images/logo.svg', alt: 'Comentario'};
+
 /** Paths in the administration UI. */
 export const PATHS = {
     home: '/en/',

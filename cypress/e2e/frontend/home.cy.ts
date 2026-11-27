@@ -1,4 +1,4 @@
-import { BASE_DOCS_URL, HOME_CONTENT_URL, PATHS, USERS } from '../../support/cy-utils';
+import { BASE_DOCS_URL, HOME_CONTENT_URL, LOGO, PATHS, USERS } from '../../support/cy-utils';
 
 context('Home', () => {
 
@@ -27,7 +27,9 @@ context('Home', () => {
 
     it('has navbar', () => {
         cy.get('app-navbar nav').should('be.visible').as('navbar');
-        cy.get('@navbar').find('#navbar-logo img').as('logo').should('have.attr', 'src', 'images/logo.svg');
+        cy.get('@navbar').find('#navbar-logo img').as('logo')
+            .should('have.attr', 'src', LOGO.src)
+            .should('have.attr', 'alt', LOGO.alt);
         cy.get('@navbar').contains('a', 'Docs')
             .should('be.anchor',
                 `${BASE_DOCS_URL}/en/`,
@@ -57,7 +59,9 @@ context('Home', () => {
         cy.get('app-footer footer').as('footer').should('be.visible');
 
         // Check the logo
-        cy.get('@footer').find('a img[alt="Comentario"]').as('logo').should('have.attr', 'src', 'images/logo.svg');
+        cy.get('@footer').find('a img.app-logo').as('logo')
+            .should('have.attr', 'src', LOGO.src)
+            .should('have.attr', 'alt', LOGO.alt);
 
         // Check external links
         cy.get('@footer').find('a[href="https://comentario.app/"]')
