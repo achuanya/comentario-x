@@ -1,5 +1,19 @@
 # Comentario changelog
 
+## v3.20.1 Nessagh
+
+This is a maintenance release: it allows for finetuning of instance title, Twitter is rebranded as X (Twitter), and the documentation got a round of fixes.
+
+### Changes
+
+* Add `--instance.title-prefix` CLI option for the Admin UI page title - 39ea9d25
+* Rebrand Twitter as "X (Twitter)" in UI and docs - 57bbc2eb
+* Plugins: enable logo replacement - d4ef067c
+* Helm: chart v2.1.0; add `instance.titlePrefix` to the values schema - 39ea9d25
+* Docs: fix outdated and incorrect info; replace Bitnami PostgreSQL recipe with CloudNativePG - 3d3a9a76
+* E2e: run Cypress in Chrome by default (Electron hangs under Cypress 16) - fb678969
+* Enforce LF line endings via `.gitattributes`; update dependencies, ditch `eslint-plugin-import` - cad4d6ec, ced220d8, f317bc42
+
 ## v3.20.0 Newferry
 
 This release adds CAPTCHA protection against spam and brute-force attacks: a built-in, privacy-friendly proof-of-work CAPTCHA, as well as Cloudflare Turnstile, hCaptcha, and Google reCAPTCHA v2/v3. It can guard unregistered comments, sign-ups, password resets, and (after a number of failed attempts) logins, both in the embedded widget and in the Administration UI. Instances can now be told apart by a label and colour, and every Administration UI page has its own title. Comentario also logs a lot less noise now.
