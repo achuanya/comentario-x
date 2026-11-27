@@ -24,7 +24,8 @@ It supports almost all applicable comment changes:
 * Comment text is updated;
 * Comment is deleted;
 * Comment is approved or rejected by a moderator;
-* Comment is (un)stickied.
+* Comment is (un)stickied;
+* Comment is voted on, changing its score.
 
 Page- and domain-wide changes (such as domain operations) are not (yet) supported by Live update.
 
@@ -35,6 +36,6 @@ The Live update mechanism is controlled by two settings:
 * Globally via a [static config](/configuration/backend/static) item. It's on, unless `--lu.disable` is passed on the command line.
 * On every page via the `live-update` attribute of the [comments tag](/configuration/embedding/comments-tag). Again, it's on by default.
 
-Additionally, Comentario administrator can limit the number of simultaneous WebSocket connections to prevent server memory exhaustion by specifying the `--ws-max-clients` [command-line option](/configuration/backend/static). Its default value is `10000`.
+Additionally, Comentario administrator can limit the number of simultaneous WebSocket connections to prevent server memory exhaustion by specifying the `--lu.max-clients` [command-line option](/configuration/backend/static) (or the `liveUpdate.maxClients` config file setting, or the `$WS_MAX_CLIENTS` environment variable). Its default value is `10000`.
 
 Clients trying to connect in excess of the imposed limit won't be able to use Live update, but will otherwise operate exactly the same way.

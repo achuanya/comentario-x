@@ -80,6 +80,32 @@ Result:
 3. Third item
 {{< /alert >}}
 
+## Definition lists
+
+Put a term on a line of its own, followed by one or more lines starting with a colon and a space, each giving a definition of the term:
+
+```md
+Comentario
+: A web comment engine
+: Simply brilliant
+
+Commento
+: Comentario's predecessor
+: Discontinued
+```
+
+Result:
+
+{{< alert "secondary" >}}
+Comentario
+: A web comment engine
+: Simply brilliant
+
+Commento
+: Comentario's predecessor
+: Discontinued
+{{< /alert >}}
+
 ## Links
 
 You can simply insert a plain URL to turn it into a clickable link. If you want to use custom link text, format the link as follows:

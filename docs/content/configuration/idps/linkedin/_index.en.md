@@ -20,7 +20,7 @@ seeAlso:
 To let your users sign in with their **LinkedIn account**, you'll have to configure an [OIDC](../oidc) identity provider by following the below steps.
 
 <!--more-->
-https:://www.linkedin.com/company/comentario-app/
+
 1. Register as a [LinkedIn developer](https://developer.linkedin.com/).
 2. Navigate to [My Apps ⇒ Create app](https://www.linkedin.com/developers/apps/new).
 3. Configure the application, by providing an app name, a LinkedIn page URL, [Privacy policy](/legal/privacy) URL, and a logo:

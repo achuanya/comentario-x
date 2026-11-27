@@ -44,3 +44,19 @@ idp:
 {{< imgfig "domain-auth.png" "" "border shadow" >}}
 
 That's it! Your users should now be able to login using the **GitLab** button in the Login dialog.
+
+## Self-hosted GitLab
+
+By default, Comentario authenticates against [gitlab.com](https://gitlab.com). To use a self-hosted GitLab instance instead, register the application on that instance as described above, and add its base URL to the configuration as `url`:
+
+```yaml
+...
+idp:
+  gitlab:
+    url:    https://gitlab.example.com
+    key:    a5d56d29e8ca6e7529db59d8dbf465f849249d25e9c23eed123df4ab8dfe394a
+    secret: gloas-1500310db5b494903117945ac7a20cfec423e7e34fa0c2fcd337e1dafc3ee957
+...
+```
+
+Comentario will then use the instance's `/oauth/authorize`, `/oauth/token`, and `/api/v4/user` endpoints. Only one GitLab instance can be configured this way; for another one, set it up as an [OIDC](../oidc) provider.

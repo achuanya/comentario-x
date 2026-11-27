@@ -62,7 +62,7 @@ comentario:
   # maxHeaderSize: 1000000  # In bytes: a size such as 1MiB only works as a CLI flag, not here
   # keepAlive: 3m0s
   # readTimeout: 30s
-  # writeTimeout: 30s
+  # writeTimeout: 60s
   baseDocsUrl: 'https://docs.comentario.app/'
   # tosUrl: https://docs.comentario.app/en/legal/tos/
   # privacyPolicyUrl: https://docs.comentario.app/en/legal/privacy/

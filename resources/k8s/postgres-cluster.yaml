@@ -1,0 +1,24 @@
+# CloudNativePG cluster providing the PostgreSQL database for Comentario. It requires the CloudNativePG operator to be
+# installed in the Kubernetes cluster: see https://docs.comentario.app/en/installation/helm-chart/deployment/
+#
+# The operator creates:
+# - a read-write service named comentario-db-rw, which is the database host to use in Comentario secrets;
+# - a secret named comentario-db-app, holding the password of the database owner, comentario.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: comentario-db
+spec:
+  # Number of PostgreSQL instances: a primary and (instances - 1) replicas
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+
+  # Create the comentario database, owned by the user of the same name, on the first start
+  bootstrap:
+    initdb:
+      database: comentario
+      owner:    comentario
+
+  # Volume for the database files, created and managed by the operator
+  storage:
+    size: 1Gi

@@ -1,6 +1,6 @@
 ---
 title: Database backup
-description: How to back up and restory Comentario database in a Kubernetes cluster
+description: How to back up and restore Comentario database in a Kubernetes cluster
 weight: 900
 tags:
     - installation
@@ -10,6 +10,7 @@ tags:
     - SQLite
     - PostgreSQL
     - backup
+    - CloudNativePG
 ---
 
 It's usually a good idea to make periodic backups of Comentario database. Below are procedures that apply when you run Comentario in a Kubernetes cluster.
@@ -33,25 +34,30 @@ The same applies to *restoring the backup*:
 
 ## PostgreSQL
 
+The commands below assume PostgreSQL is run by [CloudNativePG](https://cloudnative-pg.io/) as a cluster named `comentario-db`, as described in [](deployment), and the `NAMESPACE` variable is set to your namespace name. They run `pg_dump` and `psql` inside the primary PostgreSQL pod.
+
 ### Making a backup
 
-To get a full database dump from a PostgreSQL database running in the cluster, issue the following command (assuming your PostgreSQL instance is named `comentario-postgres` and the `NAMESPACE` variable is set to your namespace name):
+To get a full database dump, issue the following command:
 
 ```bash
-kubectl exec -t -n $NAMESPACE \
-    $(kubectl get -n $NAMESPACE pods -l app.kubernetes.io/instance=comentario-postgres -o name) \
-    -- pg_dump -U postgres -d comentario > /path/to/comentario.sql
+kubectl exec -n $NAMESPACE \
+    $(kubectl get -n $NAMESPACE pods -l cnpg.io/cluster=comentario-db,cnpg.io/instanceRole=primary -o name) \
+    -c postgres -- pg_dump -d comentario > /path/to/comentario.sql
 ```
 
 ### Restoring a backup
 
-To restore the database from a previously downloaded dump file (made above), you can use these commands (also assuming your PostgreSQL instance is named `comentario-postgres`).
-
-We cannot send it via the pipe directly (I'm not sure why), so we copy it over first and clean up afterwards.
+To restore the database from a previously downloaded dump file (made above), stop Comentario first, then feed the dump to `psql` (note the `-i`, which passes the standard input through to the pod):
 
 ```bash
-PG_POD=$(kubectl get -n $NAMESPACE pods -l app.kubernetes.io/instance=comentario-postgres -o 'jsonpath={.items..metadata.name}')
-kubectl cp -n $NAMESPACE /path/to/comentario.sql $PG_POD:/tmp/c.sql
-kubectl exec -t -n $NAMESPACE $PG_POD -- psql -U postgres -d comentario -f /tmp/c.sql
-kubectl exec -t -n $NAMESPACE $PG_POD -- rm /tmp/c.sql
+kubectl exec -i -n $NAMESPACE \
+    $(kubectl get -n $NAMESPACE pods -l cnpg.io/cluster=comentario-db,cnpg.io/instanceRole=primary -o name) \
+    -c postgres -- psql -d comentario -v ON_ERROR_STOP=1 < /path/to/comentario.sql
 ```
+
+The dump is meant to be restored into an empty `comentario` database, such as that of a newly created cluster.
+
+### Continuous backup
+
+Apart from one-off dumps, CloudNativePG can continuously back up the database to object storage (such as S3), which allows restoring it to any point in time. Refer to the [CloudNativePG documentation](https://cloudnative-pg.io/documentation/current/backup/) for details.

@@ -49,7 +49,9 @@ But of course, there's a lot of nuances when it comes to compiling, such as dyna
 
 You can easily build and run the backend in one go, provided you have [Docker](https://www.docker.com/) installed; you'll also need to have its [Compose plugin](https://docs.docker.com/compose/).
 
-Start the comentario server in the end-to-end (*e2e*) testing mode with:
+The server serves the frontend from `build/frontend`, so [build the frontend](#building-frontend) first, using `yarn run build`: it builds the Administration UI and the embedded comments script together, and both are needed.
+
+Then start the comentario server in the end-to-end (*e2e*) testing mode with:
 
 ```bash
 ./scripts/e2e-backend
@@ -57,8 +59,10 @@ Start the comentario server in the end-to-end (*e2e*) testing mode with:
 
 This will do the following:
 
+* Generate the server API code (`go generate`)
 * Build the `comentario` binary
 * Build the `comentario-e2e.so` plugin
+* Build the `comentario-relay` HTTP relay, which the CI pipeline uses to reach the test site
 * Start a PostgreSQL server in a Docker container
 * Start an Nginx HTTP server in a Docker container
 * Run the built Comentario server in the e2e-testing mode
@@ -82,6 +86,10 @@ You can open the Comentario administration console at [localhost:8080](http://lo
 * `king@comentario.app` / `test`
 * `queen@comentario.app` / `test`
 * `jack@comentario.app` / `test`
+
+### E2e console
+
+In the e2e mode the server also provides a console at [localhost:8080/e2e/](http://localhost:8080/e2e/), which lets you drive the e2e API by hand, view the current state of the server, and inspect the emails it has sent and the webhook deliveries it has made.
 
 ### Test site
 

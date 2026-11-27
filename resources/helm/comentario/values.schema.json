@@ -29,7 +29,7 @@
             "type": "object"
         },
         "replicaCount": {
-            "description": "Number of desired pods. NB: Comentario doesn't support upscaling to more than 1 pod at the moment",
+            "description": "Number of desired pods. NB: running more than one Comentario instance isn't officially supported yet, so keep it at 1",
             "type": "integer",
             "minimum": 0
         },
@@ -479,7 +479,7 @@
             "required": ["enabled"],
             "properties": {
                 "enabled": {
-                    "description": "Whether horizontal autoscaling is enabled. NB: Comentario doesn't support upscaling to more than 1 pod at the moment",
+                    "description": "Whether horizontal autoscaling is enabled. NB: running more than one Comentario instance isn't officially supported yet, so leave it off",
                     "type": "boolean"
                 },
                 "minReplicas": {

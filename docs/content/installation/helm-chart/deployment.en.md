@@ -9,7 +9,8 @@ tags:
     - Let's Encrypt
     - Helm
     - Helm chart
-    - Bitnami
+    - CloudNativePG
+    - CNPG
     - database
     - PostgreSQL
 seeAlso:
@@ -31,39 +32,49 @@ kubectl create namespace $NAMESPACE
 
 Comentario may use a PostgreSQL server (another option is local SQLite storage; refer to [](/installation/requirements) for details). In that case PostgreSQL has to be installed separately.
 
-The easiest way to do that in a Kubernetes cluster is by using a Helm chart by [Bitnami](https://bitnami.com/stacks/helm).
+The easiest way to do that in a Kubernetes cluster is by using [CloudNativePG](https://cloudnative-pg.io/) (CNPG), a Kubernetes operator that runs PostgreSQL clusters and takes care of their storage, failover, and upgrades.
 
-**Step 1**: Before installing PostgreSQL, it may be a good idea to manually create a storage volume ({{< abbr "PVC" "Persistent Volume Claim" >}}), because it would give you a full control over its size and lifecycle.
-
-You can create a volume of 1 GiB by using the provided [postgres-pvc.yaml](https://gitlab.com/comentario/comentario/-/blob/master/resources/k8s/postgres-pvc.yaml):
+**Step 1**: install the CNPG operator. It only needs to be done once per Kubernetes cluster, and it goes into a namespace of its own:
 
 ```bash
-kubectl create -f resources/k8s/postgres-pvc.yaml --namespace $NAMESPACE
-```
-
-**Step 2**: install the PostgreSQL server:
-
-```bash
-helm repo add bitnami https://charts.bitnami.com/bitnami
+helm repo add cnpg https://cloudnative-pg.github.io/charts
 helm repo update
-helm install \
-    --namespace $NAMESPACE \
-    --set "image.repository=postgres" \
-    --set "image.tag=18-alpine" \
-    --set "primary.persistence.existingClaim=comentario-postgres-pvc" \
-    --set "global.postgresql.auth.postgresPassword=SECR3t" \
-    --set "global.postgresql.auth.database=comentario" \
+helm upgrade --install \
+    --namespace cnpg-system \
+    --create-namespace \
     --wait \
-    comentario-postgres \
-    bitnami/postgresql
+    cnpg \
+    cnpg/cloudnative-pg
 ```
 
-After this, a new release called `comentario-postgres` will be installed, with PostgreSQL version `18-alpine` (adjust values as needed), user `postgres` and password `SECR3t`.
+**Step 2**: create a PostgreSQL cluster using the provided [postgres-cluster.yaml](https://gitlab.com/comentario/comentario/-/blob/master/resources/k8s/postgres-cluster.yaml), which describes a single PostgreSQL 18 instance with a 1 GiB volume and a `comentario` database (adjust values as needed):
+
+```bash
+kubectl apply -f resources/k8s/postgres-cluster.yaml --namespace $NAMESPACE
+kubectl wait --for=condition=Ready cluster/comentario-db --namespace $NAMESPACE --timeout=5m
+```
+
+The operator then creates:
+
+* The `comentario-db-rw` service, which always points at the primary PostgreSQL instance: it's the database host for Comentario.
+* The `comentario-db-app` secret, holding the password of `comentario`, the database owner. Retrieve the password with:
+
+```bash
+kubectl get secret comentario-db-app --namespace $NAMESPACE -o jsonpath='{.data.password}' | base64 -d
+```
 
 ## Deploy Comentario server
 
-1. Edit the values in `resources/k8s/comentario-secrets.yaml` as required (see [](/configuration) for details) and copy-paste its contents into `comentario-secrets.yaml` (indent with 4 spaces)
-2. Create the secret: `kubectl create -f resources/k8s/comentario-secrets.yaml --namespace $NAMESPACE`
+1. Write the [secrets](/configuration/backend/secrets) for your Comentario instance. If you've deployed PostgreSQL as described above, the database part of them looks as follows (CNPG enables TLS on its own, hence `sslMode: require`):
+```yaml
+postgres:
+  host:     comentario-db-rw
+  database: comentario
+  username: comentario
+  password: '<the password retrieved above>'
+  sslMode:  require
+```
+2. Paste the secrets into `resources/k8s/comentario-secrets.yaml`, under `secrets.yaml:` (indented with 4 spaces), and create the `Secret` object: `kubectl create -f resources/k8s/comentario-secrets.yaml --namespace $NAMESPACE`
 3. Install Comentario using Helm (consult the [](parameters) page for value description):
 ```bash
 helm upgrade --install \

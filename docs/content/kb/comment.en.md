@@ -19,7 +19,7 @@ A **comment** is, just like [domain](domain), a basic building block in Comentar
 A comment has the following attributes:
 
 * **Author**, a reference to the user who created the comment;
-* **Unique ID** in the UUID form, e.g. `7a418d0c-603e-4708-a098-19c3606c0a8b;
+* **Unique ID** in the UUID form, e.g. `7a418d0c-603e-4708-a098-19c3606c0a8b`;
 * A reference to the **parent** comment, if it's a reply;
 * **Text** in [Markdown](markdown) format;
 * **Score**, a number that is changed by other users by voting on the comment;

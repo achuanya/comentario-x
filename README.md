@@ -16,7 +16,7 @@ Deploy Comentario using a cloud provider:
 ## Features in a nutshell
 
 * **Privacy by design**\
-  Comentario adds no tracking scripts or pixels, and shows no ads. It does collect some high-level statistics, such as visitor's country, browser, and language.
+  Comentario adds no tracking scripts or pixels, and shows no ads. It does collect some high-level statistics, such as visitor's country, browser, and language. Visitors' IP addresses are only stored partially, unless configured otherwise.
 * **Multilingual**\
   Embedded comment engine supports i18n out-of-the-box.
 * **Accessible**\
@@ -26,8 +26,7 @@ Deploy Comentario using a cloud provider:
 * **Multiple login options**
   * Optional commenting without registration, including anonymous comments;
   * Local authentication with email and password;
-  * Social login via Google, Twitter/X, Facebook, GitHub, GitLab, Apple;
-  * Any generic OpenID Connect (OIDC) provider, e.g. LinkedIn;
+  * Social login via Google, Twitter/X, Facebook, GitHub, GitLab, Apple, as well as any OpenID Connect provider (such as LinkedIn);
   * Single Sign-On (interactive and non-interactive).
 * **Hierarchical comments**\
   Each comment can be replied to, which results in nested comments. The number of nesting levels is unlimited, but you can opt to limit the maximum visual nesting level.
@@ -48,13 +47,15 @@ Deploy Comentario using a cloud provider:
 * **Email notifications**\
   Users can choose to get notified about replies to their comments. Moderators can also get notified about a comment pending moderation, or every comment.
 * **Webhooks**\
-  Other own services can get notified of events on a domain, such as a new comment.
+  Your own services can get notified of events on a domain (like a new comment), with a signed HTTP request to a URL of your choosing.
 * **Multiple domains in one UI**\
   Comentario offers the so-called Administration UI, allowing to manage all your domains, pages, comments, users in a single interface.
 * **Flexible moderation rules**\
   Each domain has own settings, automatically flagging comments for moderation based on whether the user is registered, how many approved comments they have, how long ago they registered, whether the comment contains a link etc.
 * **Extensions**\
   The so-called extensions link Comentario to external services that check comment text for spam, offensive language, or toxic content. Those services include Akismet, APILayer, and Perspective, and they are configured separately for each domain.
+* **CAPTCHA**\
+  Commenting without registration, signing up, and repeated failed logins can be protected from bots by a CAPTCHA: the self-hosted proof of work, which needs no third-party service, or Cloudflare Turnstile, hCaptcha, reCAPTCHA v2 and v3. Each domain picks its own, and the Administration UI has one of its own.
 * **Statistics**\
   Comentario collects and displays statistics on views and comments. It includes high-level depersonalised data, such as country, language, OS, browser, and device type. The statistical data can be viewed per-domain or for the entire system.
 * **Audit log**\

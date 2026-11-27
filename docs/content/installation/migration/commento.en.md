@@ -81,13 +81,13 @@ Make sure the backup you made can be restored. A non-restorable backup is as use
 
 The database should be automatically migrated on the first run. If everything goes smoothly, the server will just run without any error or warning message in the console.
 
-And if you start it with the `-v` command-line switch, you should have seen the following lines in the log:
+And if you start it with the `-v` command-line switch, you should see lines like the following in the log (the number of migrations depends on the version you're installing):
 
 ```
-2023/08/20 11:49:38 INFO  persistence Connected to database
-2023/08/20 11:49:38 INFO  persistence Discovered 1 database migrations in resources/db/postgres
-2023/08/20 11:49:38 INFO  persistence 0 migrations already installed
-2023/08/20 11:49:38 INFO  persistence Successfully installed 1 migrations
+2026-11-27 10:15:02.135 INFO  persistence | Connected to database version "PostgreSQL 18.1 ..."
+2026-11-27 10:15:02.136 INFO  persistence | Discovered 11 database migrations in resources/db/postgres
+2026-11-27 10:15:02.140 INFO  persistence | 0 migrations already installed
+2026-11-27 10:15:02.410 INFO  persistence | Successfully installed 11 migrations
 ```
 
 ### 4. Appoint a superuser
@@ -117,12 +117,12 @@ In practice, it only means updating the code snippet you place on your web pages
 <comentario-comments></comentario-comments>
 ```
 
-If you used [`data-*` attributes](/configuration/embedding#comments-tag), you'll need to change those, too:
+If you used [`data-*` attributes](/configuration/embedding/comments-tag), you'll need to change those, too:
 
 * Firstly, they now have to be put on the `<comentario-comments>` tag (not on the `<script>`).
 * Secondly, the `data-` prefix should be removed.
 
-There's one exception to the data attributes: `data-hide-deleted`, which Commento used to hide deleted comments, isn't supported by Comentario on the page level. Instead, you can switch off the `Show deleted comments` [configuration parameter](/configuration/backend/dynamic). 
+There's one exception to the data attributes: `data-hide-deleted`, which Commento used to hide deleted comments, isn't supported by Comentario on the page level. Instead, you can switch off the [`Show deleted comments`](/configuration/backend/dynamic/domain.defaults.comments.showdeleted) setting, for all domains or for a specific one.
 
 ## Importing a Commento export
 
