@@ -13,7 +13,6 @@ import { AnnouncerComponent } from '../_modules/tools/announcer/announcer.compon
 @Component({
     selector: 'app-root',
     templateUrl: './app.component.html',
-    styleUrls: ['./app.component.scss'],
     imports: [
         SpinnerDirective,
         NavbarComponent,
