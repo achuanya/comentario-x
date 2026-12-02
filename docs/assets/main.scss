@@ -542,6 +542,12 @@ footer {
 }
 
 // Callouts
+.callout-content {
+    // Let the flex item shrink below its content's width, so that wide content (such as code blocks) scrolls instead of
+    // overflowing the callout
+    flex: 1 1 auto;
+    min-width: 0;
+}
 .callout-header {
     font-weight: bold;
     margin-bottom: 1rem;
