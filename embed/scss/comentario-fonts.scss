@@ -1,0 +1,4 @@
+// The font faces of the Source Sans Pro font, applied to the widget unless the no-fonts attribute is set. This is a
+// separate stylesheet, so that a page that disables the fonts doesn't get the (unused) font face rules declared, which
+// a strict font-src Content Security Policy would otherwise report once per rule.
+@use "source-sans";

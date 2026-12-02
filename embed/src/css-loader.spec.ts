@@ -118,4 +118,16 @@ describe('CssLoader', () => {
         links().forEach(l => l.dispatchEvent(new Event('error')));
         await expect(p).rejects.toBeDefined();
     });
+
+    it('resolves when a stylesheet is dropped before it has loaded', async () => {
+        const loader = newLoader();
+
+        // A removed link element never fires load or error, so without settling this would never resolve
+        const p = loader.apply(['a.css', 'old-override.css']);
+        const q = loader.apply(['a.css']);
+        fireLoad();
+        await expect(p).resolves.toBeUndefined();
+        await expect(q).resolves.toBeUndefined();
+        expect(hrefs()).toEqual(['a.css']);
+    });
 });

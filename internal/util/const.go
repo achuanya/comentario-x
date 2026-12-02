@@ -91,6 +91,7 @@ var (
 		"site.webmanifest":           true,
 		"comentario.js":              true,
 		"comentario.css":             true,
+		"comentario-fonts.css":       true,
 	}
 
 	// XSRFSafePaths stores a list of path prefixes that should be excluded from XSRF protection. They must be paths

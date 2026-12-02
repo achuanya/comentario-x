@@ -78,7 +78,14 @@ context('Static assets', () => {
 
         // Embed files
         {path: '/comentario.js',  encoding: 'utf-8', ctype: 'text/javascript; charset=utf-8', contains: 'customElements.define('},
-        {path: '/comentario.css', encoding: 'utf-8', ctype: 'text/css; charset=utf-8',        contains: '.comentario-root'},
+        {path: '/comentario.css', encoding: 'utf-8', ctype: 'text/css; charset=utf-8',        contains: '.comentario-root', notContains: ['@font-face']},
+        {
+            path:        '/comentario-fonts.css',
+            encoding:    'utf-8',
+            ctype:       'text/css; charset=utf-8',
+            contains:    `url(${Cypress.config().baseUrl}/en/fonts/source-sans/source-sans-400-latin.woff2)`,
+            notContains: ['[[['],
+        },
     ]
         .forEach(asset => {
             it(`asset ${asset.path} is served correctly`, () => {
@@ -104,6 +111,7 @@ context('Static assets', () => {
                     } else if (asset.contains) {
                         expect(r.body).contains(asset.contains);
                     }
+                    asset.notContains?.forEach(s => expect(r.body).not.contains(s));
 
                     // Make sure no cookies or Vary header are delivered (so the browser can cache the asset)
                     expect(r.headers['set-cookie']).undefined;

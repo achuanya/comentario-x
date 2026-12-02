@@ -190,6 +190,20 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
         return this.getAttribute('no-fonts') === 'true';
     }
 
+    /**
+     * Stylesheets to apply: the standard one, the font faces of the default font unless fonts are disabled, and the
+     * override, if any. Setting the override to 'false' disables loading any CSS altogether.
+     */
+    private get stylesheets(): string[] {
+        return this.cssOverride === 'false' ?
+            [] :
+            [
+                `${this.cdn}/comentario.css`,
+                ...this.noFonts ? [] : [`${this.cdn}/comentario-fonts.css`],
+                ...this.cssOverride ? [this.cssOverride] : [],
+            ];
+    }
+
     /** Whether to automatically initialise the Comentario engine on the current page. */
     private get autoInit(): boolean {
         return this.getAttribute('auto-init') !== 'false';
@@ -274,15 +288,9 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
         // Load local configuration
         this.localConfig.load();
 
-        // Figure out the stylesheets to apply: the standard one, followed by the override, if any. Setting the override
-        // to 'false' disables loading any CSS altogether
-        const css = this.cssOverride === 'false' ?
-            [] :
-            [`${this.cdn}/comentario.css`, ...this.cssOverride ? [this.cssOverride] : []];
-
         // Apply the stylesheets. This also drops any stylesheet loaded by a previous run, such as a superseded override
         try {
-            await this.cssLoader.apply(css);
+            await this.cssLoader.apply(this.stylesheets);
         } catch (e) {
             // Do not block Comentario load on CSS load failure, but log the error to the console
             console.error(e);
@@ -358,6 +366,17 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
     }
 
     /**
+     * Bring the stylesheets and the root element styling in line with the current attributes: add or drop the font
+     * stylesheet, and switch the font on or off.
+     */
+    private updateStyles() {
+        // Don't wait for the font stylesheet to load: its font faces use `font-display: swap`, so the text is shown in
+        // a fallback font until the font arrives anyway. A CSS load failure is merely logged to the console
+        this.cssLoader.apply(this.stylesheets).catch(e => console.error(e));
+        this.root.setClasses(!this.noFonts, 'root-font');
+    }
+
+    /**
      * Schedule a postponed update of the widget with the given level. Multiple changes occurring in a rapid succession
      * are coalesced into a single update of the highest requested level.
      * @param level Update level required.
@@ -394,10 +413,10 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
                 return;
             }
 
-            // Update the root element styling. A restart doesn't need it as main() applies the styling anyway, whereas
-            // every other level has to cover the styles level, too
+            // Update the styling. A restart doesn't need it as main() applies the styling anyway, whereas every other
+            // level has to cover the styles level, too
             if (level < UpdateLevel.restart) {
-                this.root.setClasses(!this.noFonts, 'root-font');
+                this.updateStyles();
             }
 
             switch (level) {

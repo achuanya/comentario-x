@@ -3,10 +3,14 @@ import { EmbedPage } from '../../support/page-objects/embed.page';
 
 context('Reactive attributes', () => {
 
+    const baseUrl = Cypress.config().baseUrl;
     const domainId = DOMAINS.localhost.id;
 
     /** URL of the standard Comentario stylesheet, served by the backend. */
-    const cssUrl = `${Cypress.config().baseUrl}/comentario.css`;
+    const cssUrl = `${baseUrl}/comentario.css`;
+
+    /** URL of the stylesheet with the font faces of the default font, served by the backend. */
+    const fontsCssUrl = `${baseUrl}/comentario-fonts.css`;
 
     /** URL of the CSS override served by the test site. */
     const cssOverrideUrl = '/css-override.css';
@@ -68,25 +72,43 @@ context('Reactive attributes', () => {
             interceptCommentList();
             cy.testSiteVisit(TEST_PATHS.comments);
             cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
+            cssLink(fontsCssUrl).should('have.attr', 'rel', 'stylesheet');
 
-            // Disabling the fonts removes the font class from the root element
+            // Disabling the fonts removes the font class from the root element, and the font stylesheet
             setAttr('no-fonts', 'true');
             EmbedPage.root().should('not.have.class', 'comentario-root-font');
+            cssLink(fontsCssUrl).should('not.exist');
             cy.testSiteVerifyLayout({anonymous: true, hasRootFont: false, numComments: 1});
 
             // Any other value than 'true' means fonts are applied
             setAttr('no-fonts', 'false');
             EmbedPage.root().should('have.class', 'comentario-root-font');
+            cssLink(fontsCssUrl).should('have.attr', 'rel', 'stylesheet');
 
             // Removing the attribute has the same effect as no-fonts=false
             setAttr('no-fonts', 'true');
             EmbedPage.root().should('not.have.class', 'comentario-root-font');
+            cssLink(fontsCssUrl).should('not.exist');
             removeAttr('no-fonts');
             EmbedPage.root().should('have.class', 'comentario-root-font');
+            cssLink(fontsCssUrl).should('have.attr', 'rel', 'stylesheet');
 
-            // Only the root styling was updated: the comments were never refetched
+            // Only the styling was updated: the comments were never refetched
             verifyNumCommentListRequests(1);
             cy.commentTree('html', 'author').should('yamlMatch', commentsPageTree);
+        });
+
+        it('does not load the font stylesheet while the fonts are disabled', () => {
+            // The page comes with no-fonts=true: the font faces are not declared at all
+            cy.testSiteVisit(TEST_PATHS.attr.noFonts);
+            cy.testSiteVerifyLayout({anonymous: true, hasRootFont: false, numComments: 2});
+            cssLink(cssUrl).should('have.attr', 'rel', 'stylesheet');
+            cssLink(fontsCssUrl).should('not.exist');
+
+            // Enabling the fonts loads the font stylesheet
+            setAttr('no-fonts', 'false');
+            EmbedPage.root().should('have.class', 'comentario-root-font');
+            cssLink(fontsCssUrl).should('have.attr', 'rel', 'stylesheet');
         });
     });
 
@@ -339,8 +361,9 @@ context('Reactive attributes', () => {
             cy.testSiteVisit(TEST_PATHS.comments);
             cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
 
-            // Initially only the standard stylesheet is loaded
+            // Initially the standard and the font stylesheets are loaded, but no override
             cssLink(cssUrl).should('have.attr', 'rel', 'stylesheet');
+            cssLink(fontsCssUrl).should('have.attr', 'rel', 'stylesheet');
             cssLink(cssOverrideUrl).should('not.exist');
 
             // Adding an override reinitialises the widget and loads the extra stylesheet on top of the standard one
@@ -353,16 +376,18 @@ context('Reactive attributes', () => {
             cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
             cy.commentTree('html', 'author').should('yamlMatch', commentsPageTree);
 
-            // Setting the override to 'false' disables the styling altogether: both stylesheets are dropped
+            // Setting the override to 'false' disables the styling altogether: all stylesheets are dropped
             setAttr('css-override', 'false');
-            cssLink(cssUrl).should('not.exist');
+            cssLink(cssUrl)        .should('not.exist');
+            cssLink(fontsCssUrl)   .should('not.exist');
             cssLink(cssOverrideUrl).should('not.exist');
             EmbedPage.root().should('not.have.css', 'background-color', 'rgb(0, 255, 255)');
             cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
 
-            // Removing the attribute brings the standard stylesheet back, and only that one
+            // Removing the attribute brings the standard and the font stylesheets back, and only those
             removeAttr('css-override');
-            cssLink(cssUrl).should('have.attr', 'rel', 'stylesheet');
+            cssLink(cssUrl)        .should('have.attr', 'rel', 'stylesheet');
+            cssLink(fontsCssUrl)   .should('have.attr', 'rel', 'stylesheet');
             cssLink(cssOverrideUrl).should('not.exist');
             cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
             cy.commentTree('html', 'author').should('yamlMatch', commentsPageTree);

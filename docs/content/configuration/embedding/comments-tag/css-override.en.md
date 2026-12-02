@@ -23,6 +23,8 @@ Its value can be:
 * A string specifying URL of a custom CSS stylesheet. It will be downloaded and applied *after* the standard Comentario stylesheet (`comentario.css`), thus overriding any default styles.
 * `false`, in which case all standard styling will be disabled. To get comments to work, you will need to include a link to a *compatible stylesheet* on your page. This is far from trivial: you can have a look at the [SCSS directory](https://gitlab.com/comentario/comentario/-/tree/dev/embed/scss?ref_type=heads) for details.
 
+If you go with the standard stylesheet (`comentario.css`), note it doesn't declare the font faces of the default font: they come in a separate stylesheet, `comentario-fonts.css`. Link it as well, unless you also set [`no-fonts`](no-fonts) to `true`.
+
 ## Changing the value on-the-fly
 
 This attribute is [reactive](../comments-tag#changing-attributes-on-the-fly): changing it on an already-embedded tag reinitialises Comentario, loading the newly referenced stylesheet, without reloading the browser page:

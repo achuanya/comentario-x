@@ -30,9 +30,10 @@ context('Comment threads', () => {
     };
 
     const checkNoCssOverride = () => {
-        // Verify neither CSS link exists
-        cy.document().find('head link[href$="/comentario.css"]')  .should('not.exist');
-        cy.document().find('head link[href$="/css-override.css"]').should('not.exist');
+        // Verify no CSS link exists
+        cy.document().find('head link[href$="/comentario.css"]')      .should('not.exist');
+        cy.document().find('head link[href$="/comentario-fonts.css"]').should('not.exist');
+        cy.document().find('head link[href$="/css-override.css"]')    .should('not.exist');
     };
 
     const checkUnnesting = () => {

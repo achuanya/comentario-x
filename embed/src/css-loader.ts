@@ -11,8 +11,14 @@ interface LoadedStylesheet {
      */
     link?: Wrap<HTMLLinkElement>;
 
-    /** Promise resolving as soon as the stylesheet has been loaded. */
+    /**
+     * Promise resolving as soon as the stylesheet has been loaded, or as soon as it's dropped from the document before
+     * that: nobody needs it anymore then, and a removed link element never fires load or error.
+     */
     promise: Promise<void>;
+
+    /** Resolve the promise, for when the link element is dropped before it has loaded. */
+    settle?: () => void;
 
     /** Number of loaders currently holding the stylesheet. */
     refCount: number;
@@ -83,15 +89,17 @@ export class CssLoader {
 
         } else {
             // Otherwise, add a new link element to the document head
-            let link: Wrap<HTMLLinkElement>;
+            let link: Wrap<HTMLLinkElement> | undefined;
+            let settle: (() => void) | undefined;
             const promise = new Promise<void>((resolve, reject) => {
+                settle = resolve;
                 link = Wrap.new('link')
                     .attr({href: url, rel: 'stylesheet', type: 'text/css'})
                     .on('load', () => resolve())
                     .on('error', (_, e) => reject(e))
                     .appendTo(new Wrap(this.doc.head));
             });
-            CssLoader.loaded.set(url, ss = {link: link!, promise, refCount: 1});
+            CssLoader.loaded.set(url, ss = {link, promise, settle, refCount: 1});
         }
         return ss.promise;
     }
@@ -103,8 +111,10 @@ export class CssLoader {
     private static release(url: string) {
         const ss = CssLoader.loaded.get(url);
         if (ss && --ss.refCount < 1) {
-            // Nobody needs the stylesheet anymore. Drop the link element, but only if it was us who added it
+            // Nobody needs the stylesheet anymore. Drop the link element, but only if it was us who added it, and let go
+            // of anyone still waiting for it to load (a no-op if it's already settled)
             ss.link?.remove();
+            ss.settle?.();
             CssLoader.loaded.delete(url);
         }
     }

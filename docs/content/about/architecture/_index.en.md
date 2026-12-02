@@ -57,9 +57,10 @@ For example:
 
 For the component to work properly, Comentario also needs:
 
-* A stylesheet file (`comentario.css`), and
+* A stylesheet file (`comentario.css`),
+* A font stylesheet (`comentario-fonts.css`) unless [fonts are disabled](/configuration/embedding/comments-tag/no-fonts), and
 * [Localised messages](/contributing/i18n/backend), used for displaying pieces of text in the embedded Comentario.
 
-Both of the above also get downloaded from the server during script startup.
+All of the above also get downloaded from the server during script startup.
 
 After the initialisation phase successfully finished, the embedded Comentario fetches a [comment tree](/kb/comment-tree) using an API call, renders it, and continues to update it in response to user actions and [Live update](/kb/live-update) messages.
