@@ -28,8 +28,6 @@ Comentario records actions that change something of consequence, as well as auth
 
 ### Sign-in and account security
 
-<div class="table-responsive">
-
 | Action                 | Recorded when                                                                                                                                                        |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `auth.login`           | A user signs in, to the Administration UI or on a website with comments. Details tell the authentication method (`local`, `sso`, or `federated`, with the provider). |
@@ -43,12 +41,8 @@ Comentario records actions that change something of consequence, as well as auth
 | `user.password.change` | A user changes their password.                                                                                                                                       |
 | `user.password.reset`  | A user sets a new password using a reset link.                                                                                                                       |
 | `user.email.change`    | A user changes their email address.                                                                                                                                  |
-{.table .table-striped}
-</div>
 
 ### User management
-
-<div class="table-responsive">
 
 | Action                   | Recorded when                                                                                                               |
 |--------------------------|-----------------------------------------------------------------------------------------------------------------------------|
@@ -58,12 +52,8 @@ Comentario records actions that change something of consequence, as well as auth
 | `user.unlock`            | A superuser unlocks a locked account.                                                                                       |
 | `user.sessions.expire`   | A superuser expires all sessions of a user, signing them out everywhere.                                                    |
 | `user.delete`            | A user is deleted by a superuser, or deletes their own account.                                                             |
-{.table .table-striped}
-</div>
 
 ### Domains
-
-<div class="table-responsive">
 
 | Action                                               | Recorded when                                                                                                                                        |
 |------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -78,31 +68,21 @@ Comentario records actions that change something of consequence, as well as auth
 | `page.update`, `page.move`, `page.delete`            | A domain page's properties are edited, its comments are moved to another page, or it's deleted.                                                      |
 | `webhook.create`, `webhook.update`, `webhook.delete` | A [webhook](/kb/webhooks) is registered, changed, or removed. A token embedded in the webhook URL is never recorded.                                 |
 | `webhook.secret.new`                                 | A new webhook signing secret is generated.                                                                                                           |
-{.table .table-striped}
-</div>
 
 ### Moderation
-
-<div class="table-responsive">
 
 | Action                                                 | Recorded when                                                                                                                                |
 |--------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | `comment.approve`, `comment.reject`, `comment.pending` | A moderator approves or rejects a comment, or returns it to the moderation queue.                                                            |
 | `comment.edit`, `comment.delete`                       | A moderator edits or deletes *someone else's* comment. An author editing or deleting their own comment isn't moderation, and isn't recorded. |
 | `comment.sticky`, `comment.unsticky`                   | A comment is made [sticky](/kb/sticky-comment) or non-sticky.                                                                                |
-{.table .table-striped}
-</div>
 
 ### System configuration
-
-<div class="table-responsive">
 
 | Action                  | Recorded when                                                                                                                                      |
 |-------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | `config.dynamic.update` | A superuser changes the [dynamic configuration](/configuration/backend/dynamic); the entry lists every changed setting with its old and new value. |
 | `config.dynamic.reset`  | A superuser resets the dynamic configuration to defaults.                                                                                          |
-{.table .table-striped}
-</div>
 
 [Plugins](#plugin-entries) may record actions of their own, in addition to the above.
 
@@ -136,15 +116,11 @@ All entries recorded while handling a single request share a **correlation ID**,
 
 Not every entry is meant for everyone. Each entry is recorded for an **audience**, which decides who can read it:
 
-<div class="table-responsive">
-
 | Who                                          | What they see                                                                                                                                                           | Where                                                                               |
 |----------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------|
 | [Superusers](/kb/permissions/superuser)      | Every entry of the instance, with all details, including the IP, the audience, and the correlation ID.                                                                  | **Audit log** in the sidebar; **Activity** in a domain's and in a user's properties |
 | [Domain owners](/kb/permissions/roles#owner) | Entries about their domain: its settings, pages, comment moderation, domain users, webhooks, import and export. The IP address of the requester is never shown to them. | **Activity** in the domain's properties                                             |
 | Every user                                   | Entries about their own account: sign-ins, sign-outs, failed attempts to sign in, password and email changes.                                                           | **Security** section of their **[Profile](app://manage/account/profile)**           |
-{.table .table-striped}
-</div>
 
 A few consequences worth noting:
 

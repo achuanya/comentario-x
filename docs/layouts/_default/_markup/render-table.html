@@ -1,0 +1,32 @@
+{{/* Renders a Markdown table inside a horizontally scrolling box, so that a wide table doesn't overflow the page. A
+     table without a class of its own is a striped Bootstrap table; give it any class, such as {.table-plain}, to opt
+     out */}}
+{{- $attrs := .Attributes }}
+{{- if not $attrs.class }}{{ $attrs = merge $attrs (dict "class" "table table-striped") }}{{ end }}
+<div class="table-responsive">
+<table
+    {{- range $k, $v := $attrs }}
+        {{- if $v }}{{ printf " %s=%q" $k $v | safeHTMLAttr }}{{ end }}
+    {{- end }}>
+<thead>
+{{- range .THead }}
+<tr>
+    {{- range . }}
+    <th{{ with .Alignment }}{{ printf " style=%q" (printf "text-align: %s" .) | safeHTMLAttr }}{{ end }}>{{ .Text }}</th>
+    {{- end }}
+</tr>
+{{- end }}
+</thead>
+{{- with .TBody }}
+<tbody>
+{{- range . }}
+<tr>
+    {{- range . }}
+    <td{{ with .Alignment }}{{ printf " style=%q" (printf "text-align: %s" .) | safeHTMLAttr }}{{ end }}>{{ .Text }}</td>
+    {{- end }}
+</tr>
+{{- end }}
+</tbody>
+{{- end }}
+</table>
+</div>

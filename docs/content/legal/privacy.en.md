@@ -187,4 +187,3 @@ Because email communications are not always secure, please do not include credit
 | User sessions           | 28 days          |
 | Page views              | 45 days          |
 | Audit log entries       | 365 days         |
-{.table .table-striped}

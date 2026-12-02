@@ -58,8 +58,6 @@ comentario [OPTIONS]
 
 Below is a list of available configuration settings (options).
 
-<div class="table-responsive">
-
 | YAML config                    | Command-line                    | Environment variable        | Default value                     | Description                                                                                                                                                                                                                                              |
 |--------------------------------|---------------------------------|-----------------------------|-----------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 |                                | `-h`<br>`--help`                |                             |                                   | Show help message (option summary) and exit.                                                                                                                                                                                                             |
@@ -129,8 +127,6 @@ Below is a list of available configuration settings (options).
 | `dev.disableXSRF`              | `--dev.disable-xsrf`            |                             |                                   | Disable XSRF protection. This option is meant for development purposes only; each production environment should have XSRF protection activated.                                                                                                          |
 | `dev.swaggerUI`                | `--dev.swagger-ui`              |                             |                                   | Enable Swagger UI at `/api/docs`.                                                                                                                                                                                                                        |
 | `dev.e2e`                      | `--dev.e2e`                     |                             |                                   | Start server in the end-to-end testing mode. This option is meant for development purposes only.                                                                                                                                                         |
-{.table .table-striped}
-</div>
 
 ## Listener
 

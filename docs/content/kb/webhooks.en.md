@@ -42,8 +42,6 @@ A ping carries no event data beyond the [envelope](#payload); its `data` is an e
 
 ## Events
 
-<div class="table-responsive">
-
 | Event type         | Occurs when                                                                                                                                                                |
 |--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `comment.created`  | A new comment is posted on the domain. It fires regardless of whether the comment is approved or awaits moderation: the payload says which it is.                          |
@@ -51,9 +49,6 @@ A ping carries no event data beyond the [envelope](#payload); its `data` is an e
 | `comment.deleted`  | A comment is deleted, by its author or by a moderator. A deleted comment keeps its identity but loses its text, so `markdown` and `html` in the payload are empty.         |
 | `comment.approved` | A moderator approves a comment, whether it was awaiting moderation or had previously been rejected.                                                                        |
 | `comment.rejected` | A moderator rejects a comment.                                                                                                                                             |
-{.table .table-striped}
-
-</div>
 
 `ping` is an event type, too, but it's reserved for [test deliveries](#test-delivery) and cannot be subscribed to.
 
@@ -126,7 +121,6 @@ The envelope properties are:
 | `webhookId`   | ID of the webhook this payload is being delivered to.                                                             |
 | `domain`      | The domain the event occurred on: `id`, `host`, and `name`.                                                       |
 | `data`        | Event-type-specific data. For the `comment.*` events: the `comment`, its `page`, and its author, the `commenter`. |
-{.table .table-striped}
 
 The `comment`, `page`, and `commenter` objects follow the corresponding definitions of the Comentario API, so they carry the same properties you'd get from it, with the exception described below.
 
@@ -142,8 +136,6 @@ A webhook is a standing export to a third party that no commenter has consented 
 
 Deliveries are HTTP `POST` requests with `Content-Type: application/json; charset=utf-8`, carrying the following headers:
 
-<div class="table-responsive">
-
 | Header                   | Value                                                                                                        |
 |--------------------------|--------------------------------------------------------------------------------------------------------------|
 | `X-Comentario-Event`     | Type of the event, e.g. `comment.created`. The same value as `eventType` in the payload.                     |
@@ -153,9 +145,6 @@ Deliveries are HTTP `POST` requests with `Content-Type: application/json; charse
 | `X-Comentario-Timestamp` | Time the payload was signed, in Unix seconds. Part of the signed string.                                     |
 | `X-Comentario-Signature` | `sha256=<hex>`, see [below](#verifying-the-signature).                                                       |
 | `User-Agent`             | `Comentario/<version>`.                                                                                      |
-{.table .table-striped}
-
-</div>
 
 ## Verifying the signature
 
@@ -213,7 +202,6 @@ A delivery is considered successful when the endpoint answers with a `2xx` statu
 | Timeout, DNS, TLS, or connection failure                  |   Yes   | Delivery is retried.                                                                  |
 | Target address blocked by the [guard](#target-validation) |   No    | Dropped, never retried.                                                               |
 | Per-domain [rate limit](#delivery-rate) exceeded          |   No    | Dropped, never retried.                                                               |
-{.table .table-striped}
 
 A failing delivery is attempted up to five times in total, spread over roughly an hour:
 
@@ -221,7 +209,6 @@ A failing delivery is attempted up to five times in total, spread over roughly a
 |-------------------------|---|------|--------|---------|---------|
 | Delay after previous    | — | 30 s | 2 min  | 10 min  | 45 min  |
 | Elapsed since the event | 0 | 30 s | 2½ min | 12½ min | 57½ min |
-{.table .table-striped}
 
 Each delay carries a ±20% jitter, so that an endpoint coming back online doesn't get a synchronised burst of retries from every domain at once. Beyond that hour the delivery is marked failed and abandoned: at that point the consumer is down rather than slow.
 
@@ -244,7 +231,6 @@ Every delivery is recorded: the payload that was sent, the status code and the f
 | `success` | Accepted by the endpoint.                                                                        |
 | `failed`  | Rejected by the endpoint, or abandoned after the attempts were exhausted.                        |
 | `dropped` | Never sent: the target was blocked, the rate limit was hit, or the webhook was switched off.     |
-{.table .table-striped}
 
 The log of a webhook is shown on its properties page in the Administration UI, filterable by status; opening a single delivery shows the payload that was sent in full, next to the response that came back.
 

@@ -21,8 +21,6 @@ Comentario [Helm chart](..) provides the following configuration parameters.
 
 The values are validated against the schema in `values.schema.json`, which ships with the chart: Helm rejects an unknown parameter name, a wrong value type, or a value the server would refuse to start with, before anything is installed. The `comentario.*` parameters end up in the server's [static configuration](/configuration/backend/static) file verbatim, with the exception of `baseUrl`, `host`, `port`, `secrets`, and `staticPath`, which the chart manages itself and which therefore cannot be overridden.
 
-<div class="table-responsive">
-
 | Name                                      | Description                                                                                                              | Default value                                      |
 |-------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------|
 | `replicaCount`                            | Number of desired pods. **NB:** running more than one Comentario instance isn't officially supported yet, so keep it at `1` | `1`                                             |
@@ -94,5 +92,3 @@ The values are validated against the schema in `values.schema.json`, which ships
 | `nodeSelector`                            | Node selector configuration                                                                                              | `{}`                                               |
 | `tolerations`                             | Pod tolerations configuration as an array                                                                                | `[]`                                               |
 | `affinity`                                | Pod scheduling constraints configuration                                                                                 | `{}`                                               |
-{.table .table-striped}
-</div>

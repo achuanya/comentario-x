@@ -67,8 +67,6 @@ For example:
 
 Below is a summary of the values in the secrets file, with their environment equivalents.
 
-<div class="table-responsive">
-
 | Key                                                     | Type    | Description                                                                                 |         Default value          | Environment variable               |
 |---------------------------------------------------------|---------|---------------------------------------------------------------------------------------------|:------------------------------:|------------------------------------|
 | **[Database](#db)**                                     |         |                                                                                             |                                |                                    |
@@ -145,8 +143,6 @@ Below is a summary of the values in the secrets file, with their environment equ
 | `extensions.recaptcha3.secret`                          | string  | Google reCAPTCHA v3 secret key                                                              |                                |                                    |
 | **Other**                                               |         |                                                                                             |                                |                                    |
 | `serverSigningKey`                                      | string  | Random string to generate the server signing key from (30 or more chars recommended)        |          Random value          | `COMENTARIO_SERVER_SIGNING_KEY`    |
-{.table .table-striped}
-</div>
 
 ## Database {#db}
 

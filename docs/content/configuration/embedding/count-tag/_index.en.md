@@ -26,8 +26,6 @@ Only *approved* comments are counted: comments awaiting moderation, as well as r
 
 You can further customise this element by adding attributes to the `<comentario-count>` tag. Available attributes are summarised in the table below.
 
-<div class="table-responsive">
-
 | Attribute                    | Description                                                     | Default value               |
 |------------------------------|-----------------------------------------------------------------|-----------------------------|
 | [`domain-id`](domain-id)     | Overrides the [domain](/kb/domain) to display comment count for |                             |
@@ -37,8 +35,6 @@ You can further customise this element by adding attributes to the `<comentario-
 | [`prefix`](prefix)           | Text that prefixes a successfully fetched, non-zero count       | `""`                        |
 | [`suffix`](suffix)           | Text that suffixes a successfully fetched, non-zero count       | `""`                        |
 | [`zero-text`](zero-text)     | Text to display if count is zero                                | `prefix` + `"0"` + `suffix` |
-{.table .table-striped}
-</div>
 
 Here's an example of a customised `<comentario-count>` tag:
 

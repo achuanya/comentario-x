@@ -24,15 +24,11 @@ This parameter contains a comma-separated list of *hosts* (each consisting of a 
 
 The following rules apply to each individual value:
 
-<div class="table-responsive">
-
 | Value  | Description                                                                                                             |
 |--------|-------------------------------------------------------------------------------------------------------------------------|
 | `$`    | Stands for the current [domain's host](/kb/domain/#host) itself. This is the default.                                   |
 | `*`    | Matches any origin. Adding a `*` to the list effectively disables any origin checks.                                    |
 | `null` | Matches [opaque origins](https://developer.mozilla.org/en-US/docs/Glossary/Origin#opaque_origin), such as `file:` URLs. |
-{.table .table-striped}
-</div>
 
 ## Default value
 

@@ -54,13 +54,9 @@ secret=6Lc...
 minScore=0.5
 ```
 
-<div class="table-responsive">
-
 | Key        | Type   | Description                                                                                  | Default |
 |------------|--------|----------------------------------------------------------------------------------------------|:-------:|
 | `minScore` | number | Score (0…1) a token must reach. A higher value refuses more bots, but also more humans | `0.5`   |
-{.table .table-striped}
-</div>
 
 The Administration UI always uses the default minimum score.
 

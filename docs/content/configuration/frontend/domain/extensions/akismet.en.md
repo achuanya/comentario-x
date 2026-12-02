@@ -19,10 +19,6 @@ The extension doesn't have any configuration except for the API key. Akismet ser
 
 ## Configuration
 
-<div class="table-responsive">
-
 | Key      | Description     | Default value  |
 |----------|-----------------|:--------------:|
 | `apiKey` | Akismet API key |                |
-{.table .table-striped}
-</div>

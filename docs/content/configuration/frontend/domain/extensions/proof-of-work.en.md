@@ -46,13 +46,9 @@ Proof of work doesn't tell humans from bots: it only makes each action more expe
 
 The extension has a single parameter:
 
-<div class="table-responsive">
-
 | Parameter   | Default  | Description                                                                                                 |
 |-------------|----------|-------------------------------------------------------------------------------------------------------------|
 | `maxNumber` | `100000` | Difficulty: the largest number the challenge's secret number is picked from, an integer from 1000 to 10000000 |
-{.table .table-striped}
-</div>
 
 The browser tries the numbers one by one, so solving takes half as many hashes on average, and up to `maxNumber` at most. The default takes a phone about a second. Raising the difficulty makes each protected action costlier for a bot, and slower for a human too. A change applies to the challenges issued from then on, which makes it something to turn up while under attack.
 

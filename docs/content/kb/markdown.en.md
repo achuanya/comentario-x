@@ -194,6 +194,7 @@ Result:
 | Column 1 | Column 2 |
 |----------|----------|
 | Cell A   | Cell B   |
+{.table-plain}
 {{< /alert >}}
 
 ## Headings

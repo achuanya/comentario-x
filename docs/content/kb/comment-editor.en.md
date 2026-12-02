@@ -44,8 +44,6 @@ You can write in **bold** or *italic*, insert [links](https://comentario.app) an
 
 You can quickly close the editor, modify selected text, or insert new Markdown by using the following keyboard shortcuts:
 
-<div class="table-responsive">
-
 | Shortcut (Windows, Linux)                   | Shortcut (Mac OS)                        | Description                                                                                            |
 |---------------------------------------------|------------------------------------------|--------------------------------------------------------------------------------------------------------|
 | <kbd>Ctrl</kbd><kbd>Enter</kbd>             | <kbd>⌘</kbd><kbd>Enter</kbd>             | Submit changes and close the editor                                                                    | 
@@ -58,5 +56,3 @@ You can quickly close the editor, modify selected text, or insert new Markdown b
 | <kbd>Ctrl</kbd><kbd>E</kbd>                 | <kbd>⌘</kbd><kbd>E</kbd>                 | Insert a code block                                                                                    | 
 | <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>8</kbd> | <kbd>⌘</kbd><kbd>Shift</kbd><kbd>8</kbd> | Insert a bullet list                                                                                   | 
 | <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>7</kbd> | <kbd>⌘</kbd><kbd>Shift</kbd><kbd>7</kbd> | Insert a numbered list                                                                                 | 
-{.table .table-striped}
-</div>
