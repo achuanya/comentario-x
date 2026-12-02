@@ -1,6 +1,9 @@
 package svc
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestCommenterV1_avatarURL(t *testing.T) {
 	tests := []struct {
@@ -48,6 +51,51 @@ func TestCommenterV1_websiteURL(t *testing.T) {
 			c := &CommenterV1{WebsiteURL: tt.websiteURL, Link: tt.link}
 			if got := c.websiteURL(); got != tt.want {
 				t.Errorf("websiteURL() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCommenterV1_isAnonymous(t *testing.T) {
+	tests := []struct {
+		provider string
+		want     bool
+	}{
+		{"anon", true},
+		{"commento", false},
+		{"github", false},
+		{"sso:example.com", false},
+		{"", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.provider, func(t *testing.T) {
+			c := &CommenterV1{Provider: tt.provider, Email: "undefined"}
+			if got := c.isAnonymous(); got != tt.want {
+				t.Errorf("isAnonymous() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCommenterV1_anonymousName(t *testing.T) {
+	tests := []struct {
+		name  string
+		cName string
+		want  string
+	}{
+		{"Empty", "", ""},
+		{"Commento's placeholder", "undefined", ""},
+		{"Plain", "Jane", "Jane"},
+		{"Surrounding spaces", "  Jane Doe ", "Jane Doe"},
+		{"At the limit", strings.Repeat("x", 63), strings.Repeat("x", 63)},
+		{"Too long", strings.Repeat("x", 64), strings.Repeat("x", 60) + "…"},
+		{"Too long, multibyte", strings.Repeat("я", 40), strings.Repeat("я", 30) + "…"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := &CommenterV1{Provider: "anon", Name: tt.cName}
+			if got := c.anonymousName(); got != tt.want {
+				t.Errorf("anonymousName() = %q, want %q", got, tt.want)
 			}
 		})
 	}

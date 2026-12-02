@@ -60,6 +60,21 @@ type CommenterV1 struct {
 	WebsiteURL   string    `json:"websiteUrl"`
 }
 
+// isAnonymous returns whether the commenter is one of Commento++'s named anonymous commenters, who all share the
+// placeholder email "undefined" and must not be merged into a single user
+func (c *CommenterV1) isAnonymous() bool {
+	return c.Provider == "anon"
+}
+
+// anonymousName returns the name of a named anonymous commenter, cut to fit a comment's author name, or "" if there's
+// none
+func (c *CommenterV1) anonymousName() string {
+	if c.Name == "undefined" {
+		return ""
+	}
+	return util.TruncateStr(strings.TrimSpace(c.Name), data.MaxAuthorNameLength)
+}
+
 // avatarURL returns the commenter's avatar URL, from either Comentario's or Commento's field, or "" if neither holds a
 // valid HTTP(S) URL (Commento puts placeholders such as "undefined" there)
 func (c *CommenterV1) avatarURL() string {
@@ -202,8 +217,16 @@ func comentarioImportV1(curUser *data.User, domain *data.Domain, buf []byte) *Im
 		AnonymousCommenterHexIDV1: data.AnonymousUser.ID,
 		"anonymous":               data.AnonymousUser.ID, // A special ugly case for the "anonymous" commenter in Commento
 	}
+	anonNames := map[HexIDV1]string{} // Names of Commento++'s named anonymous commenters, by commenterHex
 	for _, commenter := range exp.Commenters {
 		result.UsersTotal++
+
+		// Named anonymous commenters become the Anonymous user, their names going to their comments
+		if commenter.isAnonymous() {
+			commenterIDMap[commenter.CommenterHex] = data.AnonymousUser.ID
+			anonNames[commenter.CommenterHex] = commenter.anonymousName()
+			continue
+		}
 
 		// Import the user and domain user
 		var user *data.User
@@ -317,6 +340,7 @@ func comentarioImportV1(curUser *data.User, domain *data.Domain, buf []byte) *Im
 			ModeratedTime: sql.NullTime{Time: comment.CreationDate, Valid: true},
 			UserCreated:   uuid.NullUUID{UUID: uid, Valid: true},
 			UserModerated: uuid.NullUUID{UUID: curUser.ID, Valid: true},
+			AuthorName:    anonNames[comment.CommenterHex],
 		}
 
 		// Render Markdown into HTML (the latter doesn't get exported)

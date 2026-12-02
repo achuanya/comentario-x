@@ -413,8 +413,15 @@ begin
         create temporary table temp_commenterhex_map(commenterhex varchar(64) primary key, id uuid not null);
         insert into temp_commenterhex_map(commenterhex, id) values ('anonymous', '00000000-0000-0000-0000-000000000000');
         insert into temp_commenterhex_map(commenterhex, id)
-            -- Map to the existing owner user, if there is one with the same email, otherwise to a new random UUID
-            select cr.commenterhex, coalesce(m.id, gen_random_uuid())
+            -- Map Commento++'s named anonymous commenters (provider 'anon', who all share the email 'undefined') to the
+            -- Anonymous user; others to the existing owner user, if there is one with the same email, otherwise to a
+            -- new random UUID
+            select
+                    cr.commenterhex,
+                    case
+                        when cr.provider='anon' then '00000000-0000-0000-0000-000000000000'::uuid
+                        else coalesce(m.id, gen_random_uuid())
+                    end
                 from commenters cr
                 left join temp_ownerhex_map m on m.email=cr.email;
 
@@ -460,6 +467,8 @@ begin
                         max(state) as state,
                         max(passwordhash) as passwordhash
                     from commenters
+                    -- Anonymous commenters are migrated as the Anonymous user
+                    where provider!='anon'
                     group by email) c
                 join temp_commenterhex_map m on m.commenterhex=c.commenterhex
                 -- Prevent adding commenter for an already registered owner user
@@ -475,6 +484,8 @@ begin
             select u.id, 'commento.commenterhex', m.commenterhex
             from cm_users u
             join temp_commenterhex_map m on m.id=u.id
+            -- The Anonymous user stands for many commenters
+            where u.id!='00000000-0000-0000-0000-000000000000'
             on conflict (user_id, key) do nothing;
 
         -- Migrate domains
@@ -539,10 +550,12 @@ begin
                 join temp_commenterhex_map cm on cm.commenterhex=c.commenterhex
                 join temp_domain_map dm on dm.domain=c.domain
                 left join commenters com on com.commenterhex=cm.commenterhex
-                join cm_users u on com.email=u.email or u.id=cm.id
+                join cm_users u on (com.provider is distinct from 'anon' and com.email=u.email) or u.id=cm.id
                 left join emails e on e.email=u.email
                 -- Exclude already migrated owners/moderators
                 where not exists(select 1 from cm_domains_users xdu where xdu.domain_id=dm.id and xdu.user_id=u.id)
+                    -- Exclude anonymous commenters
+                    and u.id!='00000000-0000-0000-0000-000000000000'
                 group by dm.id, u.id;
 
         -- Migrate domain IdPs
@@ -593,10 +606,20 @@ begin
                 -- user created
                 join temp_commenterhex_map cmc on cmc.commenterhex=c.commenterhex
                 left join commenters com on com.commenterhex=cmc.commenterhex
-                join cm_users uc on com.email=uc.email or uc.id=cmc.id
+                join cm_users uc on (com.provider is distinct from 'anon' and com.email=uc.email) or uc.id=cmc.id
                 -- user deleted
                 left join temp_commenterhex_map cmd on cmd.commenterhex=c.deleterhex
                 left join cm_users ud on ud.id=cmd.id;
+        -- Keep the names of Commento++'s named anonymous commenters. cm_comments.author_name only gets added by a later
+        -- migration (0002), so 0012-commento-anon-names.sql moves the names over and drops this table
+        create table cm_legacy_anon_names(comment_id uuid primary key, name varchar(63) not null);
+        insert into cm_legacy_anon_names(comment_id, name)
+            select cm.id, substring(cr.name, 1, 63)
+                from comments c
+                join temp_commenthex_map cm on cm.commenthex=c.commenthex
+                join cm_comments nc on nc.id=cm.id
+                join commenters cr on cr.commenterhex=c.commenterhex
+                where cr.provider='anon' and cr.name not in ('', 'undefined');
         -- Move any comments referring to an invalid parent to root
         update cm_comments c
             set parent_id=null
@@ -608,13 +631,11 @@ begin
         insert into cm_comment_votes(comment_id, user_id, negative, ts_voted)
             select cm.id, u.id, max(v.direction)<0, max(v.votedate)
                 from votes v
-                -- Join old comments
-                join comments oc on oc.commenthex=v.commenthex
                 -- Join new comments
                 join temp_commenthex_map cm on cm.commenthex=v.commenthex
                 join cm_comments c on c.id=cm.id
-                -- Join old commenters
-                join commenters ocr on ocr.commenterhex=oc.commenterhex
+                -- Join the old commenter who voted
+                join commenters ocr on ocr.commenterhex=v.commenterhex
                 -- Join with the user not via commenterhex-mapping, but rather by email, to preserve votes from
                 -- commenterhex'es not mapped to a user
                 join cm_users u on u.email=ocr.email

@@ -85,10 +85,38 @@ And if you start it with the `-v` command-line switch, you should see lines like
 
 ```
 2026-11-27 10:15:02.135 INFO  persistence | Connected to database version "PostgreSQL 18.1 ..."
-2026-11-27 10:15:02.136 INFO  persistence | Discovered 11 database migrations in resources/db/postgres
+2026-11-27 10:15:02.136 INFO  persistence | Discovered 12 database migrations in resources/db/postgres
 2026-11-27 10:15:02.140 INFO  persistence | 0 migrations already installed
-2026-11-27 10:15:02.410 INFO  persistence | Successfully installed 11 migrations
+2026-11-27 10:15:02.410 INFO  persistence | Successfully installed 12 migrations
 ```
+
+#### Named anonymous comments
+
+Commento++ lets anonymous commenters give a name. Their comments are migrated as anonymous ones that keep the name, just like comments left by unregistered commenters in Comentario.
+
+{{< callout "warning" "Migrated with Comentario 3.20.1 or earlier?" >}}
+Earlier versions merged all named anonymous commenters into a single user with the email `undefined`, named after one of them, and lost the names on the comments. Since the migration drops the Commento tables, the names can only be recovered from a backup of the original database.
+
+To check whether your database is affected:
+
+```sql
+select count(*) from cm_comments c join cm_users u on u.id = c.user_created where u.email = 'undefined';
+```
+
+If it is, restore the Commento tables from the backup into a separate schema (`commento` below), and run the following, which matches each comment on its text and creation time:
+
+```sql
+update cm_comments c
+    set user_created = '00000000-0000-0000-0000-000000000000',
+        author_name = case when cr.name = 'undefined' then '' else substring(cr.name, 1, 63) end
+    from commento.comments oc
+    join commento.commenters cr on cr.commenterhex = oc.commenterhex and cr.provider = 'anon'
+    where c.user_created = (select id from cm_users where email = 'undefined')
+        and md5(c.markdown) = md5(oc.markdown) and c.ts_created = oc.creationdate;
+```
+
+Once no comment refers to the `undefined` user anymore, you can delete it in the Administration UI.
+{{< /callout >}}
 
 ### 4. Appoint a superuser
 
@@ -153,7 +181,7 @@ Replace the Commento snippet on your pages with Comentario's, as described in [U
 A Commento export contains the domain's comments and the commenters who wrote them. Pages are created in Comentario from the paths of the comments, without titles. The domain's settings aren't part of the export, so the target domain has to be configured separately.
 
 * **Comments** keep their text, their place in the thread, their creation time and their approval status: comments awaiting approval in Commento are pending in Comentario. Deleted comments are imported as deleted, without their text. The comment text is rendered anew from its Markdown, according to the domain's settings in Comentario, and is truncated to the domain's maximum comment length.
-* **Anonymous comments** remain anonymous.
+* **Anonymous comments** remain anonymous. Comments by Commento++'s named anonymous commenters keep the commenter's name, without a user account being created for them.
 * **Votes**: each comment keeps its score, but the individual votes aren't transferred. As a result, users who voted for a comment in Commento can vote for it again in Comentario.
 * **Roles**: imported users are added to the domain as commenters only; moderators need to be appointed again. Users who already have a role on the target domain keep it.
 * **Users**: a commenter whose email address is already registered in Comentario is matched to that existing account. Otherwise a new *local* (password-based) account is created for them, without a password, so they will need to reset it (via the [`Forgot your password?`](app://auth/forgotPassword) link on the login page) before they can sign in. This includes commenters who signed in to Commento via a social provider: the export doesn't say which one, so they become local users.

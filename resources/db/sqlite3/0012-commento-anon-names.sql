@@ -1,0 +1,4 @@
+------------------------------------------------------------------------------------------------------------------------
+-- Give comments of Commento++'s named anonymous commenters their author names. Only the PostgreSQL variant does
+-- anything: Commento's legacy schema exists on PostgreSQL alone. This file keeps the migration lists in step
+------------------------------------------------------------------------------------------------------------------------

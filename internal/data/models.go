@@ -31,6 +31,7 @@ var AnonymousUser = &User{Name: "Anonymous", SystemAccount: true}
 const (
 	MaxPageTitleLength     = 100 // Maximum length allowed for a page title
 	MaxPendingReasonLength = 255 // Maximum length allowed for Comment.PendingReason field
+	MaxAuthorNameLength    = 63  // Maximum length allowed for Comment.AuthorName field
 	ColourIndexCount       = 60  // Number of colours in the palette used to colourise users based on their IDs
 )
 
