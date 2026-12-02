@@ -237,11 +237,11 @@ You can provide a value in `serverSigningKey`, which will be SHA256-hashed and u
 
 A preconfigured, non-random secret value should be used in setups with multiple Comentario instances serving the same website; it would guarantee a link or a challenge issued by one instance is accepted by another. Even in this situation it's sensible to rotate the secret once in a while, making sure all Comentario instances are restarted afterwards.
 
-{{< callout "warning" "NOTE" >}}
+{{< details summary="Upgrading from a version that used `xsrfSecret`?" class="spoiler spoiler-warning" >}}
 This value was called `xsrfSecret` in earlier Comentario versions. The old name is no longer recognised: if your secrets file still uses it, the value is silently ignored and a random key is generated on every restart.
 
 The key isn't used for the XSRF protection anymore: cross-site request forgery is prevented by rejecting non-safe cross-origin requests based on the `Sec-Fetch-Site` and `Origin` request headers, which requires no token.
-{{< /callout >}}
+{{< /details >}}
 
 ## Example
 

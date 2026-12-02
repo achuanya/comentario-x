@@ -172,8 +172,7 @@ To verify a delivery:
 3. Compute the HMAC and compare it with `X-Comentario-Signature`, using a **constant-time** comparison.
 4. Reject the request if `X-Comentario-Timestamp` is too far in the past. Five minutes is a reasonable window.
 
-An example in Go:
-
+{{< details summary="Example in Go" class="spoiler" >}}
 ```go
 // The secret is a hex string: its decoded bytes are the key
 key, err := hex.DecodeString(secret)
@@ -186,9 +185,9 @@ ok := hmac.Equal(
     []byte(r.Header.Get("X-Comentario-Signature")),
     []byte("sha256="+hex.EncodeToString(mac.Sum(nil))))
 ```
+{{< /details >}}
 
-In Node.js:
-
+{{< details summary="Example in Node.js" class="spoiler" >}}
 ```js
 // The secret is a hex string: its decoded bytes are the key
 const expected = Buffer.from('sha256=' + crypto
@@ -199,6 +198,7 @@ const expected = Buffer.from('sha256=' + crypto
 const received = Buffer.from(req.get('X-Comentario-Signature') ?? '');
 const ok = received.length === expected.length && crypto.timingSafeEqual(expected, received);
 ```
+{{< /details >}}
 
 ## Retries and duplicates
 

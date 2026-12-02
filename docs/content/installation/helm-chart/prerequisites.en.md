@@ -24,6 +24,7 @@ Second, you'll need the following.
 
 Below is an example of configuration files for creating these two issuers, while using [Traefik ingress controller](https://doc.traefik.io/traefik/providers/kubernetes-ingress/):
 
+{{< details summary="Example: Let's Encrypt issuers with Traefik" class="spoiler" >}}
 ```yaml
 ---
 apiVersion: cert-manager.io/v1
@@ -57,3 +58,4 @@ spec:
           ingress:
             class: traefik-cert-manager
 ```
+{{< /details >}}

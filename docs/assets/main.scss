@@ -428,6 +428,35 @@ footer {
     }
 }
 
+// Spoilers (built-in details shortcode with class="spoiler", optionally plus a colour class below)
+details.spoiler {
+    margin-bottom: 1rem;
+    border: 1px solid $border-color;
+    border-radius: $border-radius;
+    padding: .5rem 1rem;
+
+    // Optional colouring, matching the callout types: class="spoiler spoiler-info|warning|danger"
+    @each $type in info, warning, danger {
+        &.spoiler-#{$type} {
+            border-color: var(--bs-#{$type}-border-subtle);
+            color: var(--bs-#{$type}-text-emphasis);
+            background-color: var(--bs-#{$type}-bg-subtle);
+        }
+    }
+
+    > summary {
+        font-weight: bold;
+        cursor: pointer;
+    }
+    &[open] > summary {
+        margin-bottom: 1rem;
+    }
+    // Remove the bottom margin from the last block
+    > :last-child {
+        margin-bottom: 0;
+    }
+}
+
 // Override Bootstrap classes
 .btn-primary, .btn-secondary, .btn-cta {
     --bs-btn-color:        #fff;

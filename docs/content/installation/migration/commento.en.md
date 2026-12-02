@@ -94,7 +94,7 @@ And if you start it with the `-v` command-line switch, you should see lines like
 
 Commento++ lets anonymous commenters give a name. Their comments are migrated as anonymous ones that keep the name, just like comments left by unregistered commenters in Comentario.
 
-{{< callout "warning" "Migrated with Comentario 3.20.1 or earlier?" >}}
+{{< details summary="Migrated with Comentario 3.20.1 or earlier?" class="spoiler spoiler-warning" >}}
 Earlier versions merged all named anonymous commenters into a single user with the email `undefined`, named after one of them, and lost the names on the comments. Since the migration drops the Commento tables, the names can only be recovered from a backup of the original database.
 
 To check whether your database is affected:
@@ -116,7 +116,7 @@ update cm_comments c
 ```
 
 Once no comment refers to the `undefined` user anymore, you can delete it in the Administration UI.
-{{< /callout >}}
+{{< /details >}}
 
 ### 4. Appoint a superuser
 
