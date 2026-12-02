@@ -52,13 +52,13 @@
             @let w = row.webhook;
             <a animate.enter="fade-in" [routerLink]="w.id" class="list-group-item list-group-item-action">
                 <div class="row flex-md-nowrap">
-                    <div class="col-12 col-md overflow-hidden">
+                    <div class="col-12 col-md overflow-hidden text-break">
                         <!-- Label, if any -->
                         @if (w.name) {
                             <div class="fw-bold domain-webhook-name">{{ w.name }}</div>
                         }
                         <!-- Target URL -->
-                        <div class="domain-webhook-url text-wrap">{{ w.url }}</div>
+                        <div class="domain-webhook-url">{{ w.url }}</div>
                         <!-- Subscribed events -->
                         <div class="mt-1 small text-dimmed domain-webhook-events">
                             @for (name of row.eventNames; track name) {

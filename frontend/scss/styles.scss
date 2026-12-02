@@ -327,6 +327,10 @@ dl.detail-table.dt-50 {
     // Let's try to match the "native" comment card
     font-family: 'Source Sans Pro', sans-serif;
     font-size: 15px;
+    // Break long words and URLs instead of overflowing the card; let the flex column shrink so that code blocks scroll
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: break-word;
 
     // Remove the default margin from the bottom after the comment text
     p:last-child {

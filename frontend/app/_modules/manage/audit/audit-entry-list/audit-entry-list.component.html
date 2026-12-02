@@ -12,7 +12,7 @@
                     <div class="col-12 col-sm">
                         <button [class.collapsed]="!isOpen" [attr.aria-expanded]="isOpen"
                                 [attr.aria-controls]="'audit-entry-details-' + e.id" (click)="toggle(e.id)"
-                                type="button" class="btn btn-link ps-0 collapse-toggler audit-entry-toggle"
+                                type="button" class="btn btn-link ps-0 text-start text-wrap text-break collapse-toggler audit-entry-toggle"
                                 title="Details" i18n-title>
                             <!-- Chevron icon -->
                             <fa-icon [icon]="faChevronDown" class="me-2"/>
@@ -42,7 +42,7 @@
                 </div>
 
                 <!-- Actor and object -->
-                <div class="small">
+                <div class="small text-break">
                     <span class="audit-entry-actor">
                         @if (e.actorKind === 'system' || e.actorKind === 'anonymous') {
                             <span class="fst-italic">{{ e.actorKind | auditActorKind }}</span>
@@ -109,7 +109,7 @@
                             <!-- Other details -->
                             @for (d of row.details; track d.key) {
                                 <div class="audit-entry-detail">
-                                    <dt>{{ d.key }}</dt>
+                                    <dt class="text-break">{{ d.key }}</dt>
                                     <dd class="text-wrap text-break">{{ d.value }}</dd>
                                 </div>
                             }
@@ -131,7 +131,7 @@
                             @if (e.correlationId) {
                                 <div>
                                     <dt i18n>Correlation ID</dt>
-                                    <dd>
+                                    <dd class="text-wrap">
                                         <code appCopyText class="text-copyable audit-entry-correlation">{{ e.correlationId }}</code>
                                         <a [routerLink]="Paths.manage.audit" [queryParams]="{correlationId: e.correlationId}"
                                            class="btn btn-sm btn-link py-0 audit-entry-correlation-link"
