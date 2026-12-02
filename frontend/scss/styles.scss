@@ -342,8 +342,12 @@ dl.detail-table.dt-50 {
         max-width: 100%;
     }
 
-    // Properly style inserted tables
+    // Properly style inserted tables. A block display makes a wide table scroll instead of widening the card (the rows
+    // are laid out in an anonymous inner table)
     table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
         margin-bottom: 1rem;
         vertical-align: top;
         border-color: #{$table-border-color};
