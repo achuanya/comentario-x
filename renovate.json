@@ -1,0 +1,36 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": ["config:recommended", ":dependencyDashboard", "group:monorepos"],
+    "schedule": ["before 6am on monday"],
+    "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
+    "packageRules": [
+        {
+            "description": "The Go version moves by hand, with the CI tools image",
+            "matchManagers": ["gomod"],
+            "matchDepTypes": ["golang", "toolchain"],
+            "enabled": false
+        },
+        {
+            "matchPackageNames": ["github.com/go-openapi/**"],
+            "groupName": "go-openapi"
+        },
+        {
+            "matchPackageNames": ["golang.org/x/**"],
+            "groupName": "golang.org/x"
+        },
+        {
+            "matchUpdateTypes": ["major"],
+            "dependencyDashboardApproval": true
+        }
+    ],
+    "customManagers": [
+        {
+            "customType": "regex",
+            "managerFilePatterns": ["/^netlify\\.toml$/"],
+            "matchStrings": ["HUGO_VERSION = \"(?<currentValue>[^\"]+)\""],
+            "depNameTemplate": "gohugoio/hugo",
+            "datasourceTemplate": "github-releases",
+            "extractVersionTemplate": "^v(?<version>.*)$"
+        }
+    ]
+}
