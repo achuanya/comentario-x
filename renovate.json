@@ -1,7 +1,8 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
     "extends": ["config:recommended", ":dependencyDashboard", "group:monorepos"],
-    "schedule": ["before 6am on monday"],
+    "schedule": ["before 6am on friday"],
+    "prHourlyLimit": 0,
     "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
     "packageRules": [
         {
