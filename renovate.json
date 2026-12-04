@@ -32,6 +32,11 @@
             "groupName": "npm packages (non-major)"
         },
         {
+            "description": "TypeScript follows the range Angular's compiler (@angular/compiler-cli, @angular/build) and typescript-eslint support: raise this when both allow more",
+            "matchPackageNames": ["typescript"],
+            "allowedVersions": "<6.1"
+        },
+        {
             "matchUpdateTypes": ["major"],
             "dependencyDashboardApproval": true
         }
