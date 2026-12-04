@@ -40,6 +40,8 @@ stages:
   - post-deploy
 
 variables:
+  # The CI tools image (builder and test site). Renovate moves it to each new vN tag
+  # renovate: datasource=docker depName=registry.gitlab.com/comentario/comentario-ci-tools/builder versioning=regex:^v(?<minor>\d+)$
   CI_TOOLS_VERSION: "v65"
   DEPLOYER_IMAGE: "alpine/k8s:1.35.6"
   # Namespace to deploy Kubernetes objects into

@@ -1,6 +1,6 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "extends": ["config:recommended", ":dependencyDashboard", "group:monorepos"],
+    "extends": ["config:recommended", ":dependencyDashboard", "group:monorepos", "customManagers:gitlabPipelineVersions"],
     "schedule": ["before 6am on friday"],
     "prHourlyLimit": 0,
     "labels": ["renovate"],
@@ -8,6 +8,12 @@
     "postUpdateOptions": ["gomodUpdateImportPaths"],
     "goGetDirs": ["./internal/util"],
     "packageRules": [
+        {
+            "description": "The CI tools image: each vN tag a minor update, as its majors were approved in the CI tools' own repo",
+            "matchDepNames": ["registry.gitlab.com/comentario/comentario-ci-tools/builder"],
+            "commitMessageTopic": "CI tools image",
+            "branchTopic": "ci-tools-image"
+        },
         {
             "description": "The Go version moves by hand, with the CI tools image",
             "matchManagers": ["gomod"],
