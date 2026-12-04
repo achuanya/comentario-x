@@ -197,17 +197,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@angular/animations@npm:^22.3.0":
-  version: 22.3.2
-  resolution: "@angular/animations@npm:22.3.2"
-  dependencies:
-    tslib: "npm:^2.3.0"
-  peerDependencies:
-    "@angular/core": 22.3.2
-  checksum: 10c0/b5b807377b2486b40d2c9468dca3701edbde171e52d863bcda3a9ace824ebd7b88052894b993ad0fef1bed06fbdc9af3426cf42ef53f3b583dec423d3548d8c7
-  languageName: node
-  linkType: hard
-
 "@angular/build@npm:^22.3.0":
   version: 22.3.0
   resolution: "@angular/build@npm:22.3.0"
@@ -418,20 +407,6 @@ __metadata:
     localize-migrate: tools/bundles/src/migrate/cli.js
     localize-translate: tools/bundles/src/translate/cli.js
   checksum: 10c0/73dd2b721ecb95dfeb6bec4e8d22fcec8f9307e914a56e6b0feaf47d61f735b2e3f5d31f11ce27f0e34860be4fbb34973a9dd8398ada42a0001454bfe235b1d1
-  languageName: node
-  linkType: hard
-
-"@angular/platform-browser-dynamic@npm:^22.3.0":
-  version: 22.3.2
-  resolution: "@angular/platform-browser-dynamic@npm:22.3.2"
-  dependencies:
-    tslib: "npm:^2.3.0"
-  peerDependencies:
-    "@angular/common": 22.3.2
-    "@angular/compiler": 22.3.2
-    "@angular/core": 22.3.2
-    "@angular/platform-browser": 22.3.2
-  checksum: 10c0/e53660ba1ccac97fa38b7ef35bb5a1019688b6ffdee3b1c547877172aa195d1768d70116d30a4a6224b2c02ae7e1f83bc609d031522a089bf57e9cb72eabcb8b
   languageName: node
   linkType: hard
 
@@ -6196,7 +6171,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "comentario-frontend@workspace:frontend"
   dependencies:
-    "@angular/animations": "npm:^22.3.0"
     "@angular/build": "npm:^22.3.0"
     "@angular/cli": "npm:^22.3.0"
     "@angular/common": "npm:^22.3.0"
@@ -6206,7 +6180,6 @@ __metadata:
     "@angular/forms": "npm:^22.3.0"
     "@angular/localize": "npm:^22.3.0"
     "@angular/platform-browser": "npm:^22.3.0"
-    "@angular/platform-browser-dynamic": "npm:^22.3.0"
     "@angular/router": "npm:^22.3.0"
     "@fortawesome/angular-fontawesome": "npm:^5.1.0"
     "@fortawesome/fontawesome-svg-core": "npm:^7.3.1"
