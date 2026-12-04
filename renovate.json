@@ -24,6 +24,12 @@
             }
         },
         {
+            "description": "All minor and patch updates of npm packages in one merge request",
+            "matchManagers": ["npm"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "npm packages (non-major)"
+        },
+        {
             "matchUpdateTypes": ["major"],
             "dependencyDashboardApproval": true
         }
