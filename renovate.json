@@ -3,7 +3,8 @@
     "extends": ["config:recommended", ":dependencyDashboard", "group:monorepos"],
     "schedule": ["before 6am on friday"],
     "prHourlyLimit": 0,
-    "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
+    "postUpdateOptions": ["gomodUpdateImportPaths"],
+    "goGetDirs": ["./internal/util"],
     "packageRules": [
         {
             "description": "The Go version moves by hand, with the CI tools image",
@@ -12,12 +13,15 @@
             "enabled": false
         },
         {
-            "matchPackageNames": ["github.com/go-openapi/**"],
-            "groupName": "go-openapi"
-        },
-        {
-            "matchPackageNames": ["golang.org/x/**"],
-            "groupName": "golang.org/x"
+            "description": "All Go modules in one merge request; go.sum is completed by the script, as it needs the generated code",
+            "matchManagers": ["gomod"],
+            "groupName": "Go modules",
+            "postUpgradeTasks": {
+                "commands": ["scripts/renovate-go-tidy"],
+                "fileFilters": ["go.mod", "go.sum"],
+                "executionMode": "branch",
+                "installTools": {"golang": {}}
+            }
         },
         {
             "matchUpdateTypes": ["major"],

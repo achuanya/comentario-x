@@ -1,0 +1,27 @@
+#!/bin/bash
+#=======================================================================================================================
+# Renovate's post-upgrade task for Go module updates in a project whose go-swagger server code isn't committed: it
+# regenerates that code and tidies go.mod and go.sum against the complete source tree. Renovate's own `go get`/`go mod
+# tidy` can't do this, as without the generated packages Go takes their imports for missing modules.
+#
+# Works on the Go module in the current dir (Renovate runs it in the repo root)
+#=======================================================================================================================
+
+set -e
+
+if [[ ! -f go.mod ]]; then
+    echo "No go.mod in $PWD" >&2
+    exit 1
+fi
+
+# The go-swagger version the generated code is produced with. It only decides which packages that code imports, so
+# keeping it near the version the build uses is enough
+swagger_version=v0.36.7
+
+# Install go-swagger into a temporary dir, to keep it out of the way
+bin_dir="$(mktemp -d)"
+trap 'rm -rf "$bin_dir"' EXIT
+GOBIN="$bin_dir" go install "github.com/go-swagger/go-swagger/cmd/swagger@$swagger_version"
+
+PATH="$bin_dir:$PATH" go generate
+go mod tidy
