@@ -58,6 +58,7 @@
 - {id: auditDomainUpdate,           translation: '更新了域名'}
 - {id: auditDomainUserRemove,       translation: '移除了域名使用者'}
 - {id: auditDomainUserUpdate,       translation: '更新了域名使用者'}
+- {id: auditMailSend,               translation: '已傳送電子郵件'}
 - {id: auditPageDelete,             translation: '刪除了含 {{ .countComments }} 則評論的頁面'}
 - {id: auditPageMove,               translation: '將 {{ .countComments }} 則評論移至 {{ .targetPath }}'}
 - {id: auditPageUpdate,             translation: '更新了頁面'}

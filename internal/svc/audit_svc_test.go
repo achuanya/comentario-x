@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -315,6 +316,36 @@ func TestAuditWebhookEvent(t *testing.T) {
 			}
 			if e.ObjectType != intf.AuditObjectWebhook || *e.ObjectID != w.ID || *e.DomainID != d.ID || e.Audience != intf.AuditAudienceDomain {
 				t.Errorf("AuditWebhookEvent() = %+v, want it to name the webhook and its domain, for the domain's owners", e)
+			}
+		})
+	}
+}
+
+func TestAuditMailEvent(t *testing.T) {
+	userID, domainID := uuid.New(), uuid.New()
+	for _, tt := range []struct {
+		name     string
+		domainID *uuid.UUID
+	}{
+		{"about a user  ", nil},
+		{"about a domain", &domainID},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			e := AuditMailEvent("acme:mailHello", &userID, tt.domainID, "John Smithe", "johndoe@example.com")
+			if e.Action != "mail.send" || e.ObjectType != intf.AuditObjectUser || *e.ObjectID != userID || e.DomainID != tt.domainID {
+				t.Errorf("AuditMailEvent() = %+v, want a mail.send about the recipient, filed under the given domain", e)
+			}
+			// Superusers only, even with a domain the owners could otherwise read the entry for
+			if e.Audience != "" && e.Audience != intf.AuditAudienceSuperuser {
+				t.Errorf("Audience = %q, want superusers only", e.Audience)
+			}
+			// The recipient is named in the label, which a scrub clears, and nowhere in the details, which it doesn't
+			if want := "John Smithe <johndoe@example.com>"; e.ObjectName != want {
+				t.Errorf("ObjectName = %q, want %q", e.ObjectName, want)
+			}
+			want := data.AuditDetails{"mail": "acme:mailHello"}
+			if !reflect.DeepEqual(e.Details, want) {
+				t.Errorf("Details = %#v, want %#v", e.Details, want)
 			}
 		})
 	}
@@ -646,6 +677,7 @@ func TestScrubAuditUser(t *testing.T) {
 	idBob := record(bob, "10.0.0.4", AuditUserEvent("auth.login", bob, nil))
 	idBobUpdate := record(su, "10.0.0.9", AuditUserEvent("user.update", bob, changes))
 	idOtherUnknown := record(nil, "10.0.0.5", unknownEmail("carol@example.com"))
+	idMail := record(nil, "", AuditMailEvent("acme:mailHello", &alice.ID, &domainID, alice.Name, alice.Email))
 
 	// Snapshot the entries before
 	get := func(id uuid.UUID) *data.AuditEntry {
@@ -657,7 +689,7 @@ func TestScrubAuditUser(t *testing.T) {
 		return &e
 	}
 	before := map[uuid.UUID]*data.AuditEntry{}
-	for _, id := range []uuid.UUID{idLogin, idUpdate, idFailed, idUnknown, idDomain, idBob, idBobUpdate, idOtherUnknown} {
+	for _, id := range []uuid.UUID{idLogin, idUpdate, idFailed, idUnknown, idDomain, idBob, idBobUpdate, idOtherUnknown, idMail} {
 		before[id] = get(id)
 	}
 
@@ -682,6 +714,7 @@ func TestScrubAuditUser(t *testing.T) {
 		{"another user's sign-in", idBob, func(*data.AuditEntry) {}},
 		{"another user's edit", idBobUpdate, func(*data.AuditEntry) {}},
 		{"attempt with another email", idOtherUnknown, func(*data.AuditEntry) {}},
+		{"mail sent to the user", idMail, func(e *data.AuditEntry) { e.ObjectName = "" }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

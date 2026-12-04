@@ -58,6 +58,7 @@
 - {id: auditDomainUpdate,           translation: '更新了域名'}
 - {id: auditDomainUserRemove,       translation: '移除了域名用户'}
 - {id: auditDomainUserUpdate,       translation: '更新了域名用户'}
+- {id: auditMailSend,               translation: '已发送电子邮件'}
 - {id: auditPageDelete,             translation: '删除了含 {{ .countComments }} 条评论的页面'}
 - {id: auditPageMove,               translation: '将 {{ .countComments }} 条评论移至 {{ .targetPath }}'}
 - {id: auditPageUpdate,             translation: '更新了页面'}

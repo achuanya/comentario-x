@@ -77,6 +77,16 @@ Comentario records actions that change something of consequence, as well as auth
 | `comment.edit`, `comment.delete`                       | A moderator edits or deletes *someone else's* comment. An author editing or deleting their own comment isn't moderation, and isn't recorded. |
 | `comment.sticky`, `comment.unsticky`                   | A comment is made [sticky](/kb/sticky-comment) or non-sticky.                                                                                |
 
+### Emails
+
+| Action      | Recorded when                                                                                                                                                                                        |
+|-------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `mail.send` | Comentario emails a user on its own, with nobody waiting on the result: the owners of a domain whose [webhook](/kb/webhooks) has been switched off, or a user a [plugin](#plugin-entries) writes to. |
+
+An email sent in reply to a request, such as an email confirmation or a password reset, reports its failure to whoever made the request instead, and comment notifications aren't recorded at all.
+
+A `mail.send` entry tells that the mail server accepted the email, not that it was delivered; <span class="badge bg-warning text-dark p-1">Failed</span> means it didn't. Only superusers see it, even when it's about a domain, in which case it's listed among the domain's activity. The entry is about the recipient, labelled with the name and email the email went to at the time, which are [removed](#deleted-users) once the account is deleted; the details name the email by its subject's message ID, which for a plugin's starts with the plugin ID. The entry shares the [correlation ID](#correlation-id) of the action the email follows, if any: a plugin's email, the one the plugin names; the emails about a switched-off webhook, theirs among themselves.
+
 ### System configuration
 
 | Action                  | Recorded when                                                                                                                                      |

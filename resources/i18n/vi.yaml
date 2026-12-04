@@ -58,6 +58,7 @@
 - {id: auditDomainUpdate,           translation: 'Đã cập nhật tên miền'}
 - {id: auditDomainUserRemove,       translation: 'Đã gỡ người dùng khỏi tên miền'}
 - {id: auditDomainUserUpdate,       translation: 'Đã cập nhật người dùng tên miền'}
+- {id: auditMailSend,               translation: 'Đã gửi email'}
 - {id: auditPageDelete,             translation: 'Đã xóa trang có {{ .countComments }} bình luận'}
 - {id: auditPageMove,               translation: 'Đã chuyển {{ .countComments }} bình luận đến {{ .targetPath }}'}
 - {id: auditPageUpdate,             translation: 'Đã cập nhật trang'}

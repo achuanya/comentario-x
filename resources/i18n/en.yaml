@@ -61,6 +61,7 @@
 - {id: auditDomainUpdate,           translation: 'Updated domain'}
 - {id: auditDomainUserRemove,       translation: 'Removed domain user'}
 - {id: auditDomainUserUpdate,       translation: 'Updated domain user'}
+- {id: auditMailSend,               translation: 'Sent email'}
 - {id: auditPageDelete,             translation: 'Deleted page with {{ .countComments }} comments'}
 - {id: auditPageMove,               translation: 'Moved {{ .countComments }} comments to {{ .targetPath }}'}
 - {id: auditPageUpdate,             translation: 'Updated page'}

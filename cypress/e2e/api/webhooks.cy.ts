@@ -28,6 +28,21 @@ const NO_DELIVERY_WAIT = 1500;
 const api = (method: string, path: string, body?: any) =>
     cy.request({method, url: `/api${path}`, body, failOnStatusCode: false});
 
+/**
+ * Get the mail.send entries of the audit log about the given user, which requires a superuser, polling for some five
+ * seconds until there are any: a mail of the delivery pipeline is sent, and recorded, in the background.
+ */
+const mailEntriesOf = (userId: string, attempt = 0): Cypress.Chainable<Record<string, any>[]> =>
+    api('GET', '/audit?action=mail.send').then(r => {
+        expect(r.status).eq(200);
+        const es: Record<string, any>[] = (r.body.entries ?? []).filter((e: any) => e.objectId === userId);
+        if (es.length || attempt >= 50) {
+            return cy.wrap(es, {log: false});
+        }
+        cy.wait(100);
+        return mailEntriesOf(userId, attempt + 1);
+    });
+
 /** Parse the payload of a delivery received by the sink. */
 const payloadOf = (d: Cypress.ReceivedWebhook) => JSON.parse(d.body);
 
@@ -815,6 +830,23 @@ context('API / Webhooks', () => {
                     expect(m[0].body).contains('Dead endpoint');
                     expect(m[0].body).contains('2 consecutive delivery failures');
                 });
+
+                // The mail is recorded for superusers, filed under the domain
+                cy.loginViaApi(USERS.root);
+                cy.then(() => mailEntriesOf(USERS.ace.id)).then(es => {
+                    expect(es, 'Webhook disabled entry').length(1);
+                    expect(es[0].outcome)   .eq('success');
+                    expect(es[0].actorKind) .eq('system');
+                    expect(es[0].domainId)  .eq(DOMAIN_ID);
+                    expect(es[0].audience)  .eq('superuser');
+                    expect(es[0].objectName).eq(`${USERS.ace.name} <${USERS.ace.email}>`);
+                    expect(es[0].details)   .deep.eq({mail: 'webhookDisabled'});
+                });
+
+                // The domain's owner can't see it
+                cy.loginViaApi(USERS.ace);
+                cy.then(() => api('GET', `/domains/${DOMAIN_ID}/audit`)).its('body.entries')
+                    .then((es: any[]) => expect(es.filter(e => e.action === 'mail.send')).to.be.empty);
 
                 // Once it's off, no further event is queued for it at all
                 cy.backendGetWebhookDeliveries().then(before => {

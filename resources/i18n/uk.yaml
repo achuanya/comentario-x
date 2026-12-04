@@ -58,6 +58,7 @@
 - {id: auditDomainUpdate,           translation: 'Домен змінено'}
 - {id: auditDomainUserRemove,       translation: 'Користувача домену вилучено'}
 - {id: auditDomainUserUpdate,       translation: 'Користувача домену змінено'}
+- {id: auditMailSend,               translation: 'Надіслано електронний лист'}
 - {id: auditPageDelete,             translation: 'Видалено сторінку; коментарів на ній: {{ .countComments }}'}
 - {id: auditPageMove,               translation: 'Коментарі перенесено на {{ .targetPath }}; усього: {{ .countComments }}'}
 - {id: auditPageUpdate,             translation: 'Сторінку змінено'}

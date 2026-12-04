@@ -58,6 +58,7 @@
 - {id: auditDomainUpdate,           translation: '도메인 업데이트'}
 - {id: auditDomainUserRemove,       translation: '도메인 사용자 제거'}
 - {id: auditDomainUserUpdate,       translation: '도메인 사용자 업데이트'}
+- {id: auditMailSend,               translation: '이메일 발송'}
 - {id: auditPageDelete,             translation: '댓글 {{ .countComments }}개가 있는 페이지 삭제'}
 - {id: auditPageMove,               translation: '댓글 {{ .countComments }}개를 {{ .targetPath }}(으)로 이동'}
 - {id: auditPageUpdate,             translation: '페이지 업데이트'}

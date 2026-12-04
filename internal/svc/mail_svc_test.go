@@ -156,3 +156,21 @@ func Test_pluginMailData_missingParam(t *testing.T) {
 		t.Errorf("pluginMailData() subject = %q, want it to show the parameters it never got", subject)
 	}
 }
+
+func Test_pluginMailID(t *testing.T) {
+	tests := []struct {
+		name string
+		m    *intf.Mail
+		want string
+	}{
+		{"subject   ", &intf.Mail{Subject: intf.NewMsg("mailHello")}, "acme:mailHello"},
+		{"no subject", &intf.Mail{}, "acme:"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := pluginMailID("acme", tt.m); got != tt.want {
+				t.Errorf("pluginMailID() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}

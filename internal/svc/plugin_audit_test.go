@@ -113,6 +113,17 @@ func TestPluginAuditLog_entryCorrelationID(t *testing.T) {
 	}
 }
 
+func TestPluginAuditLog_CorrelationID(t *testing.T) {
+	// What the log tells a plugin is the ID its entries naming none get, so the plugin can tie other entries to them
+	l := newPluginAuditLog(&auditService{pluginID: "acme"})
+	if got := l.CorrelationID(); got != l.crid || got == uuid.Nil {
+		t.Errorf("CorrelationID() = %s, want the log's %s", got, l.crid)
+	}
+	if other := newPluginAuditLog(&auditService{pluginID: "acme"}); other.CorrelationID() == l.CorrelationID() {
+		t.Errorf("CorrelationID() = %s for two logs, want each its own", l.CorrelationID())
+	}
+}
+
 func TestPluginAuditLog_invalidEntry(t *testing.T) {
 	withAuditConfig(t, false, false)
 	l := newPluginAuditLog(&auditService{pluginID: "acme"})

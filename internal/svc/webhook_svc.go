@@ -157,10 +157,13 @@ func notifyWebhookDisabled(w *data.DomainWebhook) {
 		return
 	}
 
-	// Notify each of them
+	// Notify each of them, recording whether each mail went out. Switching the webhook off is recorded nowhere else, so
+	// it's the mails' entries that share a correlation ID among them
 	mailSvc := Services.MailService()
+	crid := uuid.New()
 	for _, u := range owners {
-		_ = mailSvc.SendWebhookDisabled(u, domain, w)
+		err := mailSvc.SendWebhookDisabled(u, domain, w)
+		auditMailSent(&crid, AuditMailEvent("webhookDisabled", &u.ID, &domain.ID, u.Name, u.Email), err)
 	}
 }
 

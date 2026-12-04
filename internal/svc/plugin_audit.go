@@ -27,30 +27,8 @@ type pluginAuditLog struct {
 	crid uuid.UUID     // Correlation ID shared by the entries recorded through this log that name none of their own
 }
 
-func (l *pluginAuditLog) Record(e *intf.AuditEvent) error {
-	// Skip if the audit log is disabled, before looking anything up for the event
-	if config.ServerConfig.NoAudit {
-		return nil
-	}
-	ac, ev, err := l.event(e)
-	if err != nil {
-		logger.Errorf("pluginAuditLog.Record(%s): %v", l.as.pluginID, err)
-		return err
-	}
-	return l.as.Record(ac, ev)
-}
-
-func (l *pluginAuditLog) RecordDetached(e *intf.AuditEvent, outcome intf.AuditOutcome) error {
-	// Skip if the audit log is disabled, before looking anything up for the event
-	if config.ServerConfig.NoAudit {
-		return nil
-	}
-	ac, ev, err := l.event(e)
-	if err != nil {
-		logger.Errorf("pluginAuditLog.RecordDetached(%s): %v", l.as.pluginID, err)
-		return err
-	}
-	return l.as.RecordDetached(ac, ev, outcome)
+func (l *pluginAuditLog) CorrelationID() uuid.UUID {
+	return l.crid
 }
 
 func (l *pluginAuditLog) List(f *intf.AuditFilter) ([]*intf.AuditEntry, string, error) {
@@ -109,6 +87,32 @@ func (l *pluginAuditLog) List(f *intf.AuditFilter) ([]*intf.AuditEntry, string, 
 		next = entries[len(entries)-1].ID.String()
 	}
 	return res, next, nil
+}
+
+func (l *pluginAuditLog) Record(e *intf.AuditEvent) error {
+	// Skip if the audit log is disabled, before looking anything up for the event
+	if config.ServerConfig.NoAudit {
+		return nil
+	}
+	ac, ev, err := l.event(e)
+	if err != nil {
+		logger.Errorf("pluginAuditLog.Record(%s): %v", l.as.pluginID, err)
+		return err
+	}
+	return l.as.Record(ac, ev)
+}
+
+func (l *pluginAuditLog) RecordDetached(e *intf.AuditEvent, outcome intf.AuditOutcome) error {
+	// Skip if the audit log is disabled, before looking anything up for the event
+	if config.ServerConfig.NoAudit {
+		return nil
+	}
+	ac, ev, err := l.event(e)
+	if err != nil {
+		logger.Errorf("pluginAuditLog.RecordDetached(%s): %v", l.as.pluginID, err)
+		return err
+	}
+	return l.as.RecordDetached(ac, ev, outcome)
 }
 
 // event turns the given plugin event into an audit context and the host's event, checking the actor and filling in what the

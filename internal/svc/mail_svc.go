@@ -9,6 +9,7 @@ import (
 	"path"
 	"sync"
 
+	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/config"
 	"gitlab.com/comentario/comentario/internal/data"
@@ -205,7 +206,22 @@ func (svc *mailService) SendPluginMail(pluginID string, m *intf.Mail) error {
 	if err != nil {
 		return err
 	}
-	return svc.sendFromTemplate(m.Recipient.LangID, "", m.Recipient.Email, subj, "plugin-message.gohtml", d)
+	err = svc.sendFromTemplate(m.Recipient.LangID, "", m.Recipient.Email, subj, "plugin-message.gohtml", d)
+
+	// Record whether it went out, naming the mail by its subject's ID the way the message repository knows it
+	r := m.Recipient
+	auditMailSent(m.CorrelationID, AuditMailEvent(pluginMailID(pluginID, m), &r.ID, m.DomainID, r.Name, r.Email), err)
+	return err
+}
+
+// pluginMailID returns what identifies the given plugin mail in the audit log: its subject's message ID, namespaced
+// with the plugin's
+func pluginMailID(pluginID string, m *intf.Mail) string {
+	var id string
+	if m.Subject != nil {
+		id = m.Subject.ID
+	}
+	return pluginID + util.PluginMessageIDSeparator + id
 }
 
 // pluginMailData translates the given plugin mail in the recipient's language, returning its subject and the data the
@@ -274,6 +290,24 @@ func (svc *mailService) SendWebhookDisabled(recipient *data.User, domain *data.D
 		logger.Warningf("Failed to send webhook disabled notification to %s: %v", recipient, err)
 	}
 	return err
+}
+
+// auditMailSent records whether a mail the server sent on its own -- one no request is waiting on, so that nobody
+// would learn of it failing otherwise -- went out, as an entry of the given event. The entry is detached, as a mail
+// only ever follows a change already committed, and shares the given correlation ID, or gets one of its own if that is
+// nil. A failure to record it is logged, the mail being gone either way
+func auditMailSent(crid *uuid.UUID, e *AuditEvent, sendErr error) {
+	ac := NewSystemAuditContext()
+	if crid != nil {
+		ac.CorrelationID = *crid
+	}
+	outcome := intf.AuditOutcomeSuccess
+	if sendErr != nil {
+		outcome = intf.AuditOutcomeFailed
+	}
+	if err := Services.AuditService(nil).RecordDetached(ac, e, outcome); err != nil {
+		logger.Errorf("auditMailSent(%q): entry lost: %v", e.Details["mail"], err)
+	}
 }
 
 // getTemplate returns a cached template by its language and name, or nil if there's none

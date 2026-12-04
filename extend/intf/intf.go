@@ -186,6 +186,10 @@ type Mail struct {
 	Paragraphs []*Msg      // Body of the mail, one paragraph per message
 	Action     *MailAction // Optional call to action, rendered as a button below the body
 	Reason     *Msg        // Footer line saying why this user is receiving this mail
+
+	// The mail's entry in the audit log, which records whether it went out (readable by superusers only)
+	DomainID      *uuid.UUID // Optional domain the mail is about, to file the entry under
+	CorrelationID *uuid.UUID // Optional ID tying the entry to the action the mail follows, such as AuditLog.CorrelationID(); nil for one of its own
 }
 
 // MailAction is the button at the end of a Mail, and the URL it leads to
@@ -198,7 +202,8 @@ type MailAction struct {
 // back, so it may only follow a change that is already final. Whether the mailer is operational is deliberately not
 // askable and shouldn't influence any flow it's a part of
 type Mailer interface {
-	// Send renders the given mail in the recipient's language and sends it out
+	// Send renders the given mail in the recipient's language and sends it out, recording in the audit log whether
+	// it went out (see Mail)
 	Send(m *Mail) error
 }
 
@@ -314,4 +319,6 @@ type AuditLog interface {
 	// cursor to pass as AuditFilter.Before for the next page, which is empty once there are no more. The list is always
 	// scoped to the plugin's and host's entries only
 	List(f *AuditFilter) ([]*AuditEntry, string, error)
+	// CorrelationID returns the ID shared by the entries recorded through the log that name none of their own
+	CorrelationID() uuid.UUID
 }

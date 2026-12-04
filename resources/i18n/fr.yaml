@@ -58,6 +58,7 @@
 - {id: auditDomainUpdate,           translation: 'Domaine mis à jour'}
 - {id: auditDomainUserRemove,       translation: 'Utilisateur du domaine retiré'}
 - {id: auditDomainUserUpdate,       translation: 'Utilisateur du domaine mis à jour'}
+- {id: auditMailSend,               translation: 'E-mail envoyé'}
 - {id: auditPageDelete,             translation: 'Page avec {{ .countComments }} commentaires supprimée'}
 - {id: auditPageMove,               translation: '{{ .countComments }} commentaires déplacés vers {{ .targetPath }}'}
 - {id: auditPageUpdate,             translation: 'Page mise à jour'}

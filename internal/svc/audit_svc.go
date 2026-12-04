@@ -584,6 +584,21 @@ func AuditUserEvent(action string, u *data.User, details data.AuditDetails) *Aud
 	}
 }
 
+// AuditMailEvent returns an event about the mail with the given ID having been sent to the user with the given ID,
+// name, and email, optionally about the domain with the given ID. Only superusers may read it, whatever the mail is
+// about. The recipient is named in the object's label alone, as the address the mail went to at the time, which is
+// scrubbed along with the rest of their personal data once they're deleted; the details hold none of it
+func AuditMailEvent(mailID string, recipientUserID, domainID *uuid.UUID, name, email string) *AuditEvent {
+	return &AuditEvent{
+		Action:     "mail.send",
+		ObjectType: intf.AuditObjectUser,
+		ObjectID:   recipientUserID,
+		ObjectName: auditUserName(&data.User{Name: name, Email: email}),
+		DomainID:   domainID,
+		Details:    data.AuditDetails{"mail": mailID},
+	}
+}
+
 // AuditDomainUserEvent returns an event about the given user's membership in the domain with the given ID, which the
 // domain's owners may read as well
 func AuditDomainUserEvent(action string, domainID *uuid.UUID, u *data.User, details data.AuditDetails) *AuditEvent {
