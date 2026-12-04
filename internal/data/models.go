@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/avct/uasurfer"
+	"github.com/LumenResearch/uasurfer"
 	"github.com/doug-martin/goqu/v9"
 	"github.com/doug-martin/goqu/v9/exp"
 	"github.com/go-openapi/strfmt"

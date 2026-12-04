@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/avct/uasurfer"
+	"github.com/LumenResearch/uasurfer"
 	"github.com/doug-martin/goqu/v9"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/config"

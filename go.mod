@@ -7,7 +7,7 @@ ignore ./node_modules
 
 require (
 	github.com/JohannesKaufmann/html-to-markdown v1.6.0
-	github.com/avct/uasurfer v0.0.0-20251203101750-d127e02ee278
+	github.com/LumenResearch/uasurfer v0.3.1
 	github.com/disintegration/imaging v1.6.2
 	github.com/doug-martin/goqu/v9 v9.24.0
 	github.com/go-openapi/errors v0.22.9
