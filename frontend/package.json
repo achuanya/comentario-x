@@ -52,6 +52,6 @@
         "vitest": "^5.1.2"
     },
     "peerDependencies": {
-        "@angular/cdk": "^21.2.14"
+        "@angular/cdk": "^22.3.2"
     }
 }
