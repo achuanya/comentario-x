@@ -3,6 +3,8 @@
     "extends": ["config:recommended", ":dependencyDashboard", "group:monorepos"],
     "schedule": ["before 6am on friday"],
     "prHourlyLimit": 0,
+    "labels": ["renovate"],
+    "dependencyDashboard": {"labels": ["renovate"]},
     "postUpdateOptions": ["gomodUpdateImportPaths"],
     "goGetDirs": ["./internal/util"],
     "packageRules": [
