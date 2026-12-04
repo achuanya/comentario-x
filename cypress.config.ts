@@ -53,7 +53,11 @@ export default defineConfig({
         // Backend's (API and the admin app) base URL
         baseUrl: 'http://localhost:8080',
         numTestsKeptInMemory: 2,
-        allowCypressEnv: false,
+
+        // Present as a regular desktop Chrome on Linux, whichever browser runs the tests and whether headless or not.
+        // Headless Chrome identifies itself as HeadlessChrome, which counts as a bot, and the page view statistics the
+        // specs check would then differ between a headed run and a headless one
+        userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36',
 
         // Use the legacy behaviour allowing for cross-origin tests
         injectDocumentDomain: true,
