@@ -24,7 +24,7 @@
     ],
     "devDependencies": {
         "@eslint/js": "^10.0.1",
-        "@types/node": "^24.19.4",
+        "@types/node": "^26.0.0",
         "@types/yamljs": "^0.2.34",
         "axe-core": "^4.14.1",
         "baseline-browser-mapping": "^2.11.39",

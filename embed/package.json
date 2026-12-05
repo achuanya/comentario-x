@@ -14,7 +14,7 @@
     "devDependencies": {
         "@popperjs/core": "^2.11.8",
         "@types/jest": "^30.0.0",
-        "@types/node": "^24.19.4",
+        "@types/node": "^26.0.0",
         "comentario-frontend": "3.0.0",
         "gulp": "^5.0.1",
         "gulp-clean-css": "^4.3.0",
