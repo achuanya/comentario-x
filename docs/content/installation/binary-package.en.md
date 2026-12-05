@@ -19,6 +19,7 @@ This page explains how you can install Comentario locally using a binary package
 ## Prerequisites
 
 * Your system has [systemd](https://systemd.io/), because Comentario runs as a systemd service.
+* Your system has glibc 2.34 or later (for example, Ubuntu 22.04+, Debian 12+, or RHEL 9+): see [](/installation/requirements#c-library).
 * *Optional:* [PostgreSQL](requirements#postgresql) is installed and running, and the required database is created.
 
 ## Installation

@@ -109,8 +109,9 @@ nfpms:
     formats:
       - deb
       - rpm
+    # The dynamically-linked binary needs glibc 2.34+ (check with `objdump -T` after changing the builder image)
     dependencies:
-      - libc6
+      - libc6 (>= 2.34)
       - systemd
     recommends:
       - postgresql
@@ -132,5 +133,5 @@ nfpms:
     overrides:
       rpm:
         dependencies:
-          - glibc
+          - glibc >= 2.34
           - systemd
