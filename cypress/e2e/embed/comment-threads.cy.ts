@@ -1,4 +1,4 @@
-import { DomainConfigKey, DOMAINS, TEST_PATHS, USERS } from '../../support/cy-utils';
+import { COOKIES, DomainConfigKey, DOMAINS, TEST_PATHS, USERS } from '../../support/cy-utils';
 import { EmbedPage } from '../../support/page-objects/embed.page';
 
 context('Comment threads', () => {
@@ -696,6 +696,73 @@ context('Comment threads', () => {
                 // Still logged in as Ace
                 cy.testSiteIsLoggedIn(USERS.ace.name);
             });
+        });
+    });
+
+    context('logout() method', () => {
+
+        /** Call logout() on the widget, yielding the error it rejects with, or null if it succeeds. */
+        const callLogout = () =>
+            cy.get('comentario-comments').then(el =>
+                cy.wrap(
+                    (el[0] as any).logout().then(() => null, (e: unknown) => e),
+                    {timeout: 10_000}));
+
+        beforeEach(() => {
+            cy.backendReset();
+            cy.intercept('POST', '/api/embed/auth/logout').as('logout');
+        });
+
+        it('signs the user out', () => {
+            cy.testSiteLoginViaApi(USERS.ace, TEST_PATHS.comments);
+            cy.testSiteVerifyLayout({numComments: 1});
+
+            // Remember the session token, then log out
+            cy.getCookie(COOKIES.embedCommenterSession).its('value').then(token => {
+                callLogout().should('be.null');
+                cy.wait('@logout').its('response.statusCode').should('eq', 204);
+
+                // The widget turned anonymous
+                cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
+
+                // The session is terminated server-side, too
+                cy.request({method: 'POST', url: '/api/embed/auth/user', headers: {'X-User-Session': token}})
+                    .its('status').should('eq', 204);
+            });
+
+            // The user stays anonymous after a reload
+            cy.reload();
+            cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
+        });
+
+        it('signs an SSO user out', () => {
+            // Get logged in via non-interactive SSO
+            cy.testSiteVisit(TEST_PATHS.attr.autoNonInteractiveSso);
+            cy.testSiteIsLoggedIn(USERS.johnDoeSso.name);
+
+            // Log out
+            callLogout().should('be.null');
+            cy.wait('@logout').its('response.statusCode').should('eq', 204);
+            EmbedPage.profileBarBtnSignIn().should('be.visible');
+        });
+
+        it('is a no-op when the user isn\'t signed in', () => {
+            cy.testSiteVisit(TEST_PATHS.comments);
+            cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
+
+            // The call succeeds without contacting the server
+            callLogout().should('be.null');
+            cy.get('@logout.all').should('have.length', 0);
+            cy.testSiteVerifyLayout({anonymous: true, numComments: 1});
+        });
+
+        it('rejects the call before initialisation', () => {
+            // Comentario isn't initialised on the manual init page
+            cy.testSiteVisit(TEST_PATHS.attr.autoInit);
+            EmbedPage.root().should('exist');
+
+            callLogout().should('eq', 'Comentario: Initialisation hasn\'t finished yet.');
+            cy.get('@logout.all').should('have.length', 0);
         });
     });
 });

@@ -76,3 +76,15 @@ Below is an example of a customised `<comentario-comments>` tag:
                      page-id="/blog/post/123"
                      theme="dark"></comentario-comments>
 ```
+
+## Methods
+
+The `<comentario-comments>` element also provides the following methods that can be called from the page's JavaScript code. Each of them returns a `Promise`.
+
+| Method                                                                                                                                | Description                                                                                                       |
+|---------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|
+| [`main()`](auto-init#manual-initialisation)                                                                                           | Initialises Comentario, or reinitialises it if it's already running                                               |
+| [`nonInteractiveSsoLogin(options?)`](/configuration/frontend/domain/authentication/sso/non-interactive#noninteractivessologin-method) | Initiates the [non-interactive SSO](/configuration/frontend/domain/authentication/sso/non-interactive) login flow |
+| [`logout()`](/configuration/frontend/domain/authentication/sso/non-interactive#logout-method)                                         | Signs the current user out                                                                                        |
+
+`nonInteractiveSsoLogin()` and `logout()` can only be called once Comentario has finished initialising.

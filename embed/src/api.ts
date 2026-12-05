@@ -250,8 +250,12 @@ export class ApiService {
      * Log the currently signed-in commenter out.
      */
     async authLogout(): Promise<void> {
-        await this.httpClient.post<void>('embed/auth/logout', undefined, this.addAuth());
-        this.storeAuth(null);
+        try {
+            await this.httpClient.post<void>('embed/auth/logout', undefined, this.addAuth());
+        } finally {
+            // Discard the session locally even if the server call failed, so that the user doesn't stay signed in
+            this.storeAuth(null);
+        }
     }
 
     /**

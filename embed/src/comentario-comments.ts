@@ -542,6 +542,33 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
     }
 
     /**
+     * Log the current user out. Can be called externally after the initialisation has finished, for instance when the
+     * user signs out of the embedding website. The call is a no-op if the user isn't signed in.
+     * @public
+     */
+    async logout(): Promise<void> {
+        // Verify initialisation is over
+        if (!this.pageInfo) {
+            return this.reject('Initialisation hasn\'t finished yet.');
+        }
+
+        // Don't bother if the user isn't signed in
+        if (!this.principal) {
+            return;
+        }
+
+        try {
+            // Terminate the server session
+            await this.apiService.authLogout();
+        } finally {
+            // The user is signed out locally even if the server call failed: update auth status controls
+            await this.updateAuthStatus();
+            // Reload the comments and other stuff
+            await this.reload();
+        }
+    }
+
+    /**
      * Reload the app UI.
      */
     private async reload() {
@@ -1089,17 +1116,6 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
         });
     }
 
-    /**
-     * Log the current user out.
-     */
-    private async logout(): Promise<void> {
-        // Terminate the server session
-        await this.apiService.authLogout();
-        // Update auth status controls
-        await this.updateAuthStatus();
-        // Reload the comments and other stuff
-        return this.reload();
-    }
 
     /**
      * Load data for the current page URL, including the comments, from the backend and store them locally

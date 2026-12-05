@@ -52,6 +52,22 @@ Below is an example of how it might look like:
 
 See [below](#noninteractivessologin-method) for more details about the `nonInteractiveSsoLogin()` method.
 
+## Signing out
+
+With non-interactive SSO, the user's sign-in status in Comentario usually follows that on your website, and you may not want to show Comentario's own sign-in and sign-out buttons at all. In that case, when the user signs out of your website, call the `logout()` method of the `<comentario-comments>` element to sign them out of Comentario, too:
+
+```js
+document.getElementById('comments').logout();
+```
+
+This terminates the user's Comentario session and switches the comments to the anonymous view, without reloading the page. The call does nothing if the user isn't signed in.
+
+{{< callout >}}
+Calling the `/api/embed/auth/logout` API endpoint directly won't work: it requires the user's session token, which only the web component knows about.
+{{< /callout >}}
+
+See [below](#logout-method) for more details about the `logout()` method.
+
 ## Login redirect in iframe
 
 After the SSO login flow is triggered, Comentario will create a hidden iframe and point it to the SSO URL, providing the following two query parameters:
@@ -105,3 +121,19 @@ The return value can be used to check the outcome of the SSO login process.
 
 * `options` *optional* — Object containing additional options:
     * `force: boolean` — If `true`, the flow will be triggered even if the user is already logged in, in which case a logout sequence will be executed first. If `false`, the call is a no-op in the case the user is signed in.
+
+## `logout()` method
+
+### Synopsis
+
+`logout()`
+
+### Return value
+
+`Promise<void>`
+
+The returned `Promise` is resolved once the user is signed out and the comments are reloaded. It's rejected with the string `Initialisation hasn't finished yet.` if Comentario hasn't been initialised.
+
+{{< callout >}}
+The user is signed out of the widget even if the server request fails (for instance, because their session has already expired). The `Promise` is rejected in that case, too.
+{{< /callout >}}
