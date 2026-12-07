@@ -105,7 +105,6 @@ var (
 	ErrorInvalidInputData      = &Error{ID: "invalid-input-data", Message: "Invalid input data provided"}
 	ErrorInvalidPropertyValue  = &Error{ID: "invalid-prop-value", Message: "Value of the property is invalid"}
 	ErrorInvalidURL            = &Error{ID: "invalid-url", Message: "Invalid URL value"}
-	ErrorInvalidUUID           = &Error{ID: "invalid-uuid", Message: "Invalid UUID value"}
 	ErrorLoginLocally          = &Error{ID: "login-locally", Message: "There's already a registered account with this email. Please log in with your email and password instead", Status: http.StatusUnauthorized}
 	ErrorLoginUsingIdP         = &Error{ID: "login-using-idp", Message: "There's already a registered account with this email. Please log in via the correct federated identity provider instead", Status: http.StatusUnauthorized}
 	ErrorLoginUsingSSO         = &Error{ID: "login-using-sso", Message: "There's already a registered account with this email. Please log in via SSO", Status: http.StatusUnauthorized}

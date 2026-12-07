@@ -11,7 +11,6 @@ import (
 
 	"github.com/go-openapi/runtime"
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/intf"
@@ -33,7 +32,7 @@ func DomainAttrsUpdate(params api_general.DomainAttrsUpdateParams, user *data.Us
 	}
 
 	// Find the domain
-	d, errm := domainGet(params.UUID)
+	d, errm := domainGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -64,7 +63,7 @@ func DomainAttrsUpdate(params api_general.DomainAttrsUpdateParams, user *data.Us
 
 func DomainClear(params api_general.DomainClearParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user's privileges
-	d, _, errm := domainGetWithUser(params.UUID, user, true)
+	d, _, errm := domainGetWithUser(data.UUIDOf(params.UUID), user, true)
 	if errm != nil {
 		return errm
 	}
@@ -98,7 +97,7 @@ func DomainCount(params api_general.DomainCountParams, user *data.User) middlewa
 // DomainDelete deletes an existing domain belonging to the current user
 func DomainDelete(params api_general.DomainDeleteParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user's privileges
-	d, _, errm := domainGetWithUser(params.UUID, user, true)
+	d, _, errm := domainGetWithUser(data.UUIDOf(params.UUID), user, true)
 	if errm != nil {
 		return errm
 	}
@@ -121,7 +120,7 @@ func DomainDelete(params api_general.DomainDeleteParams, user *data.User) middle
 
 func DomainExport(params api_general.DomainExportParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user's privileges
-	d, _, errm := domainGetWithUser(params.UUID, user, true)
+	d, _, errm := domainGetWithUser(data.UUIDOf(params.UUID), user, true)
 	if errm != nil {
 		return errm
 	}
@@ -157,7 +156,7 @@ func DomainExport(params api_general.DomainExportParams, user *data.User) middle
 // DomainGet returns properties of a domain belonging to the current user
 func DomainGet(params api_general.DomainGetParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user's privileges
-	d, du, errm := domainGetWithUser(params.UUID, user, false)
+	d, du, errm := domainGetWithUser(data.UUIDOf(params.UUID), user, false)
 	if errm != nil {
 		return errm
 	}
@@ -237,7 +236,7 @@ func DomainImport(params api_general.DomainImportParams, user *data.User) middle
 	}
 
 	// Find the domain and verify the user's privileges
-	domain, _, errm := domainGetWithUser(params.UUID, user, true)
+	domain, _, errm := domainGetWithUser(data.UUIDOf(params.UUID), user, true)
 	if errm != nil {
 		return errm
 	}
@@ -370,7 +369,7 @@ func DomainNew(params api_general.DomainNewParams, user *data.User) middleware.R
 
 func DomainPurge(params api_general.DomainPurgeParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user's privileges
-	d, _, errm := domainGetWithUser(params.UUID, user, true)
+	d, _, errm := domainGetWithUser(data.UUIDOf(params.UUID), user, true)
 	if errm != nil {
 		return errm
 	}
@@ -406,7 +405,7 @@ func DomainPurge(params api_general.DomainPurgeParams, user *data.User) middlewa
 
 func DomainSsoSecretNew(params api_general.DomainSsoSecretNewParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user's privileges
-	d, _, errm := domainGetWithUser(params.UUID, user, true)
+	d, _, errm := domainGetWithUser(data.UUIDOf(params.UUID), user, true)
 	if errm != nil {
 		return errm
 	}
@@ -433,7 +432,7 @@ func DomainSsoSecretNew(params api_general.DomainSsoSecretNewParams, user *data.
 // DomainReadonly sets the domain's readonly state
 func DomainReadonly(params api_general.DomainReadonlyParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user's privileges
-	d, _, errm := domainGetWithUser(params.UUID, user, true)
+	d, _, errm := domainGetWithUser(data.UUIDOf(params.UUID), user, true)
 	if errm != nil {
 		return errm
 	}
@@ -461,7 +460,7 @@ func DomainReadonly(params api_general.DomainReadonlyParams, user *data.User) mi
 
 func DomainUpdate(params api_general.DomainUpdateParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user's privileges
-	domain, _, errm := domainGetWithUser(params.UUID, user, true)
+	domain, _, errm := domainGetWithUser(data.UUIDOf(params.UUID), user, true)
 	if errm != nil {
 		return errm
 
@@ -557,13 +556,9 @@ func domainConvertExtensions(exIn []*models.DomainExtension, stored []*data.Doma
 }
 
 // domainGet parses a string UUID and fetches the corresponding domain
-func domainGet(domainUUID strfmt.UUID) (*data.Domain, *exmodels.Error) {
-	// Parse domain ID
-	if domainID, errm := parseUUID(domainUUID); errm != nil {
-		return nil, errm
-
-		// Find the domain
-	} else if domain, err := svc.Services.DomainService(nil).FindByID(domainID); err != nil {
+func domainGet(domainID *uuid.UUID) (*data.Domain, *exmodels.Error) {
+	// Find the domain
+	if domain, err := svc.Services.DomainService(nil).FindByID(domainID); err != nil {
 		return nil, newError(err)
 
 	} else {
@@ -574,13 +569,9 @@ func domainGet(domainUUID strfmt.UUID) (*data.Domain, *exmodels.Error) {
 
 // domainGetWithUser parses a string UUID and fetches the corresponding domain and its user, optionally verifying they
 // are allowed to manage the domain
-func domainGetWithUser(domainUUID strfmt.UUID, user *data.User, checkCanManage bool) (*data.Domain, *data.DomainUser, *exmodels.Error) {
-	// Parse domain ID
-	if domainID, errm := parseUUID(domainUUID); errm != nil {
-		return nil, nil, errm
-
-		// Find the domain and domain user
-	} else if domain, domainUser, err := svc.Services.DomainService(nil).FindDomainUserByID(domainID, &user.ID, false); err != nil {
+func domainGetWithUser(domainID *uuid.UUID, user *data.User, checkCanManage bool) (*data.Domain, *data.DomainUser, *exmodels.Error) {
+	// Find the domain and domain user
+	if domain, domainUser, err := svc.Services.DomainService(nil).FindDomainUserByID(domainID, &user.ID, false); err != nil {
 		return nil, nil, newError(err)
 
 	} else {

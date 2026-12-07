@@ -8,13 +8,9 @@ import (
 
 	"github.com/go-openapi/runtime"
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/go-openapi/strfmt"
-	"github.com/go-openapi/strfmt/conv"
-	"github.com/google/uuid"
 	"github.com/op/go-logging"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/config"
-	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/util"
 )
 
@@ -125,24 +121,6 @@ func (r *CookieResponder) WithoutCookie(name, path string) *CookieResponder {
 		SameSite: util.If(config.ServerConfig.UseHTTPS(), http.SameSiteNoneMode, http.SameSiteLaxMode),
 	}
 	return r
-}
-
-// parseUUID parses a strfmt.UUID and returns a *uuid.UUID or an error responder
-func parseUUID(sid strfmt.UUID) (*uuid.UUID, *exmodels.Error) {
-	u, err := data.DecodeUUID(sid)
-	if err != nil {
-		return nil, exmodels.ErrorInvalidUUID.WithDetails(string(sid))
-	}
-	return u, nil
-}
-
-// parseUUIDPtr parses a nillable *strfmt.UUID and returns a (nillable) *uuid.UUID or an error
-func parseUUIDPtr(pid *strfmt.UUID) (*uuid.UUID, *exmodels.Error) {
-	u, err := data.DecodeUUIDPtr(pid)
-	if err != nil {
-		return nil, exmodels.ErrorInvalidUUID.WithDetails(string(conv.UUIDValue(pid)))
-	}
-	return u, nil
 }
 
 // newError logs the provided error and returns an Error made from it. Only a server-side (5xx) failure is logged as an

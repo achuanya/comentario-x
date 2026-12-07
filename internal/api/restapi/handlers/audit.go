@@ -53,10 +53,7 @@ func AuditList(params api_general.AuditListParams, user *data.User) middleware.R
 		{&f.CorrelationID, params.CorrelationID},
 		{&f.Before, params.Before},
 	} {
-		var errm *exmodels.Error
-		if *p.dst, errm = parseUUIDPtr(p.src); errm != nil {
-			return errm
-		}
+		*p.dst = data.UUIDPtrOf(p.src)
 	}
 
 	// Fetch the entries
@@ -71,10 +68,7 @@ func AuditList(params api_general.AuditListParams, user *data.User) middleware.R
 
 func CurUserAuditList(params api_general.CurUserAuditListParams, user *data.User) middleware.Responder {
 	// Parse the cursor
-	before, errm := parseUUIDPtr(params.Before)
-	if errm != nil {
-		return errm
-	}
+	before := data.UUIDPtrOf(params.Before)
 
 	// Fetch the entries the user may read about themselves
 	es, errm := auditListEntries(
@@ -91,16 +85,13 @@ func CurUserAuditList(params api_general.CurUserAuditListParams, user *data.User
 
 func DomainAuditList(params api_general.DomainAuditListParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user can manage it
-	d, _, errm := domainGetWithUser(params.UUID, user, true)
+	d, _, errm := domainGetWithUser(data.UUIDOf(params.UUID), user, true)
 	if errm != nil {
 		return errm
 	}
 
 	// Parse the cursor
-	before, errm := parseUUIDPtr(params.Before)
-	if errm != nil {
-		return errm
-	}
+	before := data.UUIDPtrOf(params.Before)
 
 	// A "superuser" sees every entry of the domain, "domain" only those meant for owners
 	audience := intf.AuditAudienceSuperuser

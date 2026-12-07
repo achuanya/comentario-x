@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
+	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/plugin"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
@@ -23,7 +23,7 @@ func UserAttrsUpdate(params api_general.UserAttrsUpdateParams, user *data.User) 
 	}
 
 	// Fetch the user
-	u, errm := userGet(params.UUID)
+	u, errm := userGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -47,12 +47,8 @@ func UserAttrsUpdate(params api_general.UserAttrsUpdateParams, user *data.User) 
 }
 
 func UserAvatarGet(params api_general.UserAvatarGetParams) middleware.Responder {
-	// Parse the UUID
-	if id, errm := parseUUID(params.UUID); errm != nil {
-		return errm
-
-		// Find the user avatar by their ID. No transaction required as it's an atomic operation
-	} else if ua, err := svc.Services.AvatarService(nil).GetByUserID(id); err != nil {
+	// Find the user avatar by their ID. No transaction required as it's an atomic operation
+	if ua, err := svc.Services.AvatarService(nil).GetByUserID(data.UUIDOf(params.UUID)); err != nil {
 		return newError(err)
 
 	} else if ua == nil {
@@ -73,7 +69,7 @@ func UserBan(params api_general.UserBanParams, user *data.User) middleware.Respo
 	}
 
 	// Fetch the user
-	u, errm := userGet(params.UUID)
+	u, errm := userGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -145,7 +141,7 @@ func UserDelete(params api_general.UserDeleteParams, user *data.User) middleware
 	}
 
 	// Fetch the user
-	u, errm := userGet(params.UUID)
+	u, errm := userGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -201,7 +197,7 @@ func UserGet(params api_general.UserGetParams, user *data.User) middleware.Respo
 	}
 
 	// Fetch the user
-	u, errm := userGet(params.UUID)
+	u, errm := userGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -257,10 +253,7 @@ func UserSessionList(params api_general.UserSessionListParams, user *data.User) 
 	}
 
 	// Extract user ID
-	userID, errm := parseUUID(params.UUID)
-	if errm != nil {
-		return errm
-	}
+	userID := data.UUIDOf(params.UUID)
 
 	// Fetch user sessions
 	uss, err := svc.Services.UserService(nil).ListUserSessions(userID, data.PageIndex(params.Page))
@@ -279,7 +272,7 @@ func UserSessionsExpire(params api_general.UserSessionsExpireParams, user *data.
 	}
 
 	// Fetch the user
-	u, errm := userGet(params.UUID)
+	u, errm := userGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -307,7 +300,7 @@ func UserUnlock(params api_general.UserUnlockParams, user *data.User) middleware
 	}
 
 	// Fetch the user
-	u, errm := userGet(params.UUID)
+	u, errm := userGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -338,7 +331,7 @@ func UserUpdate(params api_general.UserUpdateParams, user *data.User) middleware
 	}
 
 	// Fetch the user
-	u, errm := userGet(params.UUID)
+	u, errm := userGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -432,13 +425,7 @@ func UserUpdate(params api_general.UserUpdateParams, user *data.User) middleware
 }
 
 // userGet parses a string UUID and fetches the corresponding user
-func userGet(id strfmt.UUID) (*data.User, *exmodels.Error) {
-	// Extract user ID
-	userID, errm := parseUUID(id)
-	if errm != nil {
-		return nil, errm
-	}
-
+func userGet(userID *uuid.UUID) (*data.User, *exmodels.Error) {
 	// Fetch the user
 	user, err := svc.Services.UserService(nil).FindUserByID(userID)
 	if err != nil {
@@ -450,14 +437,14 @@ func userGet(id strfmt.UUID) (*data.User, *exmodels.Error) {
 }
 
 // userGetOptional parses a pointer to string UUID and fetches the corresponding user, or nil if the pointer was nil
-func userGetOptional(pid *strfmt.UUID) (*data.User, *exmodels.Error) {
+func userGetOptional(userID *uuid.UUID) (*data.User, *exmodels.Error) {
 	// Return nil if nil input is provided
-	if pid == nil {
+	if userID == nil {
 		return nil, nil
 	}
 
-	// Parse the ID and fetch the user otherwise
-	return userGet(*pid)
+	// Fetch the user otherwise
+	return userGet(userID)
 }
 
 // updateUserGravatar fetches the user's avatar, as a non-customised one, if Gravatar is enabled, ignoring any error. It

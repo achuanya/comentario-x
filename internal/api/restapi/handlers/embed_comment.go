@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/plugin"
@@ -24,7 +23,7 @@ import (
 
 func EmbedCommentCount(params api_embed.EmbedCommentCountParams) middleware.Responder {
 	// Fetch the domain either by domain ID or host. The endpoint is anonymous, so there's no user to look up
-	domain, _, errm := embedDomainGet(params.Body.DomainID, string(params.Body.Host), nil)
+	domain, _, errm := embedDomainGet(data.OptionalUUIDOf(params.Body.DomainID), string(params.Body.Host), nil)
 	if errm != nil {
 		return errm
 	}
@@ -46,7 +45,7 @@ func EmbedCommentCount(params api_embed.EmbedCommentCountParams) middleware.Resp
 
 func EmbedCommentDelete(params api_embed.EmbedCommentDeleteParams, user *data.User) middleware.Responder {
 	// Delete the comment
-	if errm := commentDelete(params.UUID, user, params.HTTPRequest); errm != nil {
+	if errm := commentDelete(data.UUIDOf(params.UUID), user, params.HTTPRequest); errm != nil {
 		return errm
 	}
 
@@ -86,7 +85,7 @@ func EmbedCommentGet(params api_embed.EmbedCommentGetParams) middleware.Responde
 	}
 
 	// Find the comment and related objects
-	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(params.UUID, &user.ID)
+	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(data.UUIDOf(params.UUID), &user.ID)
 	if errm != nil {
 		return errm
 	}
@@ -148,7 +147,7 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 	}
 
 	// Fetch the domain and its user either by domain ID or host
-	domain, domainUser, errm := embedDomainGet(params.Body.DomainID, string(params.Body.Host), &user.ID)
+	domain, domainUser, errm := embedDomainGet(data.OptionalUUIDOf(params.Body.DomainID), string(params.Body.Host), &user.ID)
 	if errm != nil {
 		return errm
 	}
@@ -300,7 +299,7 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 
 func EmbedCommentModerate(params api_embed.EmbedCommentModerateParams, user *data.User) middleware.Responder {
 	// Update the comment
-	if errm := commentModerate(params.UUID, user, params.HTTPRequest, false, conv.Value(params.Body.Approve)); errm != nil {
+	if errm := commentModerate(data.UUIDOf(params.UUID), user, params.HTTPRequest, false, conv.Value(params.Body.Approve)); errm != nil {
 		return errm
 	}
 
@@ -310,10 +309,7 @@ func EmbedCommentModerate(params api_embed.EmbedCommentModerateParams, user *dat
 
 func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responder {
 	// Extract domain ID
-	domainID, errm := parseUUID(params.Body.DomainID)
-	if errm != nil {
-		return errm
-	}
+	domainID := data.UUIDOf(params.Body.DomainID)
 
 	// If the comment isn't submitted as a unregistered, authenticate the user
 	user := data.AnonymousUser
@@ -351,13 +347,8 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 
 	// Parse the parent ID
 	var parentID uuid.NullUUID
-	if params.Body.ParentID != "" {
-		if pid, errm := parseUUID(params.Body.ParentID); errm != nil {
-			return errm
-		} else {
-			parentID.UUID = *pid
-			parentID.Valid = true
-		}
+	if pid := data.OptionalUUIDOf(params.Body.ParentID); pid != nil {
+		parentID = uuid.NullUUID{UUID: *pid, Valid: true}
 	}
 
 	// Verify the domain, the page, and the user aren't readonly
@@ -460,10 +451,7 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 
 func EmbedCommentPreview(params api_embed.EmbedCommentPreviewParams) middleware.Responder {
 	// Extract domain ID
-	domainID, errm := parseUUID(params.Body.DomainID)
-	if errm != nil {
-		return errm
-	}
+	domainID := data.UUIDOf(params.Body.DomainID)
 
 	// Render the passed markdown
 	c := &data.Comment{}
@@ -477,7 +465,7 @@ func EmbedCommentPreview(params api_embed.EmbedCommentPreviewParams) middleware.
 
 func EmbedCommentSticky(params api_embed.EmbedCommentStickyParams, user *data.User) middleware.Responder {
 	// Find the comment and related objects
-	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(params.UUID, &user.ID)
+	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(data.UUIDOf(params.UUID), &user.ID)
 	if errm != nil {
 		return errm
 	}
@@ -525,7 +513,7 @@ func EmbedCommentSticky(params api_embed.EmbedCommentStickyParams, user *data.Us
 
 func EmbedCommentUpdate(params api_embed.EmbedCommentUpdateParams, user *data.User) middleware.Responder {
 	// Find the comment and related objects
-	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(params.UUID, &user.ID)
+	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(data.UUIDOf(params.UUID), &user.ID)
 	if errm != nil {
 		return errm
 	}
@@ -609,7 +597,7 @@ func EmbedCommentUpdate(params api_embed.EmbedCommentUpdateParams, user *data.Us
 
 func EmbedCommentVote(params api_embed.EmbedCommentVoteParams, user *data.User) middleware.Responder {
 	// Find the comment and the related objects
-	comment, page, domain, _, errm := commentGetCommentPageDomainUser(params.UUID, &user.ID)
+	comment, page, domain, _, errm := commentGetCommentPageDomainUser(data.UUIDOf(params.UUID), &user.ID)
 	if errm != nil {
 		return errm
 	}
@@ -638,12 +626,10 @@ func EmbedCommentVote(params api_embed.EmbedCommentVoteParams, user *data.User) 
 }
 
 // embedDomainGet fetches a domain (and a corresponding user) by domain ID, if provided, otherwise by host
-func embedDomainGet(domainUUID strfmt.UUID, host string, userID *uuid.UUID) (*data.Domain, *data.DomainUser, *exmodels.Error) {
+func embedDomainGet(domainID *uuid.UUID, host string, userID *uuid.UUID) (*data.Domain, *data.DomainUser, *exmodels.Error) {
 	// Use domain ID whenever provided
-	if domainUUID != "" {
-		if dID, errm := parseUUID(domainUUID); errm != nil {
-			return nil, nil, errm
-		} else if d, du, err := svc.Services.DomainService(nil).FindDomainUserByID(dID, userID, false); err != nil {
+	if domainID != nil {
+		if d, du, err := svc.Services.DomainService(nil).FindDomainUserByID(domainID, userID, false); err != nil {
 			return nil, nil, newError(err)
 		} else {
 			// Succeeded

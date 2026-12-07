@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"github.com/markbates/goth"
 	"github.com/op/go-logging"
@@ -424,9 +423,9 @@ func AuthOauthInit(params api_general.AuthOauthInitParams) middleware.Responder 
 	// Fetch the domain if its ID is provided via a query parameter
 	var domain *data.Domain
 	var host string
-	if dID := conv.Value(params.Domain); dID != "" {
+	if params.Domain != nil {
 		var errm *exmodels.Error
-		domain, errm = domainGet(dID)
+		domain, errm = domainGet(data.UUIDOf(*params.Domain))
 		if errm != nil && errm.StatusCode() >= http.StatusInternalServerError {
 			return oauthFailureInternal(false, errm.Error())
 		} else if errm != nil {

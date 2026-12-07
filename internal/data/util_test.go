@@ -10,60 +10,77 @@ import (
 	"gitlab.com/comentario/comentario/internal/api/models"
 )
 
-func TestDecodeUUID(t *testing.T) {
+func TestUUIDOf(t *testing.T) {
 	v := uuid.MustParse("4eaf7fc2-a6ce-88c9-4150-59e2201ab8cc")
 	tests := []struct {
-		name    string
-		id      strfmt.UUID
-		want    *uuid.UUID
-		wantErr bool
+		name string
+		id   strfmt.UUID
 	}{
-		{"empty          ", "", nil, true},
-		{"invalid UUID   ", "4gaf7fc2a6ce88c9415059e2201ab8cc", nil, true},
-		{"too short      ", "41af7fc2a6ce88c9415059e2201ab8c", nil, true},
-		{"too long       ", "41af7fc2a6ce88c9415059e2201ab8cca", nil, true},
-		{"valid solid    ", "4eaf7fc2a6ce88c9415059e2201ab8cc", &v, false},
-		{"valid separated", "4eaf7fc2-a6ce-88c9-4150-59e2201ab8cc", &v, false},
+		{"valid solid    ", "4eaf7fc2a6ce88c9415059e2201ab8cc"},
+		{"valid separated", "4eaf7fc2-a6ce-88c9-4150-59e2201ab8cc"},
+		{"upper case     ", "4EAF7FC2-A6CE-88C9-4150-59E2201AB8CC"},
+		{"URN            ", "urn:uuid:4eaf7fc2-a6ce-88c9-4150-59e2201ab8cc"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := DecodeUUID(tt.id)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("DecodeUUID() error = %v, wantErr %v", err, tt.wantErr)
-				return
+			if !strfmt.IsUUID(string(tt.id)) {
+				t.Fatalf("strfmt.IsUUID(%q) = false, so the API would never let it through", tt.id)
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("DecodeUUID() got = %v, want %v", got, tt.want)
+			if got := UUIDOf(tt.id); *got != v {
+				t.Errorf("UUIDOf() = %v, want %v", got, v)
 			}
 		})
 	}
 }
 
-func TestDecodeUUIDPtr(t *testing.T) {
+func TestUUIDOfPanicsOnInvalid(t *testing.T) {
+	for _, id := range []strfmt.UUID{"", "4gaf7fc2a6ce88c9415059e2201ab8cc", "41af7fc2a6ce88c9415059e2201ab8c", "41af7fc2a6ce88c9415059e2201ab8cca"} {
+		t.Run(string(id), func(t *testing.T) {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("UUIDOf(%q) didn't panic", id)
+				}
+			}()
+			UUIDOf(id)
+		})
+	}
+}
+
+func TestUUIDPtrOf(t *testing.T) {
 	v := uuid.MustParse("4eaf7fc2-a6ce-88c9-4150-59e2201ab8cc")
 	tests := []struct {
-		name    string
-		id      *strfmt.UUID
-		want    *uuid.UUID
-		wantErr bool
+		name string
+		id   *strfmt.UUID
+		want *uuid.UUID
 	}{
-		{"nil            ", nil, nil, false},
-		{"empty          ", new(strfmt.UUID("")), nil, true},
-		{"invalid UUID   ", new(strfmt.UUID("4gaf7fc2a6ce88c9415059e2201ab8cc")), nil, true},
-		{"too short      ", new(strfmt.UUID("41af7fc2a6ce88c9415059e2201ab8c")), nil, true},
-		{"too long       ", new(strfmt.UUID("41af7fc2a6ce88c9415059e2201ab8cca")), nil, true},
-		{"valid solid    ", new(strfmt.UUID("4eaf7fc2a6ce88c9415059e2201ab8cc")), &v, false},
-		{"valid separated", new(strfmt.UUID("4eaf7fc2-a6ce-88c9-4150-59e2201ab8cc")), &v, false},
+		{"nil            ", nil, nil},
+		{"valid solid    ", new(strfmt.UUID("4eaf7fc2a6ce88c9415059e2201ab8cc")), &v},
+		{"valid separated", new(strfmt.UUID("4eaf7fc2-a6ce-88c9-4150-59e2201ab8cc")), &v},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := DecodeUUIDPtr(tt.id)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("DecodeUUIDPtr() error = %v, wantErr %v", err, tt.wantErr)
-				return
+			if got := UUIDPtrOf(tt.id); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("UUIDPtrOf() = %v, want %v", got, tt.want)
 			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("DecodeUUIDPtr() got = %v, want %v", got, tt.want)
+		})
+	}
+}
+
+func TestOptionalUUIDOf(t *testing.T) {
+	v := uuid.MustParse("4eaf7fc2-a6ce-88c9-4150-59e2201ab8cc")
+	tests := []struct {
+		name string
+		id   strfmt.UUID
+		want *uuid.UUID
+	}{
+		{"empty          ", "", nil},
+		{"valid solid    ", "4eaf7fc2a6ce88c9415059e2201ab8cc", &v},
+		{"valid separated", "4eaf7fc2-a6ce-88c9-4150-59e2201ab8cc", &v},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := OptionalUUIDOf(tt.id); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("OptionalUUIDOf() = %v, want %v", got, tt.want)
 			}
 		})
 	}

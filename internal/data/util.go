@@ -11,21 +11,29 @@ import (
 	"gitlab.com/comentario/comentario/internal/api/models"
 )
 
-// DecodeUUID converts a strfmt.UUID into a binary UUID
-func DecodeUUID(sid strfmt.UUID) (*uuid.UUID, error) {
-	if u, e := uuid.Parse(string(sid)); e != nil {
-		return nil, e
-	} else {
-		return &u, nil
-	}
+// UUIDOf converts an ID that has passed the API's format validation into a binary UUID. strfmt's check of the uuid
+// format is uuid.Parse itself, so such an ID always parses: a panic here means it was handed one the API never
+// validated. An optional ID declared as a plain string skips that validation when it's empty: use OptionalUUIDOf for it
+func UUIDOf(id strfmt.UUID) *uuid.UUID {
+	return new(uuid.MustParse(string(id)))
 }
 
-// DecodeUUIDPtr converts a *strfmt.UUID into a binary UUID. Returns nil if the pointer is nil
-func DecodeUUIDPtr(pid *strfmt.UUID) (*uuid.UUID, error) {
-	if pid == nil {
-		return nil, nil
+// UUIDPtrOf converts an optional ID that has passed the API's format validation into a binary UUID, as UUIDOf does.
+// Returns nil if the pointer is nil
+func UUIDPtrOf(id *strfmt.UUID) *uuid.UUID {
+	if id == nil {
+		return nil
 	}
-	return DecodeUUID(*pid)
+	return UUIDOf(*id)
+}
+
+// OptionalUUIDOf converts an optional ID declared as a plain string, which arrives empty when omitted and is only
+// validated otherwise, into a binary UUID, as UUIDOf does. Returns nil if the ID is empty
+func OptionalUUIDOf(id strfmt.UUID) *uuid.UUID {
+	if id == "" {
+		return nil
+	}
+	return UUIDOf(id)
 }
 
 // EmailPtrToString converts a value of *strfmt.Email into a string

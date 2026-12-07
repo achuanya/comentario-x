@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
+	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/models"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
@@ -17,7 +17,7 @@ import (
 
 func DomainPageDelete(params api_general.DomainPageDeleteParams, user *data.User) middleware.Responder {
 	// Fetch the page and the domain user
-	page, domain, domainUser, errm := domainPageGetDomainUser(params.UUID, user)
+	page, domain, domainUser, errm := domainPageGetDomainUser(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -45,7 +45,7 @@ func DomainPageDelete(params api_general.DomainPageDeleteParams, user *data.User
 
 func DomainPageGet(params api_general.DomainPageGetParams, user *data.User) middleware.Responder {
 	// Fetch the page and the domain user
-	page, _, domainUser, errm := domainPageGetDomainUser(params.UUID, user)
+	page, _, domainUser, errm := domainPageGetDomainUser(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -60,10 +60,7 @@ func DomainPageGet(params api_general.DomainPageGetParams, user *data.User) midd
 
 func DomainPageList(params api_general.DomainPageListParams, user *data.User) middleware.Responder {
 	// Extract domain ID
-	domainID, errm := parseUUID(params.Domain)
-	if errm != nil {
-		return errm
-	}
+	domainID := data.UUIDOf(params.Domain)
 
 	// Fetch pages the user has access to
 	ps, err := svc.Services.PageService(nil).ListByDomainUser(
@@ -87,7 +84,7 @@ func DomainPageList(params api_general.DomainPageListParams, user *data.User) mi
 
 func DomainPageMoveData(params api_general.DomainPageMoveDataParams, user *data.User) middleware.Responder {
 	// Fetch the source page and the domain user
-	pgSrc, domSrc, du, errm := domainPageGetDomainUser(params.UUID, user)
+	pgSrc, domSrc, du, errm := domainPageGetDomainUser(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -98,7 +95,7 @@ func DomainPageMoveData(params api_general.DomainPageMoveDataParams, user *data.
 	}
 
 	// Fetch the target page and the domain user
-	pgTgt, domTgt, _, errm := domainPageGetDomainUser(params.Body.TargetPageID, user)
+	pgTgt, domTgt, _, errm := domainPageGetDomainUser(data.UUIDOf(params.Body.TargetPageID), user)
 	if errm != nil {
 		return errm
 	}
@@ -144,7 +141,7 @@ func DomainPageMoveData(params api_general.DomainPageMoveDataParams, user *data.
 
 func DomainPageUpdate(params api_general.DomainPageUpdateParams, user *data.User) middleware.Responder {
 	// Fetch the page and the domain user
-	page, domain, domainUser, errm := domainPageGetDomainUser(params.UUID, user)
+	page, domain, domainUser, errm := domainPageGetDomainUser(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -190,7 +187,7 @@ func DomainPageUpdate(params api_general.DomainPageUpdateParams, user *data.User
 
 func DomainPageUpdateTitle(params api_general.DomainPageUpdateTitleParams, user *data.User) middleware.Responder {
 	// Fetch the page and the domain user
-	page, domain, domainUser, errm := domainPageGetDomainUser(params.UUID, user)
+	page, domain, domainUser, errm := domainPageGetDomainUser(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -213,15 +210,9 @@ func DomainPageUpdateTitle(params api_general.DomainPageUpdateTitleParams, user 
 
 // domainPageGetDomainUser parses a string UUID and fetches the corresponding page, domain, and domain user, verifying
 // the domain user exists
-func domainPageGetDomainUser(pageID strfmt.UUID, user *data.User) (*data.DomainPage, *data.Domain, *data.DomainUser, *exmodels.Error) {
-	// Extract domain page ID
-	pageUUID, errm := parseUUID(pageID)
-	if errm != nil {
-		return nil, nil, nil, errm
-	}
-
+func domainPageGetDomainUser(pageID *uuid.UUID, user *data.User) (*data.DomainPage, *data.Domain, *data.DomainUser, *exmodels.Error) {
 	// Fetch page
-	page, err := svc.Services.PageService(nil).FindByID(pageUUID)
+	page, err := svc.Services.PageService(nil).FindByID(pageID)
 	if err != nil {
 		return nil, nil, nil, newError(err)
 	}

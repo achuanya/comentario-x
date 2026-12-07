@@ -18,7 +18,7 @@ import (
 
 func EmbedAuthLogin(params api_embed.EmbedAuthLoginParams) middleware.Responder {
 	// Find the domain the user is signing in on
-	domain, errm := domainGet(params.Body.DomainID)
+	domain, errm := domainGet(data.UUIDOf(params.Body.DomainID))
 	if errm != nil {
 		return errm
 	}
@@ -94,7 +94,7 @@ func EmbedAuthLoginTokenNew(params api_embed.EmbedAuthLoginTokenNewParams) middl
 
 func EmbedAuthLoginTokenRedeem(params api_embed.EmbedAuthLoginTokenRedeemParams, user *data.User) middleware.Responder {
 	// Find the domain the user is signing in on
-	domain, errm := domainGet(params.Body.DomainID)
+	domain, errm := domainGet(data.UUIDOf(params.Body.DomainID))
 	if errm != nil {
 		return errm
 	}
@@ -161,7 +161,7 @@ func EmbedAuthLogout(params api_embed.EmbedAuthLogoutParams, user *data.User) mi
 
 func EmbedAuthSignup(params api_embed.EmbedAuthSignupParams) middleware.Responder {
 	// Find the domain
-	domain, errm := domainGet(params.Body.DomainID)
+	domain, errm := domainGet(data.UUIDOf(params.Body.DomainID))
 	if errm != nil {
 		return errm
 	}
@@ -240,10 +240,8 @@ func EmbedAuthCurUserGet(params api_embed.EmbedAuthCurUserGetParams) middleware.
 
 func EmbedAuthCurUserUpdate(params api_embed.EmbedAuthCurUserUpdateParams, user *data.User) middleware.Responder {
 	// Parse page ID
-	pageID, errm := parseUUIDPtr(params.Body.PageID)
-	if errm != nil {
-		return errm
-	} else if pageID == nil {
+	pageID := data.UUIDPtrOf(params.Body.PageID)
+	if pageID == nil {
 		// There's no page ID
 		return exmodels.ErrorInvalidPropertyValue.WithDetails("pageId")
 	}

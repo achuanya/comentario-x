@@ -303,7 +303,7 @@ func E2eConfigVersionLatestReleaseUpdate(params api_e2e.E2eConfigVersionLatestRe
 
 func E2eDomainGet(params api_e2e.E2eDomainGetParams) middleware.Responder {
 	// Load the domain
-	d, errm := domainGet(params.UUID)
+	d, errm := domainGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -345,7 +345,7 @@ func E2eDomainGet(params api_e2e.E2eDomainGetParams) middleware.Responder {
 
 func E2eDomainPatch(params api_e2e.E2eDomainPatchParams) middleware.Responder {
 	// Load the domain
-	domain, errm := domainGet(params.UUID)
+	domain, errm := domainGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -377,10 +377,7 @@ func E2eDomainPatch(params api_e2e.E2eDomainPatchParams) middleware.Responder {
 
 func E2eDomainConfigUpdate(params api_e2e.E2eDomainConfigUpdateParams) middleware.Responder {
 	// Parse domain ID
-	domainID, errm := parseUUID(params.UUID)
-	if errm != nil {
-		return errm
-	}
+	domainID := data.UUIDOf(params.UUID)
 
 	// Update the domain setting
 	if err := svc.Services.DomainConfigService(nil).Update(domainID, nil, data.DynConfigDTOsToMap(params.Body)); err != nil {
@@ -393,10 +390,7 @@ func E2eDomainConfigUpdate(params api_e2e.E2eDomainConfigUpdateParams) middlewar
 
 func E2eDomainUpdateAttrs(params api_e2e.E2eDomainUpdateAttrsParams) middleware.Responder {
 	// Parse domain ID
-	domainID, errm := parseUUID(params.UUID)
-	if errm != nil {
-		return errm
-	}
+	domainID := data.UUIDOf(params.UUID)
 
 	// Update the attributes
 	if err := svc.Services.DomainAttrStore(nil).Set(domainID, *params.Body.Values); err != nil {
@@ -409,10 +403,7 @@ func E2eDomainUpdateAttrs(params api_e2e.E2eDomainUpdateAttrsParams) middleware.
 
 func E2eDomainUpdateExtensions(params api_e2e.E2eDomainUpdateExtensionsParams) middleware.Responder {
 	// Parse domain ID
-	domainID, errm := parseUUID(params.UUID)
-	if errm != nil {
-		return errm
-	}
+	domainID := data.UUIDOf(params.UUID)
 
 	// Replace the extensions
 	exts := make([]*data.DomainExtension, len(params.Body))
@@ -429,10 +420,7 @@ func E2eDomainUpdateExtensions(params api_e2e.E2eDomainUpdateExtensionsParams) m
 
 func E2eDomainUpdateIdps(params api_e2e.E2eDomainUpdateIdpsParams) middleware.Responder {
 	// Parse domain ID
-	domainID, errm := parseUUID(params.UUID)
-	if errm != nil {
-		return errm
-	}
+	domainID := data.UUIDOf(params.UUID)
 
 	// Update the list of IdPs
 	if err := svc.Services.DomainService(nil).SaveIdPs(domainID, params.Body); err != nil {
@@ -460,7 +448,7 @@ func E2eMailsGet(api_e2e.E2eMailsGetParams) middleware.Responder {
 
 func E2eOAuthFederatedLogin(params api_e2e.E2eOAuthFederatedLoginParams) middleware.Responder {
 	// Fetch the user
-	u, errm := userGet(params.UUID)
+	u, errm := userGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -497,7 +485,7 @@ func E2eOAuthFederatedLogin(params api_e2e.E2eOAuthFederatedLoginParams) middlew
 
 func E2eOAuthSSONonInteractive(params api_e2e.E2eOAuthSSONonInteractiveParams) middleware.Responder {
 	// Load the domain
-	domain, errm := domainGet(params.UUID)
+	domain, errm := domainGet(data.UUIDOf(params.UUID))
 	if errm != nil {
 		return errm
 	}
@@ -769,10 +757,7 @@ func (r *e2eSinkResponder) WriteResponse(w http.ResponseWriter, _ runtime.Produc
 
 func E2eUserGetAttrs(params api_e2e.E2eUserGetAttrsParams) middleware.Responder {
 	// Parse user ID
-	userID, errm := parseUUID(params.UUID)
-	if errm != nil {
-		return errm
-	}
+	userID := data.UUIDOf(params.UUID)
 
 	// Fetch the attributes
 	attrs, err := svc.Services.UserAttrStore(nil).GetAll(userID)
@@ -786,10 +771,7 @@ func E2eUserGetAttrs(params api_e2e.E2eUserGetAttrsParams) middleware.Responder 
 
 func E2eUserUpdateAttrs(params api_e2e.E2eUserUpdateAttrsParams) middleware.Responder {
 	// Parse domain ID
-	userID, errm := parseUUID(params.UUID)
-	if errm != nil {
-		return errm
-	}
+	userID := data.UUIDOf(params.UUID)
 
 	// Update the attributes
 	if err := svc.Services.UserAttrStore(nil).Set(userID, *params.Body.Values); err != nil {

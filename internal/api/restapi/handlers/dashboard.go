@@ -12,10 +12,7 @@ import (
 func DashboardDailyStats(params api_general.DashboardDailyStatsParams, user *data.User) middleware.Responder {
 	// Extract and parse the parameters
 	numDays := conv.Value(params.Days)
-	domainID, errm := parseUUIDPtr(params.Domain)
-	if errm != nil {
-		return errm
-	}
+	domainID := data.UUIDPtrOf(params.Domain)
 
 	// Collect stats
 	stSvc := svc.Services.StatsService(nil)
@@ -75,10 +72,7 @@ func DashboardDomainStats(params api_general.DashboardDomainStatsParams, user *d
 func DashboardPageStats(params api_general.DashboardPageStatsParams, user *data.User) middleware.Responder {
 	// Extract and parse the parameters
 	numDays := conv.Value(params.Days)
-	domainID, errm := parseUUIDPtr(params.Domain)
-	if errm != nil {
-		return errm
-	}
+	domainID := data.UUIDPtrOf(params.Domain)
 
 	stSvc := svc.Services.StatsService(nil)
 
@@ -104,10 +98,7 @@ func DashboardPageStats(params api_general.DashboardPageStatsParams, user *data.
 func DashboardPageViewStats(params api_general.DashboardPageViewStatsParams, user *data.User) middleware.Responder {
 	// Extract and parse the parameters
 	numDays := conv.Value(params.Days)
-	domainID, errm := parseUUIDPtr(params.Domain)
-	if errm != nil {
-		return errm
-	}
+	domainID := data.UUIDPtrOf(params.Domain)
 
 	// Translate the dimension into a column name
 	var dim string

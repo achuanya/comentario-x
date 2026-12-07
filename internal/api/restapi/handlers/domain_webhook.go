@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
@@ -20,7 +19,7 @@ import (
 
 func DomainWebhookDelete(params api_general.DomainWebhookDeleteParams, user *data.User) middleware.Responder {
 	// Fetch the webhook, verifying the user can manage the domain
-	w, d, errm := domainWebhookGet(params.UUID, user)
+	w, d, errm := domainWebhookGet(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -43,7 +42,7 @@ func DomainWebhookDelete(params api_general.DomainWebhookDeleteParams, user *dat
 
 func DomainWebhookDeliveryGet(params api_general.DomainWebhookDeliveryGetParams, user *data.User) middleware.Responder {
 	// Fetch the delivery, verifying the user can manage its domain
-	dl, errm := domainWebhookDeliveryGet(params.UUID, user)
+	dl, errm := domainWebhookDeliveryGet(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -55,7 +54,7 @@ func DomainWebhookDeliveryGet(params api_general.DomainWebhookDeliveryGetParams,
 
 func DomainWebhookDeliveryList(params api_general.DomainWebhookDeliveryListParams, user *data.User) middleware.Responder {
 	// Fetch the webhook, verifying the user can manage the domain
-	w, _, errm := domainWebhookGet(params.WebhookID, user)
+	w, _, errm := domainWebhookGet(data.UUIDOf(params.WebhookID), user)
 	if errm != nil {
 		return errm
 	}
@@ -76,7 +75,7 @@ func DomainWebhookDeliveryList(params api_general.DomainWebhookDeliveryListParam
 
 func DomainWebhookGet(params api_general.DomainWebhookGetParams, user *data.User) middleware.Responder {
 	// Fetch the webhook, verifying the user can manage the domain
-	w, _, errm := domainWebhookGet(params.UUID, user)
+	w, _, errm := domainWebhookGet(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -87,7 +86,7 @@ func DomainWebhookGet(params api_general.DomainWebhookGetParams, user *data.User
 
 func DomainWebhookList(params api_general.DomainWebhookListParams, user *data.User) middleware.Responder {
 	// Find the domain and verify the user's privileges
-	d, _, errm := domainGetWithUser(params.Domain, user, true)
+	d, _, errm := domainGetWithUser(data.UUIDOf(params.Domain), user, true)
 	if errm != nil {
 		return errm
 	}
@@ -112,7 +111,7 @@ func DomainWebhookNew(params api_general.DomainWebhookNewParams, user *data.User
 	}
 
 	// Find the domain and verify the user's privileges
-	d, _, errm := domainGetWithUser(params.Domain, user, true)
+	d, _, errm := domainGetWithUser(data.UUIDOf(params.Domain), user, true)
 	if errm != nil {
 		return errm
 	}
@@ -178,7 +177,7 @@ func DomainWebhookRedeliver(params api_general.DomainWebhookRedeliverParams, use
 	}
 
 	// Fetch the delivery, verifying the user can manage its domain
-	dl, errm := domainWebhookDeliveryGet(params.UUID, user)
+	dl, errm := domainWebhookDeliveryGet(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -201,7 +200,7 @@ func DomainWebhookSecretNew(params api_general.DomainWebhookSecretNewParams, use
 	}
 
 	// Fetch the webhook, verifying the user can manage the domain
-	w, d, errm := domainWebhookGet(params.UUID, user)
+	w, d, errm := domainWebhookGet(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -232,7 +231,7 @@ func DomainWebhookTest(params api_general.DomainWebhookTestParams, user *data.Us
 	}
 
 	// Fetch the webhook, verifying the user can manage the domain
-	w, d, errm := domainWebhookGet(params.UUID, user)
+	w, d, errm := domainWebhookGet(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -262,7 +261,7 @@ func DomainWebhookUpdate(params api_general.DomainWebhookUpdateParams, user *dat
 	}
 
 	// Fetch the webhook, verifying the user can manage the domain
-	w, d, errm := domainWebhookGet(params.UUID, user)
+	w, d, errm := domainWebhookGet(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}
@@ -318,21 +317,15 @@ func DomainWebhookUpdate(params api_general.DomainWebhookUpdateParams, user *dat
 // domainWebhookGet parses a string UUID and fetches the corresponding webhook and its domain, verifying the current
 // user is allowed to manage that domain. Anything short of a domain owner has no business seeing a webhook: it's an
 // export channel for everything on the domain
-func domainWebhookGet(webhookID strfmt.UUID, user *data.User) (*data.DomainWebhook, *data.Domain, *exmodels.Error) {
-	// Extract the webhook ID
-	whUUID, errm := parseUUID(webhookID)
-	if errm != nil {
-		return nil, nil, errm
-	}
-
+func domainWebhookGet(webhookID *uuid.UUID, user *data.User) (*data.DomainWebhook, *data.Domain, *exmodels.Error) {
 	// Fetch the webhook
-	w, err := svc.Services.WebhookService(nil).FindByID(whUUID)
+	w, err := svc.Services.WebhookService(nil).FindByID(webhookID)
 	if err != nil {
 		return nil, nil, newError(err)
 	}
 
 	// Find the webhook's domain and verify the user's privileges
-	domain, _, errm := domainGetWithUser(strfmt.UUID(w.DomainID.String()), user, true)
+	domain, _, errm := domainGetWithUser(&w.DomainID, user, true)
 	if errm != nil {
 		return nil, nil, errm
 	}
@@ -343,21 +336,15 @@ func domainWebhookGet(webhookID strfmt.UUID, user *data.User) (*data.DomainWebho
 
 // domainWebhookDeliveryGet parses a string UUID and fetches the corresponding delivery, verifying the current user is
 // allowed to manage the domain its webhook is registered on
-func domainWebhookDeliveryGet(deliveryID strfmt.UUID, user *data.User) (*data.WebhookDelivery, *exmodels.Error) {
-	// Extract the delivery ID
-	dlUUID, errm := parseUUID(deliveryID)
-	if errm != nil {
-		return nil, errm
-	}
-
+func domainWebhookDeliveryGet(deliveryID *uuid.UUID, user *data.User) (*data.WebhookDelivery, *exmodels.Error) {
 	// Fetch the delivery
-	dl, err := svc.Services.WebhookService(nil).FindDeliveryByID(dlUUID)
+	dl, err := svc.Services.WebhookService(nil).FindDeliveryByID(deliveryID)
 	if err != nil {
 		return nil, newError(err)
 	}
 
 	// Fetch the webhook it belongs to, which is what verifies the user's privileges
-	if _, _, errm := domainWebhookGet(strfmt.UUID(dl.WebhookID.String()), user); errm != nil {
+	if _, _, errm := domainWebhookGet(&dl.WebhookID, user); errm != nil {
 		return nil, errm
 	}
 

@@ -9,7 +9,7 @@ import (
 
 func EmbedPageUpdate(params api_embed.EmbedPageUpdateParams, user *data.User) middleware.Responder {
 	// Fetch the page and the domain user
-	page, domain, domainUser, errm := domainPageGetDomainUser(params.UUID, user)
+	page, domain, domainUser, errm := domainPageGetDomainUser(data.UUIDOf(params.UUID), user)
 	if errm != nil {
 		return errm
 	}

@@ -20,7 +20,7 @@ func RssComments(params api_rss.RssCommentsParams) middleware.Responder {
 	title := []string{"Comentario"}
 
 	// Load the domain
-	domain, errm := domainGet(params.Domain)
+	domain, errm := domainGet(data.UUIDOf(params.Domain))
 	if errm != nil {
 		return errm
 	}
@@ -32,10 +32,7 @@ func RssComments(params api_rss.RssCommentsParams) middleware.Responder {
 	}
 
 	// Extract page ID
-	pageID, errm := parseUUIDPtr(params.Page)
-	if errm != nil {
-		return errm
-	}
+	pageID := data.UUIDPtrOf(params.Page)
 
 	// Fetch the page, if any
 	var page *data.DomainPage
@@ -51,7 +48,7 @@ func RssComments(params api_rss.RssCommentsParams) middleware.Responder {
 	}
 
 	// Extract author user ID
-	author, errm := userGetOptional(params.Author)
+	author, errm := userGetOptional(data.UUIDPtrOf(params.Author))
 	if errm != nil {
 		return errm
 	}
@@ -62,7 +59,7 @@ func RssComments(params api_rss.RssCommentsParams) middleware.Responder {
 	}
 
 	// Extract reply-to user ID
-	replyToUser, errm := userGetOptional(params.ReplyToUser)
+	replyToUser, errm := userGetOptional(data.UUIDPtrOf(params.ReplyToUser))
 	if errm != nil {
 		return errm
 	}

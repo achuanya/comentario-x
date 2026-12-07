@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_general"
@@ -13,23 +12,10 @@ import (
 )
 
 func MailUnsubscribe(params api_general.MailUnsubscribeParams) middleware.Responder {
-	// Parse user ID
-	uID, errm := parseUUID(params.User)
-	if errm != nil {
-		return errm
-	}
-
-	// Parse domain ID
-	dID, errm := parseUUID(params.Domain)
-	if errm != nil {
-		return errm
-	}
-
-	// Parse secret token
-	secret, errm := parseUUID(params.Secret)
-	if errm != nil {
-		return errm
-	}
+	// Extract IDs
+	uID := data.UUIDOf(params.User)
+	dID := data.UUIDOf(params.Domain)
+	secret := data.UUIDOf(params.Secret)
 
 	// Find the domain user
 	user, domainUser, err := svc.Services.UserService(nil).FindDomainUserByID(uID, dID)
@@ -61,7 +47,9 @@ func MailUnsubscribe(params api_general.MailUnsubscribeParams) middleware.Respon
 	// New comment on page notifications: it's handled on the page level
 	case svc.MailNotificationKindNewPageComment:
 		// Fetch the page in question
-		if p, _, _, errm := domainPageGetDomainUser(conv.Value(params.Page), user); errm != nil {
+		if params.Page == nil {
+			return exmodels.ErrorMissingPropertyValue.WithDetails("page")
+		} else if p, _, _, errm := domainPageGetDomainUser(data.UUIDOf(*params.Page), user); errm != nil {
 			return errm
 			// Update the user's notification setting for the page
 		} else if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {

@@ -6,12 +6,13 @@ import (
 	"github.com/go-openapi/runtime/middleware"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/api/restapi/operations/api_embed"
+	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/svc"
 )
 
 func EmbedCaptchaChallenge(params api_embed.EmbedCaptchaChallengeParams) middleware.Responder {
 	// Find the domain
-	domain, errm := domainGet(params.Domain)
+	domain, errm := domainGet(data.UUIDOf(params.Domain))
 	if errm != nil {
 		return errm
 	}

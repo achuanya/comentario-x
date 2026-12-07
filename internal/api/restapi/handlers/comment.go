@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"github.com/go-openapi/runtime/middleware"
-	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
@@ -20,23 +19,10 @@ import (
 )
 
 func CommentCount(params api_general.CommentCountParams, user *data.User) middleware.Responder {
-	// Extract domain ID
-	domainID, errm := parseUUID(params.Domain)
-	if errm != nil {
-		return errm
-	}
-
-	// Extract page ID
-	pageID, errm := parseUUIDPtr(params.PageID)
-	if errm != nil {
-		return errm
-	}
-
-	// Extract user ID
-	userID, errm := parseUUIDPtr(params.UserID)
-	if errm != nil {
-		return errm
-	}
+	// Extract IDs
+	domainID := data.UUIDOf(params.Domain)
+	pageID := data.UUIDPtrOf(params.PageID)
+	userID := data.UUIDPtrOf(params.UserID)
 
 	// Find the domain user, if any
 	_, domainUser, err := svc.Services.DomainService(nil).FindDomainUserByID(domainID, &user.ID, false)
@@ -65,7 +51,7 @@ func CommentCount(params api_general.CommentCountParams, user *data.User) middle
 
 func CommentDelete(params api_general.CommentDeleteParams, user *data.User) middleware.Responder {
 	// Delete the comment
-	if errm := commentDelete(params.UUID, user, params.HTTPRequest); errm != nil {
+	if errm := commentDelete(data.UUIDOf(params.UUID), user, params.HTTPRequest); errm != nil {
 		return errm
 	}
 
@@ -75,7 +61,7 @@ func CommentDelete(params api_general.CommentDeleteParams, user *data.User) midd
 
 func CommentGet(params api_general.CommentGetParams, user *data.User) middleware.Responder {
 	// Find the comment and related objects
-	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(params.UUID, &user.ID)
+	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(data.UUIDOf(params.UUID), &user.ID)
 	if errm != nil {
 		return errm
 	}
@@ -134,23 +120,10 @@ func CommentGet(params api_general.CommentGetParams, user *data.User) middleware
 }
 
 func CommentList(params api_general.CommentListParams, user *data.User) middleware.Responder {
-	// Extract domain ID
-	domainID, errm := parseUUID(params.Domain)
-	if errm != nil {
-		return errm
-	}
-
-	// Extract page ID
-	pageID, errm := parseUUIDPtr(params.PageID)
-	if errm != nil {
-		return errm
-	}
-
-	// Extract user ID
-	userID, errm := parseUUIDPtr(params.UserID)
-	if errm != nil {
-		return errm
-	}
+	// Extract IDs
+	domainID := data.UUIDOf(params.Domain)
+	pageID := data.UUIDPtrOf(params.PageID)
+	userID := data.UUIDPtrOf(params.UserID)
 
 	// Find the domain user, if any
 	_, domainUser, err := svc.Services.DomainService(nil).FindDomainUserByID(domainID, &user.ID, false)
@@ -188,7 +161,7 @@ func CommentList(params api_general.CommentListParams, user *data.User) middlewa
 
 func CommentModerate(params api_general.CommentModerateParams, user *data.User) middleware.Responder {
 	// Update the comment
-	if errm := commentModerate(params.UUID, user, params.HTTPRequest, conv.Value(params.Body.Pending), conv.Value(params.Body.Approve)); errm != nil {
+	if errm := commentModerate(data.UUIDOf(params.UUID), user, params.HTTPRequest, conv.Value(params.Body.Pending), conv.Value(params.Body.Approve)); errm != nil {
 		return errm
 	}
 
@@ -213,9 +186,9 @@ func commentCountsUpdate(domain *data.Domain, page *data.DomainPage, countedBefo
 }
 
 // commentDelete verifies the user is allowed to delete a comment (specified by its ID) and deletes it
-func commentDelete(commentUUID strfmt.UUID, user *data.User, r *http.Request) *exmodels.Error {
+func commentDelete(commentID *uuid.UUID, user *data.User, r *http.Request) *exmodels.Error {
 	// Find the comment and related objects
-	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(commentUUID, &user.ID)
+	comment, page, domain, domainUser, errm := commentGetCommentPageDomainUser(commentID, &user.ID)
 	if errm != nil {
 		return errm
 	}
@@ -256,13 +229,9 @@ func commentDelete(commentUUID strfmt.UUID, user *data.User, r *http.Request) *e
 
 // commentGetCommentPageDomainUser finds and returns a Comment, DomainPage and Domain by a string comment ID. Also tries
 // to find and return a DomainUser that corresponds to the given curUserID, returning nil if no such domain user exists
-func commentGetCommentPageDomainUser(commentUUID strfmt.UUID, curUserID *uuid.UUID) (*data.Comment, *data.DomainPage, *data.Domain, *data.DomainUser, *exmodels.Error) {
-	// Parse comment ID
-	if commentID, errm := parseUUID(commentUUID); errm != nil {
-		return nil, nil, nil, nil, errm
-
-		// Find the comment
-	} else if comment, err := svc.Services.CommentService(nil).FindByID(commentID); err != nil {
+func commentGetCommentPageDomainUser(commentID, curUserID *uuid.UUID) (*data.Comment, *data.DomainPage, *data.Domain, *data.DomainUser, *exmodels.Error) {
+	// Find the comment
+	if comment, err := svc.Services.CommentService(nil).FindByID(commentID); err != nil {
 		return nil, nil, nil, nil, newError(err)
 
 		// Find the domain page
@@ -280,9 +249,9 @@ func commentGetCommentPageDomainUser(commentUUID strfmt.UUID, curUserID *uuid.UU
 }
 
 // commentModerate verifies the user is allowed to moderate a comment (specified by its ID) and updates it
-func commentModerate(commentUUID strfmt.UUID, curUser *data.User, r *http.Request, pending, approve bool) *exmodels.Error {
+func commentModerate(commentID *uuid.UUID, curUser *data.User, r *http.Request, pending, approve bool) *exmodels.Error {
 	// Find the comment and related objects
-	comment, page, domain, curDomainUser, errm := commentGetCommentPageDomainUser(commentUUID, &curUser.ID)
+	comment, page, domain, curDomainUser, errm := commentGetCommentPageDomainUser(commentID, &curUser.ID)
 	if errm != nil {
 		return errm
 	}
