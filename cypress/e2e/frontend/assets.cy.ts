@@ -66,8 +66,8 @@ context('Static assets', () => {
                 name:       'Comentario',
                 short_name: 'Comentario',
                 icons: [
-                    {src: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png'},
-                    {src: '/android-chrome-512x512.png', sizes: '512x512', type: 'image/png'},
+                    {src: 'android-chrome-192x192.png', sizes: '192x192', type: 'image/png'},
+                    {src: 'android-chrome-512x512.png', sizes: '512x512', type: 'image/png'},
                 ],
                 start_url:        '.',
                 theme_color:      '#ffffff',
@@ -83,7 +83,7 @@ context('Static assets', () => {
             path:        '/comentario-fonts.css',
             encoding:    'utf-8',
             ctype:       'text/css; charset=utf-8',
-            contains:    `url(${Cypress.config().baseUrl}/en/fonts/source-sans/source-sans-400-latin.woff2)`,
+            contains:    'url(en/fonts/source-sans/source-sans-400-latin.woff2)',
             notContains: ['[[['],
         },
     ]
@@ -113,9 +113,12 @@ context('Static assets', () => {
                     }
                     asset.notContains?.forEach(s => expect(r.body).not.contains(s));
 
-                    // Make sure no cookies or Vary header are delivered (so the browser can cache the asset)
+                    // Make sure no cookies are delivered and the response varies on nothing but the encoding (so the
+                    // browser can cache the asset)
                     expect(r.headers['set-cookie']).undefined;
-                    expect(r.headers['vary'])      .undefined;
+                    if (r.headers['vary'] !== undefined) {
+                        expect(r.headers['vary']).eq('Accept-Encoding');
+                    }
                 });
             });
         });

@@ -71,8 +71,10 @@ var (
 		DefaultLanguage,
 	}
 
-	// UIStaticPaths stores a map of known UI static paths to a flag that says whether the file contains replacements
-	UIStaticPaths = map[string]bool{
+	// UIStaticPathsRendered maps every known UI static path to whether the file is served rendered (placeholders, if
+	// any, replaced; the result cached in memory and compressed) rather than as is by the file server. Rendering pays
+	// off for files loaded on every page view, even with no placeholders in them, such as the embed's stylesheets
+	UIStaticPathsRendered = map[string]bool{
 		"android-chrome-192x192.png": false,
 		"android-chrome-512x512.png": false,
 		"apple-touch-icon.png":       false,
@@ -88,7 +90,7 @@ var (
 		"mstile-310x310.png":         false,
 		"robots.txt":                 false,
 		"safari-pinned-tab.svg":      false,
-		"site.webmanifest":           true,
+		"site.webmanifest":           false,
 		"comentario.js":              true,
 		"comentario.css":             true,
 		"comentario-fonts.css":       true,

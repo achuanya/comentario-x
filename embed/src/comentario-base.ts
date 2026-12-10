@@ -1,4 +1,5 @@
 import { ApiService } from './api';
+import { embedConfig } from './embed-config';
 import { Utils } from './utils';
 
 /**
@@ -27,11 +28,11 @@ export interface WebComponent {
  */
 export class ComentarioBase extends HTMLElement {
 
-    /** Origin URL, injected by the backend on serving the file. */
-    protected readonly origin = '[[[.Origin]]]';
+    /** Base URL of the Comentario instance. */
+    protected readonly origin = embedConfig.origin;
 
-    /** CDN URL, injected by the backend on serving the file. */
-    protected readonly cdn = '[[[.CdnPrefix]]]';
+    /** URL to load static files from. */
+    protected readonly cdn = embedConfig.cdn;
 
     /** Service handling API requests. */
     protected readonly apiService = new ApiService(Utils.joinUrl(this.origin, 'api'));

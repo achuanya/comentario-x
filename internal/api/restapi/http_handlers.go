@@ -1,6 +1,7 @@
 package restapi
 
 import (
+	"bytes"
 	"fmt"
 	"mime"
 	"net/http"
@@ -8,7 +9,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"github.com/go-openapi/errors"
@@ -170,45 +170,31 @@ func securityHeadersHandler(next http.Handler) http.Handler {
 	})
 }
 
-// serveFileWithPlaceholders serves out files that contain placeholders, i.e. HTML, CSS, and JS files
-func serveFileWithPlaceholders(filePath string, w http.ResponseWriter, r *http.Request) {
-	logger.Debugf("Serving file '/%s' replacing placeholders", filePath)
-
-	// Read in the file
+// serveRenderedFile serves out a static file rendered once and then cached in memory: with placeholders replaced, and
+// gzip-compressed if the client accepts that. Conditional and range requests are supported
+func serveRenderedFile(filePath string, w http.ResponseWriter, r *http.Request) {
 	filename := path.Join(config.ServerConfig.StaticPath, filePath)
-	b, err := os.ReadFile(filename)
 
-	// If file doesn't exist, respond with 404 Not Found
+	// Stat the file, which also tells whether the cached rendition is still current
+	fi, err := os.Stat(filename)
 	if os.IsNotExist(err) {
+		// If file doesn't exist, respond with 404 Not Found
 		logger.Warningf("File doesn't exist: %q", filename)
 		errors.ServeError(w, r, errors.NotFound(""))
 		return
 	} else if err != nil {
 		// Any other error
-		logger.Warningf("Failed to read %q: %v", filename, err)
+		logger.Warningf("Failed to stat %q: %v", filename, err)
 		errors.ServeError(w, r, err)
 		return
 	}
 
-	// Pass the file through the replacements, if there's a placeholder found
-	s := string(b)
-	if strings.Contains(s, "[[[.") {
-		baseURL := config.ServerConfig.ParsedBaseURL()
-		origin := strings.TrimSuffix(baseURL.String(), "/")
-
-		// Make sure the origin path starts and ends with a "/": Angular forces a "/" prefix in the <base href="...">,
-		// so we'll replace a complete sequence "/[[[.OriginPath]]]/"
-		originPath := baseURL.Path
-		if !strings.HasSuffix(originPath, "/") {
-			originPath += "/"
-		}
-
-		cdn := strings.TrimSuffix(config.ServerConfig.ParsedCDNURL().String(), "/")
-		b = []byte(
-			strings.Replace(strings.Replace(strings.Replace(s,
-				"[[[.Origin]]]", origin, -1),
-				"/[[[.OriginPath]]]/", originPath, -1), //
-				"[[[.CdnPrefix]]]", cdn, -1))
+	// Get the rendered file
+	rf, err := renderedFiles.get(filename, fi)
+	if err != nil {
+		logger.Warningf("Failed to render %q: %v", filename, err)
+		errors.ServeError(w, r, err)
+		return
 	}
 
 	// Determine content type
@@ -216,17 +202,32 @@ func serveFileWithPlaceholders(filePath string, w http.ResponseWriter, r *http.R
 	if ctype == "" {
 		ctype = "text/plain"
 	}
-
-	// Serve the final result out
 	h := w.Header()
-	h.Set("Content-Length", strconv.Itoa(len(b)))
 	h.Set("Content-Type", ctype)
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(b)
+
+	// HTML pages reference hashed bundles that are gone after an upgrade, so they must always be revalidated. The rest
+	// (the embed's script and styles) has a fixed name, so it may only be cached briefly
+	if strings.HasPrefix(ctype, "text/html") {
+		h.Set("Cache-Control", "no-cache")
+	} else {
+		h.Set("Cache-Control", "public, max-age=300")
+	}
+
+	// Serve the compressed variant if possible, under its own ETag
+	body, etag := rf.plain, rf.etag
+	if rf.gzipped != nil {
+		h.Add("Vary", "Accept-Encoding")
+		if acceptsGzip(r) {
+			body, etag = rf.gzipped, strings.TrimSuffix(rf.etag, `"`)+`-gz"`
+			h.Set("Content-Encoding", "gzip")
+		}
+	}
+	h.Set("ETag", etag)
+	http.ServeContent(w, r, filePath, rf.modTime, bytes.NewReader(body))
 }
 
 // staticHandler returns a middleware that serves the static content of the app, which includes:
-// - stuff listed in UIStaticPaths[] (favicon and such)
+// - stuff listed in UIStaticPathsRendered[] (favicon and such)
 // - paths starting from a language root ('/en/', '/ru/' etc.)
 func staticHandler(next http.Handler) http.Handler {
 	// Set the correct MIME type for the web app manifest
@@ -244,13 +245,13 @@ func staticHandler(next http.Handler) http.Handler {
 			// If it's a path under the base URL
 			if ok, p := config.ServerConfig.PathOfBaseURL(r.URL.Path); ok {
 				// Check if it's a static resource or a path on/under a language root
-				repl, static := util.UIStaticPaths[p]
+				rendered, static := util.UIStaticPathsRendered[p]
 				hasLang := !static && len(p) >= 3 && p[2] == '/' && svc.Services.I18nService().IsFrontendLang(p[0:2])
 				langRoot := hasLang && len(p) == 3 // If the path looks like 'xx/', it's a language root
 
-				// If it's a static file with placeholders, serve it with replacements
-				if static && repl {
-					serveFileWithPlaceholders(p, w, r)
+				// If it's a file to be rendered, serve its rendition
+				if static && rendered {
+					serveRenderedFile(p, w, r)
 					return
 				}
 
@@ -281,7 +282,7 @@ func staticHandler(next http.Handler) http.Handler {
 						})
 
 						// Serve the frontend script for the given language
-						serveFileWithPlaceholders(fmt.Sprintf("%s/index.html", p[0:2]), w, r)
+						serveRenderedFile(fmt.Sprintf("%s/index.html", p[0:2]), w, r)
 						return
 					}
 

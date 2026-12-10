@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -90,11 +89,15 @@ const (
 	faviconContent     = "FAVICON-DATA"
 	plainContent       = "just plain text, no placeholders here"
 	unknownContent     = "content of an unknown type"
-	webmanifestContent = `{"start_url": "[[[.Origin]]]/", "icon": "[[[.CdnPrefix]]]/icon.png"}`
-	indexContent       = `<base href="/[[[.OriginPath]]]/"><script src="[[[.CdnPrefix]]]/main.js"></script><a href="[[[.Origin]]]">`
+	webmanifestContent = `{"icons": [{"src": "android-chrome-192x192.png"}], "start_url": "."}`
+	indexContent       = `<base href="/[[[.OriginPath]]]/en/"><link rel="icon" href="../favicon.ico">`
+	embedJSContent     = `const cfg = JSON.parse(decodeURIComponent('[[[.EmbedConfig]]]'));`
 	mainJSContent      = "console.log('main');"
 	fontContent        = "FONT-DATA"
 )
+
+// fontsCSSContent is the content of comentario-fonts.css, big enough to be served compressed
+var fontsCSSContent = strings.Repeat("@font-face { src: url(en/fonts/source-sans/font.woff2) format('woff2'); }\n", 32)
 
 // setupServerConfig replaces the global server configuration with one derived from the given base/CDN URL and static
 // path, restoring the original config once the test is finished. An empty static path means a new empty temp dir
@@ -152,6 +155,8 @@ func makeStaticDir(t *testing.T) string {
 	}
 	write("favicon.ico", faviconContent)
 	write("site.webmanifest", webmanifestContent)
+	write("comentario.js", embedJSContent)
+	write("comentario-fonts.css", fontsCSSContent)
 	write("plain.txt", plainContent)
 	write("data.zzunknown", unknownContent)
 	write("en/index.html", indexContent)
@@ -505,95 +510,11 @@ func Test_securityHeadersHandler(t *testing.T) {
 }
 
 //----------------------------------------------------------------------------------------------------------------------
-// serveFileWithPlaceholders
-//----------------------------------------------------------------------------------------------------------------------
-
-func Test_serveFileWithPlaceholders(t *testing.T) {
-	tests := []struct {
-		name        string
-		baseURL     string
-		cdnURL      string
-		filePath    string
-		wantStatus  int
-		wantBody    string
-		wantCTPfx   string // Expected Content-Type prefix; not checked if empty
-		checkLength bool   // Whether the Content-Length header is to be verified
-	}{
-		{
-			name: "no placeholders", baseURL: "http://example.com/", filePath: "plain.txt",
-			wantStatus: http.StatusOK, wantBody: plainContent, wantCTPfx: "text/plain", checkLength: true,
-		},
-		{
-			name: "unknown extension", baseURL: "http://example.com/", filePath: "data.zzunknown",
-			wantStatus: http.StatusOK, wantBody: unknownContent, wantCTPfx: "text/plain", checkLength: true,
-		},
-		{
-			name: "placeholders, root base", baseURL: "http://example.com/", filePath: "en/index.html",
-			wantStatus: http.StatusOK,
-			wantBody:   `<base href="/"><script src="http://example.com/main.js"></script><a href="http://example.com">`,
-			wantCTPfx:  "text/html", checkLength: true,
-		},
-		{
-			name: "placeholders, subpath base", baseURL: "http://example.com/sub", filePath: "en/index.html",
-			wantStatus: http.StatusOK,
-			wantBody:   `<base href="/sub/"><script src="http://example.com/sub/main.js"></script><a href="http://example.com/sub">`,
-			wantCTPfx:  "text/html", checkLength: true,
-		},
-		{
-			name: "placeholders, separate CDN", baseURL: "http://example.com/", cdnURL: "https://cdn.example.com/",
-			filePath: "en/index.html", wantStatus: http.StatusOK,
-			wantBody:  `<base href="/"><script src="https://cdn.example.com/main.js"></script><a href="http://example.com">`,
-			wantCTPfx: "text/html", checkLength: true,
-		},
-		{
-			name: "placeholders, CDN subpath", baseURL: "http://example.com/", cdnURL: "https://cdn.example.com/assets",
-			filePath: "site.webmanifest", wantStatus: http.StatusOK,
-			wantBody: `{"start_url": "http://example.com/", "icon": "https://cdn.example.com/assets/icon.png"}`,
-		},
-		{
-			name: "nonexistent file", baseURL: "http://example.com/", filePath: "no/such/file.html",
-			wantStatus: http.StatusNotFound,
-		},
-		{
-			name: "directory instead of file", baseURL: "http://example.com/", filePath: "en",
-			wantStatus: http.StatusInternalServerError,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			setupServerConfig(t, tt.baseURL, tt.cdnURL, makeStaticDir(t))
-
-			rec := httptest.NewRecorder()
-			serveFileWithPlaceholders(tt.filePath, rec, httptest.NewRequest(http.MethodGet, "http://example.com/whatever", nil))
-
-			if rec.Code != tt.wantStatus {
-				t.Errorf("serveFileWithPlaceholders() got status = %v, want %v", rec.Code, tt.wantStatus)
-			}
-			if tt.wantBody != "" {
-				if got := rec.Body.String(); got != tt.wantBody {
-					t.Errorf("serveFileWithPlaceholders() got body = %q, want %q", got, tt.wantBody)
-				}
-			}
-			if tt.wantCTPfx != "" {
-				if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, tt.wantCTPfx) {
-					t.Errorf("serveFileWithPlaceholders() got Content-Type = %q, want it to start with %q", got, tt.wantCTPfx)
-				}
-			}
-			if tt.checkLength {
-				if want, got := strconv.Itoa(rec.Body.Len()), rec.Header().Get("Content-Length"); got != want {
-					t.Errorf("serveFileWithPlaceholders() got Content-Length = %q, want %q", got, want)
-				}
-			}
-		})
-	}
-}
-
-//----------------------------------------------------------------------------------------------------------------------
 // staticHandler
 //----------------------------------------------------------------------------------------------------------------------
 
 // wantIndexContent is the expected content of en/index.html served with the base URL "http://example.com/"
-const wantIndexContent = `<base href="/"><script src="http://example.com/main.js"></script><a href="http://example.com">`
+const wantIndexContent = `<base href="/en/"><link rel="icon" href="../favicon.ico">`
 
 func Test_staticHandler(t *testing.T) {
 	setupServerConfig(t, "http://example.com/", "", makeStaticDir(t))
@@ -642,14 +563,28 @@ func Test_staticHandler(t *testing.T) {
 		wantLangCookie(t, rec, "")
 	})
 
-	t.Run("static file with placeholders", func(t *testing.T) {
+	t.Run("rendered static file", func(t *testing.T) {
+		rec, next := serve(http.MethodGet, "http://example.com/comentario.js")
+		if next.called {
+			t.Error("staticHandler() called the next handler, want it not called")
+		}
+		want := `const cfg = JSON.parse(decodeURIComponent('` +
+			`%7B%22origin%22:%22http:%2F%2Fexample.com%22%2C%22cdn%22:%22http:%2F%2Fexample.com%22%7D'));`
+		if got := rec.Body.String(); got != want {
+			t.Errorf("staticHandler() got body = %q, want %q", got, want)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "public, max-age=300" {
+			t.Errorf("staticHandler() got Cache-Control = %q, want %q", got, "public, max-age=300")
+		}
+	})
+
+	t.Run("static file served as is", func(t *testing.T) {
 		rec, next := serve(http.MethodGet, "http://example.com/site.webmanifest")
 		if next.called {
 			t.Error("staticHandler() called the next handler, want it not called")
 		}
-		want := `{"start_url": "http://example.com/", "icon": "http://example.com/icon.png"}`
-		if got := rec.Body.String(); got != want {
-			t.Errorf("staticHandler() got body = %q, want %q", got, want)
+		if got := rec.Body.String(); got != webmanifestContent {
+			t.Errorf("staticHandler() got body = %q, want %q", got, webmanifestContent)
 		}
 	})
 
@@ -760,7 +695,7 @@ func Test_staticHandler_subpathBase(t *testing.T) {
 		wantBody string
 	}{
 		{"static file under base", "http://example.com/sub/favicon.ico", false, faviconContent},
-		{"language root under base", "http://example.com/sub/en/", false, `<base href="/sub/"><script src="http://example.com/sub/main.js"></script><a href="http://example.com/sub">`},
+		{"language root under base", "http://example.com/sub/en/", false, `<base href="/sub/en/"><link rel="icon" href="../favicon.ico">`},
 		{"static file off base", "http://example.com/favicon.ico", true, nextMarker},
 	}
 	for _, tt := range tests {
