@@ -66,6 +66,11 @@ func CommentGet(params api_general.CommentGetParams, user *data.User) middleware
 		return errm
 	}
 
+	// Verify the user is allowed to see the comment
+	if errm := Verifier.UserCanSeeComment(user, domainUser, comment); errm != nil {
+		return errm
+	}
+
 	// Find the comment author, if any
 	var cr *models.Commenter
 	if comment.UserCreated.Valid && comment.UserCreated.UUID != data.AnonymousUser.ID {

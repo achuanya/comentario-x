@@ -113,6 +113,10 @@ type VerifierService interface {
 	// UserCanModerateDomain verifies the given user is a superuser or the domain user is a domain moderator. domainUser
 	// can be nil
 	UserCanModerateDomain(user *data.User, domainUser *data.DomainUser) *exmodels.Error
+	// UserCanSeeComment verifies the given user is allowed to see the specified comment in the Administration UI:
+	// superusers and domain moderators can see any comment, other domain users only approved comments and their own
+	// ones. domainUser can be nil
+	UserCanSeeComment(user *data.User, domainUser *data.DomainUser, comment *data.Comment) *exmodels.Error
 	// UserCanSignupWithEmail verifies the user can sign up using then given email
 	UserCanSignupWithEmail(email string) *exmodels.Error
 	// UserCanUpdateComment verifies the given domain user is allowed to update the specified comment. domainUser can be
@@ -463,6 +467,27 @@ func (v *verifier) UserCanModerateDomain(user *data.User, domainUser *data.Domai
 		return nil
 	}
 	return exmodels.ErrorNotModerator
+}
+
+func (v *verifier) UserCanSeeComment(user *data.User, domainUser *data.DomainUser, comment *data.Comment) *exmodels.Error {
+	switch {
+	// Superusers and moderators can see any comment
+	case user.IsSuperuser || domainUser.CanModerate():
+		return nil
+
+	// Other users must be members of the domain. Respond with a "Not Found" to not disclose the comment exists
+	case domainUser == nil:
+		return exmodels.ErrorNotFound
+
+	// The author can see their own comment in any state
+	case comment.UserCreated.Valid && comment.UserCreated.UUID == user.ID:
+		return nil
+
+	// Others' comments are only visible once approved
+	case comment.IsPending || !comment.IsApproved:
+		return exmodels.ErrorNotFound
+	}
+	return nil
 }
 
 func (v *verifier) UserCanSignupWithEmail(email string) *exmodels.Error {

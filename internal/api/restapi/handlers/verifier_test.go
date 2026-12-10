@@ -710,6 +710,49 @@ func TestVerifier_UserCanModerateDomain(t *testing.T) {
 	}
 }
 
+func TestVerifier_UserCanSeeComment(t *testing.T) {
+	userID := uuid.New()
+	// comment returns a comment by the given author in the given state
+	comment := func(authorID *uuid.UUID, pending, approved, deleted bool) *data.Comment {
+		c := makeComment(authorID)
+		c.IsPending, c.IsApproved, c.IsDeleted = pending, approved, deleted
+		return c
+	}
+	otherID := uuid.New()
+	tests := []struct {
+		name       string
+		superuser  bool
+		domainUser *data.DomainUser
+		comment    *data.Comment
+		want       *exmodels.Error
+	}{
+		{"superuser, pending              ", true, nil, comment(&otherID, true, false, false), nil},
+		{"superuser, rejected             ", true, nil, comment(&otherID, false, false, false), nil},
+		{"owner, pending                  ", false, &data.DomainUser{UserID: userID, IsOwner: true}, comment(&otherID, true, false, false), nil},
+		{"moderator, rejected             ", false, &data.DomainUser{UserID: userID, IsModerator: true}, comment(&otherID, false, false, false), nil},
+		{"moderator, deleted              ", false, &data.DomainUser{UserID: userID, IsModerator: true}, comment(&otherID, false, true, true), nil},
+		{"commenter, others' approved     ", false, &data.DomainUser{UserID: userID, IsCommenter: true}, comment(&otherID, false, true, false), nil},
+		{"commenter, others' deleted      ", false, &data.DomainUser{UserID: userID, IsCommenter: true}, comment(&otherID, false, true, true), nil},
+		{"commenter, anonymous approved   ", false, &data.DomainUser{UserID: userID, IsCommenter: true}, comment(nil, false, true, false), nil},
+		{"commenter, others' pending      ", false, &data.DomainUser{UserID: userID, IsCommenter: true}, comment(&otherID, true, false, false), exmodels.ErrorNotFound},
+		{"commenter, others' rejected     ", false, &data.DomainUser{UserID: userID, IsCommenter: true}, comment(&otherID, false, false, false), exmodels.ErrorNotFound},
+		{"commenter, anonymous pending    ", false, &data.DomainUser{UserID: userID, IsCommenter: true}, comment(nil, true, false, false), exmodels.ErrorNotFound},
+		{"commenter, own pending          ", false, &data.DomainUser{UserID: userID, IsCommenter: true}, comment(&userID, true, false, false), nil},
+		{"commenter, own rejected         ", false, &data.DomainUser{UserID: userID, IsCommenter: true}, comment(&userID, false, false, false), nil},
+		{"commenter, own rejected, deleted", false, &data.DomainUser{UserID: userID, IsCommenter: true}, comment(&userID, false, false, true), nil},
+		{"read-only, others' approved     ", false, &data.DomainUser{UserID: userID}, comment(&otherID, false, true, false), nil},
+		{"no domain user, approved        ", false, nil, comment(&otherID, false, true, false), exmodels.ErrorNotFound},
+		{"no domain user, pending         ", false, nil, comment(&otherID, true, false, false), exmodels.ErrorNotFound},
+		{"no domain user, own approved    ", false, nil, comment(&userID, false, true, false), exmodels.ErrorNotFound},
+	}
+	for _, tt := range tests {
+		t.Run(strings.TrimSpace(tt.name), func(t *testing.T) {
+			user := &data.User{ID: userID, IsSuperuser: tt.superuser}
+			checkError(t, Verifier.UserCanSeeComment(user, tt.domainUser, tt.comment), tt.want, "")
+		})
+	}
+}
+
 func TestVerifier_UserCanSignupWithEmail(t *testing.T) {
 	tests := []struct {
 		name        string
