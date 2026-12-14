@@ -286,7 +286,8 @@ type ServerConfiguration struct {
 	HomeContentURL    string           `long:"home-content-url"     yaml:"homeContentUrl"           description:"URL of a HTML page to display on homepage" env:"HOME_CONTENT_URL"`
 	MaxImportFileSize flagext.ByteSize `long:"max-import-file-size" yaml:"maxImportFileSize"        description:"Max. import file size"                     env:"MAX_IMPORT_FILE_SIZE" default:"10MiB"`
 	NoAudit           bool             `long:"no-audit"             yaml:"noAudit,omitempty"        description:"Disable the audit log"                     env:"NO_AUDIT"`
-	PrivateAvatars    bool             `long:"private-avatars"      yaml:"privateAvatars,omitempty" description:"Allow fetching avatars from URLs resolving to private/loopback addresses" env:"PRIVATE_AVATARS"`
+	PrivateAvatars    bool             `long:"private-avatars"      yaml:"privateAvatars,omitempty" description:"Allow fetching avatars from private/loopback addresses"     env:"PRIVATE_AVATARS"`
+	PrivatePages      bool             `long:"private-pages"        yaml:"privatePages,omitempty"   description:"Allow fetching page titles from private/loopback addresses" env:"PRIVATE_PAGES"`
 
 	// Option groups
 	Instance   InstanceConfiguration   `group:"Instance Options"    namespace:"instance" env-namespace:"INSTANCE" yaml:"instance,omitempty"`

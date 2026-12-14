@@ -280,6 +280,10 @@
                     "description": "Allow fetching avatars from URLs resolving to private/loopback addresses",
                     "type": "boolean"
                 },
+                "privatePages": {
+                    "description": "Allow fetching page titles from websites resolving to private/loopback addresses",
+                    "type": "boolean"
+                },
                 "maxImportFileSize": {
                     "description": "Max. import file size, in bytes. NB: unlike the command-line flag, the config file only accepts a number, not a size such as '10MiB'",
                     "type": "integer",

@@ -24,7 +24,11 @@ For example, `https://example.com/blog/post/id/0722` is a domain page with host 
 
 ## Title
 
-Page can have a title, which is filled automatically by fetching the page and looking for the document's `<title>` tag. Domain moderator can trigger a page title refresh in Page properties. 
+Page can have a title, which is filled automatically by fetching the page and looking for the document's `<title>` tag. Domain owner can trigger a page title refresh in Page properties.
+
+If the title can't be fetched, for example because the page no longer exists, the page keeps its current title. A page that has no title yet gets its URL for a title instead.
+
+Titles are only fetched from websites on public addresses, unless the [`privatePages`](/configuration/backend/static) setting is enabled.
 
 ## Read-only
 

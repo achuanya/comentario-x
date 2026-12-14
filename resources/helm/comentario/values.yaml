@@ -72,6 +72,7 @@ comentario:
   #  colour: amber  # One of red, amber, green, blue, purple, yellow
   #  titlePrefix: ''  # Defaults to '[<label>]'; an empty string removes the prefix
   #privateAvatars: false
+  #privatePages: false
   #maxImportFileSize: 10000000  # In bytes: a size such as 10MiB only works as a CLI flag, not here
   #superuser: admin@example.com
   #log:

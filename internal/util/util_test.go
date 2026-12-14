@@ -312,6 +312,42 @@ func TestHMACSign(t *testing.T) {
 	}
 }
 
+func TestHTMLTitleFromURL(t *testing.T) {
+	tests := []struct {
+		name        string
+		status      int
+		contentType string
+		body        string
+		want        string
+		wantErr     bool
+	}{
+		{"HTML with title   ", 200, "text/html; charset=utf-8", "<title>Hello</title>", "Hello", false},
+		{"HTML without title", 200, "text/html", "<p>Hello</p>", "", true},
+		{"title beyond limit", 200, "text/html", strings.Repeat(" ", htmlTitleMaxDocLen) + "<title>Hello</title>", "", true},
+		{"not HTML          ", 200, "text/plain", "<title>Hello</title>", "", true},
+		{"not found         ", 404, "text/html", "<title>Not found</title>", "", true},
+		{"server error      ", 500, "text/html", "<title>Oops</title>", "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", tt.contentType)
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			defer srv.Close()
+			u, err := url.Parse(srv.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := HTMLTitleFromURL(srv.Client(), u)
+			if (err != nil) != tt.wantErr || got != tt.want {
+				t.Errorf("HTMLTitleFromURL() = (%q, %v), want %q, wantErr %v", got, err, tt.want, tt.wantErr)
+			}
+		})
+	}
+}
+
 func TestHTMLDocumentTitle(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -319,10 +355,20 @@ func TestHTMLDocumentTitle(t *testing.T) {
 		want    string
 		wantErr bool
 	}{
-		{"empty", "", "", true},
-		{"bad html", "<whatever><<<<", "", true},
-		{"empty title", "<html><head><title></title></head></html>", "", true},
-		{"valid title", "<html><head><title>Wooh</title></head></html>", "Wooh", false},
+		{"empty                      ", "", "", true},
+		{"bad html                   ", "<whatever><<<<", "", true},
+		{"empty title                ", "<html><head><title></title></head></html>", "", true},
+		{"valid title                ", "<html><head><title>Wooh</title></head></html>", "Wooh", false},
+		{"unclosed html and head     ", "<html><head><title>Wooh</title>", "Wooh", false},
+		{"no html or head            ", "<!doctype html><title>Wooh</title><p>Text", "Wooh", false},
+		{"unclosed tags before title ", "<html><head><meta charset=utf-8><link rel=icon href=/i.png><title>Wooh</title><body><p>Text", "Wooh", false},
+		{"unclosed body tags, title  ", "<body><div><p>Text<title>Wooh</title>", "Wooh", false},
+		{"unclosed tags, no title    ", "<html><head><body><div><p>Text", "", true},
+		{"unclosed title             ", "<html><head><title>Wooh", "Wooh", false},
+		{"unclosed title, no text    ", "<html><head><title>", "", true},
+		{"unclosed title, more markup", "<title>Wooh</head><body>", "Wooh</head><body>", false}, // Everything up to </title> is text, just like in browsers
+		{"incomplete title end tag   ", "<title>Wooh</title", "Wooh</title", false},             // Idem: without the closing bracket, it isn't an end tag
+		{"incomplete title start tag ", "<html><head><title", "", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

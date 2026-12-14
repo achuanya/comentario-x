@@ -263,23 +263,30 @@ func HTMLDocumentTitle(body io.Reader) (string, error) {
 	}
 }
 
-// HTMLTitleFromURL tries to fetch the specified URL and subsequently extract the title from its HTML document
-func HTMLTitleFromURL(u *url.URL) (string, error) {
+// htmlTitleMaxDocLen is the max. number of bytes of an HTML document HTMLTitleFromURL looks for the title in
+const htmlTitleMaxDocLen = 1024 * 1024
+
+// HTMLTitleFromURL tries to fetch the specified URL using the given client and subsequently extract the title from its
+// HTML document. Anything but a successful response containing an HTML document with a title is an error
+func HTMLTitleFromURL(client *http.Client, u *url.URL) (string, error) {
 	// Fetch the URL
 	//goland:noinspection GoResourceLeak
-	resp, err := http.Get(u.String())
+	resp, err := client.Get(u.String())
 	if err != nil {
 		return "", err
 	}
 	defer LogError(resp.Body.Close, "HTMLTitleFromURL, resp.Body.Close()")
 
-	// Ignore irrelevant HTTP statuses and verify we're dealing with an HTML document
-	if resp.StatusCode < 200 || resp.StatusCode > 299 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") {
-		return "", nil
+	// Make sure the HTTP status was successful and we're dealing with an HTML document
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return "", fmt.Errorf("unexpected HTTP status: %s", resp.Status)
+	}
+	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		return "", fmt.Errorf("not an HTML document (content type %q)", ct)
 	}
 
-	// Parse the response body
-	return HTMLDocumentTitle(resp.Body)
+	// Parse the response body, limiting its size
+	return HTMLDocumentTitle(io.LimitReader(resp.Body, htmlTitleMaxDocLen))
 }
 
 // If returns one of the two given values depending on the boolean condition, filling in for the ternary operator

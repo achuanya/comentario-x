@@ -3,6 +3,7 @@ package svc
 import (
 	"container/list"
 	"database/sql"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -24,8 +25,9 @@ type PageService interface {
 	CommentCounts(domainID *uuid.UUID, paths []string) (map[string]int, error)
 	// Delete the page with the given ID, including dependent objects
 	Delete(pageID *uuid.UUID) error
-	// FetchUpdatePageTitle fetches and updates the title of the provided page based on its URL, returning if there was
-	// any change
+	// FetchUpdatePageTitle fetches the title of the provided page based on its URL and updates it in the database,
+	// returning if there was any change. If no title can be fetched, the page keeps the one it has, or gets its URL for
+	// a title if it has none. The passed page object itself isn't modified
 	FetchUpdatePageTitle(domain *data.Domain, page *data.DomainPage) (bool, error)
 	// FindByDomainPath finds and returns a page for the specified domain ID and path combination
 	FindByDomainPath(domainID *uuid.UUID, path string) (*data.DomainPage, error)
@@ -64,6 +66,21 @@ type PageTitleFetcher interface {
 	// Enqueue adds a request to the queue
 	Enqueue(domain *data.Domain, page *data.DomainPage)
 }
+
+const (
+	pageFetchTimeout = 10 * time.Second // Timeout of fetching a page, including the redirects it takes
+	pageMaxRedirects = 5                // Max. number of redirects followed when fetching a page
+	pageTargetWhat   = "page"           // What a page URL is, in the errTargetBlocked errors of the guarded dialer
+)
+
+// pageHTTPClient returns the guarded HTTP client used for fetching domain pages, whose hosts and paths come from users.
+// It only connects to public addresses, unless the operator allows private ones or it's an end-to-end test, and follows
+// a limited number of redirects
+var pageHTTPClient = sync.OnceValue(func() *http.Client {
+	return newGuardedHTTPClient(pageFetchTimeout, pageMaxRedirects, pageTargetWhat, func() bool {
+		return config.ServerConfig.PrivatePages || config.ServerConfig.Dev.E2e
+	})
+})
 
 //----------------------------------------------------------------------------------------------------------------------
 
@@ -116,24 +133,32 @@ func (svc *pageService) FetchUpdatePageTitle(domain *data.Domain, page *data.Dom
 	}
 
 	// Try to fetch the title
-	var title string
-	var err error
-	if title, err = util.HTMLTitleFromURL(u); err != nil {
-		// Failed, just use the URL as the title
+	title, err := util.HTMLTitleFromURL(pageHTTPClient(), u)
+	if err != nil {
+		logger.Warningf("pageService.FetchUpdatePageTitle: failed to fetch title from %s: %v", u, err)
+
+		// Failed, keep the existing title, if any
+		if page.Title != "" {
+			return false, nil
+		}
+
+		// No title yet, just use the URL
 		title = u.String()
 	}
 
-	oldTitle := page.Title
-	page.WithTitle(title) // Takes care of title truncation
-
-	// Check if there's a change needed
-	if page.Title == oldTitle {
+	// Check if there's a change needed. Use a copy, because the caller may still be using the page in another goroutine
+	updated := *page
+	updated.WithTitle(title) // Takes care of title truncation
+	if updated.Title == page.Title {
 		return false, nil
 	}
 
-	// Update the page in the database
-	if err := svc.Update(page); err != nil {
-		return false, err
+	// Update the title in the database
+	if err := persistence.ExecOne(stmtUpdatePageTitle(svc.dbx(), page, updated.Title)); errors.Is(err, sql.ErrNoRows) {
+		// The page has been changed or removed in the meantime, so the fetched title is of no use anymore
+		return false, nil
+	} else if err != nil {
+		return false, translateDBErrors("pageService.FetchUpdatePageTitle/Update", err)
 	}
 
 	// Succeeded
@@ -431,6 +456,15 @@ func (svc *pageService) insertPageView(pageID *uuid.UUID, req *http.Request) {
 	if err := persistence.ExecOne(svc.db.Insert("cm_domain_page_views").Rows(r)); err != nil {
 		_ = translateDBErrors("pageService.insertPageView/Insert", err)
 	}
+}
+
+// stmtUpdatePageTitle returns a statement updating nothing but the title of the given page, provided its path and title
+// are still the same as in page. Fetching a title takes time, during which the page may get edited or viewed, and that
+// mustn't be undone
+func stmtUpdatePageTitle(db persistence.DBX, page *data.DomainPage, newTitle string) *goqu.UpdateDataset {
+	return db.Update("cm_domain_pages").
+		Set(goqu.Record{"title": newTitle}).
+		Where(goqu.Ex{"id": &page.ID, "path": page.Path, "title": page.Title})
 }
 
 //----------------------------------------------------------------------------------------------------------------------

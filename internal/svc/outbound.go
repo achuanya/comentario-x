@@ -3,12 +3,13 @@ package svc
 import (
 	"fmt"
 	"net"
+	"net/http"
 	"syscall"
 	"time"
 )
 
-// Guard for outbound requests to URLs coming from users or third parties (webhook targets, avatar URLs): it keeps them
-// away from the server's own network, which they could otherwise be used to probe (SSRF)
+// Guard for outbound requests to URLs coming from users or third parties (webhook targets, avatar, and page URLs): it
+// keeps them away from the server's own network, which they could otherwise be used to probe (SSRF)
 
 // cgnatPrefix is the RFC 6598 shared address space, which net.IP has no predicate for
 var cgnatPrefix = net.IPNet{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)}
@@ -75,6 +76,29 @@ func newGuardedDialer(timeout time.Duration, what string, allowPrivate func() bo
 				return &errTargetBlocked{what: what, reason: fmt.Sprintf("%s (%s)", reason, ip)}
 			}
 			return nil
+		},
+	}
+}
+
+// newGuardedHTTPClient returns an HTTP client for downloading from URLs, which connects using a guarded dialer (see
+// newGuardedDialer for what and allowPrivate) and follows a limited number of redirects: the dialer checks every
+// connection, a redirected one too. timeout applies to the entire download, including the redirects it takes
+func newGuardedHTTPClient(timeout time.Duration, maxRedirects int, what string, allowPrivate func() bool) *http.Client {
+	return &http.Client{
+		Timeout: timeout,
+		CheckRedirect: func(_ *http.Request, via []*http.Request) error {
+			if len(via) >= maxRedirects {
+				return fmt.Errorf("stopped after %d redirects", maxRedirects)
+			}
+			return nil
+		},
+		// No proxy: the dialer would only ever see the proxy's address, not the target's
+		Transport: &http.Transport{
+			DialContext:         newGuardedDialer(timeout, what, allowPrivate).DialContext,
+			ForceAttemptHTTP2:   true,
+			MaxIdleConns:        10,
+			IdleConnTimeout:     30 * time.Second,
+			TLSHandshakeTimeout: timeout,
 		},
 	}
 }

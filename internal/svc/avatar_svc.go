@@ -60,28 +60,11 @@ const (
 
 // avatarHTTPClient returns the guarded HTTP client used for downloading avatars from URLs, which come from import files
 // and identity providers. It only connects to public addresses, unless the operator allows private ones or it's an
-// end-to-end test, and follows a limited number of redirects: the dialer checks every connection, a redirected one too
+// end-to-end test, and follows a limited number of redirects
 var avatarHTTPClient = sync.OnceValue(func() *http.Client {
-	dialer := newGuardedDialer(avatarFetchTimeout, avatarTargetWhat, func() bool {
+	return newGuardedHTTPClient(avatarFetchTimeout, avatarMaxRedirects, avatarTargetWhat, func() bool {
 		return config.ServerConfig.PrivateAvatars || config.ServerConfig.Dev.E2e
 	})
-	return &http.Client{
-		Timeout: avatarFetchTimeout,
-		CheckRedirect: func(_ *http.Request, via []*http.Request) error {
-			if len(via) >= avatarMaxRedirects {
-				return fmt.Errorf("stopped after %d redirects", avatarMaxRedirects)
-			}
-			return nil
-		},
-		// No proxy: the dialer would only ever see the proxy's address, not the target's
-		Transport: &http.Transport{
-			DialContext:         dialer.DialContext,
-			ForceAttemptHTTP2:   true,
-			MaxIdleConns:        10,
-			IdleConnTimeout:     30 * time.Second,
-			TLSHandshakeTimeout: avatarFetchTimeout,
-		},
-	}
 })
 
 // avatarService is a blueprint AvatarService implementation
