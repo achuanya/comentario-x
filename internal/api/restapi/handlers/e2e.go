@@ -339,7 +339,7 @@ func E2eDomainGet(params api_e2e.E2eDomainGetParams) middleware.Responder {
 		Configuration:   cfg.ToDTO(),
 		Domain:          d.ToDTO(),
 		Extensions:      extDTOs,
-		FederatedIdpIds: idps,
+		FederatedIdpIDs: idps,
 	})
 }
 

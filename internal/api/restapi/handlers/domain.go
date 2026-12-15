@@ -197,7 +197,7 @@ func DomainGet(params api_general.DomainGetParams, user *data.User) middleware.R
 		Domain:          d.ToDTO(),
 		DomainUser:      du.ToDTO(),
 		Extensions:      data.SliceToDTOs[*data.DomainExtension, *models.DomainExtension](exts),
-		FederatedIdpIds: idps,
+		FederatedIdpIDs: idps,
 	})
 }
 
@@ -329,7 +329,7 @@ func DomainNew(params api_general.DomainNewParams, user *data.User) middleware.R
 		return errm
 
 		// Validate identity providers
-	} else if errm := Verifier.FederatedIdProviders(params.Body.FederatedIdpIds); errm != nil {
+	} else if errm := Verifier.FederatedIdProviders(params.Body.FederatedIdpIDs); errm != nil {
 		return errm
 	}
 
@@ -350,7 +350,7 @@ func DomainNew(params api_general.DomainNewParams, user *data.User) middleware.R
 				return svc.Services.DomainConfigService(tx).Update(&d.ID, &user.ID, data.DynConfigDTOsToMap(params.Body.Configuration))
 			},
 			// Store the domain's IdPs
-			func() error { return ds.SaveIdPs(&d.ID, params.Body.FederatedIdpIds) },
+			func() error { return ds.SaveIdPs(&d.ID, params.Body.FederatedIdpIDs) },
 			// Store the domain's extensions
 			func() error { return ds.SaveExtensions(&d.ID, exts) },
 			// Record the action
@@ -473,7 +473,7 @@ func DomainUpdate(params api_general.DomainUpdateParams, user *data.User) middle
 		return errm
 
 		// Validate identity providers
-	} else if errm := Verifier.FederatedIdProviders(params.Body.FederatedIdpIds); errm != nil {
+	} else if errm := Verifier.FederatedIdProviders(params.Body.FederatedIdpIDs); errm != nil {
 		return errm
 	}
 
@@ -501,7 +501,7 @@ func DomainUpdate(params api_general.DomainUpdateParams, user *data.User) middle
 				return svc.Services.DomainConfigService(tx).Update(&domain.ID, &user.ID, data.DynConfigDTOsToMap(params.Body.Configuration))
 			},
 			// Store the domain's IdPs
-			func() error { return ds.SaveIdPs(&domain.ID, params.Body.FederatedIdpIds) },
+			func() error { return ds.SaveIdPs(&domain.ID, params.Body.FederatedIdpIDs) },
 			// Store the domain's extensions
 			func() error { return ds.SaveExtensions(&domain.ID, exts) },
 			// Record the action
