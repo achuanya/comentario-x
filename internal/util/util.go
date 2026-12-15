@@ -23,14 +23,17 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/JohannesKaufmann/html-to-markdown/v2/converter"
+	"github.com/JohannesKaufmann/html-to-markdown/v2/plugin/base"
+	"github.com/JohannesKaufmann/html-to-markdown/v2/plugin/commonmark"
 	"github.com/LumenResearch/uasurfer"
 	"github.com/google/uuid"
 	"github.com/microcosm-cc/bluemonday"
 	"github.com/op/go-logging"
 	"github.com/phuslu/iploc"
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/extension"
-	gmhtml "github.com/yuin/goldmark/renderer/html"
+	"github.com/yuin/goldmark/v2/extension"
+	"github.com/yuin/goldmark/v2/parser"
+	gmhtml "github.com/yuin/goldmark/v2/renderer/html"
 	"gitlab.com/comentario/comentario/internal/intf"
 	"golang.org/x/net/html"
 )
@@ -394,18 +397,26 @@ func LogError(f func() error, details string) {
 var reSpoilerClass = regexp.MustCompile(`^` + SpoilerClass + `$`)
 var reSpoilerBodyClass = regexp.MustCompile(`^` + SpoilerBodyClass + `$`)
 
+// CommentHTMLToMarkdownConverter returns a new converter for turning the HTML of a comment into Markdown
+func CommentHTMLToMarkdownConverter() *converter.Converter {
+	return converter.NewConverter(
+		converter.WithPlugins(
+			base.NewBasePlugin(),
+			// Disable the "list end" comment, which would otherwise be inserted between adjacent lists and become visible
+			// to the user when editing the comment
+			commonmark.NewCommonmarkPlugin(commonmark.WithListEndComment(false))))
+}
+
 // MarkdownToHTML renders the provided markdown string as HTML
 func MarkdownToHTML(markdown string, links, images, tables, spoilers bool) string {
-	// Create a new markdown parser/renderer
-	md := goldmark.New(
-		goldmark.WithExtensions(
-			extension.Strikethrough,
-			extension.DefinitionList),
-		goldmark.WithParserOptions(),
-		goldmark.WithRendererOptions(
-			gmhtml.WithHardWraps(),
-		),
-	)
+	// Prepare options for the markdown parser and the HTML renderer
+	parserOpts := []parser.Option{
+		parser.WithExtensions(extension.NewStrikethroughParser(), extension.NewDefinitionListParser()),
+	}
+	rendererOpts := []gmhtml.Option{
+		gmhtml.WithHardWraps(),
+		gmhtml.WithExtensions(extension.NewStrikethroughHTMLRenderer(), extension.NewDefinitionListHTMLRenderer()),
+	}
 
 	// Create a sanitizer policy
 	p := bluemonday.StrictPolicy()
@@ -427,8 +438,9 @@ func MarkdownToHTML(markdown string, links, images, tables, spoilers bool) strin
 	// Link processing
 	if links {
 		p.AllowAttrs("href").OnElements("a")
-		extension.NewLinkify(extension.WithLinkifyAllowedProtocols([][]byte{[]byte("http"), []byte("https")})).
-			Extend(md)
+		parserOpts = append(
+			parserOpts,
+			parser.WithExtensions(extension.NewLinkifyParser(extension.WithAllowedProtocols([]string{"http:", "https:"}))))
 	}
 
 	// Image processing
@@ -439,7 +451,8 @@ func MarkdownToHTML(markdown string, links, images, tables, spoilers bool) strin
 	// Tables
 	if tables {
 		p.AllowTables()
-		extension.Table.Extend(md)
+		parserOpts = append(parserOpts, parser.WithExtensions(extension.NewTableParser()))
+		rendererOpts = append(rendererOpts, gmhtml.WithExtensions(extension.NewTableHTMLRenderer()))
 	}
 
 	// Spoilers
@@ -447,11 +460,15 @@ func MarkdownToHTML(markdown string, links, images, tables, spoilers bool) strin
 		p.
 			AllowAttrs("class").Matching(reSpoilerClass).OnElements("div").
 			AllowAttrs("class").Matching(reSpoilerBodyClass).OnElements("div")
-		Spoiler.Extend(md)
+		parserOpts = append(parserOpts, WithSpoilerParser())
+		rendererOpts = append(rendererOpts, WithSpoilerHTMLRenderer())
 	}
 
+	// Convert the markdown to HTML
 	var buf bytes.Buffer
-	if err := md.Convert([]byte(markdown), &buf); err != nil {
+	source := []byte(markdown)
+	doc := parser.New(parserOpts...).Parse(source)
+	if err := gmhtml.New(rendererOpts...).Render(&buf, source, doc); err != nil {
 		return fmt.Sprintf("[Error converting Markdown to HTML: %v]", err)
 	}
 

@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	md "github.com/JohannesKaufmann/html-to-markdown"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/util"
@@ -89,7 +88,7 @@ func disqusImport(curUser *data.User, domain *data.Domain, buf []byte) *ImportRe
 	}
 
 	// Instantiate an HTML-to-Markdown converter
-	hmConv := md.NewConverter("", true, nil)
+	hmConv := util.CommentHTMLToMarkdownConverter()
 	reHTMLTags := regexp.MustCompile(`<[^>]+>`)
 	commentParentIDMap := map[uuid.UUID][]*data.Comment{} // Groups comment lists by their parent ID
 	pageIDMap := map[string]uuid.UUID{}

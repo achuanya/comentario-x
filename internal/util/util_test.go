@@ -784,6 +784,45 @@ func TestIsValidURL(t *testing.T) {
 	}
 }
 
+func TestCommentHTMLToMarkdownConverter(t *testing.T) {
+	tests := []struct {
+		name string
+		html string
+		want string
+	}{
+		{"Empty               ", "", ""},
+		{"Plain text          ", "Foo & bar", "Foo & bar"},
+		{"Single paragraph    ", "<p>Yay, imported</p>", "Yay, imported"},
+		{"Multiple paragraphs ", "<p>Foo</p><p>Bar</p>", "Foo\n\nBar"},
+		{"Line break          ", "<p>Foo<br>Bar</p>", "Foo  \nBar"},
+		{"Bold and italic     ", "<p><b>a</b> <strong>b</strong> <i>c</i> <em>d</em></p>", "**a** **b** *c* *d*"},
+		{"Link                ", `<p><a href="https://example.com/a_b" rel="nofollow noopener">Foo</a></p>`, "[Foo](https://example.com/a_b)"},
+		{"Image               ", `<p><img src="https://example.com/x.png" alt="Foo"></p>`, "![Foo](https://example.com/x.png)"},
+		{"Inline code         ", "<p>Run <code>foo</code></p>", "Run `foo`"},
+		{"Code block          ", "<pre><code>foo\n  bar</code></pre>", "```\nfoo\n  bar\n```"},
+		{"Blockquote          ", "<blockquote><p>Foo</p></blockquote><p>Bar</p>", "> Foo\n\nBar"},
+		{"Bullet list         ", "<ul><li>a</li><li>b</li></ul>", "- a\n- b"},
+		{"Numbered list       ", "<ol><li>a</li><li>b</li></ol>", "1. a\n2. b"},
+		{"Adjacent lists      ", "<ul><li>a</li></ul><ol><li>b</li></ol>", "- a\n\n1. b"},
+		{"Markdown is escaped ", "<p>*foo* [bar]</p>", `\*foo* \[bar]`},
+		{"HTML stays escaped  ", "<p>&lt;b&gt;foo&lt;/b&gt;</p>", "&lt;b&gt;foo&lt;/b&gt;"},
+		{"Script is removed   ", "<p>Foo</p><script>alert(1)</script>", "Foo"},
+		{"Unknown tags dropped", "<p><u>Foo</u> <span>bar</span></p>", "Foo bar"},
+	}
+
+	// Use one converter for all cases, just like an import does for all comments
+	conv := CommentHTMLToMarkdownConverter()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got, err := conv.ConvertString(tt.html); err != nil {
+				t.Errorf("ConvertString() error = %v", err)
+			} else if got != tt.want {
+				t.Errorf("ConvertString() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 // spoilerHTML returns the HTML a rendered spoiler block wrapping the given content is expected to produce
 func spoilerHTML(content string) string {
 	s := "<div class=\"comentario-spoiler\">\n<div class=\"comentario-spoiler-body\">\n"
