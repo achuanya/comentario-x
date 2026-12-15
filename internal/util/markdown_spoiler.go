@@ -1,12 +1,14 @@
 package util
 
 import (
-	"github.com/yuin/goldmark"
-	gmast "github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/parser"
-	"github.com/yuin/goldmark/renderer"
-	"github.com/yuin/goldmark/text"
-	gmutil "github.com/yuin/goldmark/util"
+	"io"
+
+	gmast "github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer"
+	gmhtml "github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/text"
+	gmutil "github.com/yuin/goldmark/v2/util"
 )
 
 // SpoilerClass is the CSS class assigned to the container element of a rendered spoiler block
@@ -19,9 +21,6 @@ const SpoilerBodyClass = "comentario-spoiler-body"
 // of the standard blockquote parser (800), which would otherwise swallow the '>' of the '>!' marker
 const spoilerParserPriority = 799
 
-// spoilerRendererPriority is the priority of the spoiler node renderer
-const spoilerRendererPriority = 500
-
 //----------------------------------------------------------------------------------------------------------------------
 
 // KindSpoiler is a NodeKind of the SpoilerBlock node
@@ -33,8 +32,8 @@ type SpoilerBlock struct {
 }
 
 // Dump implements Node.Dump
-func (n *SpoilerBlock) Dump(source []byte, level int) {
-	gmast.DumpHelper(n, source, level, nil, nil)
+func (n *SpoilerBlock) Dump(_ []byte) *gmast.NodeDump {
+	return gmast.NewNodeDump(n, nil)
 }
 
 // Kind implements Node.Kind
@@ -44,7 +43,9 @@ func (n *SpoilerBlock) Kind() gmast.NodeKind {
 
 // NewSpoilerBlock returns a new SpoilerBlock node
 func NewSpoilerBlock() *SpoilerBlock {
-	return &SpoilerBlock{}
+	n := &SpoilerBlock{}
+	n.Init(n)
+	return n
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -117,46 +118,33 @@ func (p *spoilerParser) CanAcceptIndentedLine() bool {
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// spoilerHTMLRenderer is a renderer.NodeRenderer implementation that renders SpoilerBlock nodes
-type spoilerHTMLRenderer struct{}
-
-// NewSpoilerHTMLRenderer returns a new NodeRenderer that renders SpoilerBlock nodes
-func NewSpoilerHTMLRenderer() renderer.NodeRenderer {
-	return &spoilerHTMLRenderer{}
-}
-
-// RegisterFuncs implements renderer.NodeRenderer.RegisterFuncs
-func (r *spoilerHTMLRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
-	reg.Register(KindSpoiler, r.renderSpoiler)
-}
-
-func (r *spoilerHTMLRenderer) renderSpoiler(w gmutil.BufWriter, _ []byte, _ gmast.Node, entering bool) (gmast.WalkStatus, error) {
+// renderSpoiler renders a SpoilerBlock node as HTML
+func renderSpoiler(w io.Writer, _ []byte, _ gmast.Node, entering bool, _ renderer.Context) (gmast.WalkStatus, error) {
+	s := "</div>\n</div>\n"
 	if entering {
-		_, _ = w.WriteString(
-			// Outer spoiler container
-			`<div class="` + SpoilerClass + "\">\n" +
-				// Spoiler body
-				`<div class="` + SpoilerBodyClass + "\">\n")
-	} else {
-		_, _ = w.WriteString("</div>\n</div>\n")
+		// Outer spoiler container
+		s = `<div class="` + SpoilerClass + "\">\n" +
+			// Spoiler body
+			`<div class="` + SpoilerBodyClass + "\">\n"
+	}
+	if _, err := io.WriteString(w, s); err != nil {
+		return gmast.WalkStop, err
 	}
 	return gmast.WalkContinue, nil
 }
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// spoiler is a goldmark extension adding support for the '>!'-prefixed spoiler blocks
-type spoiler struct{}
-
-// Spoiler is a goldmark extension that allows to hide a piece of content behind a spoiler, using lines prefixed with
-// a '>!' marker, for example:
+// WithSpoilerParser returns a parser option that enables parsing of spoiler blocks, which hide a piece of content behind
+// a spoiler, using lines prefixed with a '>!' marker, for example:
 //
 //	>! This is a spoiler
 //	>! This is a spoiler line 2
-var Spoiler goldmark.Extender = &spoiler{}
+func WithSpoilerParser() parser.Option {
+	return parser.WithBlockParsers(gmutil.Prioritized(NewSpoilerParser(), spoilerParserPriority))
+}
 
-// Extend implements goldmark.Extender
-func (e *spoiler) Extend(m goldmark.Markdown) {
-	m.Parser().AddOptions(parser.WithBlockParsers(gmutil.Prioritized(NewSpoilerParser(), spoilerParserPriority)))
-	m.Renderer().AddOptions(renderer.WithNodeRenderers(gmutil.Prioritized(NewSpoilerHTMLRenderer(), spoilerRendererPriority)))
+// WithSpoilerHTMLRenderer returns an HTML renderer option that enables rendering of SpoilerBlock nodes
+func WithSpoilerHTMLRenderer() gmhtml.Option {
+	return gmhtml.WithNodeRenderer(KindSpoiler, gmhtml.NodeRendererFunc(renderSpoiler))
 }
