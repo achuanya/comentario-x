@@ -66,3 +66,25 @@ func TestDatabase_JSONText(t *testing.T) {
 		})
 	}
 }
+
+func Test_isPostgresSupported(t *testing.T) {
+	tests := []struct {
+		name       string
+		versionNum int
+		want       bool
+	}{
+		{"9.6.24", 90624, false},
+		{"10.23 ", 100023, false},
+		{"13.23 ", 130023, false},
+		{"14.0  ", 140000, true},
+		{"14.25 ", 140025, true},
+		{"19.0  ", 190000, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := isPostgresSupported(tt.versionNum); got != tt.want {
+				t.Errorf("isPostgresSupported(%d) = %v, want %v", tt.versionNum, got, tt.want)
+			}
+		})
+	}
+}

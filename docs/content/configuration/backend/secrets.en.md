@@ -146,7 +146,7 @@ Below is a summary of the values in the secrets file, with their environment equ
 
 ## Database {#db}
 
-The only mandatory settings in the above table concern database configuration: Comentario [requires](/installation/requirements) a database for data storage.
+The only mandatory settings in the above table concern database configuration: Comentario [requires](/installation/database) a database for data storage.
 
 * If `postgres.host` is specified, **PostgreSQL database** will be used. Then you'll also need to provide `postgres.database`, `postgres.username`, and `postgres.password`.
 * Otherwise, Comentario will use a local, file-based **SQLite3** database: you have to specify a complete file path in `sqlite3.file`. If the file doesn't exist, it will be created, but the path must exist and be writable.

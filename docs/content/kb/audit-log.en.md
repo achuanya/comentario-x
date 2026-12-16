@@ -207,7 +207,7 @@ A plugin provides the messages for its entries. If the plugin is later removed, 
 
 With **PostgreSQL**, an action and its audit entry are saved together, in one transaction: if the entry can't be recorded, the action is rolled back and the request fails. Thus, every successful action has an entry.
 
-With **SQLite**, which Comentario runs without transactions, the audit log is **best-effort**: an action may succeed without its entry if recording it fails, in which case Comentario logs an error. See [Requirements](/installation/requirements) for details.
+With **SQLite**, which Comentario runs without transactions, the audit log is **best-effort**: an action may succeed without its entry if recording it fails, in which case Comentario logs an error. See [](/installation/database#sqlite) for details.
 
 ## Privacy considerations
 

@@ -51,6 +51,10 @@ const (
 	dbSQLite3  dbDialect = "sqlite3"
 )
 
+// minPostgresVersion is the oldest supported major PostgreSQL version. Keep in sync with the CI test matrix and
+// docs/content/installation/database.en.md
+const minPostgresVersion = 14
+
 var (
 	ErrUnknownDialect = errors.New("unknown DB dialect")
 	ErrTxUnsupported  = errors.New("database doesn't support transactions")
@@ -59,6 +63,11 @@ var (
 // Executable encapsulates a method that returns a query executor. Declared here for the lack of one in goqu
 type Executable interface {
 	Executor() exec.QueryExecutor
+}
+
+// isPostgresSupported returns whether the given numeric PostgreSQL version (server_version_num) is a supported one
+func isPostgresSupported(versionNum int) bool {
+	return versionNum/10000 >= minPostgresVersion
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -405,27 +414,8 @@ func (db *Database) Update(table any) *goqu.UpdateDataset {
 	return db.goquDB().Update(table)
 }
 
-// Version returns the actual database server version
+// Version returns the actual database server version, as determined on connecting
 func (db *Database) Version() string {
-	// Lazy-load the version
-	if db.version == "" {
-		// Try to fetch the version using the appropriate command
-		var err error
-		switch db.dialect {
-		case dbPostgres:
-			err = db.db.QueryRow("select version()").Scan(&db.version)
-		case dbSQLite3:
-			err = db.db.QueryRow("select sqlite_version()").Scan(&db.version)
-			db.version = "SQLite " + db.version
-		default:
-			err = ErrUnknownDialect
-		}
-
-		// Check if fetching failed
-		if err != nil {
-			db.version = fmt.Sprintf("(failed to retrieve: %v)", err)
-		}
-	}
 	return db.version
 }
 
@@ -532,7 +522,7 @@ func (db *Database) connect() error {
 	db.db.SetMaxIdleConns(config.ServerConfig.DB.MaxIdleConnections)
 
 	// Succeeded
-	logger.Infof("Connected to database version %q", db.Version())
+	db.identifyVersion()
 	return nil
 }
 
@@ -611,6 +601,39 @@ func (db *Database) goquDB() *goqu.Database {
 	gd := db.dialect.dialectWrapper().DB(db.db)
 	gd.Logger(db.debugLogger)
 	return gd
+}
+
+// identifyVersion fetches, stores, and logs the database server version, also logging a warning if it's older than the
+// oldest supported one. It never fails, as an unsupported version may still work
+func (db *Database) identifyVersion() {
+	var err error
+	var pgVersion string // Short PostgreSQL version, such as "14.25"
+	var pgVersionNum int // Numeric PostgreSQL version, such as 140025
+	switch db.dialect {
+	case dbPostgres:
+		err = db.db.
+			QueryRow("select version(), current_setting('server_version'), current_setting('server_version_num')::int").
+			Scan(&db.version, &pgVersion, &pgVersionNum)
+	case dbSQLite3:
+		err = db.db.QueryRow("select 'SQLite ' || sqlite_version()").Scan(&db.version)
+	default:
+		err = ErrUnknownDialect
+	}
+
+	// Check if fetching failed
+	if err != nil {
+		db.version = fmt.Sprintf("(failed to retrieve: %v)", err)
+		logger.Warningf("Failed to determine database version: %v", err)
+		return
+	}
+	logger.Infof("Connected to database version %q", db.version)
+
+	// SQLite is built into the binary, so only PostgreSQL can be outdated
+	if db.dialect == dbPostgres && !isPostgresSupported(pgVersionNum) {
+		logger.Warningf(
+			"PostgreSQL %s is no longer supported and may stop working with any Comentario release. Please upgrade to PostgreSQL %d or later",
+			pgVersion, minPostgresVersion)
+	}
 }
 
 // installMigration installs a database migration contained in the given file, returning its actual MD5 checksum and the

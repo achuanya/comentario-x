@@ -24,7 +24,7 @@ It can schematically be depicted as follows:
 
 ## Backend
 
-As you can see on the diagram above, the **backend**, or the server part, consists of a Comentario server and a [database](/installation/requirements).
+As you can see on the diagram above, the **backend**, or the server part, consists of a Comentario server and a [database](/installation/database).
 
 * The **database** is used to store users, comments, [instance settings](/configuration/backend/dynamic), and other persistent data.
 * The **Comentario server** discloses *static data* (such as HTML, Javascript, and CSS files) and provides an {{< abbr "API" "Application Programming Interface" >}} to the frontends (client applications), which is used to transfer data to and from the server.

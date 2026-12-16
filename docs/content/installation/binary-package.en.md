@@ -20,7 +20,7 @@ This page explains how you can install Comentario locally using a binary package
 
 * Your system has [systemd](https://systemd.io/), because Comentario runs as a systemd service.
 * Your system has glibc 2.34 or later (for example, Ubuntu 22.04+, Debian 12+, or RHEL 9+): see [](/installation/requirements#c-library).
-* *Optional:* [PostgreSQL](requirements#postgresql) is installed and running, and the required database is created.
+* *Optional:* [PostgreSQL](/installation/database#postgresql) is installed and running, and the required database is created.
 
 ## Installation
 
@@ -33,7 +33,7 @@ Upon installation, Comentario (`comentario.service`) will start with all the def
 
 The default configuration assumes:
 
-* Comentario is using a local, [file-based SQLite3 database](requirements#database) for storing comments, users, statistics etc. The database file will be created at `/var/lib/comentario/comentario.sqlite3`.
+* Comentario is using a local, [file-based SQLite3 database](/installation/database#sqlite) for storing comments, users, statistics etc. The database file will be created at `/var/lib/comentario/comentario.sqlite3`.
 * Comentario is listening on `localhost` port `80`.
 
 Feel free to make necessary changes:

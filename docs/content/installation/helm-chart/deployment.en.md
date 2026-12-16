@@ -30,7 +30,7 @@ kubectl create namespace $NAMESPACE
 
 ## Optional: deploy PostgreSQL
 
-Comentario may use a PostgreSQL server (another option is local SQLite storage; refer to [](/installation/requirements) for details). In that case PostgreSQL has to be installed separately.
+Comentario may use a PostgreSQL server (another option is local SQLite storage; refer to [](/installation/database) for details). In that case PostgreSQL has to be installed separately.
 
 The easiest way to do that in a Kubernetes cluster is by using [CloudNativePG](https://cloudnative-pg.io/) (CNPG), a Kubernetes operator that runs PostgreSQL clusters and takes care of their storage, failover, and upgrades.
 
