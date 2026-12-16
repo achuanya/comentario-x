@@ -10,6 +10,7 @@ export const UI_LANGUAGES = {
     'pt':      'português (Portuguese)',
     'pt-BR':   'português (Brazilian Portuguese)',
     'ru':      'русский (Russian)',
+    'sr-Latn': 'srpskohrvatski (Serbo-Croatian)',
     'uk':      'українська (Ukrainian)',
     'vi':      'Tiếng Việt (Vietnamese)',
     'zh-Hans': '简体中文 (Simplified Chinese)',
