@@ -1,0 +1,198 @@
+- {id: accountCreatedConfirmEmail,  translation: 'Nalog je uspešno napravljen. Proveri e-mail i klikni na link za potvrdu koji smo ti poslali.'}
+- {id: actionAddComment,            translation: 'Dodaj komentar'}
+- {id: actionApprove,               translation: 'Odobri'}
+- {id: actionCancel,                translation: 'Otkaži'}
+- {id: actionClose,                 translation: 'Zatvori'}
+- {id: actionCommentUnreg,          translation: 'Komentariši bez registracije'}
+- {id: actionConfirmEmail,          translation: 'Potvrdi e-mail'}
+- {id: actionConfirmEmailUpdate,    translation: 'Potvrdi promenu e-maila'}
+- {id: actionContext,               translation: 'Kontekst'}
+- {id: actionDelete,                translation: 'Obriši'}
+- {id: actionDownvote,              translation: 'Glasaj protiv'}
+- {id: actionEdit,                  translation: 'Izmeni'}
+- {id: actionEditComentarioProfile, translation: 'Izmeni Comentario profil'}
+- {id: actionLogIn,                 translation: 'Prijavi se'}
+- {id: actionOk,                    translation: 'U redu'}
+- {id: actionOpenDomain,            translation: 'Otvori podešavanja domena'}
+- {id: actionPreview,               translation: 'Pregled'}
+- {id: actionReject,                translation: 'Odbij'}
+- {id: actionReply,                 translation: 'Odgovori'}
+- {id: actionResetPassword,         translation: 'Resetuj lozinku'}
+- {id: actionRetry,                 translation: 'Pokušaj ponovo'}
+- {id: actionSave,                  translation: 'Sačuvaj'}
+- {id: actionSignIn,                translation: 'Prijavi se'}
+- {id: actionSignUp,                translation: 'Registruj se'}
+- {id: actionSignUpLink,            translation: 'Registruj se ovde'}
+- {id: actionSso,                   translation: 'Jedinstvena prijava (SSO)'}
+- {id: actionSticky,                translation: 'Zakači'}
+- {id: actionUnsticky,              translation: 'Otkači'}
+- {id: actionUnsubscribe,           translation: 'Odjavi se sa obaveštenja'}
+- {id: actionUpvote,                translation: 'Glasaj za'}
+- {id: addCommentPlaceholder,       translation: 'Dodaj komentar'}
+- {id: auditAuthForgotPwd,          translation: 'Zatražio resetovanje lozinke'}
+- {id: auditAuthForgotPwdSummary,   translation: 'Još {{ .count }} zahteva za resetovanje lozinke nije pojedinačno zabeleženo'}
+- {id: auditAuthLogin,              translation: 'Prijavio se'}
+- {id: auditAuthLoginFailed,        translation: 'Neuspešna prijava'}
+- {id: auditAuthLoginFailedSummary, translation: 'Još {{ .count }} neuspešnih pokušaja prijave nije pojedinačno zabeleženo'}
+- {id: auditAuthLogout,             translation: 'Odjavio se'}
+- {id: auditCaptchaFailed,          translation: 'Neuspešna CAPTCHA provera'}
+- {id: auditCaptchaFailedSummary,   translation: 'Još {{ .count }} neuspešnih CAPTCHA provera nije pojedinačno zabeleženo'}
+- {id: auditCommentApprove,         translation: 'Odobrio komentar'}
+- {id: auditCommentDelete,          translation: 'Obrisao komentar'}
+- {id: auditCommentEdit,            translation: 'Izmenio komentar'}
+- {id: auditCommentPending,         translation: 'Vratio komentar na moderaciju'}
+- {id: auditCommentReject,          translation: 'Odbio komentar'}
+- {id: auditCommentSticky,          translation: 'Zakačio komentar'}
+- {id: auditCommentUnsticky,        translation: 'Otkačio komentar'}
+- {id: auditConfigDynamicReset,     translation: 'Vratio podešavanja na podrazumevana'}
+- {id: auditConfigDynamicUpdate,    translation: 'Izmenio podešavanja'}
+- {id: auditDomainAttrs,            translation: 'Izmenio atribute domena'}
+- {id: auditDomainClear,            translation: 'Ispraznio domen'}
+- {id: auditDomainCreate,           translation: 'Napravio domen'}
+- {id: auditDomainDelete,           translation: 'Obrisao domen'}
+- {id: auditDomainExport,           translation: 'Izvezao podatke domena'}
+- {id: auditDomainImport,           translation: 'Uvezao podatke u domen'}
+- {id: auditDomainPurge,            translation: 'Trajno uklonio komentare ({{.countComments}})'}
+- {id: auditDomainReadonly,         translation: 'Promenio status „samo za čitanje“ za domen'}
+- {id: auditDomainSsoSecretNew,     translation: 'Generisao novu SSO tajnu'}
+- {id: auditDomainUpdate,           translation: 'Izmenio domen'}
+- {id: auditDomainUserRemove,       translation: 'Uklonio korisnika domena'}
+- {id: auditDomainUserUpdate,       translation: 'Izmenio korisnika domena'}
+- {id: auditMailSend,               translation: 'Poslao e-mail'}
+- {id: auditPageDelete,             translation: 'Obrisao stranicu sa komentarima ({{ .countComments }})'}
+- {id: auditPageMove,               translation: 'Premestio komentare ({{ .countComments }}) na {{ .targetPath }}'}
+- {id: auditPageUpdate,             translation: 'Izmenio stranicu'}
+- {id: auditUserAttrs,              translation: 'Izmenio atribute korisnika'}
+- {id: auditUserBan,                translation: 'Blokirao korisnika'}
+- {id: auditUserConfirm,            translation: 'Potvrdio e-mail'}
+- {id: auditUserCreate,             translation: 'Napravio nalog'}
+- {id: auditUserDelete,             translation: 'Obrisao korisnika'}
+- {id: auditUserEmailChange,        translation: 'Promenio e-mail'}
+- {id: auditUserLock,               translation: 'Nalog zaključan nakon neuspešnih pokušaja prijave ({{ .attempts }})'}
+- {id: auditUserPasswordChange,     translation: 'Promenio lozinku'}
+- {id: auditUserPasswordReset,      translation: 'Resetovao lozinku'}
+- {id: auditUserSessionsExpire,     translation: 'Prekinuo sve sesije korisnika'}
+- {id: auditUserUnban,              translation: 'Odblokirao korisnika'}
+- {id: auditUserUnlock,             translation: 'Otključao korisnika'}
+- {id: auditUserUpdate,             translation: 'Izmenio korisnika'}
+- {id: auditWebhookCreate,          translation: 'Napravio webhook'}
+- {id: auditWebhookDelete,          translation: 'Obrisao webhook'}
+- {id: auditWebhookSecretNew,       translation: 'Generisao novu tajnu za potpisivanje webhooka'}
+- {id: auditWebhookUpdate,          translation: 'Izmenio webhook'}
+- {id: avatarAlt,                   translation: 'Avatar'}
+- {id: btnBold,                     translation: 'Podebljano'}
+- {id: btnBulletList,               translation: 'Lista sa tačkama'}
+- {id: btnCode,                     translation: 'Kod'}
+- {id: btnEditorHelp,               translation: 'Pomoć za uređivanje'}
+- {id: btnHiddenText,               translation: 'Skriveni tekst'}
+- {id: btnImage,                    translation: 'Slika'}
+- {id: btnItalic,                   translation: 'Kurziv'}
+- {id: btnLink,                     translation: 'Link'}
+- {id: btnLock,                     translation: 'Zaključaj'}
+- {id: btnLogout,                   translation: 'Odjavi se'}
+- {id: btnNumberedList,             translation: 'Numerisana lista'}
+- {id: btnQuote,                    translation: 'Citat'}
+- {id: btnSettings,                 translation: 'Podešavanja'}
+- {id: btnStrikethrough,            translation: 'Precrtano'}
+- {id: btnTable,                    translation: 'Tabela'}
+- {id: btnUnlock,                   translation: 'Otključaj'}
+- {id: captchaPrompt,               translation: 'Potvrdi da nisi robot.'}
+- {id: clickButtonBelow,            translation: 'Za to klikni na dugme ispod.'}
+- {id: commentCount,                translation: 'komentar(a)'}
+- {id: commentIsApproved,           translation: 'Moderator je odobrio ovaj komentar.'}
+- {id: commentIsPending,            translation: 'Ovaj komentar čeka odobrenje moderatora.'}
+- {id: commentIsRejected,           translation: 'Moderator je odbio ovaj komentar jer je neprikladan ili je spam.'}
+- {id: commentNotFound,             translation: 'Komentar koji tražiš ne postoji; moguće je da je obrisan.'}
+- {id: commentScore,                translation: 'Ocena komentara'}
+- {id: commentStatusChanged,        translation: 'Status komentara je promenjen'}
+- {id: confirmCommentDeletion,      translation: 'Da li sigurno želiš da obrišeš ovaj komentar?'}
+- {id: confirmEmailAct,             translation: 'Ako želiš da završiš registraciju, klikni na dugme ispod.'}
+- {id: confirmEmailExplanation,     translation: 'Ovaj e-mail si dobio jer si ti (ili neko drugi) registrovao ovu e-mail adresu u našem servisu.'}
+- {id: confirmEmailRequest,         translation: 'Nedavno si sa ovom e-mail adresom napravio novi Comentario nalog.'}
+- {id: confirmEmailUpdateAct,       translation: 'Da bi potvrdio promenu e-maila, klikni na dugme ispod.'}
+- {id: confirmEmailUpdateExpl,      translation: 'Ovaj e-mail si dobio jer si ti (ili neko drugi) zatražio promenu e-mail adrese u našem servisu.'}
+- {id: confirmEmailUpdateRequest,   translation: 'Nedavno si zatražio da se e-mail tvog Comentario naloga promeni na ovu adresu.'}
+- {id: confirmYourEmail,            translation: 'Potvrdi e-mail'}
+- {id: confirmYourEmailUpdate,      translation: 'Potvrdi promenu e-maila'}
+- {id: dlgTitleCaptcha,             translation: 'Provera'}
+- {id: dlgTitleCommentRssFeed,      translation: 'RSS feed komentara'}
+- {id: dlgTitleConfirm,             translation: 'Potvrda'}
+- {id: dlgTitleCreateAccount,       translation: 'Napravi nalog'}
+- {id: dlgTitleLogIn,               translation: 'Prijava'}
+- {id: dlgTitlePopupBlocked,        translation: 'Iskačući prozor je blokiran'}
+- {id: dlgTitleUserSettings,        translation: 'Korisnička podešavanja'}
+- {id: domainAuthUnconfigured,      translation: 'Za ovaj domen nije podešen nijedan način prijave. Ne možeš dodavati nove komentare.'}
+- {id: error,                       translation: 'Greška'}
+- {id: errorCaptchaFailed,          translation: 'Nismo uspeli da potvrdimo da nisi robot. Pokušaj ponovo.'}
+- {id: errorCaptchaUnavailable,     translation: 'Trenutno ne možemo da potvrdimo da nisi robot. Pokušaj ponovo kasnije.'}
+- {id: errorUnknown,                translation: 'Nepoznata greška'}
+- {id: errorUnknownHost,            translation: 'Ovaj domen nije registrovan u Comentariju'}
+- {id: fieldComment,                translation: 'Komentar'}
+- {id: fieldComNewNotifications,    translation: 'Obaveštenja o novim komentarima'}
+- {id: fieldComStatusNotifications, translation: 'Obaveštenja o statusu komentara'}
+- {id: fieldCustomNameOptional,     translation: 'Prikazano ime (opciono)'}
+- {id: fieldEmail,                  translation: 'E-mail'}
+- {id: fieldModNotifications,       translation: 'Obaveštenja za moderatore'}
+- {id: fieldOnlyReplies,            translation: 'Samo odgovori na moje komentare'}
+- {id: fieldOnlyThisPage,           translation: 'Samo ova stranica'}
+- {id: fieldPassword,               translation: 'Lozinka'}
+- {id: fieldRealName,               translation: 'Pravo ime'}
+- {id: fieldReplyNotifications,     translation: 'Obaveštenja o odgovorima'}
+- {id: fieldWebsiteOpt,             translation: 'Veb-sajt (opciono)'}
+- {id: fieldYourNameOptional,       translation: 'Tvoje ime (opciono)'}
+- {id: fieldYourName,               translation: 'Tvoje ime'}
+- {id: forgotPasswordLink,          translation: 'Zaboravljena lozinka?'}
+- {id: helloName,                   translation: 'Zdravo, {{ .Name }}!'}
+- {id: hiddenText,                  translation: 'Skriveni tekst'}
+- {id: ignoreEmail,                 translation: 'Ako to nisi bio ti, zanemari ovaj e-mail.'}
+- {id: labelCommentToolbar,         translation: 'Formatiranje komentara'}
+- {id: labelSortBy,                 translation: 'Poređaj po'}
+- {id: labelThisPage,               translation: 'Ova stranica'}
+- {id: labelUseRssLink,             translation: 'Koristi ovaj link u svom RSS čitaču'}
+- {id: labelWebsite,                translation: 'Veb-sajt'}
+- {id: loginViaLocalAuth,           translation: 'Prijavi se e-mailom i lozinkom'}
+- {id: loginWith,                   translation: 'Prijavi se preko'}
+- {id: newComment,                  translation: 'Novi komentar'}
+- {id: newCommentOn,                translation: 'Novi komentar na {{ .Page }}'}
+- {id: noAccountYet,                translation: 'Nemaš nalog?'}
+- {id: notificationCommentStatus,   translation: 'Ovaj e-mail si dobio jer si se prijavio za obaveštenja o promeni statusa komentara.'}
+- {id: notificationModAll,          translation: 'Ovaj e-mail si dobio jer je vlasnik domena odlučio da moderatore obaveštava e-mailom o svim novim komentarima.'}
+- {id: notificationModPending,      translation: 'Ovaj e-mail si dobio jer je vlasnik domena odlučio da moderatore obaveštava e-mailom o komentarima koji čekaju moderaciju.'}
+- {id: notificationNewPageComment,  translation: 'Ovaj e-mail si dobio jer si se prijavio za obaveštenja o novim komentarima na ovoj stranici.'}
+- {id: notificationNewReply,        translation: 'Ovaj e-mail si dobio jer si se prijavio za e-mail obaveštenja o odgovorima na komentare.'}
+- {id: notWillingToSignup,          translation: 'Ne želiš da se registruješ? Možeš komentarisati i bez registracije'}
+- {id: pageIsReadonly,              translation: 'Ova diskusija je zaključana. Ne možeš dodavati nove komentare.'}
+- {id: popupWasBlocked,             translation: 'Tvoj pregledač je blokirao iskačući prozor. Dozvoli iskačuće prozore na ovom sajtu, pa klikni na dugme „Pokušaj ponovo“ ispod.'}
+- {id: poweredBy,                   translation: 'Pokreće Comentario'}
+- {id: previewFailed,               translation: 'Pregled nije uspeo'}
+- {id: pwdResetExplanation,         translation: 'Ovaj e-mail si dobio jer si ti (ili neko drugi) zatražio resetovanje lozinke u našem servisu.'}
+- {id: pwdResetRequest,             translation: 'Nedavno si pokrenuo resetovanje lozinke za svoj Comentario nalog.'}
+- {id: pwdStrengthExplained,        translation: 'Lozinka mora imati najmanje 8 znakova i sadržati veliko slovo, malo slovo i cifru ili simbol.'}
+- {id: replies,                     translation: 'Odgovori'}
+- {id: resetYourPassword,           translation: 'Resetuj lozinku'}
+- {id: sampleText,                  translation: 'tekst'}
+- {id: signUpAgreeAnd,              translation: 'i'}
+- {id: signUpAgreePrivacyPolicy,    translation: 'politikom privatnosti'}
+- {id: signUpAgreeTerms,            translation: 'uslovima korišćenja'}
+- {id: signUpAgreeTo,               translation: 'Registracijom se slažeš sa našim'}
+- {id: sortNewest,                  translation: 'Najnovije'}
+- {id: sortOldest,                  translation: 'Najstarije'}
+- {id: sortVotes,                   translation: 'Glasovi'}
+- {id: ssoAuthFailed,               translation: 'SSO prijava nije uspela.'}
+- {id: statusDeleted,               translation: 'obrisano'}
+- {id: statusDeletedByAuthor,       translation: 'obrisao autor'}
+- {id: statusDeletedByModerator,    translation: 'obrisao moderator'}
+- {id: statusDeletedUser,           translation: 'Obrisan korisnik'}
+- {id: statusEditedByAuthor,        translation: 'izmenio autor'}
+- {id: statusEditedByModerator,     translation: 'izmenio moderator'}
+- {id: statusModerator,             translation: 'Moderator'}
+- {id: statusPending,               translation: 'Na čekanju'}
+- {id: statusUnknownUser,           translation: 'Nepoznat korisnik'}
+- {id: stickyComment,               translation: 'Zakačen komentar'}
+- {id: technicalDetails,            translation: 'Tehnički detalji'}
+- {id: timeJustNow,                 translation: 'upravo sada'}
+- {id: unreadReply,                 translation: 'Nepročitan odgovor'}
+- {id: webhookDisabled,             translation: 'Webhook je isključen'}
+- {id: webhookDisabledAct,          translation: 'Otkloni problem na strani primaoca, pa ponovo uključi webhook:'}
+- {id: webhookDisabledExplanation,  translation: 'Ovaj e-mail si dobio jer si vlasnik domena na kojem je ovaj webhook registrovan.'}
+- {id: webhookDisabledReason,       translation: 'Webhook „{{ .Webhook }}“ na {{ .Host }} je automatski isključen: {{ .Reason }}.'}
