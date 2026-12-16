@@ -423,6 +423,39 @@ footer {
     }
 }
 
+// Code block with a copy button (added by main.js)
+.code-copy {
+    position: relative;
+
+    .btn-copy {
+        position: absolute;
+        top: .5rem;
+        right: .5rem;
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        border: 1px solid $border-color;
+        border-radius: $border-radius;
+        color: $gray-600;
+        background-color: $white;
+        transition: opacity .2s ease-in-out;
+
+        &:hover {
+            color: $primary;
+        }
+    }
+
+    // Dim the button until it's needed, unless there's no hovering (touch screens)
+    @media (hover: hover) {
+        .btn-copy {
+            opacity: .3;
+        }
+        &:hover .btn-copy, .btn-copy:focus-visible {
+            opacity: 1;
+        }
+    }
+}
+
 // Spoilers (built-in details shortcode with class="spoiler", optionally plus a colour class below)
 details.spoiler {
     margin-bottom: 1rem;

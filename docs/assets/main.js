@@ -25,6 +25,32 @@ $(function () {
     $(':header[id]').each((_, el) => $(el).append('<a href="#' + el.id + '" class="heading-link"></a>'));
 
     /**
+     * Copy button for code blocks. Opt out with {class="no-copy"} on the code fence (needs a language specified).
+     */
+    $('pre:has(> code)').each((_, pre) => {
+        // Clipboard is only available in a secure context (HTTPS or localhost)
+        if (!navigator.clipboard || $(pre).closest('.no-copy').length) {
+            return;
+        }
+
+        const btn = $('<button type="button" class="btn-copy far fa-copy" title="Copy" aria-label="Copy"></button>');
+        let timeout;
+        btn.on('click', async () => {
+            await navigator.clipboard.writeText(pre.textContent.trimEnd());
+
+            // Indicate success for a short while
+            btn.removeClass('far fa-copy').addClass('fas fa-check').attr({title: 'Copied', 'aria-label': 'Copied'});
+            clearTimeout(timeout);
+            timeout = setTimeout(
+                () => btn.removeClass('fas fa-check').addClass('far fa-copy').attr({title: 'Copy', 'aria-label': 'Copy'}),
+                2000);
+        });
+
+        // The button sits next to the block rather than in it, so that it doesn't scroll along with long lines
+        $(pre).wrap('<div class="code-copy"></div>').after(btn);
+    });
+
+    /**
      * Contact form validation.
      */
     $('#contact-submit-button').on('click', function (e) {
