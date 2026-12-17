@@ -18,11 +18,13 @@
 - {id: actionOk,                    translation: 'OK'}
 - {id: actionOpenDomain,            translation: 'Open Domain Properties'}
 - {id: actionPreview,               translation: 'Preview'}
+- {id: actionReadMore,              translation: 'Read more'}
 - {id: actionReject,                translation: 'Reject'}
 - {id: actionReply,                 translation: 'Reply'}
 - {id: actionResetPassword,         translation: 'Reset Your Password'}
 - {id: actionRetry,                 translation: 'Retry'}
 - {id: actionSave,                  translation: 'Save'}
+- {id: actionShowLess,              translation: 'Show less'}
 - {id: actionSignIn,                translation: 'Sign in'}
 - {id: actionSignUp,                translation: 'Sign up'}
 - {id: actionSignUpLink,            translation: 'Sign up here'}

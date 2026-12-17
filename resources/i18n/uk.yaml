@@ -15,11 +15,13 @@
 - {id: actionOk,                    translation: 'ОК'}
 - {id: actionOpenDomain,            translation: 'Відкрити властивості домену'}
 - {id: actionPreview,               translation: 'Попередній перегляд'}
+- {id: actionReadMore,              translation: 'Читати далі'}
 - {id: actionReject,                translation: 'Відхилити'}
 - {id: actionReply,                 translation: 'Відповісти'}
 - {id: actionResetPassword,         translation: 'Скинути пароль'}
 - {id: actionRetry,                 translation: 'Повторити'}
 - {id: actionSave,                  translation: 'Зберегти'}
+- {id: actionShowLess,              translation: 'Згорнути'}
 - {id: actionSignIn,                translation: 'Увійти'}
 - {id: actionSignUp,                translation: 'Зареєструватися'}
 - {id: actionSignUpLink,            translation: 'Зареєструватися тут'}

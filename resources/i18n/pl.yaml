@@ -15,11 +15,13 @@
 - {id: actionOk,                    translation: 'OK'}
 - {id: actionOpenDomain,            translation: 'Otwórz właściwości domeny'}
 - {id: actionPreview,               translation: 'Podgląd'}
+- {id: actionReadMore,              translation: 'Czytaj więcej'}
 - {id: actionReject,                translation: 'Odrzuć'}
 - {id: actionReply,                 translation: 'Odpowiedz'}
 - {id: actionResetPassword,         translation: 'Zresetuj hasło'}
 - {id: actionRetry,                 translation: 'Spróbuj ponownie'}
 - {id: actionSave,                  translation: 'Zapisz'}
+- {id: actionShowLess,              translation: 'Pokaż mniej'}
 - {id: actionSignIn,                translation: 'Zaloguj się'}
 - {id: actionSignUp,                translation: 'Zarejestruj się'}
 - {id: actionSignUpLink,            translation: 'Zarejestruj się tutaj'}

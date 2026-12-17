@@ -15,11 +15,13 @@
 - {id: actionOk,                    translation: 'OK'}
 - {id: actionOpenDomain,            translation: 'Mở thuộc tính tên miền'}
 - {id: actionPreview,               translation: 'Xem trước'}
+- {id: actionReadMore,              translation: 'Đọc thêm'}
 - {id: actionReject,                translation: 'Từ chối'}
 - {id: actionReply,                 translation: 'Trả lời'}
 - {id: actionResetPassword,         translation: 'Đặt lại mật khẩu của bạn'}
 - {id: actionRetry,                 translation: 'Thử lại'}
 - {id: actionSave,                  translation: 'Lưu'}
+- {id: actionShowLess,              translation: 'Thu gọn'}
 - {id: actionSignIn,                translation: 'Đăng nhập'}
 - {id: actionSignUp,                translation: 'Đăng ký'}
 - {id: actionSignUpLink,            translation: 'Đăng ký ở đây'}

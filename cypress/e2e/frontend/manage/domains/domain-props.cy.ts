@@ -331,6 +331,7 @@ context('Domain Properties page', () => {
             cy.get('#optNoCss')                .as('optNoCss')                .should('be.visible').and('not.be.checked');
             cy.get('#optLang')                 .as('optLang')                 .should('be.visible').and('have.value', '').and('be.enabled');
             cy.get('#optCssOverride')          .as('optCssOverride')          .should('be.visible').and('have.value', '').and('be.enabled');
+            cy.get('#optMaxCommentHeight')     .as('optMaxCommentHeight')     .should('be.visible').and('have.value', '300');
             cy.get('#optMaxLevel')             .as('optMaxLevel')             .should('be.visible').and('have.value', '10');
             cy.get('#optPageId')               .as('optPageId')               .should('be.visible').and('have.value', '');
             cy.get('#optTheme')                .as('optTheme')                .should('be.visible').and('have.value', '');
@@ -377,6 +378,13 @@ context('Domain Properties page', () => {
             checkSnippet(' css-override="https://example.com/test.css"');
             cy.get('@optCssOverride').clear();
             checkSnippet('');
+            // -- max-comment-height
+            cy.get('@optMaxCommentHeight').setValue('600');
+            checkSnippet(' max-comment-height="600px"');
+            cy.get('@optMaxCommentHeight').setValue('0');
+            checkSnippet(' max-comment-height="0px"');
+            cy.get('@optMaxCommentHeight').setValue('300');
+            checkSnippet('');
             // -- max-level
             cy.get('@optMaxLevel').setValue('5');
             checkSnippet(' max-level="5"');
@@ -403,6 +411,7 @@ context('Domain Properties page', () => {
             cy.get('@optNoFonts').clickLabel();
             cy.get('@optLang').select('Nederlands (Dutch)');
             cy.get('@optCssOverride').setValue('https://whatever.org/x.css');
+            cy.get('@optMaxCommentHeight').setValue('250');
             cy.get('@optMaxLevel').setValue('42');
             cy.get('@optPageId').setValue('/path/1');
             cy.get('@optTheme').select('Dark');
@@ -413,6 +422,7 @@ context('Domain Properties page', () => {
                 ' no-fonts="true"' +
                 ' lang="nl"' +
                 ' css-override="https://whatever.org/x.css"' +
+                ' max-comment-height="250px"' +
                 ' max-level="42"' +
                 ' page-id="/path/1"'+
                 ' theme="dark"');

@@ -90,6 +90,18 @@
                            placeholder="https://example.com/my-stylesheet.css" appValidationErrors>
                 </div>
             </div>
+            <!-- Maximum comment height -->
+            <div class="row mb-3">
+                <div class="col-sm-3">
+                    <app-info-icon docLink="configuration/embedding/comments-tag/max-comment-height/" class="me-2"/>
+                    <label for="optMaxCommentHeight" class="col-form-label colon" i18n>Max. comment height, in pixels</label>
+                </div>
+                <div class="col-sm-9">
+                    <input [formField]="domainInstallForm.maxCommentHeight" type="number" class="form-control"
+                           id="optMaxCommentHeight" aria-describedby="optMaxCommentHeight-Help" appValidationErrors>
+                    <div id="optMaxCommentHeight-Help" class="form-text" i18n>Longer comments get a "Read more" button. Set to 0 to always show comments in full.</div>
+                </div>
+            </div>
             <!-- Maximum visual nesting level -->
             <div class="row mb-3">
                 <div class="col-sm-3">

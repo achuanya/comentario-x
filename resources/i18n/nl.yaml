@@ -15,11 +15,13 @@
 - {id: actionOk,                    translation: 'OK'}
 - {id: actionOpenDomain,            translation: 'Domeineigenschappen openen'}
 - {id: actionPreview,               translation: 'Voorbeeld'}
+- {id: actionReadMore,              translation: 'Meer lezen'}
 - {id: actionReject,                translation: 'Afwijzen'}
 - {id: actionReply,                 translation: 'Reageren'}
 - {id: actionResetPassword,         translation: 'Wachtwoord resetten'}
 - {id: actionRetry,                 translation: 'Opnieuw proberen'}
 - {id: actionSave,                  translation: 'Opslaan'}
+- {id: actionShowLess,              translation: 'Minder tonen'}
 - {id: actionSignIn,                translation: 'Inloggen'}
 - {id: actionSignUp,                translation: 'Registreren'}
 - {id: actionSignUpLink,            translation: 'Registreer hier'}

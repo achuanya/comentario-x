@@ -37,6 +37,7 @@ Comentario recognises the following tag attributes:
 | [`domain-id`](domain-id)                               | Overrides the [domain](/kb/domain) to load the comments for                    |                       |
 | [`lang`](lang)                                         | Language for the embedded Comentario                                           | Page language or `en` |
 | [`live-update`](live-update)                           | Whether [Live update](/kb/live-update) of comments is enabled on the page      | `true`                |
+| [`max-comment-height`](max-comment-height)             | Height beyond which a comment is clipped. Set to `0` to disable clipping       | `300px`               |
 | [`max-level`](max-level)                               | Maximum comment visual nesting level. Set to `1` to disable nesting altogether | `10`                  |
 | [`no-fonts`](no-fonts)                                 | Set to `true` to avoid applying default Comentario fonts                       | `false`               |
 | [`page-id`](page-id)                                   | Overrides the path (URL) of the current [page](/kb/domain-page)                |                       |
@@ -53,6 +54,7 @@ Attribute changes are applied after a short delay, so a series of rapid changes 
 | [`lang`](lang), [`css-override`](css-override)         | The whole widget is reinitialised                                                     |
 | [`domain-id`](domain-id), [`page-id`](page-id)         | The page data and the comments are reloaded from the server                           |
 | [`live-update`](live-update)                           | The comments are reloaded and the [Live update](/kb/live-update) subscription renewed |
+| [`max-comment-height`](max-comment-height)             | The already-loaded comments are re-rendered; nothing is fetched from the server       |
 | [`max-level`](max-level)                               | The already-loaded comments are re-rendered; nothing is fetched from the server       |
 | [`no-fonts`](no-fonts), [`theme`](theme)               | Only the styling is affected; nothing is re-rendered                                  |
 | [`auto-init`](auto-init)                               | Comentario is started up, but only if it hasn't been initialised yet                  |
@@ -71,6 +73,7 @@ Below is an example of a customised `<comentario-comments>` tag:
                      domain-id="f9136ff9-9a2c-46ac-96c1-e3753ae23984"
                      lang="ru"
                      live-update="false"
+                     max-comment-height="600px"
                      max-level="5"
                      no-fonts="true" 
                      page-id="/blog/post/123"

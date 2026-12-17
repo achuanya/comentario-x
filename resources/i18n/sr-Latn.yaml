@@ -15,11 +15,13 @@
 - {id: actionOk,                    translation: 'U redu'}
 - {id: actionOpenDomain,            translation: 'Otvori podešavanja domena'}
 - {id: actionPreview,               translation: 'Pregled'}
+- {id: actionReadMore,              translation: 'Pročitaj više'}
 - {id: actionReject,                translation: 'Odbij'}
 - {id: actionReply,                 translation: 'Odgovori'}
 - {id: actionResetPassword,         translation: 'Resetuj lozinku'}
 - {id: actionRetry,                 translation: 'Pokušaj ponovo'}
 - {id: actionSave,                  translation: 'Sačuvaj'}
+- {id: actionShowLess,              translation: 'Prikaži manje'}
 - {id: actionSignIn,                translation: 'Prijavi se'}
 - {id: actionSignUp,                translation: 'Registruj se'}
 - {id: actionSignUpLink,            translation: 'Registruj se ovde'}

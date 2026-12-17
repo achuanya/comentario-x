@@ -20,6 +20,26 @@ describe('Utils', () => {
                     expect(Utils.parseDate(test.in)).toEqual(test.want)));
     });
 
+    describe('parsePixels', () => {
+
+        it.each([
+            {value: undefined, want: undefined},
+            {value: null,      want: undefined},
+            {value: '',        want: undefined},
+            {value: 'foo',     want: undefined},
+            {value: 'px',      want: undefined},
+            {value: '-1px',    want: undefined},
+            {value: '50vh',    want: undefined},
+            {value: '20em',    want: undefined},
+            {value: '0',       want: 0},
+            {value: '0px',     want: 0},
+            {value: '400',     want: 400},
+            {value: '400px',   want: 400},
+            {value: ' 400PX ', want: 400},
+            {value: '99.5px',  want: 99.5},
+        ])('given $value, returns $want', ({value, want}) => expect(Utils.parsePixels(value)).toBe(want));
+    });
+
     describe('isUuid', () => {
 
         [

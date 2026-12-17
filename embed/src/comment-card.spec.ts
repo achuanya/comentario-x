@@ -1,6 +1,7 @@
 import { CommentCard, CommentParentMap, CommentRenderingContext } from './comment-card';
 import { Comment } from './models';
 import { Wrap } from './element-wrap';
+import { HeightWatcher } from './height-watcher';
 
 /** Make up a comment with the given ID and parent ID. */
 const comment = (id: string, parentId?: string): Comment => ({
@@ -288,6 +289,8 @@ describe('CommentCard', () => {
             ownCommentEditing:  true,
             modCommentEditing:  true,
             maxLevel:           10,
+            maxCommentHeight:   400,
+            heightWatcher:      new HeightWatcher(),
             enableVoting:       true,
             t,
             onGetAvatar:        () => Wrap.new('div'),
@@ -407,6 +410,125 @@ describe('CommentCard', () => {
             // The pending handler of the cancelled fade-out must not hide the re-expanded children
             animationEnd();
             expect(children.classList).not.toContain('comentario-hidden');
+        });
+    });
+
+    describe('text', () => {
+
+        /** Card under test. */
+        let c: CommentCard;
+
+        /** Rendering context of the card. */
+        let ctx: CommentRenderingContext;
+
+        const body   = () => c.element.querySelector<HTMLElement>('.comentario-card-body')!;
+        const button = () => c.element.querySelector<HTMLButtonElement>('.comentario-btn-expand-text');
+
+        /** Render a card for a comment, having a text of the given height. */
+        const render = (height: number, commentProps?: Partial<Comment>, ctxProps?: Partial<CommentRenderingContext>) => {
+            ctx = {...context([{...comment('root'), ...commentProps}]), ...ctxProps};
+            c = CommentCard.renderChildComments(ctx, 1)[0];
+            document.body.append(c.element);
+            setHeight(height);
+        };
+
+        /** Change the height of the rendered text. */
+        const setHeight = (height: number) => {
+            Object.defineProperty(body(), 'scrollHeight', {configurable: true, value: height});
+            ctx.heightWatcher.measureAll();
+        };
+
+        /** Verify the text is clipped, or shown in full, and whether there's a button. */
+        const check = (clipped: boolean, hasButton: boolean) => {
+            expect(body().classList.contains('comentario-clipped')).toBe(clipped);
+            expect(body().style.maxHeight).toBe(clipped ? '400px' : '');
+            expect(body().style.overflow).toBe(clipped ? 'hidden' : '');
+            expect(!!button()).toBe(hasButton);
+            if (hasButton) {
+                expect(button()!.getAttribute('aria-expanded')).toBe(String(!clipped));
+                expect(button()!.innerText).toBe(clipped ? '[actionReadMore]' : '[actionShowLess]');
+            }
+        };
+
+        const moderator = {isModerator: true} as CommentRenderingContext['principal'];
+
+        beforeEach(() => window.scrollBy = jest.fn());
+
+        afterEach(() => document.body.innerHTML = '');
+
+        it.each([
+            {name: 'a short text',                          height: 100,  clipped: false},
+            {name: 'a text of exactly the max height',      height: 400,  clipped: false},
+            {name: 'a text within the tolerance',           height: 440,  clipped: false},
+            {name: 'a text just over the tolerance',        height: 441,  clipped: true},
+            {name: 'a long text',                           height: 5000, clipped: true},
+            {name: 'a long text with the limit turned off', height: 5000, clipped: false, ctxProps: {maxCommentHeight: 0}},
+            {name: 'a long deleted comment',                height: 5000, clipped: false, commentProps: {isDeleted: true}},
+            {name: 'a long pending one for its author',     height: 5000, clipped: true,  commentProps: {isPending: true}},
+        ])('clips (or not) $name', ({height, clipped, commentProps, ctxProps}) => {
+            render(height, commentProps, ctxProps);
+            check(clipped, clipped);
+        });
+
+        it('is toggled with the button, which controls the text', () => {
+            render(1000);
+            expect(button()!.getAttribute('aria-controls')).toBe('comentario-root-body');
+            expect(body().id).toBe('comentario-root-body');
+            button()!.click();
+            check(false, true);
+            button()!.click();
+            check(true, true);
+        });
+
+        it('adapts to height changes', () => {
+            render(100);
+            check(false, false);
+            setHeight(1000);
+            check(true, true);
+            setHeight(200);
+            check(false, false);
+        });
+
+        it('stays expanded after the comment is updated', () => {
+            render(1000);
+            button()!.click();
+            c.comment = {...c.comment, score: 1, direction: 1};
+            check(false, true);
+            c.comment = {...c.comment, html: '<p>Another text</p>'};
+            check(false, true);
+        });
+
+        it('is only re-rendered when changed', () => {
+            render(100);
+            const p = body().firstChild;
+            c.comment = {...c.comment, score: 1, direction: 1};
+            expect(body().firstChild).toBe(p);
+            c.comment = {...c.comment, html: '<p>Another text</p>'};
+            expect(body().innerHTML).toBe('<p>Another text</p>');
+        });
+
+        it('is shown in full to a moderator while pending, and stays so once approved', () => {
+            render(1000, {isPending: true, isApproved: false}, {principal: moderator});
+            check(false, true);
+            c.comment = {...c.comment, isPending: false, isApproved: true};
+            check(false, true);
+        });
+
+        it('loses the button when the comment gets deleted', () => {
+            render(1000);
+            c.comment = {...c.comment, isDeleted: true};
+            check(false, false);
+        });
+
+        it('expands when the browser scrolls to something in the hidden part', () => {
+            render(1000);
+            // The text moves 300 pixels down when its scroll position is reset
+            body().firstElementChild!.getBoundingClientRect = () => ({bottom: 1000 - body().scrollTop}) as DOMRect;
+            body().scrollTop = 300;
+            body().dispatchEvent(new Event('scroll'));
+            check(false, true);
+            expect(body().scrollTop).toBe(0);
+            expect(window.scrollBy).toHaveBeenCalledWith({top: 300, behavior: 'instant'});
         });
     });
 });

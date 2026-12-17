@@ -15,11 +15,13 @@
 - {id: actionOk,                    translation: '确定'}
 - {id: actionOpenDomain,            translation: '打开域名属性'}
 - {id: actionPreview,               translation: '预览'}
+- {id: actionReadMore,              translation: '展开全文'}
 - {id: actionReject,                translation: '拒绝'}
 - {id: actionReply,                 translation: '回复'}
 - {id: actionResetPassword,         translation: '重置密码'}
 - {id: actionRetry,                 translation: '重试'}
 - {id: actionSave,                  translation: '保存'}
+- {id: actionShowLess,              translation: '收起'}
 - {id: actionSignIn,                translation: '登录'}
 - {id: actionSignUp,                translation: '注册'}
 - {id: actionSignUpLink,            translation: '在此注册'}

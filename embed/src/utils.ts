@@ -28,6 +28,16 @@ export class Utils {
     }
 
     /**
+     * Parse a length in pixels, a non-negative number with an optional 'px' suffix. Return undefined if the value isn't
+     * a valid one.
+     * @param v Value to parse.
+     */
+    static parsePixels(v: string | null | undefined): number | undefined {
+        const m = v?.trim().match(/^(\d+(?:\.\d+)?)(?:px)?$/i);
+        return m ? Number(m[1]) : undefined;
+    }
+
+    /**
      * Return a string representation of a time difference in the "time ago" notation.
      * @param t Function for obtaining translated messages.
      * @param current Current time in milliseconds.

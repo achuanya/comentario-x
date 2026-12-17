@@ -42,6 +42,7 @@ export class DomainInstallComponent {
         noCss:                 false,
         lang:                  '',
         cssOverride:           '',
+        maxCommentHeight:      300,
         maxLevel:              10,
         pageId:                '',
         theme:                 '',
@@ -49,6 +50,7 @@ export class DomainInstallComponent {
 
     readonly domainInstallForm = form(this.domainInstallModel, path => {
         Schemas.url(path.cssOverride, false);
+        min(path.maxCommentHeight, 0);
         min(path.maxLevel, 1);
         max(path.maxLevel, 99);
         // Disable CSS override URL if CSS is turned off entirely
@@ -85,6 +87,9 @@ export class DomainInstallComponent {
             a.push('css-override="false"');
         } else if (val.cssOverride) {
             a.push(`css-override="${Utils.escapeAttrValue(val.cssOverride)}"`);
+        }
+        if (val.maxCommentHeight != null && val.maxCommentHeight != 300) {
+            a.push(`max-comment-height="${val.maxCommentHeight}px"`);
         }
         if (val.maxLevel != null && val.maxLevel != 10) {
             a.push(`max-level="${val.maxLevel}"`);

@@ -18,6 +18,7 @@ import { CaptchaDialog } from './captcha-dialog';
 import { CaptchaAction } from './captcha';
 import { CaptchaDemand } from '../../shared/captcha';
 import { DialogPositioning } from './dialog';
+import { HeightWatcher } from './height-watcher';
 
 /**
  * Kind of update required to reflect an attribute change, in the ascending order of impact: a change requiring a
@@ -46,10 +47,14 @@ const ATTR_UPDATE_LEVELS: Record<string, UpdateLevel> = {
     'domain-id':                UpdateLevel.data,
     'lang':                     UpdateLevel.restart,
     'live-update':              UpdateLevel.data,
+    'max-comment-height':       UpdateLevel.render,
     'max-level':                UpdateLevel.render,
     'no-fonts':                 UpdateLevel.styles,
     'page-id':                  UpdateLevel.data,
 };
+
+/** Default maximum height of a comment text, in pixels. */
+const DEFAULT_MAX_COMMENT_HEIGHT = 300;
 
 /** Delay, in milliseconds, between the last attribute change and the resulting update. */
 const ATTR_UPDATE_DELAY_MS = 250;
@@ -113,6 +118,9 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
 
     /** Loader managing the stylesheets applied by this widget. */
     private readonly cssLoader = new CssLoader(this.ownerDocument);
+
+    /** Watcher for the height of the rendered comment texts. */
+    private readonly heightWatcher = new HeightWatcher();
 
     /** Map of comments grouped by their parent ID. */
     private readonly parentMap = new CommentParentMap();
@@ -214,6 +222,11 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
         return this.getAttribute('auto-non-interactive-sso') === 'true';
     }
 
+    /** Maximum height of a comment text, in pixels, 0 if unlimited. */
+    private get maxCommentHeight(): number {
+        return Utils.parsePixels(this.getAttribute('max-comment-height')) ?? DEFAULT_MAX_COMMENT_HEIGHT;
+    }
+
     /** Maximum visual nesting level for comments. */
     private get maxLevel(): number {
         return Number(this.getAttribute('max-level')) || 10;
@@ -243,6 +256,7 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
         this.stopContentPlaceholderTimer();
         this.stopLiveUpdate();
         this.cssLoader.releaseAll();
+        this.heightWatcher.reset();
         this.root.inner('');
 
         // Invalidate any running initialisation/update, so that it doesn't touch the detached DOM anymore
@@ -618,12 +632,22 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
 
         // If the hash starts with a valid ID
         if (h?.startsWith('#comentario-')) {
-            this.scrollToComment(h.substring(12));
+            const id = h.substring(12);
+            this.expandCommentText(id);
+            this.scrollToComment(id);
 
         } else if (h?.startsWith('#comentario')) {
             // If we're requested to scroll to the comments in general
             this.root.scrollTo();
         }
+    }
+
+    /**
+     * Show the text of the comment with the specified ID in full, in case it's clipped.
+     * @param id Comment ID.
+     */
+    private expandCommentText(id: UUID) {
+        this.parentMap.findById(id)?.card?.expandText();
     }
 
     /**
@@ -648,10 +672,16 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
      * (Re)render all comments recursively, adding them to the comments area.
      */
     private renderComments() {
+        // Forget the cards that are about to be removed
+        this.heightWatcher.reset();
+
         // Clean up and repopulate the comment area
         this.commentsArea!
             .html('')
             .append(...CommentCard.renderChildComments(this.makeCommentRenderingContext(), 1));
+
+        // Clip long comments before they appear on the screen
+        this.heightWatcher.measureAll();
 
         // Update the thread toolbar on comment list change
         this.updateThreadToolbar();
@@ -901,7 +931,8 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
             // Re-render comments
             this.renderComments();
 
-            // Scroll to the added comment
+            // Scroll to the added comment, showing it in full
+            this.expandCommentText(r.comment.id);
             this.scrollToComment(r.comment.id);
         }
     }
@@ -1297,6 +1328,8 @@ export class ComentarioComments extends ComentarioBase implements WebComponent {
             ownCommentEditing:  !!this.pageInfo?.commentEditingAuthor,
             modCommentEditing:  !!this.pageInfo?.commentEditingModerator,
             maxLevel:           this.maxLevel,
+            maxCommentHeight:   this.maxCommentHeight,
+            heightWatcher:      this.heightWatcher,
             enableVoting:       !!this.pageInfo?.enableCommentVoting,
             t:                  this.i18n.t,
             onGetAvatar:        user => this.createAvatarElement(user),

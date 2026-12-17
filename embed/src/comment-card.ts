@@ -13,6 +13,13 @@ import {
 import { UIToolkit } from './ui-toolkit';
 import { Utils } from './utils';
 import { ConfirmDialog } from './confirm-dialog';
+import { HeightWatcher } from './height-watcher';
+
+/**
+ * Height, in pixels, by which a comment text may exceed the maximum before it gets clipped. Prevents hiding just a line
+ * or two, which would save no space because of the added button.
+ */
+const CLIP_TOLERANCE_PX = 40;
 
 export type CommentCardEventHandler = (c: CommentCard) => void;
 export type CommentCardGetAvatarHandler = (user: User | undefined) => Wrap<any>;
@@ -194,6 +201,10 @@ export interface CommentRenderingContext {
     readonly modCommentEditing: boolean;
     /** Max comment nesting level. */
     readonly maxLevel: number;
+    /** Max height of a comment text in pixels, anything beyond that is clipped. 0 means no limit. */
+    readonly maxCommentHeight: number;
+    /** Watcher notifying the cards about the height of their text. */
+    readonly heightWatcher: HeightWatcher;
     /** Whether voting on comments is enabled. */
     readonly enableVoting: boolean;
     /** i18n translation function. */
@@ -234,12 +245,25 @@ export class CommentCard extends Wrap<HTMLLIElement> {
     private btnDelete?: Wrap<HTMLButtonElement>;
     private btnDownvote?: Wrap<HTMLButtonElement>;
     private btnEdit?: Wrap<HTMLButtonElement>;
+    private btnExpandText?: Wrap<HTMLButtonElement>;
     private btnReply?: Wrap<HTMLButtonElement>;
     private btnSticky?: Wrap<HTMLButtonElement>;
     private btnUpvote?: Wrap<HTMLButtonElement>;
     private commenter?: User;
     private collapsed = false;
     private isModerator = false;
+
+    /** HTML the comment text is currently rendered from. */
+    private textHtml?: string;
+
+    /** Full height of the comment text in pixels, 0 if not known yet. */
+    private textHeight = 0;
+
+    /** Whether the comment text is to be shown in full, even if it exceeds the maximum height. */
+    private textExpanded = false;
+
+    /** Max height of the comment text in pixels, 0 if unlimited. */
+    private readonly maxTextHeight: number;
 
     /** Localisation function (mapped to the I18n service). */
     private readonly t: TranslateFunc;
@@ -252,6 +276,7 @@ export class CommentCard extends Wrap<HTMLLIElement> {
         super(Wrap.new('li').element);
         this._comment.card = this;
         this.t = ctx.t;
+        this.maxTextHeight = ctx.maxCommentHeight;
 
         // Render the content
         this.render(ctx);
@@ -307,6 +332,14 @@ export class CommentCard extends Wrap<HTMLLIElement> {
      */
     focusReplyButton() {
         this.btnReply?.focus();
+    }
+
+    /**
+     * Show the comment text in full, in case it's clipped.
+     */
+    expandText() {
+        this.textExpanded = true;
+        this.updateTextClipping();
     }
 
     /**
@@ -380,9 +413,20 @@ export class CommentCard extends Wrap<HTMLLIElement> {
                                     // Permalink to the comment, with creation/editing metadata
                                     .append(this.eSubtitleLink = Wrap.new('a').attr({href: `#${Wrap.idPrefix}${id}`})))),
                 // Card body
-                this.eBody = UIToolkit.div('card-body'),
+                this.eBody = UIToolkit.div('card-body')
+                    // ID for referring to from the Read more button
+                    .id(`${id}-body`)
+                    .on('scroll', () => this.onTextScrolled()),
                 // Comment toolbar
                 this.commentToolbar(ctx));
+
+        // Keep an eye on the text height, if it's limited: it depends on the available width, images, spoilers etc.
+        if (this.maxTextHeight > 0) {
+            ctx.heightWatcher.watch(this.eBody.element, height => {
+                this.textHeight = height;
+                this.updateTextClipping();
+            });
+        }
 
         // Expand toggler for a card having children
         if (this.children.hasChildren) {
@@ -531,6 +575,8 @@ export class CommentCard extends Wrap<HTMLLIElement> {
 
         // Update the card text
         this.eBody?.inner(`(${this.t('statusDeleted')})`);
+        this.textHtml = undefined;
+        this.updateTextClipping();
     }
 
     /**
@@ -679,10 +725,90 @@ export class CommentCard extends Wrap<HTMLLIElement> {
     /**
      * Update the current comment's text.
      */
-    private updateText(html?: string) {
-        this.eBody!.html(html || '');
+    private updateText(html = '') {
+        // Don't touch the text unless it's changed: that would, for instance, close any spoiler the user has opened
+        if (html === this.textHtml) {
+            return;
+        }
+        this.textHtml = html;
+        this.eBody!.html(html);
 
         // Make any spoiler in the text collapsible
         UIToolkit.setupSpoilers(this.t, this.eBody!);
+
+        // Moderators must be aware of everything they're about to approve, so show them a pending comment in full
+        if (this.isModerator && this._comment.isPending) {
+            this.expandText();
+        }
+    }
+
+    /**
+     * Clip the comment text or show it in full, and add or remove the button toggling between the two, depending on the
+     * text height.
+     */
+    private updateTextClipping() {
+        const isLong = this.maxTextHeight > 0 &&
+            !this._comment.isDeleted &&
+            this.textHeight > this.maxTextHeight + CLIP_TOLERANCE_PX;
+        const clip = isLong && !this.textExpanded;
+
+        // The limit is set directly on the element, so that it also works with the standard styles disabled
+        const body = this.eBody!.setClasses(clip, 'clipped').element;
+        body.style.maxHeight = clip ? `${this.maxTextHeight}px` : '';
+        body.style.overflow  = clip ? 'hidden' : '';
+
+        // The text fits: no button needed
+        if (!isLong) {
+            this.btnExpandText?.remove();
+            this.btnExpandText = undefined;
+            return;
+        }
+
+        // Add a button, if there's none yet
+        if (!this.btnExpandText) {
+            this.btnExpandText = UIToolkit.button('', () => this.toggleTextExpanded(), 'btn-link', 'btn-expand-text')
+                .attr({'aria-controls': body.id});
+            body.after(this.btnExpandText.element);
+        }
+        this.btnExpandText
+            .inner(this.t(clip ? 'actionReadMore' : 'actionShowLess'))
+            .attr({'aria-expanded': !clip});
+    }
+
+    /**
+     * Toggle between the clipped and the full comment text.
+     */
+    private toggleTextExpanded() {
+        this.textExpanded = !this.textExpanded;
+        this.updateTextClipping();
+
+        // The top of a long comment can well be off-screen at this point: bring the collapsed one back into view
+        if (!this.textExpanded) {
+            this.eCardSelf?.scrollTo();
+        }
+    }
+
+    /**
+     * Handle scrolling of the comment text. The user can't scroll a clipped text themselves, but the browser does that to
+     * reveal something in its hidden part, such as a link focused with the Tab key or a match of the in-page search. Show
+     * the entire text in that case.
+     */
+    private onTextScrolled() {
+        const body = this.eBody!.element;
+        if (body.scrollTop > 0 && !this.textExpanded) {
+            const textBottom = () => body.lastElementChild?.getBoundingClientRect().bottom ?? 0;
+            const before = textBottom();
+            this.expandText();
+            body.scrollTop = 0;
+
+            // Expanding resets the scroll position of the text, shifting it down: make up for that by scrolling the page
+            window.scrollBy({top: textBottom() - before, behavior: 'instant'});
+
+            // The above cancels any smooth scrolling of the page to the focused element, so bring it into view again
+            const focused = document.activeElement;
+            if (body.contains(focused)) {
+                focused!.scrollIntoView({block: 'nearest', inline: 'nearest'});
+            }
+        }
     }
 }

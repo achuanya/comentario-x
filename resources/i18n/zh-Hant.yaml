@@ -15,11 +15,13 @@
 - {id: actionOk,                    translation: '確定'}
 - {id: actionOpenDomain,            translation: '開啟域名屬性'}
 - {id: actionPreview,               translation: '預覽'}
+- {id: actionReadMore,              translation: '展開全文'}
 - {id: actionReject,                translation: '拒絕'}
 - {id: actionReply,                 translation: '回覆'}
 - {id: actionResetPassword,         translation: '重置密碼'}
 - {id: actionRetry,                 translation: '重試'}
 - {id: actionSave,                  translation: '保存'}
+- {id: actionShowLess,              translation: '收起'}
 - {id: actionSignIn,                translation: '登入'}
 - {id: actionSignUp,                translation: '註冊'}
 - {id: actionSignUpLink,            translation: '在此註冊'}

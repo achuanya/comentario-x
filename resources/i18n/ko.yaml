@@ -15,11 +15,13 @@
 - {id: actionOk,                    translation: '확인'}
 - {id: actionOpenDomain,            translation: '도메인 속성 열기'}
 - {id: actionPreview,               translation: '미리보기'}
+- {id: actionReadMore,              translation: '더 보기'}
 - {id: actionReject,                translation: '거부'}
 - {id: actionReply,                 translation: '답글'}
 - {id: actionResetPassword,         translation: '비밀번호 재설정'}
 - {id: actionRetry,                 translation: '재시도'}
 - {id: actionSave,                  translation: '저장'}
+- {id: actionShowLess,              translation: '간략히 보기'}
 - {id: actionSignIn,                translation: '로그인'}
 - {id: actionSignUp,                translation: '가입하기'}
 - {id: actionSignUpLink,            translation: '여기서 가입하기'}
