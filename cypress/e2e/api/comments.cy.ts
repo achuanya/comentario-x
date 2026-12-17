@@ -1,4 +1,4 @@
-import { DOMAIN_PAGES, DOMAINS, USERS } from '../../support/cy-utils';
+import { DOMAIN_PAGES, DOMAINS, DomainConfigKey, USERS } from '../../support/cy-utils';
 
 context('API / Comments', () => {
 
@@ -117,6 +117,72 @@ context('API / Comments', () => {
                                 })) :
                             it(`hides ${what} comment`, () =>
                                 commentGet(id()).should('be.apiError', 404, 'not-found')));
+                }));
+    });
+
+    context('EmbedCommentUpdate', () => {
+
+        const TEXT  = 'Just text';
+        const LINK  = 'See [this](https://example.com/)';
+        const IMAGE = 'See ![this](https://example.com/a.png)';
+
+        beforeEach(() => {
+            cy.backendReset();
+
+            // Hold comments with links or images for moderation
+            cy.backendPatchDomain(DOMAINS.localhost.id, {modLinks: true, modImages: true});
+            cy.backendUpdateDomainConfig(DOMAINS.localhost.id, {
+                [DomainConfigKey.markdownLinksEnabled]:  true,
+                [DomainConfigKey.markdownImagesEnabled]: true,
+            });
+        });
+
+        // The moderation rules must be applied to the new text of the comment, not to the one it replaces
+        [
+            {name: 'keeps approval when text stays harmless', before: TEXT,  after: 'Other text', reason: ''},
+            {name: 'revokes approval when a link is added',   before: TEXT,  after: LINK,         reason: 'Comment contains a link'},
+            {name: 'revokes approval when an image is added', before: TEXT,  after: IMAGE,        reason: 'Comment contains an image'},
+            {name: 'keeps approval when a link is removed',   before: LINK,  after: TEXT,         reason: ''},
+            {name: 'keeps approval when an image is removed', before: IMAGE, after: TEXT,         reason: ''},
+        ]
+            .forEach(({name, before, after, reason}) =>
+                it(name, () => {
+                    // Sign in as a regular commenter and as the domain owner
+                    cy.request(
+                        'POST',
+                        '/api/embed/auth/login',
+                        {email: USERS.commenterTwo.email, password: USERS.commenterTwo.password, domainId: DOMAINS.localhost.id})
+                        .its('body.sessionToken')
+                        .as('token');
+                    cy.loginViaApi(USERS.ace);
+
+                    // Add a comment and have it approved
+                    cy.get<string>('@token')
+                        .then(token => cy.commentAddViaApi(DOMAINS.localhost.id, DOMAIN_PAGES.home.path, null, before, undefined, token))
+                        .its('body.comment.id')
+                        .as('id');
+                    cy.get<string>('@id').then(id =>
+                        cy.request('POST', `/api/comments/${id}`, {pending: false, approve: true}).its('status').should('eq', 204));
+
+                    // Edit the comment as its author
+                    cy.get<string>('@token').then(token =>
+                        cy.get<string>('@id').then(id =>
+                            cy.request({
+                                method:  'PUT',
+                                url:     `/api/embed/comments/${id}`,
+                                body:    {markdown: after},
+                                headers: {'X-User-Session': token},
+                            })
+                                .its('status').should('eq', 200)));
+
+                    // Verify the resulting state as the domain owner, who can also see the reason
+                    cy.get<string>('@id').then(id =>
+                        cy.request(`/api/comments/${id}`).its('body.comment').then(c => {
+                            expect(c.markdown)           .eq(after);
+                            expect(!!c.isPending)        .eq(!!reason);
+                            expect(!!c.isApproved)       .eq(!reason);
+                            expect(c.pendingReason || '').eq(reason);
+                        }));
                 }));
     });
 });

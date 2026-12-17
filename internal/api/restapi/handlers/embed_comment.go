@@ -524,6 +524,11 @@ func EmbedCommentUpdate(params api_embed.EmbedCommentUpdateParams, user *data.Us
 		return errm
 	}
 
+	// Apply the new text before running the approval rules, which must judge what's going to be displayed
+	if err := svc.Services.CommentService(nil).SetMarkdown(comment, params.Body.Markdown, &domain.ID, &user.ID); err != nil {
+		return newError(err)
+	}
+
 	// If the comment was approved, check the need for moderation again
 	wasCounted := comment.IsCounted()
 	unapprove := false
@@ -547,12 +552,9 @@ func EmbedCommentUpdate(params api_embed.EmbedCommentUpdateParams, user *data.Us
 		comment.AuthorName = domainUser.CustomName
 	}
 
-	// Update the comment text/HTML
+	// Save the updated comment
 	if err := svc.Services.WithTx(func(tx *persistence.DatabaseTx) error {
 		cSvc := svc.Services.CommentService(tx)
-		if err := cSvc.SetMarkdown(comment, params.Body.Markdown, &domain.ID, &user.ID); err != nil {
-			return err
-		}
 		if err := cSvc.Edited(comment); err != nil {
 			return err
 		}
