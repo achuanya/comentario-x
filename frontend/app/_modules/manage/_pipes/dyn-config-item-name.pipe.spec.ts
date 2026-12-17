@@ -49,6 +49,8 @@ describe('DynConfigItemNamePipe', () => {
         {in: 'domain.defaults.signup.enableFederated',         want: 'Enable commenter registration via external provider'},
         {in: 'domain.defaults.signup.enableSso',               want: 'Enable commenter registration via SSO'},
         {in: 'domain.defaults.embed.origins.allowed',          want: 'Allowed origins for embedded Comentario'},
+        {in: 'domain.defaults.legal.privacyPolicyUrl',         want: 'Privacy Policy URL'},
+        {in: 'domain.defaults.legal.tosUrl',                   want: 'Terms of Service URL'},
         {in: 'domain.defaults.captcha.unregistered',           want: 'Require a CAPTCHA for unregistered comments'},
         {in: 'domain.defaults.captcha.signup',                 want: 'Require a CAPTCHA for commenter registration'},
         // Domain settings
@@ -71,6 +73,8 @@ describe('DynConfigItemNamePipe', () => {
         {in: 'signup.enableFederated',                         want: 'Enable commenter registration via external provider'},
         {in: 'signup.enableSso',                               want: 'Enable commenter registration via SSO'},
         {in: 'embed.origins.allowed',                          want: 'Allowed origins for embedded Comentario'},
+        {in: 'legal.privacyPolicyUrl',                         want: 'Privacy Policy URL'},
+        {in: 'legal.tosUrl',                                   want: 'Terms of Service URL'},
         {in: 'captcha.unregistered',                           want: 'Require a CAPTCHA for unregistered comments'},
         {in: 'captcha.signup',                                 want: 'Require a CAPTCHA for commenter registration'},
     ]

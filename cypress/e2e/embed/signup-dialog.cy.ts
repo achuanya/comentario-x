@@ -122,6 +122,20 @@ context('Signup dialog', () => {
             .should('be.anchor', /\/en\/legal\/privacy\/$/, {newTab: true, noOpener: true, noReferrer: false, noFollow: false});
     });
 
+    it('links to legal documents configured for the domain', () => {
+        cy.backendUpdateDomainConfig(DOMAINS.localhost.id, {
+            [DomainConfigKey.legalPrivacyPolicyUrl]: 'https://example.com/privacy',
+            [DomainConfigKey.legalTosUrl]:           'https://example.com/tos',
+        });
+
+        // Reload the page to pick up the new config, and reopen the dialog
+        cy.testSiteVisit(TEST_PATHS.comments);
+        EmbedPage.profileBarBtnSignIn().click();
+        EmbedPage.dialog().contains('button', 'Sign up here').click();
+        EmbedPage.dialog().contains('a', 'Terms of Service').should('have.attr', 'href', 'https://example.com/tos');
+        EmbedPage.dialog().contains('a', 'Privacy Policy')  .should('have.attr', 'href', 'https://example.com/privacy');
+    });
+
     context('allows to sign up', () => {
 
         it('without confirmation', () => {

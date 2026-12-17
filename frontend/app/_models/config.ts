@@ -1,6 +1,7 @@
 import { DynamicConfigItem } from '../../generated-api';
 import { ConfigItemValue, TypedConfigItem } from './typed-config-item';
-import { max, min, required, SchemaFn, SchemaPath } from '@angular/forms/signals';
+import { max, maxLength, min, required, SchemaFn, SchemaPath } from '@angular/forms/signals';
+import { Schemas } from '../_utils/schemas';
 
 /** Instance domain defaults key prefix. */
 export const ConfigKeyDomainDefaultsPrefix = 'domain.defaults.';
@@ -26,6 +27,8 @@ export enum DomainConfigItemKey {
     federatedSignupEnabled     = 'signup.enableFederated',
     ssoSignupEnabled           = 'signup.enableSso',
     embedOriginsAllowed        = 'embed.origins.allowed',
+    legalPrivacyPolicyUrl      = 'legal.privacyPolicyUrl',
+    legalTosUrl                = 'legal.tosUrl',
     captchaUnregistered        = 'captcha.unregistered',
     captchaSignup              = 'captcha.signup',
 }
@@ -65,6 +68,8 @@ export enum InstanceConfigItemKey {
     domainDefaultsFederatedSignupEnabled     = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.federatedSignupEnabled,
     domainDefaultsSsoSignupEnabled           = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.ssoSignupEnabled,
     domainDefaultsEmbedOriginsAllowed        = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.embedOriginsAllowed,
+    domainDefaultsLegalPrivacyPolicyUrl      = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.legalPrivacyPolicyUrl,
+    domainDefaultsLegalTosUrl                = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.legalTosUrl,
     domainDefaultsCaptchaUnregistered        = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.captchaUnregistered,
     domainDefaultsCaptchaSignup              = ConfigKeyDomainDefaultsPrefix + DomainConfigItemKey.captchaSignup,
 }
@@ -163,10 +168,17 @@ export class DynamicConfig {
         return path => {
             this.items.forEach(item => {
                 const p = path[item.key];
-                if (item.datatype === 'int') {
-                    required(p);
-                    min(p as SchemaPath<number | null>, item.min ?? 0);
-                    max(p as SchemaPath<number | null>, item.max ?? 2**32);
+                switch (item.datatype) {
+                    case 'int':
+                        required(p);
+                        min(p as SchemaPath<number | null>, item.min ?? 0);
+                        max(p as SchemaPath<number | null>, item.max ?? 2 ** 32);
+                        break;
+                    case 'url':
+                        // Optional, the length is limited by the backend
+                        Schemas.url(p as SchemaPath<string>, false);
+                        maxLength(p as SchemaPath<string>, 255);
+                        break;
                 }
             });
         };

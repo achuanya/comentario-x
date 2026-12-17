@@ -279,6 +279,20 @@ describe('DynamicConfig', () => {
             expect(f['num']().valid()).toBe(false);
         });
 
+        it.each([
+            {name: 'empty',       value: '',                                       want: true},
+            {name: 'https',       value: 'https://example.com/tos',                want: true},
+            {name: 'http',        value: 'http://example.com/tos',                 want: true},
+            {name: 'max length',  value: `https://example.com/${'a'.repeat(235)}`, want: true},
+            {name: 'too long',    value: `https://example.com/${'a'.repeat(236)}`, want: false},
+            {name: 'relative',    value: '/tos',                                   want: false},
+            {name: 'javascript:', value: 'javascript:alert(1)',                    want: false},
+        ])('validates a url item: $name', ({value, want}) => {
+            const f = makeForm(new DynamicConfig([{key: 'url', value, datatype: 'url', section: 's'}]));
+            expect(f['url']().required()).toBe(false);
+            expect(f['url']().valid()).toBe(want);
+        });
+
         it('supports dotted keys as model properties', () => {
             const cfg = new DynamicConfig([
                 {key: InstanceConfigItemKey.authLoginLocalMaxAttempts, value: '10', datatype: 'int', min: 1, max: 100, section: 's'},

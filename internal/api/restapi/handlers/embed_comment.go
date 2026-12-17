@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"cmp"
 	"errors"
 	"maps"
 	"slices"
@@ -207,13 +208,13 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		MaxCommentLength:            dc.GetInt(data.DomainConfigKeyMaxCommentLength),
 		NotifyNewComments:           dpu.NotifyNewComments,
 		PageID:                      page.ID,
-		PrivacyPolicyURL:            config.ServerConfig.PrivacyPolicyURL,
+		PrivacyPolicyURL:            embedLegalURL(dc, data.DomainConfigKeyLegalPrivacyPolicyURL, config.ServerConfig.PrivacyPolicyURL),
 		ShowDeletedComments:         dc.GetBool(data.DomainConfigKeyShowDeletedComments),
 		ShowLoginForUnauth:          dc.GetBool(data.DomainConfigKeyShowLoginForUnauth),
 		SsoNonInteractive:           domain.SSONonInteractive,
 		SsoSignupEnabled:            dc.GetBool(data.DomainConfigKeySsoSignupEnabled),
 		SsoURL:                      domain.SSOURL,
-		TermsOfServiceURL:           config.ServerConfig.TermsOfServiceURL,
+		TermsOfServiceURL:           embedLegalURL(dc, data.DomainConfigKeyLegalTosURL, config.ServerConfig.TermsOfServiceURL),
 	}
 
 	// Tell the client which actions require solving a CAPTCHA, if any
@@ -654,4 +655,13 @@ func embedDomainGet(domainID *uuid.UUID, host string, userID *uuid.UUID) (*data.
 		// Succeeded
 		return d, du, nil
 	}
+}
+
+// embedLegalURL returns the URL of a legal document to link to in the embedded widget: the value from the given domain
+// config, falling back to the instance-wide domain default, then to the static config value
+func embedLegalURL(dc data.DynConfigMap, key data.DynConfigItemKey, staticURL string) string {
+	return cmp.Or(
+		dc.GetString(key),
+		svc.Services.DynConfigService().GetString(data.ConfigKeyDomainDefaultsPrefix+key),
+		staticURL)
 }

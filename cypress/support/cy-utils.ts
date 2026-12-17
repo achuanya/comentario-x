@@ -228,11 +228,13 @@ export enum DomainConfigKey {
     federatedSignupEnabled     = 'signup.enableFederated',
     ssoSignupEnabled           = 'signup.enableSso',
     embedOriginsAllowed        = 'embed.origins.allowed',
+    legalPrivacyPolicyUrl      = 'legal.privacyPolicyUrl',
+    legalTosUrl                = 'legal.tosUrl',
     captchaUnregistered        = 'captcha.unregistered',
     captchaSignup              = 'captcha.signup',
 }
 
-export const DomainConfigItemDatatypes: Record<DomainConfigKey, 'bool' | 'int' | 'string'> = {
+export const DomainConfigItemDatatypes: Record<DomainConfigKey, 'bool' | 'int' | 'string' | 'url'> = {
     [DomainConfigKey.commentDeletionAuthor]:      'bool',
     [DomainConfigKey.commentDeletionModerator]:   'bool',
     [DomainConfigKey.commentEditingAuthor]:       'bool',
@@ -252,6 +254,8 @@ export const DomainConfigItemDatatypes: Record<DomainConfigKey, 'bool' | 'int' |
     [DomainConfigKey.federatedSignupEnabled]:     'bool',
     [DomainConfigKey.ssoSignupEnabled]:           'bool',
     [DomainConfigKey.embedOriginsAllowed]:        'string',
+    [DomainConfigKey.legalPrivacyPolicyUrl]:      'url',
+    [DomainConfigKey.legalTosUrl]:                'url',
     [DomainConfigKey.captchaUnregistered]:        'bool',
     [DomainConfigKey.captchaSignup]:              'bool',
 };
@@ -291,6 +295,8 @@ export enum InstanceConfigKey {
     domainDefaultsFederatedSignupEnabled     = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.federatedSignupEnabled,
     domainDefaultsSsoSignupEnabled           = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.ssoSignupEnabled,
     domainDefaultsEmbedOriginsAllowed        = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.embedOriginsAllowed,
+    domainDefaultsLegalPrivacyPolicyUrl      = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.legalPrivacyPolicyUrl,
+    domainDefaultsLegalTosUrl                = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.legalTosUrl,
     domainDefaultsCaptchaUnregistered        = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.captchaUnregistered,
     domainDefaultsCaptchaSignup              = ConfigKeyDomainDefaultsPrefix + DomainConfigKey.captchaSignup,
 }

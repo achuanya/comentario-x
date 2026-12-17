@@ -96,6 +96,8 @@ context('Domain Properties page', () => {
                 ['Enable tables in comments',                           'Yes'],
             ['Miscellaneous'],
                 ['Allowed origins for embedded Comentario',             '$'],
+                ['Privacy Policy URL',                                  ''],
+                ['Terms of Service URL',                                ''],
             ['Authentication methods',
                 [
                     'Commenting without registration',
@@ -180,6 +182,8 @@ context('Domain Properties page', () => {
                 ['Enable tables in comments',                           'Yes'],
             ['Miscellaneous'],
                 ['Allowed origins for embedded Comentario',             '$,null'],
+                ['Privacy Policy URL',                                  ''],
+                ['Terms of Service URL',                                ''],
             ['Authentication methods',                                  ['Commenting without registration', 'Local (password-based)']],
             ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
             ['Comment RSS feed',                                        null],
@@ -220,6 +224,8 @@ context('Domain Properties page', () => {
                 ['Enable tables in comments',                           'Yes'],
             ['Miscellaneous'],
                 ['Allowed origins for embedded Comentario',             '$,null'],
+                ['Privacy Policy URL',                                  ''],
+                ['Terms of Service URL',                                ''],
             ['Authentication methods',                                  'Local (password-based)'],
             ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
             ['Comment RSS feed',                                        null], // Checked separately below
@@ -263,6 +269,8 @@ context('Domain Properties page', () => {
                 ['Enable tables in comments',                           'Yes'],
             ['Miscellaneous'],
                 ['Allowed origins for embedded Comentario',             '$'],
+                ['Privacy Policy URL',                                  ''],
+                ['Terms of Service URL',                                ''],
             ['Authentication methods',
                 [
                     'Commenting without registration',

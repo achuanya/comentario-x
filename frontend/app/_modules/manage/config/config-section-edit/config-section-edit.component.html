@@ -42,6 +42,17 @@
             </div>
         }
 
+        <!-- URL value -->
+        @case ('url') {
+            <div class="mb-3">
+                <label [for]="item.controlName" class="form-label colon">{{ item.key | dynConfigItemName }}</label>
+                <ng-container [ngTemplateOutlet]="nonDefault"></ng-container>
+                @if (docsBasePath()) {<span [ngTemplateOutlet]="infoIcon"></span>}
+                <input [formField]="asStringField(item.key)" [id]="item.controlName" type="url" class="form-control"
+                       placeholder="https://example.com/path" appValidationErrors>
+            </div>
+        }
+
         <!-- Presumably a string value, either limited to a fixed set or free-form -->
         @default {
             <div class="mb-3">

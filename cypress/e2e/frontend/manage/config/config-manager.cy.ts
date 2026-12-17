@@ -214,6 +214,8 @@ context('Config Manager', () => {
                     ['Enable tables in comments',                           'Yes'],
                 ['Miscellaneous'],
                     ['Allowed origins for embedded Comentario',             '$,null'],
+                    ['Privacy Policy URL',                                  ''],
+                    ['Terms of Service URL',                                ''],
                     ['Non-owner users can add domains',                     'No'],
             ]);
 
@@ -257,6 +259,8 @@ context('Config Manager', () => {
             cy.get('@configEdit').find('#integrations_useGravatar')                      .should('not.be.checked').clickLabel().should('be.checked');
             cy.get('@configEdit').find('#integrations_webhooks_enabled')                 .should('be.checked')    .clickLabel().should('not.be.checked');
             cy.get('@configEdit').find('#domain_defaults_embed_origins_allowed')         .should('have.value', '$,null').setValue('null,*');
+            cy.get('@configEdit').find('#domain_defaults_legal_privacyPolicyUrl')        .should('have.value', '').setValue('https://example.com/privacy');
+            cy.get('@configEdit').find('#domain_defaults_legal_tosUrl')                  .should('have.value', '').setValue('https://example.com/tos');
             cy.get('@configEdit').find('#operation_newOwner_enabled')                    .should('not.be.checked').clickLabel().should('be.checked');
 
             // Check reset buttons
@@ -309,6 +313,8 @@ context('Config Manager', () => {
                     ['Enable tables in comments',                           'No'],
                 ['Miscellaneous'],
                     ['Allowed origins for embedded Comentario',             'null,*'],
+                    ['Privacy Policy URL',                                  'https://example.com/privacy'],
+                    ['Terms of Service URL',                                'https://example.com/tos'],
                     ['Non-owner users can add domains',                     'Yes'],
             ]);
 
@@ -355,6 +361,8 @@ context('Config Manager', () => {
                     ['Enable tables in comments',                           'Yes'],
                 ['Miscellaneous'],
                     ['Allowed origins for embedded Comentario',             '$'],
+                    ['Privacy Policy URL',                                  ''],
+                    ['Terms of Service URL',                                ''],
                     ['Non-owner users can add domains',                     'No'],
             ]);
 
@@ -384,6 +392,8 @@ context('Config Manager', () => {
                 [InstanceConfigKey.domainDefaultsFederatedSignupEnabled]:     false,
                 [InstanceConfigKey.domainDefaultsSsoSignupEnabled]:           false,
                 [InstanceConfigKey.domainDefaultsEmbedOriginsAllowed]:        'whatever.org',
+                [InstanceConfigKey.domainDefaultsLegalPrivacyPolicyUrl]:      'https://default.example.com/privacy',
+                [InstanceConfigKey.domainDefaultsLegalTosUrl]:                'https://default.example.com/tos',
                 [InstanceConfigKey.integrationsUseGravatar]:                  false,
                 [InstanceConfigKey.integrationsWebhooksEnabled]:              false,
                 [InstanceConfigKey.operationNewOwnerEnabled]:                 true,
@@ -430,6 +440,8 @@ context('Config Manager', () => {
                     ['Enable tables in comments',                           'No'],
                 ['Miscellaneous'],
                     ['Allowed origins for embedded Comentario',             'whatever.org'],
+                    ['Privacy Policy URL',                                  'https://default.example.com/privacy'],
+                    ['Terms of Service URL',                                'https://default.example.com/tos'],
                     ['Non-owner users can add domains',                     'Yes'],
             ]);
         });

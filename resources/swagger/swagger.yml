@@ -980,6 +980,7 @@ definitions:
       - bool
       - int
       - string
+      - url
 
   embedNotification:
     description: Notification message shown to the visitor in the embedded comment widget

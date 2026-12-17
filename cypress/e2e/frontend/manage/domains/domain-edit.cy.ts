@@ -39,7 +39,9 @@ context('Domain Edit page', () => {
         cy.get('@domainEdit').find('#markdown_spoilers_enabled').as('cfgMarkdownSpoilersEnabled');
         cy.get('@domainEdit').find('#markdown_tables_enabled')  .as('cfgMarkdownTablesEnabled');
         // Config - Misc
-        cy.get('@domainEdit').find('#embed_origins_allowed').as('cfgEmbedOriginsAllowed');
+        cy.get('@domainEdit').find('#embed_origins_allowed') .as('cfgEmbedOriginsAllowed');
+        cy.get('@domainEdit').find('#legal_privacyPolicyUrl').as('cfgLegalPrivacyPolicyUrl');
+        cy.get('@domainEdit').find('#legal_tosUrl')          .as('cfgLegalTosUrl');
     };
 
     const makeAuthAliases = (sso: boolean) => {
@@ -200,7 +202,7 @@ context('Domain Edit page', () => {
             /** General tab params (those not in the Auth list). */
             const paramsGeneral = params.filter(k => !paramsAuth.includes(k));
 
-            /** Object with every instance domain default set to false/1000/$. */
+            /** Object with every instance domain default set to false/1000/(empty URL)/$. */
             const allDefaultParams = params.reduce(
                 (acc, k) => {
                     let v: any;
@@ -210,6 +212,9 @@ context('Domain Edit page', () => {
                             break;
                         case 'int':
                             v = 1000;
+                            break;
+                        case 'url':
+                            v = '';
                             break;
                         default:
                             v = '$';
@@ -229,6 +234,9 @@ context('Domain Edit page', () => {
                             case 'int':
                                 expect(el.val()).eq(k === curKey ? '15987' : '1000');
                                 break;
+                            case 'url':
+                                expect(el.val()).eq(k === curKey ? 'https://example.com/foo' : '');
+                                break;
                             default:
                                 expect(el.val()).eq(k === curKey ? 'foo' : '$');
                         }
@@ -244,6 +252,9 @@ context('Domain Edit page', () => {
                         break;
                     case 'int':
                         newVal = 15987;
+                        break;
+                    case 'url':
+                        newVal = 'https://example.com/foo';
                         break;
                     default:
                         newVal = 'foo';
@@ -303,6 +314,8 @@ context('Domain Edit page', () => {
                 cy.get('@cfgMarkdownSpoilersEnabled')    .should('be.visible').and('be.enabled').and('be.checked');
                 cy.get('@cfgMarkdownTablesEnabled')      .should('be.visible').and('be.enabled').and('be.checked');
                 cy.get('@cfgEmbedOriginsAllowed')        .should('be.visible').and('be.enabled').and('have.value', '$,null');
+                cy.get('@cfgLegalPrivacyPolicyUrl')      .should('be.visible').and('be.enabled').and('have.value', '');
+                cy.get('@cfgLegalTosUrl')                .should('be.visible').and('be.enabled').and('have.value', '');
 
                 // Authentication
                 cy.get('@tabAuth').click();
@@ -419,6 +432,8 @@ context('Domain Edit page', () => {
                             ['Enable tables in comments',                           'Yes'],
                         ['Miscellaneous'],
                             ['Allowed origins for embedded Comentario',             '$,null'],
+                            ['Privacy Policy URL',                                  ''],
+                            ['Terms of Service URL',                                ''],
                         ['Authentication methods',
                             [
                                 'Local (password-based)',
@@ -476,6 +491,8 @@ context('Domain Edit page', () => {
                 cy.get('@cfgMarkdownSpoilersEnabled')    .clickLabel();
                 cy.get('@cfgMarkdownTablesEnabled')      .clickLabel();
                 cy.get('@cfgEmbedOriginsAllowed')        .setValue('foo,bar');
+                cy.get('@cfgLegalPrivacyPolicyUrl')      .setValue('https://example.com/privacy');
+                cy.get('@cfgLegalTosUrl')                .setValue('https://example.com/tos');
                 // -- Check reset button
                 cy.get('@domainEdit').find('#markdown_tables_enabled-revert').should('be.visible').click().should('not.exist');
                 cy.get('@cfgMarkdownTablesEnabled').should('be.checked').clickLabel();
@@ -570,6 +587,8 @@ context('Domain Edit page', () => {
                             ['Enable tables in comments',                           'No'],
                         ['Miscellaneous'],
                             ['Allowed origins for embedded Comentario',             'foo,bar'],
+                            ['Privacy Policy URL',                                  'https://example.com/privacy'],
+                            ['Terms of Service URL',                                'https://example.com/tos'],
                         ['Authentication methods',
                             [
                                 'Commenting without registration',
@@ -665,6 +684,8 @@ context('Domain Edit page', () => {
                 cy.get('@cfgMarkdownSpoilersEnabled')    .should('be.visible').and('be.enabled').and('be.checked');
                 cy.get('@cfgMarkdownTablesEnabled')      .should('be.visible').and('be.enabled').and('be.checked');
                 cy.get('@cfgEmbedOriginsAllowed')        .should('be.visible').and('be.enabled').and('have.value', '$');
+                cy.get('@cfgLegalPrivacyPolicyUrl')      .should('be.visible').and('be.enabled').and('have.value', '');
+                cy.get('@cfgLegalTosUrl')                .should('be.visible').and('be.enabled').and('have.value', '');
 
                 // Authentication
                 cy.get('@tabAuth').click();
@@ -766,6 +787,8 @@ context('Domain Edit page', () => {
                 cy.get('@cfgMarkdownSpoilersEnabled')    .clickLabel();
                 cy.get('@cfgMarkdownTablesEnabled')      .clickLabel();
                 cy.get('@cfgEmbedOriginsAllowed')        .setValue('bar,$');
+                cy.get('@cfgLegalPrivacyPolicyUrl')      .setValue('https://default.example.com/privacy');
+                cy.get('@cfgLegalTosUrl')                .setValue('https://default.example.com/tos');
                 // -- Check reset button
                 cy.get('@domainEdit').find('#markdown_links_enabled-revert').should('be.visible').click().should('not.exist');
                 cy.get('@cfgMarkdownLinksEnabled').should('be.checked').clickLabel();
@@ -854,6 +877,8 @@ context('Domain Edit page', () => {
                         ['Enable tables in comments',                           'No'],
                     ['Miscellaneous'],
                         ['Allowed origins for embedded Comentario',             'bar,$'],
+                        ['Privacy Policy URL',                                  'https://default.example.com/privacy'],
+                        ['Terms of Service URL',                                'https://default.example.com/tos'],
                     ['Authentication methods',                                  'Local (password-based)'],
                     ['CAPTCHA', 'None: no CAPTCHA extension is enabled'],
                     ['Require moderator approval on comment, if',
@@ -902,6 +927,8 @@ context('Domain Edit page', () => {
                 cy.get('@cfgMarkdownSpoilersEnabled')    .should('not.be.checked');
                 cy.get('@cfgMarkdownTablesEnabled')      .should('not.be.checked');
                 cy.get('@cfgEmbedOriginsAllowed')        .should('have.value', 'bar,$');
+                cy.get('@cfgLegalPrivacyPolicyUrl')      .should('have.value', 'https://default.example.com/privacy');
+                cy.get('@cfgLegalTosUrl')                .should('have.value', 'https://default.example.com/tos');
 
                 // Auth
                 cy.contains('app-domain-edit li[ngbnavitem]', 'Authentication').click();

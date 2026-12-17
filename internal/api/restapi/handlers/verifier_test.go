@@ -59,9 +59,10 @@ func (m *mockDomainConfigService) ValidateKeyValue(key, _ string) error {
 // mockDynConfigService is a svc.DynConfigService stub that only implements the methods used by the verifier
 type mockDynConfigService struct {
 	svc.DynConfigService
-	item   *data.DynConfigItem            // Item to return from Get()
-	getErr error                          // Error to return from Get()
-	bools  map[data.DynConfigItemKey]bool // Values to return from GetBool()
+	item    *data.DynConfigItem              // Item to return from Get()
+	getErr  error                            // Error to return from Get()
+	bools   map[data.DynConfigItemKey]bool   // Values to return from GetBool()
+	strings map[data.DynConfigItemKey]string // Values to return from GetString()
 }
 
 func (m *mockDynConfigService) Get(data.DynConfigItemKey) (*data.DynConfigItem, error) {
@@ -70,6 +71,10 @@ func (m *mockDynConfigService) Get(data.DynConfigItemKey) (*data.DynConfigItem, 
 
 func (m *mockDynConfigService) GetBool(key data.DynConfigItemKey) bool {
 	return m.bools[key]
+}
+
+func (m *mockDynConfigService) GetString(key data.DynConfigItemKey) string {
+	return m.strings[key]
 }
 
 // mockDomainService is a svc.DomainService stub that only implements the methods used by the verifier

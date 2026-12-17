@@ -11,6 +11,7 @@ import (
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/internal/api/models"
+	"gitlab.com/comentario/comentario/internal/util"
 )
 
 // DynConfigItemSectionKey is a key of dynamic configuration item section
@@ -103,6 +104,11 @@ func (ci *DynConfigItem) ValidateValue(value string) error {
 		} else if i > ci.Max {
 			return fmt.Errorf("int item value (%d) is greater than allowed maximum (%d)", i, ci.Max)
 		}
+	case ConfigDatatypeURL:
+		// Empty means "not set"
+		if value != "" && !util.IsValidURL(value, true) {
+			return fmt.Errorf("invalid URL item value (%q)", value)
+		}
 	}
 	return nil
 }
@@ -137,6 +143,14 @@ func (m DynConfigMap) GetInt(key DynConfigItemKey) int {
 	return -1
 }
 
+// GetString returns the string value of a configuration item by its key, or an empty string on error
+func (m DynConfigMap) GetString(key DynConfigItemKey) string {
+	if i, ok := m[key]; ok {
+		return i.Value
+	}
+	return ""
+}
+
 // ToDTO converts a key-value map of dynamic config items into a slice of DTO models
 func (m DynConfigMap) ToDTO() []*models.DynamicConfigItem {
 	result := make([]*models.DynamicConfigItem, 0, len(m))
@@ -162,6 +176,7 @@ const (
 	ConfigDatatypeBool   DynConfigItemDatatype = "bool"
 	ConfigDatatypeInt    DynConfigItemDatatype = "int"
 	ConfigDatatypeString DynConfigItemDatatype = "string"
+	ConfigDatatypeURL    DynConfigItemDatatype = "url" // Absolute HTTP(S) URL, or an empty string
 )
 
 // Item section keys
@@ -211,6 +226,8 @@ const (
 	DomainConfigKeyFederatedSignupEnabled     DynConfigItemKey = "signup.enableFederated"
 	DomainConfigKeySsoSignupEnabled           DynConfigItemKey = "signup.enableSso"
 	DomainConfigKeyEmbedOriginsAllowed        DynConfigItemKey = "embed.origins.allowed"
+	DomainConfigKeyLegalPrivacyPolicyURL      DynConfigItemKey = "legal.privacyPolicyUrl"
+	DomainConfigKeyLegalTosURL                DynConfigItemKey = "legal.tosUrl"
 	DomainConfigKeyCaptchaUnregistered        DynConfigItemKey = "captcha.unregistered"
 	DomainConfigKeyCaptchaSignup              DynConfigItemKey = "captcha.signup"
 )
@@ -265,6 +282,8 @@ var DefaultDynInstanceConfig = DynConfigMap{
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyFederatedSignupEnabled:     {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeySsoSignupEnabled:           {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyEmbedOriginsAllowed:        {DefaultValue: "$", Datatype: ConfigDatatypeString, Section: DynConfigItemSectionMisc},
+	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyLegalPrivacyPolicyURL:      {DefaultValue: "", Datatype: ConfigDatatypeURL, Section: DynConfigItemSectionMisc},
+	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyLegalTosURL:                {DefaultValue: "", Datatype: ConfigDatatypeURL, Section: DynConfigItemSectionMisc},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCaptchaUnregistered:        {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 	ConfigKeyDomainDefaultsPrefix + DomainConfigKeyCaptchaSignup:              {DefaultValue: "true", Datatype: ConfigDatatypeBool, Section: DynConfigItemSectionAuth},
 }

@@ -72,3 +72,45 @@ func TestDynConfigItem_ValidateValue_Options(t *testing.T) {
 		t.Errorf("ToDTO().Options = %v, want %v", dto.Options, CaptchaProviderIDs)
 	}
 }
+
+func TestDynConfigItem_ValidateValue_URL(t *testing.T) {
+	const base = "https://example.com/"
+	tests := []struct {
+		name    string
+		value   string
+		wantErr bool
+	}{
+		{"empty          ", "", false},
+		{"https          ", "https://example.com/tos", false},
+		{"http           ", "http://example.com/tos", false},
+		{"query, fragment", "https://example.com/legal?lang=en#tos", false},
+		{"max length     ", base + strings.Repeat("a", 255-len(base)), false},
+		{"too long       ", base + strings.Repeat("a", 256-len(base)), true},
+		{"blank          ", " ", true},
+		{"relative       ", "/tos", true},
+		{"no scheme      ", "example.com/tos", true},
+		{"no host        ", "https:///tos", true},
+		{"javascript     ", "javascript:alert(1)", true},
+		{"other scheme   ", "ftp://example.com/tos", true},
+	}
+	for _, key := range []DynConfigItemKey{DomainConfigKeyLegalPrivacyPolicyURL, DomainConfigKeyLegalTosURL} {
+		ci := DefaultDynInstanceConfig[ConfigKeyDomainDefaultsPrefix+key]
+		for _, tt := range tests {
+			t.Run(string(key)+"/"+strings.TrimSpace(tt.name), func(t *testing.T) {
+				if err := ci.ValidateValue(tt.value); (err != nil) != tt.wantErr {
+					t.Errorf("ValidateValue(%q) error = %v, wantErr %v", tt.value, err, tt.wantErr)
+				}
+			})
+		}
+	}
+}
+
+func TestDynConfigMap_GetString(t *testing.T) {
+	m := DynConfigMap{"foo": {Value: "bar"}}
+	if got := m.GetString("foo"); got != "bar" {
+		t.Errorf("GetString(foo) = %q, want %q", got, "bar")
+	}
+	if got := m.GetString("unknown"); got != "" {
+		t.Errorf("GetString(unknown) = %q, want empty", got)
+	}
+}

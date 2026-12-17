@@ -1,6 +1,6 @@
 // noinspection BadExpressionStatementJS
 
-import { BASE_DOCS_URL, DOMAIN_PAGES, DomainConfigKey, DOMAINS, REGEXES, TEST_PATHS, UI_LANGUAGES, USERS } from '../../support/cy-utils';
+import { BASE_DOCS_URL, DOMAIN_PAGES, DomainConfigKey, DOMAINS, InstanceConfigKey, REGEXES, TEST_PATHS, UI_LANGUAGES, USERS } from '../../support/cy-utils';
 
 /** ID of the domain most tests run against. */
 const DOMAIN_ID = DOMAINS.localhost.id;
@@ -735,6 +735,44 @@ context('API / Embed', () => {
         it('rejects a missing path', () =>
             listComments({domainId: DOMAIN_ID})
                 .should('be.validationError'));
+
+        context('legal document URLs', () => {
+
+            const setDefaults = (privacy: string, tos: string) => cy.backendUpdateDynConfig({
+                [InstanceConfigKey.domainDefaultsLegalPrivacyPolicyUrl]: privacy,
+                [InstanceConfigKey.domainDefaultsLegalTosUrl]:           tos,
+            });
+
+            const setDomain = (privacy: string, tos: string) => cy.backendUpdateDomainConfig(DOMAIN_ID, {
+                [DomainConfigKey.legalPrivacyPolicyUrl]: privacy,
+                [DomainConfigKey.legalTosUrl]:           tos,
+            });
+
+            const checkUrls = (privacy: string, tos: string) =>
+                listComments({domainId: DOMAIN_ID, path: TEST_PATHS.comments}).then(r => {
+                    expect(r.body.pageInfo.privacyPolicyUrl) .eq(privacy);
+                    expect(r.body.pageInfo.termsOfServiceUrl).eq(tos);
+                });
+
+            // Other tests rely on the stock config
+            after(cy.backendReset);
+
+            it('resolves to domain value, then domain default, then static config', () => {
+                // Domain default overrides the static config
+                setDefaults('https://default.example.com/privacy', 'https://default.example.com/tos');
+                setDomain('', '');
+                checkUrls('https://default.example.com/privacy', 'https://default.example.com/tos');
+
+                // Each URL is overridden on its own
+                setDomain('', 'https://domain.example.com/tos');
+                checkUrls('https://default.example.com/privacy', 'https://domain.example.com/tos');
+
+                // Nothing set: back to the static config
+                setDefaults('', '');
+                setDomain('', '');
+                checkUrls(`${BASE_DOCS_URL}/en/legal/privacy/`, `${BASE_DOCS_URL}/en/legal/tos/`);
+            });
+        });
 
         context('when the domain allows any origin', () => {
 
