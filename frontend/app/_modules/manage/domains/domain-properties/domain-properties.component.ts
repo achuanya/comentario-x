@@ -26,6 +26,7 @@ import { CopyTextDirective } from '../../../tools/_directives/copy-text.directiv
 import { resValue } from '../../../../_utils/resource';
 import { PluginService } from '../../../plugin/_services/plugin.service';
 import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.component';
+import { NoticeComponent } from '../../../tools/notice/notice.component';
 import { NoticeOutletComponent } from '../../../tools/notice-outlet/notice-outlet.component';
 import { AuditEntryListComponent, AuditEntrySource } from '../../audit/audit-entry-list/audit-entry-list.component';
 
@@ -55,6 +56,7 @@ import { AuditEntryListComponent, AuditEntrySource } from '../../audit/audit-ent
         DomainRssLinkComponent,
         CopyTextDirective,
         PluginPlugComponent,
+        NoticeComponent,
         NoticeOutletComponent,
         AuditEntryListComponent,
     ],
@@ -101,6 +103,10 @@ export class DomainPropertiesComponent {
     /** Enabled CAPTCHA extension, if any. undefined until the extensions are known, null if there's none. */
     readonly captchaExtension = computed<DomainExtension | null | undefined>(() =>
         this.extensions()?.find(ex => ex.kind === 'captcha') ?? (this.extensions() ? null : undefined));
+
+    /** Whether to warn the user about the shutdown of the Perspective service, which the domain they manage relies on. */
+    readonly perspectiveShutdown = computed<boolean>(() =>
+        this.domainMeta().canManageDomain && !!this.extensions()?.some(ex => ex.id === 'perspective'));
 
     /** Plugin plugs to render below the title. */
     readonly headerPlugs = this.pluginSvc.uiPlugsForLocation('domain.details.header');

@@ -1,15 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { DomainPropertiesComponent } from './domain-properties.component';
+import { DomainInstallComponent } from './domain-install/domain-install.component';
+import { ConfigService } from '../../../../_services/config.service';
 import { mockProvider, provideMockConfigService, provideMockDomainSelectorService, provideMockPluginService } from '../../../../_testing/_mocks';
 import { DomainMeta, DomainSelectorService } from '../../_services/domain-selector.service';
 import { PluginService } from '../../../plugin/_services/plugin.service';
 import { PluginPlugComponent } from '../../../plugin/plugin-plug/plugin-plug.component';
 import { UIPlug } from '../../../plugin/_models/plugs';
-import { Domain, DomainUser, DomainUserRole, DynamicConfigItemDatatype } from '../../../../../generated-api';
+import { Domain, DomainExtension, DomainUser, DomainUserRole, DynamicConfigItemDatatype } from '../../../../../generated-api';
 import { provideLanguage } from '../../../../../environments/languages';
 import { DomainConfigItemKey, DynamicConfig } from '../../../../_models/config';
 
@@ -130,5 +132,48 @@ describe('DomainPropertiesComponent with plugins', () => {
     it('offers no domain page to a user who can\'t manage the domain', async () => {
         const f = await setup(DomainUserRole.Moderator);
         expect(pageLinks(f).length).toBe(0);
+    });
+});
+
+describe('DomainPropertiesComponent Perspective shutdown warning', () => {
+
+    const domain      = {id: 'd1', host: 'example.com'} as Domain;
+    const akismet     = {id: 'akismet',     name: 'Akismet'}     as DomainExtension;
+    const perspective = {id: 'perspective', name: 'Perspective'} as DomainExtension;
+    const config      = new DynamicConfig([{key: DomainConfigItemKey.enableRss, datatype: DynamicConfigItemDatatype.Bool, value: 'false'}]);
+
+    it.each([
+        {name: 'superuser, extension enabled',             role: undefined,                available: [akismet, perspective], enabled: [perspective],          want: true},
+        {name: 'owner, extension enabled',                 role: DomainUserRole.Owner,     available: [akismet, perspective], enabled: [akismet, perspective], want: true},
+        {name: 'owner, only another extension enabled',    role: DomainUserRole.Owner,     available: [akismet, perspective], enabled: [akismet],              want: false},
+        {name: 'owner, extension unavailable on instance', role: DomainUserRole.Owner,     available: [akismet],              enabled: [perspective],          want: false},
+        {name: 'moderator, extension enabled',             role: DomainUserRole.Moderator, available: [akismet, perspective], enabled: [perspective],          want: false},
+    ])('is shown only when relevant: $name', async ({role, available, enabled, want}) => {
+        const du = role && {domainId: 'd1', role} as DomainUser;
+        await TestBed.configureTestingModule({
+            imports: [DomainPropertiesComponent],
+            providers: [
+                provideRouter([]),
+                provideLanguage(),
+                provideMockConfigService(),
+                mockProvider(DomainSelectorService, {
+                    domainLoading: signal(false),
+                    domainMeta:    signal(new DomainMeta(domain, du, config, [], enabled, {}, !role)),
+                    domain:        signal(domain),
+                }),
+                provideMockPluginService(),
+            ],
+        })
+            // Installation instructions, which an owner sees, aren't of interest here
+            .overrideComponent(DomainPropertiesComponent, {remove: {imports: [DomainInstallComponent]}, add: {schemas: [CUSTOM_ELEMENTS_SCHEMA]}})
+            .compileComponents();
+
+        // Make the extensions known to the instance
+        const cfgSvc = TestBed.inject(ConfigService) as {rsExtensions: unknown};
+        cfgSvc.rsExtensions = {hasValue: () => true, value: () => available, destroy: () => undefined};
+
+        const f = TestBed.createComponent(DomainPropertiesComponent);
+        f.detectChanges();
+        expect(!!(f.nativeElement as HTMLElement).querySelector('#perspective-shutdown')).toBe(want);
     });
 });

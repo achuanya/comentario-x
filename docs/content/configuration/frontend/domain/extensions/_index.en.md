@@ -44,6 +44,10 @@ Also, an extension relying on an external service typically needs an API key reg
 A spam checking extension won't be used if neither global nor local API key is provided. A CAPTCHA extension can't be enabled without a key: the domain can't be saved until both `siteKey` and `secret` are provided.
 {{< /warning >}}
 
+{{< warning >}}
+The service behind the [Perspective](perspective) extension shuts down on December 31, 2026. After that date it won't check comments anymore.
+{{< /warning >}}
+
 All other parameters are extension-specific, read the corresponding extensions documentation for details.
 
 ## Available extensions

@@ -29,6 +29,13 @@
                            (change)="enabledChanged(e, $any($event.target).checked)">
                     <label class="form-check-label" [for]="htmlId + '-enabled'">{{ e.name }}</label>
                 </div>
+                <!-- Shutdown warning, also when disabled, to keep it from being enabled -->
+                @if (e.id === 'perspective') {
+                    <div [id]="htmlId + '-shutdown'" class="form-text text-warning-emphasis ps-4 mb-2">
+                        <fa-icon [icon]="faExclamationTriangle" class="me-1"/>
+                        <ng-container i18n>Perspective shuts down on December 31, 2026. After that date, this extension won't check comments anymore.</ng-container>
+                    </div>
+                }
                 <!-- Extension config, only when enabled and there's anything to configure -->
                 @if (!exTree.config().hidden() && e.params?.length) {
                     <div class="mb-3 ps-4">

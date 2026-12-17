@@ -19,6 +19,13 @@
 <!-- Page notices -->
 <app-notice-outlet placement="page"/>
 
+<!-- Perspective shutdown warning, for those who can do something about it -->
+@if (perspectiveShutdown()) {
+    <app-notice severity="warning" heading="Perspective is shutting down" i18n-heading id="perspective-shutdown"
+                docLink="configuration/frontend/domain/extensions/perspective/" class="mb-3"
+                i18n>This domain uses the Perspective extension, whose service shuts down on December 31, 2026. After that date, comments will be published without this check. Please review the domain's moderation settings, then disable the extension.</app-notice>
+}
+
 <!-- Installation, only for an owner user -->
 @if (meta.domainUser?.role === 'owner') {
     <section>
