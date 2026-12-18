@@ -11,16 +11,16 @@ require (
 	github.com/disintegration/imaging v1.6.2
 	github.com/doug-martin/goqu/v9 v9.27.1
 	github.com/go-openapi/errors v0.22.9
-	github.com/go-openapi/loads v0.26.0
-	github.com/go-openapi/runtime v0.34.0
-	github.com/go-openapi/spec v1.0.3
-	github.com/go-openapi/strfmt v0.28.0
-	github.com/go-openapi/swag/cmdutils v0.30.0
-	github.com/go-openapi/swag/conv v0.30.0
-	github.com/go-openapi/swag/jsonutils v0.30.0
-	github.com/go-openapi/swag/netutils v0.30.0
-	github.com/go-openapi/swag/typeutils v0.30.0
-	github.com/go-openapi/validate v1.0.5
+	github.com/go-openapi/loads v0.26.1
+	github.com/go-openapi/runtime v0.34.1
+	github.com/go-openapi/spec v1.0.4
+	github.com/go-openapi/strfmt v0.28.1
+	github.com/go-openapi/swag/cmdutils v0.30.1
+	github.com/go-openapi/swag/conv v0.30.1
+	github.com/go-openapi/swag/jsonutils v0.30.1
+	github.com/go-openapi/swag/netutils v0.30.1
+	github.com/go-openapi/swag/typeutils v0.30.1
+	github.com/go-openapi/validate v1.0.6
 	github.com/google/uuid v1.6.0
 	github.com/gorilla/feeds v1.2.0
 	github.com/gorilla/handlers v1.5.2
@@ -35,9 +35,9 @@ require (
 	github.com/microcosm-cc/bluemonday v1.0.27
 	github.com/nicksnyder/go-i18n/v2 v2.7.0
 	github.com/op/go-logging v0.0.0-20160315200505-970db520ece7
-	github.com/phuslu/iploc v1.0.20261201
+	github.com/phuslu/iploc v1.0.20261215
 	github.com/yuin/goldmark/v2 v2.2.0
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/net v0.65.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/text v0.45.0
@@ -52,18 +52,18 @@ require (
 	github.com/decred/dcrd/dcrec/secp256k1/v4 v4.4.1 // indirect
 	github.com/docker/go-units v0.5.0 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
-	github.com/go-openapi/analysis v1.0.3 // indirect
+	github.com/go-openapi/analysis v1.0.4 // indirect
 	github.com/go-openapi/core/json v0.0.5 // indirect
-	github.com/go-openapi/go-yaml v0.0.5 // indirect
+	github.com/go-openapi/go-yaml v0.0.6 // indirect
 	github.com/go-openapi/jsonpointer v1.0.4 // indirect
 	github.com/go-openapi/jsonreference v1.0.4 // indirect
-	github.com/go-openapi/runtime/server-middleware v0.34.0 // indirect
-	github.com/go-openapi/swag/fileutils v0.30.0 // indirect
-	github.com/go-openapi/swag/loading v0.30.0 // indirect
-	github.com/go-openapi/swag/mangling v0.30.0 // indirect
-	github.com/go-openapi/swag/pools v0.30.0 // indirect
-	github.com/go-openapi/swag/stringutils v0.30.0 // indirect
-	github.com/go-openapi/swag/yamlutils v0.30.0 // indirect
+	github.com/go-openapi/runtime/server-middleware v0.34.1 // indirect
+	github.com/go-openapi/swag/fileutils v0.30.1 // indirect
+	github.com/go-openapi/swag/loading v0.30.1 // indirect
+	github.com/go-openapi/swag/mangling v0.30.1 // indirect
+	github.com/go-openapi/swag/pools v0.30.1 // indirect
+	github.com/go-openapi/swag/stringutils v0.30.1 // indirect
+	github.com/go-openapi/swag/yamlutils v0.30.1 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/goccy/go-json v0.12.0 // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
