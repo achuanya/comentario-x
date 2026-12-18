@@ -1,5 +1,48 @@
 # Comentario changelog
 
+## v3.21.0 Ormeau
+
+This release clips long comments in the embedded widget behind a "Read more" button, allows per-domain Terms of Service and Privacy Policy URLs, and changes PostgreSQL version support (19 in 10-13 out). Serving static files has been optimised, and fetching page titles is guarded against private addresses.
+
+### ❗ BREAKING
+
+* **PostgreSQL 10 to 13 are no longer supported**. From now on, Comentario will support the versions maintained upstream, plus the most recently retired one for about six months. At this moment it's 14 through 19.
+* **Page titles are no longer fetched** from websites resolving to private, loopback, link-local, multicast, or CGNAT addresses. If Comentario serves an intranet website, enable the new `--private-pages` CLI option.
+* Heads up (breaking soon): **Perspective API will shutdown** on December 31, 2026; next Comentario release will remove support for Perspective.
+
+### Changes
+
+* Embed: clip comments higher than `max-comment-height` (300px by default) behind a "Read more" button (#196) - 00e4090b
+* Embed: add public `logout()` method to the comments tag (#200) - afa7547e
+* Embed: move font faces to own stylesheet, loaded only unless `no-fonts` is set; fix hang on a stylesheet dropped before loading (#237) - 8223b5be
+* Allow per-domain *Terms of Service* and *Privacy Policy* URLs; add `url` dynamic config datatype (#241) - 165c5dd1
+* Serve static files with placeholders rendered once, cached and compressed - 874569a5
+* Warn about the Perspective API shutdown on December 31, 2026 - 9d4f3d89
+* Add support for PostgreSQL 19; docs: add *Database* page with PostgreSQL support policy - 78e3b935, a3016a88
+* Backend: restrict `CommentGet` to comments the user may see (#240) - 22a78876
+* Backend: apply moderation rules to the new text when a comment is edited - aa954a04
+* Backend: fix page title fetching: keep title on failure, guard requests, don't overwrite page data; add `--private-pages` CLI option - 147256af
+* Backend: record mails sent on the system's own in the audit log (`mail.send`) - ab1fde31
+* Backend: migrate Commento++ named anonymous commenters as Anonymous with author name; fix vote attribution in Commento migration (#238) - 95bce40b
+* Backend: migrate to goldmark v2 and html-to-markdown v2; move to `github.com/LumenResearch/uasurfer` - e0543db2, 3f83e02b
+* Admin UI: fix overflow of long values in list groups and comment text; scroll wide comment tables - 06c25af4, 3ed30544
+* Plugins: mails carry a domain and a correlation ID - ab1fde31
+* Helm: chart v2.2.0; add `privatePages` to the values schema - 147256af
+* Docs: add a Copy button to code blocks, collapsible spoilers, scrolling striped tables; state the glibc 2.34+ requirement of the dynamically-linked builds - 01588acd, 709b6128, c31d715c, 7f323b7a, 75d7127e, 943a0fd4
+* I18n: add Serbian (Latin) translation by Ljuba Ranković (!78) - e63dc1fa
+* I18n: add AI agent instructions for translating messages - fd639f9b
+* E2e: present as desktop Chrome, as `uasurfer` counts HeadlessChrome as a bot - 1cc5467f
+* CI: let Renovate update dependencies - 7968b0d6, 4f98307d, 57f6c5f3, 18358b5a, 059de5a6, 544341e7, ea7e0593
+* Node.js 26, ci-tools v69, Hugo 0.172.3, update dependencies - 325126f6, 3907f04f, 8a320080, 23f39588, c6d58b43, 27982982, 589ab0fe
+
+### Stats
+
+* 98 commits since v3.20.1, including the release commit:
+    * 37 code changes
+    * 30 dependency updates (Renovate)
+    * 30 merges
+    * 1 release commit
+
 ## v3.20.1 Nessagh
 
 This is a maintenance release: it allows for finetuning of instance title, Twitter is rebranded as X (Twitter), and the documentation got a round of fixes.
