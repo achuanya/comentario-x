@@ -9,10 +9,13 @@
     "goGetDirs": ["./internal/util"],
     "packageRules": [
         {
-            "description": "The CI tools image: each vN tag a minor update, as its majors were approved in the CI tools' own repo",
-            "matchDepNames": ["registry.gitlab.com/comentario/comentario-ci-tools/builder"],
-            "commitMessageTopic": "CI tools image",
-            "branchTopic": "ci-tools-image"
+            "description": "The CI tools images (builder in .gitlab-ci.yml, test site in docker-compose.yml) move together in one merge request: each vN tag a minor update, as its majors were approved in the CI tools' own repo",
+            "matchDepNames": [
+                "registry.gitlab.com/comentario/comentario-ci-tools/builder",
+                "registry.gitlab.com/comentario/comentario-ci-tools/test-site"
+            ],
+            "versioning": "regex:^v(?<minor>\\d+)$",
+            "groupName": "CI tools image"
         },
         {
             "description": "The Go version moves by hand, with the CI tools image",
