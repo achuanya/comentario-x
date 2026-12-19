@@ -1,0 +1,11 @@
+{{- /*
+    Renders the data retention table: the rows in data/retention.yaml, extended with those in data/ext/retention.yaml,
+    if any, ordered by weight. Outputs Markdown, so it's to be called with % delimiters ({{% retention-table %}}), and
+    the table is rendered like any other (layouts/_default/_markup/render-table.html)
+*/ -}}
+{{- $rows := hugo.Data.retention | default slice }}
+{{- with index hugo.Data "ext" "retention" }}{{ $rows = $rows | append . }}{{ end }}
+| Data subject to removal | Retention period |
+|-------------------------|------------------|
+{{ range sort $rows "weight" }}| {{ .data }} | {{ .period }} |
+{{ end -}}

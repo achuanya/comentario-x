@@ -46,7 +46,9 @@ markup:
 sectionPagesMenu: sidebar
 
 # Extension slot: fragments under content/_ext/<page path>/ are spliced into that page (see layouts/partials/ext/) and
-# never rendered, listed or searched by themselves
+# never rendered, listed or searched by themselves. Data files under data/ext/ extend lists the host keeps in data:
+# seeAlso.yaml a page's seeAlso (layouts/partials/see-also.html), retention.yaml the data retention table
+# (layouts/shortcodes/retention-table.html)
 cascade:
   - target:
       path: '{/_ext,/_ext/**}'

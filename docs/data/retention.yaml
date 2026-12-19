@@ -1,0 +1,6 @@
+# Rows of the data retention table (layouts/shortcodes/retention-table.html), ordered by weight. An extension adds rows
+# of its own in data/ext/retention.yaml, weighted to fall in among these
+- {data: Comments,          period: Until deleted, weight: 10}
+- {data: User sessions,     period: 28 days,       weight: 20}
+- {data: Page views,        period: 45 days,       weight: 30}
+- {data: Audit log entries, period: 365 days,      weight: 40}

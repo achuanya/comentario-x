@@ -57,6 +57,12 @@ describe('extension slot', () => {
         assert.equal(seeAlso.split('href="/en/kb/permissions/superuser/"').length, 2);
     });
 
+    it('extends the retention table from the data file, in weight order', () => {
+        const table = read('en/legal/privacy/index.html').split('id="addendum-i-data-cleanup-policy"')[1].split('</table>')[0];
+        assert.ok(table.includes('class="table table-striped"'));
+        assertOrder(table, '<td>Comments</td>', '<td>Acme widgets</td>', '<td>ACME-RETENTION-PERIOD</td>', '<td>User sessions</td>');
+    });
+
     it('indexes fragments with their page for search', () => {
         const index = JSON.parse(read('en/index.json'));
         const page = index.find(p => p.link.endsWith('/en/kb/audit-log/'));
