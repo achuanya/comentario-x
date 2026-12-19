@@ -272,6 +272,19 @@ type domainStore struct {
 	tx *persistence.DatabaseTx // Reference to the database transaction the store operates within
 }
 
+func (ds *domainStore) Delete(id *uuid.UUID) error {
+	// Find the domain, which may already be gone
+	d, err := Services.DomainService(ds.tx).FindByID(id)
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+
+	// Delete it with no actor: it's the plugin acting, not a user
+	return Services.DomainService(ds.tx).DeleteByID(d)
+}
+
 func (ds *domainStore) FindAllByOwnerID(id *uuid.UUID) ([]*intf.Domain, error) {
 	// Collect domains the user owns
 	if domains, _, err := Services.DomainService(ds.tx).ListOwnedBy(id); err != nil {

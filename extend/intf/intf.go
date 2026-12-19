@@ -111,8 +111,12 @@ type UserStore interface {
 	FindUserByID(id *uuid.UUID) (*User, error)
 }
 
-// DomainStore allows to retrieve Comentario domains
+// DomainStore allows to retrieve and delete Comentario domains
 type DomainStore interface {
+	// Delete deletes the domain with the given ID, along with everything that belongs to it (its pages, comments etc).
+	// Domain deletion events are fired, with no actor, and a handler refusing it fails the call. Nothing is recorded in
+	// the audit log on the caller's behalf. Deleting a domain that doesn't exist is no error
+	Delete(id *uuid.UUID) error
 	// FindAllByOwnerID finds and returns all domains owned by a user with the given ID
 	FindAllByOwnerID(id *uuid.UUID) ([]*Domain, error)
 	// FindDomainByHost finds and returns a domain by the given host. If no domain found, returns (nil, nil)
