@@ -379,7 +379,7 @@ func (svc *pageService) RegisterView(pageID *uuid.UUID, req *http.Request) error
 	}
 
 	// Register visit details in the background
-	go svc.insertPageView(pageID, req)
+	Services.Go(func() { svc.insertPageView(pageID, req) })
 	return nil
 }
 
@@ -482,10 +482,14 @@ func stmtUpdatePageTitle(db persistence.DBX, page *data.DomainPage, newTitle str
 
 //----------------------------------------------------------------------------------------------------------------------
 
-// newPageTitleFetcher creates a new PageTitleFetcher instance
-func newPageTitleFetcher() PageTitleFetcher {
+// newPageTitleFetcher creates a new PageTitleFetcher instance. wg is the wait group to count the requests in, from
+// their enqueuing until they're processed or dropped; process is the function processing a single request
+func newPageTitleFetcher(wg *sync.WaitGroup, process func(domain *data.Domain, page *data.DomainPage)) *pageTitleFetcher {
 	p := &pageTitleFetcher{
-		incoming: make(chan bool),
+		// Buffered, so that a ping sent while the fetcher is busy (not waiting) isn't lost
+		incoming: make(chan bool, 1),
+		wg:       wg,
+		process:  process,
 	}
 	go p.run()
 	return p
@@ -496,6 +500,8 @@ type pageTitleFetcher struct {
 	mu       sync.Mutex
 	queue    list.List
 	incoming chan bool
+	wg       *sync.WaitGroup                                  // Wait group counting the requests not yet processed
+	process  func(domain *data.Domain, page *data.DomainPage) // Function processing a single request
 }
 
 // pageTitleRequest represents page metadata for fetching its title
@@ -511,11 +517,23 @@ func (p *pageTitleFetcher) Enqueue(domain *data.Domain, page *data.DomainPage) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.queue.PushBack(&pageTitleRequest{domain, page})
+	p.wg.Add(1)
 
 	// Ping the fetcher, non-blocking
 	select {
 	case p.incoming <- true:
 	default:
+	}
+}
+
+// clear drops all requests queued and not being processed yet
+func (p *pageTitleFetcher) clear() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if n := p.queue.Len(); n > 0 {
+		logger.Debugf("pageTitleFetcher: dropping %d queued request(s)", n)
+		p.queue.Init()
+		p.wg.Add(-n)
 	}
 }
 
@@ -541,8 +559,8 @@ func (p *pageTitleFetcher) run() {
 
 		// If there's anything to process, execute an page title update
 		if req != nil {
-			// We intentionally run this in a non-transactional context, since it's a background operation
-			_, _ = Services.PageService(nil).FetchUpdatePageTitle(req.Domain, req.DomainPage)
+			p.process(req.Domain, req.DomainPage)
+			p.wg.Done()
 		} else {
 			// The queue was empty, pause until we get an incoming request
 			<-p.incoming

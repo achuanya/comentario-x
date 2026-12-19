@@ -3,10 +3,14 @@ package svc
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/doug-martin/goqu/v9"
 	"github.com/google/uuid"
@@ -140,6 +144,158 @@ func Test_stmtUpdatePageTitle(t *testing.T) {
 			}
 			if got.Path != tt.path || got.Title != tt.wantTitle || !got.IsReadonly || got.Comments != 5 || got.Views != 42 {
 				t.Errorf("got page %+v, want title %q and the rest unchanged", got, tt.wantTitle)
+			}
+		})
+	}
+}
+
+// titleFetchRecorder is a pageTitleFetcher request processor recording the paths of the pages it's been given. If gate
+// is set, it's held on every request until gate yields, after signalling started
+type titleFetchRecorder struct {
+	mu      sync.Mutex
+	paths   []string
+	started chan string
+	gate    chan struct{}
+}
+
+func (r *titleFetchRecorder) process(_ *data.Domain, page *data.DomainPage) {
+	if r.gate != nil {
+		r.started <- page.Path
+		<-r.gate
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.paths = append(r.paths, page.Path)
+}
+
+func (r *titleFetchRecorder) processed() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.paths)
+}
+
+// newGatedTitleFetchRecorder returns a recorder holding every request until it's let through
+func newGatedTitleFetchRecorder() *titleFetchRecorder {
+	return &titleFetchRecorder{started: make(chan string, 1), gate: make(chan struct{})}
+}
+
+// enqueueTitleFetches enqueues requests for pages with the given paths
+func enqueueTitleFetches(p *pageTitleFetcher, paths ...string) {
+	domain := &data.Domain{Host: "example.com"}
+	for _, path := range paths {
+		p.Enqueue(domain, &data.DomainPage{Path: path})
+	}
+}
+
+// waitDone waits for the wait group, failing the test if that takes too long
+func waitDone(t *testing.T, wg *sync.WaitGroup) {
+	t.Helper()
+	select {
+	case <-waitChan(wg):
+	case <-time.After(5 * time.Second):
+		t.Fatal("timed out waiting for the requests to be processed")
+	}
+}
+
+// waitChan returns a channel closed once the wait group is done
+func waitChan(wg *sync.WaitGroup) <-chan struct{} {
+	done := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
+	return done
+}
+
+func TestPageTitleFetcher_processesInOrder(t *testing.T) {
+	var wg sync.WaitGroup
+	rec := &titleFetchRecorder{}
+	p := newPageTitleFetcher(&wg, rec.process)
+
+	want := []string{"/a", "/b", "/c", "/d", "/e"}
+	enqueueTitleFetches(p, want...)
+	waitDone(t, &wg)
+	if got := rec.processed(); !slices.Equal(got, want) {
+		t.Errorf("processed %v, want %v", got, want)
+	}
+}
+
+func TestPageTitleFetcher_wakesUpWhenIdle(t *testing.T) {
+	var wg sync.WaitGroup
+	rec := &titleFetchRecorder{}
+	p := newPageTitleFetcher(&wg, rec.process)
+
+	// Enqueue the requests one by one, each after the previous one is done, so that each arrives at an idle fetcher,
+	// at whichever point of going idle it is: none of the wake-up pings may get lost
+	const n = 1000
+	for i := range n {
+		enqueueTitleFetches(p, fmt.Sprintf("/%d", i))
+		waitDone(t, &wg)
+	}
+	if got := len(rec.processed()); got != n {
+		t.Errorf("processed %d requests, want %d", got, n)
+	}
+}
+
+func TestPageTitleFetcher_countsUntilProcessed(t *testing.T) {
+	var wg sync.WaitGroup
+	rec := newGatedTitleFetchRecorder()
+	p := newPageTitleFetcher(&wg, rec.process)
+
+	enqueueTitleFetches(p, "/a")
+	<-rec.started
+	done := waitChan(&wg)
+	select {
+	case <-done:
+		t.Fatal("wait group done while the request is still being processed")
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	close(rec.gate)
+	waitDone(t, &wg)
+	if got := rec.processed(); !slices.Equal(got, []string{"/a"}) {
+		t.Errorf("processed %v, want [/a]", got)
+	}
+}
+
+func TestPageTitleFetcher_clear(t *testing.T) {
+	tests := []struct {
+		name   string
+		busy   bool     // Whether a request is being processed during clear()
+		queued []string // Paths of the requests queued at clear()
+		want   []string // Paths of the requests processed in the end, before the one enqueued after clear()
+	}{
+		{"idle, nothing queued", false, nil, nil},
+		{"busy, nothing queued", true, nil, []string{"/busy"}},
+		{"busy, one queued", true, []string{"/q1"}, []string{"/busy"}},
+		{"busy, several queued", true, []string{"/q1", "/q2", "/q3"}, []string{"/busy"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var wg sync.WaitGroup
+			rec := newGatedTitleFetchRecorder()
+			p := newPageTitleFetcher(&wg, rec.process)
+
+			// Occupy the fetcher, if needed, and queue up the requests behind it
+			if tt.busy {
+				enqueueTitleFetches(p, "/busy")
+				<-rec.started
+			}
+			enqueueTitleFetches(p, tt.queued...)
+
+			// Drop the queued requests, then let the one in progress finish: that must be all there's to wait for
+			p.clear()
+			close(rec.gate)
+			waitDone(t, &wg)
+			if got := rec.processed(); !slices.Equal(got, tt.want) {
+				t.Errorf("processed %v, want %v", got, tt.want)
+			}
+
+			// The fetcher must remain functional. The gate is open now, and started has room for the request's signal
+			enqueueTitleFetches(p, "/after")
+			waitDone(t, &wg)
+			if got := rec.processed(); !slices.Equal(got, append(tt.want, "/after")) {
+				t.Errorf("processed %v, want %v", got, append(tt.want, "/after"))
 			}
 		})
 	}

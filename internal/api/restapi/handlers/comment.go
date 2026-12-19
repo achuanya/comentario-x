@@ -184,10 +184,10 @@ func commentCountsUpdate(domain *data.Domain, page *data.DomainPage, countedBefo
 
 	// The comment has either entered or left the counted set
 	inc := util.If(countedAfter, 1, -1)
-	go func() {
+	svc.Services.Go(func() {
 		_ = svc.Services.PageService(nil).IncrementCounts(&page.ID, inc, 0)
 		_ = svc.Services.DomainService(nil).IncrementCounts(&domain.ID, inc, 0)
-	}()
+	})
 }
 
 // commentDelete verifies the user is allowed to delete a comment (specified by its ID) and deletes it
@@ -297,7 +297,7 @@ func commentModerate(commentID *uuid.UUID, curUser *data.User, r *http.Request, 
 	commentCountsUpdate(domain, page, wasCounted, comment.IsCounted())
 
 	// Notify the comment author about the status change, in the background
-	go func() { _ = sendCommentStatusNotifications(domain, page, comment) }()
+	svc.Services.Go(func() { _ = sendCommentStatusNotifications(domain, page, comment) })
 
 	// Notify websocket subscribers
 	commentWebSocketNotify(page, comment, "update")

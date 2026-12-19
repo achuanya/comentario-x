@@ -11,6 +11,7 @@ import (
 	xintf "gitlab.com/comentario/comentario/extend/intf"
 	"gitlab.com/comentario/comentario/internal/api/exmodels"
 	"gitlab.com/comentario/comentario/internal/config"
+	"gitlab.com/comentario/comentario/internal/data"
 	"gitlab.com/comentario/comentario/internal/intf"
 	"gitlab.com/comentario/comentario/internal/persistence"
 )
@@ -39,6 +40,9 @@ type ServiceManager interface {
 	DBVersion() string
 	// E2eRecreateDBSchema recreates the DB schema and fills it with the provided seed data (only used for e2e testing)
 	E2eRecreateDBSchema(seedSQL string) error
+	// Go runs the given function in the background, as a task using the database. E2eRecreateDBSchema waits for such
+	// tasks to finish before recreating the schema
+	Go(f func())
 	// Initialise performs necessary initialisation of the services
 	Initialise()
 	// Run starts background services
@@ -149,8 +153,9 @@ type serviceManager struct {
 	captchaSvc    *captchaService                    // CAPTCHA service singleton
 	webAvatarProc AvatarProcessor[*WebAvatarRequest] // Instance of a web avatar processor
 	gravatarProc  AvatarProcessor[*GravatarRequest]  // Instance of a Gravatar processor
-	ptf           PageTitleFetcher                   // Instance of a PageTitleFetcher (lazy-inited)
+	ptf           *pageTitleFetcher                  // Instance of a PageTitleFetcher (lazy-inited)
 	ptfMu         sync.Mutex                         // Mutex for ptf
+	bgWG          sync.WaitGroup                     // Wait group for the background DB tasks and page title requests
 	cleanSvc      CleanupService                     // Cleanup service singleton
 	domCfgCache   *domainConfigCache                 // Domain config cache singleton
 	domExtReg     *domainExtensionRegistry           // Domain extension registry singleton
@@ -282,6 +287,17 @@ func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) (retErr error) {
 		}
 	}()
 
+	// Wait for the background database tasks to finish, such as those started by the request preceding the reset: one
+	// still running would otherwise write to the database while it's being swapped. On SQLite that breaks the
+	// recreation itself, as the database file is deleted and created anew. Queued page title requests are dropped
+	// rather than waited for, as the pages they're for are about to vanish; the one being processed is waited for
+	m.ptfMu.Lock()
+	if m.ptf != nil {
+		m.ptf.clear()
+	}
+	m.ptfMu.Unlock()
+	m.bgWG.Wait()
+
 	// Drop and recreate the current schema
 	if err := m.db.RecreateSchema(); err != nil {
 		return err
@@ -294,6 +310,10 @@ func (m *serviceManager) E2eRecreateDBSchema(seedSQL string) (retErr error) {
 
 	// Run post-init tasks
 	return m.postDBInit()
+}
+
+func (m *serviceManager) Go(f func()) {
+	m.bgWG.Go(f)
 }
 
 func (m *serviceManager) I18nService() I18nService {
@@ -376,7 +396,10 @@ func (m *serviceManager) PageTitleFetcher() PageTitleFetcher {
 	m.ptfMu.Lock()
 	defer m.ptfMu.Unlock()
 	if m.ptf == nil {
-		m.ptf = newPageTitleFetcher()
+		m.ptf = newPageTitleFetcher(&m.bgWG, func(domain *data.Domain, page *data.DomainPage) {
+			// We intentionally run this in a non-transactional context, since it's a background operation
+			_, _ = m.PageService(nil).FetchUpdatePageTitle(domain, page)
+		})
 	}
 	return m.ptf
 }

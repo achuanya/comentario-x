@@ -291,7 +291,7 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		return newError(err)
 	}
 	if !config.ServerConfig.Stats.DisablePageViews {
-		go func() { _ = svc.Services.DomainService(nil).IncrementCounts(&domain.ID, 0, 1) }()
+		svc.Services.Go(func() { _ = svc.Services.DomainService(nil).IncrementCounts(&domain.ID, 0, 1) })
 	}
 
 	// Succeeded
@@ -437,7 +437,7 @@ func EmbedCommentNew(params api_embed.EmbedCommentNewParams) middleware.Responde
 	commentCountsUpdate(domain, page, false, comment.IsCounted())
 
 	// Notify users via email about this new comment
-	go sendNewCommentNotifications(domain, page, comment, user)
+	svc.Services.Go(func() { sendNewCommentNotifications(domain, page, comment, user) })
 
 	// Notify websocket subscribers
 	commentWebSocketNotify(page, comment, "new")
