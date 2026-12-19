@@ -53,10 +53,13 @@ type PageService interface {
 	ListByDomainUser(userID, domainID *uuid.UUID, superuser bool, filter, sortBy string, dir data.SortDirection, pageIndex int) ([]*data.DomainPage, error)
 	// Update updates the page by its ID
 	Update(page *data.DomainPage) error
-	// UpsertByDomainPath queries a page, inserting a new page database record if necessary, optionally registering a
-	// new pageview (if req is not nil), returning whether the page was added. title is an optional page title, if not
-	// provided, it will be fetched from the URL in the background
-	UpsertByDomainPath(domain *data.Domain, path, title string, req *http.Request) (*data.DomainPage, bool, error)
+	// RegisterView registers a view of the page with the given ID, made with the given request: it increments the
+	// page's view count, and records the visit details in the background. Does nothing when page view gathering is
+	// disabled
+	RegisterView(pageID *uuid.UUID, req *http.Request) error
+	// UpsertByDomainPath queries a page, inserting a new page database record if necessary, returning whether the page
+	// was added. title is an optional page title, if not provided, it will be fetched from the URL in the background
+	UpsertByDomainPath(domain *data.Domain, path, title string) (*data.DomainPage, bool, error)
 	// UpdateUserSettings updates user's settings for a particular page in the database
 	UpdateUserSettings(pageID, userID *uuid.UUID, notifyNewComments bool) error
 }
@@ -362,25 +365,40 @@ func (svc *pageService) Update(page *data.DomainPage) error {
 	return nil
 }
 
-func (svc *pageService) UpsertByDomainPath(domain *data.Domain, path, title string, req *http.Request) (*data.DomainPage, bool, error) {
-	logger.Debugf("pageService.UpsertByDomainPath(%s, %q, %q, ...)", domain, path, title)
+func (svc *pageService) RegisterView(pageID *uuid.UUID, req *http.Request) error {
+	logger.Debugf("pageService.RegisterView(%s, ...)", pageID)
 
-	// Only register the view if there's a request and page view gathering is enabled
-	countView := req != nil && !config.ServerConfig.Stats.DisablePageViews
+	// Only register the view if page view gathering is enabled
+	if config.ServerConfig.Stats.DisablePageViews {
+		return nil
+	}
 
-	// Try to insert a page, querying the resulting page
+	// Increment the page's view count
+	if err := svc.IncrementCounts(pageID, 0, 1); err != nil {
+		return err
+	}
+
+	// Register visit details in the background
+	go svc.insertPageView(pageID, req)
+	return nil
+}
+
+func (svc *pageService) UpsertByDomainPath(domain *data.Domain, path, title string) (*data.DomainPage, bool, error) {
+	logger.Debugf("pageService.UpsertByDomainPath(%s, %q, %q)", domain, path, title)
+
+	// Try to insert a page, querying the resulting page. An existing one is left as it is, the no-op update being what
+	// makes the query return it
 	pOrig := &data.DomainPage{
 		ID:          uuid.New(),
 		DomainID:    domain.ID,
 		Path:        path,
 		CreatedTime: time.Now().UTC(),
-		CountViews:  util.If(countView, int64(1), 0),
 	}
 	pOrig.WithTitle(title) // Takes care of title truncation
 	var pResult data.DomainPage
 	b, err := svc.dbx().Insert(goqu.T("cm_domain_pages").As("p")).
 		Rows(pOrig).
-		OnConflict(goqu.DoUpdate("domain_id, path", goqu.C("count_views").Set(goqu.L("p.count_views + ?", pOrig.CountViews)))).
+		OnConflict(goqu.DoUpdate("domain_id, path", goqu.C("count_views").Set(goqu.I("p.count_views")))).
 		Returning(&pResult).
 		Executor().
 		ScanStruct(&pResult)
@@ -399,11 +417,6 @@ func (svc *pageService) UpsertByDomainPath(domain *data.Domain, path, title stri
 		if title == "" {
 			Services.PageTitleFetcher().Enqueue(domain, &pResult)
 		}
-	}
-
-	// Also register visit details in the background, if required
-	if countView {
-		go svc.insertPageView(&pResult.ID, req)
 	}
 
 	// Succeeded

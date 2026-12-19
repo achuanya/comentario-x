@@ -158,8 +158,9 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		return errm
 	}
 
-	// Fetch the page, registering a new pageview
-	page, pageAdded, err := svc.Services.PageService(nil).UpsertByDomainPath(domain, data.PathToString(params.Body.Path), "", params.HTTPRequest)
+	// Fetch the page. The view is registered only once the comments have been served, below: a request a plugin refuses
+	// serves nothing, and isn't a view
+	page, pageAdded, err := svc.Services.PageService(nil).UpsertByDomainPath(domain, data.PathToString(params.Body.Path), "")
 	if err != nil {
 		return newError(err)
 	}
@@ -284,8 +285,11 @@ func EmbedCommentList(params api_embed.EmbedCommentListParams) middleware.Respon
 		return newError(err)
 	}
 
-	// Register a view in domain statistics in the background, ignoring any error (pageviews are already incremented in
-	// the upsert above). Skipped when page view gathering is disabled
+	// Register the view in page statistics, and in domain statistics in the background, ignoring any error there.
+	// Skipped when page view gathering is disabled
+	if err := svc.Services.PageService(nil).RegisterView(&page.ID, params.HTTPRequest); err != nil {
+		return newError(err)
+	}
 	if !config.ServerConfig.Stats.DisablePageViews {
 		go func() { _ = svc.Services.DomainService(nil).IncrementCounts(&domain.ID, 0, 1) }()
 	}

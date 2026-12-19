@@ -303,7 +303,7 @@ func comentarioImportV1(curUser *data.User, domain *data.Domain, buf []byte) *Im
 			pageID = id
 
 			// Page doesn't exist. Find or insert a page with this path
-		} else if page, added, err := Services.PageService(nil).UpsertByDomainPath(domain, pagePath, "", nil); err != nil {
+		} else if page, added, err := Services.PageService(nil).UpsertByDomainPath(domain, pagePath, ""); err != nil {
 			return result.WithError(err)
 
 		} else {
@@ -432,7 +432,7 @@ func comentarioImportV3(curUser *data.User, domain *data.Domain, buf []byte) *Im
 		result.PagesTotal++
 
 		// Find the page for the comment based on path
-		p, added, err := Services.PageService(nil).UpsertByDomainPath(domain, string(page.Path), page.Title, nil)
+		p, added, err := Services.PageService(nil).UpsertByDomainPath(domain, string(page.Path), page.Title)
 		if err != nil {
 			return result.WithError(err)
 

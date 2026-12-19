@@ -380,7 +380,8 @@ type DomainAfterAttrsUpdateEvent struct {
 //----------------------------------------------------------------------------------------------------------------------
 
 // DomainBeforeEmbedCommentListEvent is fired before serving an embedded comment list. A plugin can refuse to serve the
-// list by returning an error, or let it be served while telling the visitor something by calling AddNotification()
+// list by returning an error, or let it be served while telling the visitor something by calling AddNotification().
+// A refused request isn't counted as a page view: a view is registered only once the list has been served
 type DomainBeforeEmbedCommentListEvent struct {
 	DomainPageEvent
 	NotificationEvent
