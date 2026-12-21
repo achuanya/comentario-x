@@ -486,6 +486,7 @@ definitions:
     required:
       - host
       - isHttps
+      - name
     properties:
       id:
         type: string
@@ -495,7 +496,10 @@ definitions:
       name:
         type: string
         maxLength: 255
-        description: Domain display name
+        description: >
+          Name of the website, shown to its users. Mandatory when creating or updating a domain, but can be empty in a
+          response, for a domain that was created without a name
+        x-isnullable: false
       host:
         $ref: "#/definitions/host"
         description: Domain host

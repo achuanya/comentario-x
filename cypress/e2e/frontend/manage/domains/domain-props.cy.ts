@@ -68,7 +68,7 @@ context('Domain Properties page', () => {
         cy.get('@domainProps').find('#domainDetailTable').dlTexts().should('matrixMatch', [
             ['ID',                                                      DOMAINS.localhost.id],
             ['Host',                                                    DOMAINS.localhost.host],
-            ['Name',                                                    DOMAINS.localhost.name],
+            ['Website name',                                            DOMAINS.localhost.name],
             ['Read-only',                                               'No'],
             ['Default comment sort',                                    'Oldest first'],
             ['Authentication'],
@@ -155,6 +155,7 @@ context('Domain Properties page', () => {
         cy.get('#domainDetailTable').dlTexts().should('matrixMatch', [
             ['ID',                                                      DOMAINS.spirit.id],
             ['Host',                                                    DOMAINS.spirit.host],
+            ['Website name',                                            DOMAINS.spirit.host], // No name, so the host is shown
             ['Read-only',                                               'No'],
             ['Default comment sort',                                    'Oldest first'],
             ['Authentication'],
@@ -197,6 +198,7 @@ context('Domain Properties page', () => {
         cy.get('#domainDetailTable').dlTexts().should('matrixMatch', [
             ['ID',                                                      DOMAINS.market.id],
             ['Host',                                                    DOMAINS.market.host],
+            ['Website name',                                            DOMAINS.market.name],
             ['Read-only',                                               'Yes'],
             ['Default comment sort',                                    'Most upvoted first'],
             ['Authentication'],
@@ -242,6 +244,7 @@ context('Domain Properties page', () => {
         cy.get('#domainDetailTable').dlTexts().should('matrixMatch', [
             ['ID',                                                      DOMAINS.localhost.id],
             ['Host',                                                    DOMAINS.localhost.host],
+            ['Website name',                                            DOMAINS.localhost.name],
             ['Read-only',                                               'No'],
             ['Default comment sort',                                    'Oldest first'],
             ['Authentication'],

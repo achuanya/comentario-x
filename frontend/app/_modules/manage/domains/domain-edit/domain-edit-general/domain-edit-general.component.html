@@ -35,13 +35,11 @@
 
 <!-- Name -->
 <div class="mb-3 row">
-    <label for="name" class="col-sm-3 col-form-label colon fw-bold">
-        <ng-container i18n>Name</ng-container>&ngsp;
-        <i class="fw-normal" i18n>(optional)</i>
-    </label>
+    <label for="name" class="col-sm-3 col-form-label colon fw-bold" i18n>Website name</label>
     <div class="col-sm-9">
         <input [formField]="genTree.name" type="text" class="form-control" id="name" placeholder="My blog"
-               i18n-placeholder appValidationErrors>
+               i18n-placeholder appValidationErrors aria-describedby="nameHelp">
+        <small id="nameHelp" class="form-text" i18n>Shown to your users (for example, in emails).</small>
     </div>
 </div>
 

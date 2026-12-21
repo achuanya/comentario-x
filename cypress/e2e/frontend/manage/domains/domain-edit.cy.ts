@@ -124,8 +124,9 @@ context('Domain Edit page', () => {
         }
 
         // -- Name
-        cy.get('@name').verifyTextInputValidation(0, 255, false)
-            .clear();
+        cy.get('@name').verifyTextInputValidation(0, 255, true)
+            .setValue('   ').isInvalid('Please enter a value.')
+            .setValue('Foo').isValid();
 
         // Authentication -> SSO
         cy.get('@tabAuth').click();
@@ -377,6 +378,7 @@ context('Domain Edit page', () => {
 
             it('doesn\'t allow adding domain with existing host', () => {
                 // Try localhost
+                cy.get('@name').setValue('Duplicate');
                 cy.get('@host').setValue(DOMAINS.localhost.host).type('{enter}');
                 cy.dismissNotice('host-already-exists');
 
@@ -386,11 +388,12 @@ context('Domain Edit page', () => {
                 cy.dismissNotice('host-already-exists');
             });
 
-            it('allows to add domain with only host', () => {
+            it('allows to add domain with only host and name', () => {
                 // Intercept the HTTP request to detect the new domain's ID
                 cy.intercept('POST', '/api/domains').as('postDomain');
 
                 // Add a domain
+                cy.get('@name').setValue('  Goo Gle '); // Gets trimmed
                 cy.get('@host').setValue('google.com').type('{enter}');
                 cy.get('@btnSubmit').buttonDone('data-saved');
 
@@ -405,6 +408,7 @@ context('Domain Edit page', () => {
                     cy.get('#domainDetailTable').dlTexts().should('matrixMatch', [
                         ['ID',                                                      id],
                         ['Host',                                                    'google.com'],
+                        ['Website name',                                            'Goo Gle'],
                         ['Read-only',                                               'No'],
                         ['Default comment sort',                                    'Newest first'],
                         ['Authentication'],
@@ -464,7 +468,7 @@ context('Domain Edit page', () => {
                 // Go to the domain list and verify there's a new domain
                 cy.sidebarClick('Domains', PATHS.manage.domains);
                 cy.texts('#domain-list .domain-host')              .should('arrayMatch', ['google.com', DOMAINS.localhost.host]);
-                cy.texts('#domain-list .domain-name')              .should('arrayMatch', [DOMAINS.localhost.name]);
+                cy.texts('#domain-list .domain-name')              .should('arrayMatch', ['Goo Gle', DOMAINS.localhost.name]);
                 cy.texts('#domain-list app-domain-user-role-badge').should('arrayMatch', ['Owner', 'Owner']);
             });
 
@@ -559,7 +563,7 @@ context('Domain Edit page', () => {
                     cy.get('#domainDetailTable').dlTexts().should('matrixMatch', [
                         ['ID',                                                      id],
                         ['Host',                                                    'facebook.com:4551'],
-                        ['Name',                                                    'Face Book'],
+                        ['Website name',                                            'Face Book'],
                         ['Read-only',                                               'No'],
                         ['Default comment sort',                                    'Most upvoted first'],
                         ['Authentication'],
@@ -849,7 +853,7 @@ context('Domain Edit page', () => {
                 cy.get('#domainDetailTable').dlTexts().should('matrixMatch', [
                     ['ID',                                                      DOMAINS.localhost.id],
                     ['Host',                                                    DOMAINS.localhost.host],
-                    ['Name',                                                    'Big Time'],
+                    ['Website name',                                            'Big Time'],
                     ['Read-only',                                               'No'],
                     ['Default comment sort',                                    'Least upvoted first'],
                     ['Authentication'],
@@ -983,6 +987,31 @@ context('Domain Edit page', () => {
             });
         });
     });
+    context('for editing a domain without a name', () => {
+
+        const paths = PATHS.manage.domains.id(DOMAINS.person.id);
+
+        it('shows the host until a name is given, which is required on saving', () => {
+            cy.loginViaApi(USERS.root, paths.props);
+            cy.get('#domainDetailTable').contains('dt', 'Website name').next().should('have.text', DOMAINS.person.host);
+
+            // The name isn't prefilled, and the form can't be submitted without it
+            cy.visit(paths.edit);
+            makeAliases(true);
+            makeGeneralAliases();
+            cy.get('@name').should('have.value', '');
+            cy.get('@btnSubmit').click();
+            cy.get('@name').isInvalid('Please enter a value.');
+            cy.isAt(paths.edit);
+
+            // Give it a name
+            cy.get('@name').setValue('Personal Site').isValid();
+            cy.get('@btnSubmit').click().buttonDone('data-saved');
+            cy.isAt(paths.props);
+            cy.get('#domainDetailTable').contains('dt', 'Website name').next().should('have.text', 'Personal Site');
+        });
+    });
+
     context('for cloning existing domain', () => {
 
         const domainUrl = `/api/domains/${DOMAINS.localhost.id}`;

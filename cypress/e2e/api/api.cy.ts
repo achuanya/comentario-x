@@ -164,6 +164,41 @@ context('API', () => {
         });
     });
 
+    context('domain name', () => {
+
+        /** Create or update a domain with the given name (omitted if undefined), as the currently logged-in user. */
+        const save = (method: 'POST' | 'PUT', name: string | undefined) =>
+            cy.request({
+                method,
+                url:              method === 'POST' ? '/api/domains' : `/api/domains/${DOMAINS.localhost.id}`,
+                body:             {domain: {host: method === 'POST' ? 'named.example.com' : DOMAINS.localhost.host, isHttps: false, name}},
+                failOnStatusCode: false,
+            });
+
+        beforeEach(() => cy.loginViaApi(USERS.ace));
+
+        (['POST', 'PUT'] as const).forEach(method => {
+
+            it(`is required on ${method}`, () => {
+                save(method, undefined).its('status').should('eq', 422);
+                save(method, '')       .its('status').should('eq', 422);
+            });
+
+            it(`can't be blank on ${method}`, () => {
+                save(method, '   ').then(r => {
+                    expect(r.status)      .eq(400);
+                    expect(r.body.id)     .eq('invalid-prop-value');
+                    expect(r.body.details).eq('name must not be blank');
+                });
+            });
+        });
+
+        it('is visible to a non-owner', () => {
+            cy.loginViaApi(USERS.king);
+            cy.request(`/api/domains/${DOMAINS.localhost.id}`).its('body.domain.name').should('eq', DOMAINS.localhost.name);
+        });
+    });
+
     context('domain extension config', () => {
 
         const url = `/api/domains/${DOMAINS.localhost.id}`;

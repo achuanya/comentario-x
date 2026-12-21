@@ -334,6 +334,25 @@ func TestVerifier_DomainHostCanBeAdded(t *testing.T) {
 	}
 }
 
+func TestVerifier_DomainName(t *testing.T) {
+	tests := []struct {
+		name        string
+		value       string
+		want        *exmodels.Error
+		wantDetails string
+	}{
+		{"valid ", "My blog", nil, ""},
+		{"padded", " My blog ", nil, ""},
+		{"empty ", "", exmodels.ErrorInvalidPropertyValue, "name must not be blank"},
+		{"blank ", " \t ", exmodels.ErrorInvalidPropertyValue, "name must not be blank"},
+	}
+	for _, tt := range tests {
+		t.Run(strings.TrimSpace(tt.name), func(t *testing.T) {
+			checkError(t, Verifier.DomainName(tt.value), tt.want, tt.wantDetails)
+		})
+	}
+}
+
 func TestVerifier_DomainOrigin(t *testing.T) {
 	tests := []struct {
 		name        string

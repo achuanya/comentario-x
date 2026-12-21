@@ -84,7 +84,8 @@ context('Domain Manager', () => {
             DOMAINS.market.host,
             DOMAINS.spirit.host,
         ]);
-        cy.get('@domainList').texts('.domain-name').should('be.empty'); // No names, also because they're only visible to owners
+        // Names are visible regardless of the role, for the domains that have one
+        cy.get('@domainList').texts('.domain-name').should('arrayMatch', [DOMAINS.localhost.name, DOMAINS.market.name]);
         cy.get('@domainList').texts('app-domain-user-role-badge').should('arrayMatch', ['Owner', 'Moderator', 'Commenter', 'Read-only']);
 
         // Select the domain

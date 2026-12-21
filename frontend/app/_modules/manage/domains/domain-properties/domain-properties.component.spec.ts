@@ -120,6 +120,14 @@ describe('DomainPropertiesComponent with plugins', () => {
         });
     });
 
+    it('shows the host as the website name of a domain without one', async () => {
+        const f = await setup(DomainUserRole.Commenter);
+        const names = [...(f.nativeElement as HTMLElement).querySelectorAll('#domainDetailTable dt')]
+            .filter(dt => dt.textContent?.trim() === 'Website name')
+            .map(dt => dt.nextElementSibling?.textContent?.trim());
+        expect(names).toEqual(['example.com']);
+    });
+
     it('offers a button for each labelled domain page to a user who can manage the domain', async () => {
         const f = await setup('superuser');
         const links = pageLinks(f);

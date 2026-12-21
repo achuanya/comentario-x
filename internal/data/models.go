@@ -750,7 +750,7 @@ const (
 // Domain holds domain configuration
 type Domain struct {
 	ID                uuid.UUID             `db:"id"         goqu:"skipupdate"` // Unique record ID
-	Name              string                `db:"name"`                         // Domain display name
+	Name              string                `db:"name"`                         // Website name shown to users. Empty for domains created before it became mandatory
 	Host              string                `db:"host"       goqu:"skipupdate"` // Domain host
 	CreatedTime       time.Time             `db:"ts_created" goqu:"skipupdate"` // When the domain was created
 	IsHTTPS           bool                  `db:"is_https"`                     // Whether HTTPS should be used to resolve URLs on this domain (as opposed to HTTP)
@@ -784,6 +784,7 @@ func (d *Domain) CloneWithClearance(isSuperuser, isOwner bool) *Domain {
 	// Non-owner only sees what's publicly available
 	return &Domain{
 		ID:                d.ID,
+		Name:              d.Name,
 		Host:              d.Host,
 		IsHTTPS:           d.IsHTTPS,
 		IsReadonly:        d.IsReadonly,
@@ -798,7 +799,7 @@ func (d *Domain) CloneWithClearance(isSuperuser, isOwner bool) *Domain {
 	}
 }
 
-// DisplayName returns the domain's display name, if set, otherwise the host
+// DisplayName returns the domain's website name, if set, otherwise the host
 func (d *Domain) DisplayName() string {
 	if d.Name != "" {
 		return d.Name
@@ -826,7 +827,7 @@ func (d *Domain) FromDTO(dto *models.Domain) {
 	d.ModNotifyPolicy = DomainModNotifyPolicy(dto.ModNotifyPolicy)
 	d.ModNumComments = int(dto.ModNumComments)
 	d.ModUserAgeDays = int(dto.ModUserAgeDays)
-	d.Name = dto.Name
+	d.Name = strings.TrimSpace(dto.Name)
 	d.SSONonInteractive = dto.SsoNonInteractive
 	d.SSOURL = dto.SsoURL
 }

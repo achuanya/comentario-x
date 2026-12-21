@@ -97,12 +97,10 @@
                         <dd><a [appExternalLink]="domain.rootUrl">{{ domain.host }}</a></dd>
                     </div>
                     <!-- Name -->
-                    @if (domain.name) {
-                        <div>
-                            <dt i18n>Name</dt>
-                            <dd>{{ domain.name }}</dd>
-                        </div>
-                    }
+                    <div>
+                        <dt i18n>Website name</dt>
+                        <dd>{{ domain.name || domain.host }}</dd>
+                    </div>
                     <!-- Read-only -->
                     <div>
                         <dt i18n>Read-only</dt>

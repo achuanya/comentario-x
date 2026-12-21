@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gitlab.com/comentario/comentario/internal/api/models"
 )
 
 func TestUser_ColourIndex(t *testing.T) {
@@ -310,6 +311,7 @@ func TestDomain_CloneWithClearance(t *testing.T) {
 		{"regular user, filled", false, false, &d,
 			&Domain{
 				ID:                uuid.MustParse("12345678-1234-1234-1234-1234567890ab"),
+				Name:              "Foo",
 				Host:              "Bar",
 				IsHTTPS:           true,
 				IsReadonly:        true,
@@ -330,6 +332,46 @@ func TestDomain_CloneWithClearance(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := tt.domain.CloneWithClearance(tt.super, tt.owner); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("CloneWithClearance() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDomain_DisplayName(t *testing.T) {
+	tests := []struct {
+		name   string
+		domain Domain
+		want   string
+	}{
+		{"with name   ", Domain{Name: "My blog", Host: "example.com"}, "My blog"},
+		{"without name", Domain{Host: "example.com"}, "example.com"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.domain.DisplayName(); got != tt.want {
+				t.Errorf("DisplayName() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDomain_FromDTO_name(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"empty     ", "", ""},
+		{"blank     ", " \t ", ""},
+		{"trimmed   ", "My blog", "My blog"},
+		{"whitespace", "  My blog\n", "My blog"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var d Domain
+			d.FromDTO(&models.Domain{Host: "example.com", Name: tt.in})
+			if d.Name != tt.want {
+				t.Errorf("FromDTO() Name = %q, want %q", d.Name, tt.want)
 			}
 		})
 	}

@@ -84,6 +84,8 @@ type VerifierService interface {
 	DomainConfigItems(items []*models.DynamicConfigItem) *exmodels.Error
 	// DomainHostCanBeAdded verifies the given host is valid and not existing yet
 	DomainHostCanBeAdded(host string) *exmodels.Error
+	// DomainName verifies the given domain name isn't blank
+	DomainName(name string) *exmodels.Error
 	// DomainOrigin verifies the given domain allows serving the provided request (based on its Origin header)
 	DomainOrigin(domain *data.Domain, req *http.Request) *exmodels.Error
 	// DomainPageCanUpdatePathTo verifies the given domain page is allowed to change its path to the provided new value
@@ -213,6 +215,16 @@ func (v *verifier) DomainConfigItems(items []*models.DynamicConfigItem) *exmodel
 		if err := svc.Services.DomainConfigService(nil).ValidateKeyValue(conv.Value(item.Key), conv.Value(item.Value)); err != nil {
 			return exmodels.ErrorInvalidPropertyValue.WithDetails(err.Error())
 		}
+	}
+
+	// Succeeded
+	return nil
+}
+
+func (v *verifier) DomainName(name string) *exmodels.Error {
+	// The Swagger validation only rejects an empty name, not a blank one
+	if strings.TrimSpace(name) == "" {
+		return exmodels.ErrorInvalidPropertyValue.WithDetails("name must not be blank")
 	}
 
 	// Succeeded

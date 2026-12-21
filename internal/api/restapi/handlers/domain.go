@@ -324,6 +324,10 @@ func DomainNew(params api_general.DomainNewParams, user *data.User) middleware.R
 	if errm := Verifier.DomainHostCanBeAdded(d.Host); errm != nil {
 		return errm
 
+		// Validate the name
+	} else if errm := Verifier.DomainName(d.Name); errm != nil {
+		return errm
+
 		// Validate domain configuration
 	} else if errm := Verifier.DomainConfigItems(params.Body.Configuration); errm != nil {
 		return errm
@@ -467,6 +471,10 @@ func DomainUpdate(params api_general.DomainUpdateParams, user *data.User) middle
 		// Verify the host isn't changing
 	} else if string(params.Body.Domain.Host) != domain.Host {
 		return exmodels.ErrorImmutableProperty.WithDetails("host")
+
+		// Validate the name
+	} else if errm := Verifier.DomainName(params.Body.Domain.Name); errm != nil {
+		return errm
 
 		// Validate domain configuration
 	} else if errm := Verifier.DomainConfigItems(params.Body.Configuration); errm != nil {

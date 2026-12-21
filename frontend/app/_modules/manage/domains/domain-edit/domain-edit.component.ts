@@ -1,5 +1,5 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
-import { applyEach, FieldTree, form, FormRoot, hidden, max, maxLength, min, minLength, readonly, required } from '@angular/forms/signals';
+import { applyEach, FieldTree, form, FormRoot, hidden, max, maxLength, min, minLength, pattern, readonly, required } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import { ApiGeneralService, Domain, DomainExtension, DomainExtensionId } from '../../../../../generated-api';
@@ -156,6 +156,8 @@ export class DomainEditComponent {
             Schemas.host(path.general.host);
             readonly(path.general.host, {when: () => !this.isNew});
             // -- Name
+            required(path.general.name);
+            pattern(path.general.name, /\S/, {message: $localize`Please enter a value.`}); // Refuse a blank name
             maxLength(path.general.name, 255);
             // -- Default sort
             required(path.general.defaultSort);

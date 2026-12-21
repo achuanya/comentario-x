@@ -25,6 +25,12 @@ Examples of valid host values:
 * `example.com` — only a hostname without port
 * `example.com:8080` — hostname with port 8080
 
+## Name
+
+A domain also has a **name**, which is the name of the website as its users know it, for example, `My blog`. Users can see it, for example, in emails, so don't use it for private notes.
+
+The name is mandatory, but it doesn't have to be unique. Domains created before it became mandatory may have no name, in which case the host is displayed instead. You'll be asked for a name the next time you edit such a domain.
+
 ## Pages
 
 A domain can own a number of [pages](domain-page), which, in turn, can have a number of [comments](comment).
