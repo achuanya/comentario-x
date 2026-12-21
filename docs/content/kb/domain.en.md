@@ -27,7 +27,7 @@ Examples of valid host values:
 
 ## Name
 
-A domain also has a **name**, which is the name of the website as its users know it, for example, `My blog`. Users can see it, for example, in emails, so don't use it for private notes.
+A domain also has a **name**, which is the name of the website as its users know it, for example, `My blog`. Users can see it, for example, in the subject and the header of comment notification emails, so don't use it for private notes. Emails for confirming a sign-up or resetting a password only mention the host.
 
 The name is mandatory, but it doesn't have to be unique. Domains created before it became mandatory may have no name, in which case the host is displayed instead. You'll be asked for a name the next time you edit such a domain.
 

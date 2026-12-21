@@ -339,17 +339,22 @@ func TestDomain_CloneWithClearance(t *testing.T) {
 
 func TestDomain_DisplayName(t *testing.T) {
 	tests := []struct {
-		name   string
-		domain Domain
-		want   string
+		name         string
+		domain       Domain
+		want         string
+		wantNameHost string
 	}{
-		{"with name   ", Domain{Name: "My blog", Host: "example.com"}, "My blog"},
-		{"without name", Domain{Host: "example.com"}, "example.com"},
+		{"with name   ", Domain{Name: "My blog", Host: "example.com"}, "My blog", "My blog (example.com)"},
+		{"without name", Domain{Host: "example.com"}, "example.com", "example.com"},
+		{"name is host", Domain{Name: "example.com", Host: "example.com"}, "example.com", "example.com"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := tt.domain.DisplayName(); got != tt.want {
 				t.Errorf("DisplayName() = %q, want %q", got, tt.want)
+			}
+			if got := tt.domain.DisplayNameHost(); got != tt.wantNameHost {
+				t.Errorf("DisplayNameHost() = %q, want %q", got, tt.wantNameHost)
 			}
 		})
 	}

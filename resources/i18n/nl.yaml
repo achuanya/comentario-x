@@ -1,4 +1,5 @@
 - {id: accountCreatedConfirmEmail,  translation: 'Account is succesvol aangemaakt. Controleer je e-mail en klik op de bevestigingslink die erin staat.'}
+- {id: accountSharedNote,           translation: 'Je account werkt ook op andere websites die deze Comentario-service gebruiken.'}
 - {id: actionAddComment,            translation: 'Comment toevoegen'}
 - {id: actionApprove,               translation: 'Goedkeuren'}
 - {id: actionCancel,                translation: 'Annuleren'}
@@ -100,21 +101,26 @@
 - {id: btnUnlock,                   translation: 'Ontgrendelen'}
 - {id: captchaPrompt,               translation: 'Bevestig dat je geen robot bent.'}
 - {id: clickButtonBelow,            translation: 'Klik hiervoor op de onderstaande knop.'}
+- {id: commentApprovedOn,           translation: 'Je comment op "{{ .Page }}" is goedgekeurd'}
 - {id: commentCount,                translation: 'comment(s)'}
 - {id: commentIsApproved,           translation: 'Dit comment is goedgekeurd door een moderator.'}
 - {id: commentIsPending,            translation: 'Dit comment moet nog worden goedgekeurd door een moderator.'}
 - {id: commentIsRejected,           translation: 'Dit comment is geweigerd door een moderator omdat het spam of ongepast is.'}
 - {id: commentNotFound,             translation: 'Het comment waar je naar op zoek bent bestaat niet; mogelijk is het verwijderd.'}
+- {id: commentPendingOn,            translation: 'Comment op "{{ .Page }}" wacht op moderatie'}
+- {id: commentRejectedOn,           translation: 'Je comment op "{{ .Page }}" is geweigerd'}
 - {id: commentScore,                translation: 'Commentscore'}
-- {id: commentStatusChanged,        translation: 'Commentstatus is gewijzigd'}
 - {id: confirmCommentDeletion,      translation: 'Weet je zeker dat je dit comment wilt verwijderen?'}
 - {id: confirmEmailAct,             translation: 'Klik op de knop hieronder om je registratie te voltooien.'}
 - {id: confirmEmailExplanation,     translation: 'Je hebt deze e-mail ontvangen omdat jij (of iemand anders) dit e-mailadres bij onze service hebt geregistreerd.'}
+- {id: confirmEmailExplanationSite, translation: 'Je hebt deze e-mail ontvangen omdat jij (of iemand anders) zich met dit e-mailadres heeft geregistreerd op {{ .Host }}.'}
 - {id: confirmEmailRequest,         translation: 'Je hebt onlangs een nieuw Comentario-account geregistreerd met dit e-mailadres.'}
+- {id: confirmEmailRequestSite,     translation: 'Je hebt je onlangs geregistreerd om comments te plaatsen op {{ .Host }}. Deze website gebruikt Comentario voor zijn comments.'}
 - {id: confirmEmailUpdateAct,       translation: 'Klik op de knop hieronder om de wijziging van je e-mailadres te bevestigen.'}
 - {id: confirmEmailUpdateExpl,      translation: 'Je hebt deze e-mail ontvangen omdat jij (of iemand anders) een wijziging van je e-mailadres bij onze service hebt aangevraagd.'}
 - {id: confirmEmailUpdateRequest,   translation: 'Je hebt onlangs een wijziging van je Comentario account naar dit e-mailadres aangevraagd.'}
 - {id: confirmYourEmail,            translation: 'Bevestig je e-mailadres'}
+- {id: confirmYourEmailSite,        translation: 'Bevestig je e-mailadres om comments te plaatsen op {{ .Host }}'}
 - {id: confirmYourEmailUpdate,      translation: 'Bevestig wijziging e-mailadres'}
 - {id: dlgTitleCaptcha,             translation: 'Verificatie'}
 - {id: dlgTitleCommentRssFeed,      translation: 'Comment RSS-feed'}
@@ -155,23 +161,27 @@
 - {id: loginViaLocalAuth,           translation: 'Log in met je e-mailadres en wachtwoord'}
 - {id: loginWith,                   translation: 'Log in met'}
 - {id: newComment,                  translation: 'Nieuw comment'}
-- {id: newCommentOn,                translation: 'Nieuw comment op {{ .Page }}'}
+- {id: newCommentOn,                translation: 'Nieuw comment op "{{ .Page }}"'}
+- {id: newReplyOn,                  translation: 'Nieuwe reactie op "{{ .Page }}"'}
 - {id: noAccountYet,                translation: 'Nog geen account?'}
-- {id: notificationCommentStatus,   translation: 'Je hebt deze e-mail ontvangen omdat je ervoor hebt gekozen om e-mailnotificaties te ontvangen voor wijzigingen in commentstatus.'}
-- {id: notificationModAll,          translation: 'Je hebt deze e-mail ontvangen omdat de domeineigenaar ervoor heeft gekozen om moderators per e-mail op de hoogte te stellen van alle nieuwe comments.'}
-- {id: notificationModPending,      translation: 'Je hebt deze e-mail ontvangen omdat de domeineigenaar ervoor heeft gekozen moderators per e-mail op de hoogte te stellen van comments die nog gemodereerd moeten worden.'}
-- {id: notificationNewPageComment,  translation: 'Je hebt deze e-mail ontvangen omdat je ervoor hebt gekozen om e-mailnotificaties te ontvangen voor nieuwe comments op deze pagina.'}
-- {id: notificationNewReply,        translation: 'Je hebt deze e-mail ontvangen omdat je ervoor hebt gekozen om e-mailnotificaties te ontvangen voor reacties op comments.'}
+- {id: notificationCommentStatus,   translation: 'Je hebt deze e-mail ontvangen omdat je ervoor hebt gekozen om e-mailnotificaties te ontvangen voor wijzigingen in commentstatus op {{ .Site }}.'}
+- {id: notificationModAll,          translation: 'Je hebt deze e-mail ontvangen omdat de eigenaar van {{ .Site }} ervoor heeft gekozen om moderators per e-mail op de hoogte te stellen van alle nieuwe comments.'}
+- {id: notificationModPending,      translation: 'Je hebt deze e-mail ontvangen omdat de eigenaar van {{ .Site }} ervoor heeft gekozen moderators per e-mail op de hoogte te stellen van comments die nog gemodereerd moeten worden.'}
+- {id: notificationNewPageComment,  translation: 'Je hebt deze e-mail ontvangen omdat je ervoor hebt gekozen om e-mailnotificaties te ontvangen voor nieuwe comments op deze pagina van {{ .Site }}.'}
+- {id: notificationNewReply,        translation: 'Je hebt deze e-mail ontvangen omdat je ervoor hebt gekozen om e-mailnotificaties te ontvangen voor reacties op comments op {{ .Site }}.'}
 - {id: notWillingToSignup,          translation: 'Wil je je niet aanmelden? Je kunt reageren zonder te registreren'}
 - {id: pageIsReadonly,              translation: 'Deze thread is vergrendeld. Er kan geen nieuw comment worden toegevoegd.'}
 - {id: popupWasBlocked,             translation: 'Het pop-upvenster is geblokkeerd door jouw browser. Sta pop-ups toe op deze website en klik op de knop Opnieuw proberen hieronder.'}
 - {id: poweredBy,                   translation: 'Mogelijk gemaakt door Comentario'}
 - {id: previewFailed,               translation: 'Tonen voorbeeld mislukt'}
 - {id: pwdResetExplanation,         translation: 'Je hebt deze e-mail ontvangen omdat jij (of iemand anders) een wachtwoordreset hebt aangevraagd in onze service.'}
+- {id: pwdResetExplanationSite,     translation: 'Je hebt deze e-mail ontvangen omdat jij (of iemand anders) een wachtwoordreset heeft aangevraagd op {{ .Host }}.'}
 - {id: pwdResetRequest,             translation: 'Je hebt onlangs de procedure gestart om het wachtwoord van je Comentario-account opnieuw in te stellen.'}
+- {id: pwdResetRequestSite,         translation: 'Je hebt onlangs gevraagd om het wachtwoord te resetten waarmee je comments plaatst op {{ .Host }}. Deze website gebruikt Comentario voor zijn comments.'}
 - {id: pwdStrengthExplained,        translation: 'Het wachtwoord moet minstens 8 tekens lang zijn en een hoofdletter, een kleine letter en een cijfer of symbool bevatten.'}
 - {id: replies,                     translation: 'Reacties'}
 - {id: resetYourPassword,           translation: 'Reset je wachtwoord'}
+- {id: resetYourPasswordSite,       translation: 'Reset je wachtwoord om comments te plaatsen op {{ .Host }}'}
 - {id: sampleText,                  translation: 'tekst'}
 - {id: signUpAgreeAnd,              translation: 'en'}
 - {id: signUpAgreePrivacyPolicy,    translation: 'Privacybeleid'}

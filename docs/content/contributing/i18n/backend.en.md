@@ -53,13 +53,13 @@ Some messages have a blank in them that the application fills in — a user's na
 ```yaml
 # en.yaml
 - {id: helloName,    translation: 'Hello {{ .Name }}!'}
-- {id: newCommentOn, translation: 'New comment on {{ .Page }}'}
+- {id: newCommentOn, translation: 'New comment on "{{ .Page }}"'}
 ```
 
 ```yaml
 # ru.yaml
 - {id: helloName,    translation: 'Привет, {{ .Name }}!'}
-- {id: newCommentOn, translation: 'Новый комментарий на {{ .Page }}'}
+- {id: newCommentOn, translation: 'Новый комментарий на странице «{{ .Page }}»'}
 ```
 
 The name says what goes there, so a translation is free to put it wherever the language needs it, and to use it more than once. A name that doesn't exist (e.g. a typo, or one invented for the translation) isn't an error the build catches: it shows up in the message as `<no value>`, so it's worth copying rather than retyping.

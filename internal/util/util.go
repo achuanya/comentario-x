@@ -67,7 +67,7 @@ func (m *noOpMailer) Operational() bool {
 	return false
 }
 
-func (m *noOpMailer) Mail(_, recipient, subject, _ string, _ map[string][]byte) error {
+func (m *noOpMailer) Mail(_, _, recipient, subject, _ string, _ map[string][]byte) error {
 	logger.Debugf("NoOpMailer: not sending email to %q (subject: %q)", recipient, subject)
 	return nil
 }

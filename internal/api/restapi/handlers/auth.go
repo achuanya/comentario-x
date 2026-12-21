@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/go-openapi/runtime/middleware"
+	"github.com/go-openapi/strfmt"
 	"github.com/go-openapi/swag/conv"
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/intf"
@@ -281,7 +282,7 @@ func AuthPwdResetSendEmail(params api_general.AuthPwdResetSendEmailParams) middl
 		return newError(err)
 
 		// Send out an email
-	} else if err := svc.Services.MailService().SendPasswordReset(user, token); err != nil {
+	} else if err := svc.Services.MailService().SendPasswordReset(user, token, pwdResetDomain(user, params.Body.DomainID)); err != nil {
 		auditThrottled(nil, r, auditSelfEvent(action, user, data.AuditDetails{"reason": "mailFailed"}), intf.AuditOutcomeFailed)
 		return newError(err)
 
@@ -339,7 +340,7 @@ func AuthSignup(params api_general.AuthSignupParams) middleware.Responder {
 	// Sign-up the new user
 	var attr intf.AttrValues
 	if errm := svc.Services.WithTxEx(func(tx *persistence.DatabaseTx) *exmodels.Error {
-		if e := signupUser(tx, user, params.HTTPRequest); e != nil {
+		if e := signupUser(tx, user, nil, params.HTTPRequest); e != nil {
 			return e
 		}
 
@@ -521,8 +522,27 @@ func loginUser(tx *persistence.DatabaseTx, user *data.User, host string, req *ht
 	return us, nil
 }
 
-// signupUser saves the given user registering with the given HTTP request, and runs post-signup tasks
-func signupUser(tx *persistence.DatabaseTx, user *data.User, r *http.Request) *exmodels.Error {
+// pwdResetDomain returns the domain whose website the given user requested a password reset from, or nil if there's none.
+// Anyone can request a reset for any email, so the domain only counts if the user has already joined it. A failure isn't
+// reported: it merely makes the email a generic one, and must not tell the requester anything about the user
+func pwdResetDomain(user *data.User, domainID strfmt.UUID) *data.Domain {
+	id := data.OptionalUUIDOf(domainID)
+	if id == nil {
+		return nil
+	}
+	if _, du, err := svc.Services.UserService(nil).FindDomainUserByID(&user.ID, id); err != nil || du == nil {
+		return nil
+	}
+	d, err := svc.Services.DomainService(nil).FindByID(id)
+	if err != nil {
+		return nil
+	}
+	return d
+}
+
+// signupUser saves the given user registering with the given HTTP request, and runs post-signup tasks. domain is the one a
+// commenter signs up on, nil for a sign-up in the Administration UI
+func signupUser(tx *persistence.DatabaseTx, user *data.User, domain *data.Domain, r *http.Request) *exmodels.Error {
 	// Save the new user
 	if err := svc.Services.UserService(tx).Create(user); err != nil {
 		return newError(err)
@@ -534,7 +554,7 @@ func signupUser(tx *persistence.DatabaseTx, user *data.User, r *http.Request) *e
 	}
 
 	// Send a confirmation email if needed
-	if errm := sendConfirmationEmail(tx, user); errm != nil {
+	if errm := sendConfirmationEmail(tx, user, domain); errm != nil {
 		return errm
 	}
 

@@ -29,17 +29,48 @@ const (
 type MailService interface {
 	// SendCommentNotification sends an email notification about a comment to the given recipient
 	SendCommentNotification(kind MailNotificationKind, recipient *data.User, canModerate bool, domain *data.Domain, page *data.DomainPage, comment *data.Comment, commenterName string) error
-	// SendConfirmEmail sends an email with a confirmation link
-	SendConfirmEmail(user *data.User, token *data.Token) error
+	// SendConfirmEmail sends an email with a confirmation link. domain is the one the user signed up on as a commenter,
+	// nil if they signed up in the Administration UI
+	SendConfirmEmail(user *data.User, token *data.Token, domain *data.Domain) error
 	// SendEmailUpdateConfirmEmail sends an email for changing the given user's email address
 	SendEmailUpdateConfirmEmail(user *data.User, token *data.Token, newEmail string, hmacSignature []byte) error
-	// SendPasswordReset sends an email with a password reset link
-	SendPasswordReset(user *data.User, token *data.Token) error
+	// SendPasswordReset sends an email with a password reset link. domain is the one the user requested the reset from,
+	// nil if they did so in the Administration UI
+	SendPasswordReset(user *data.User, token *data.Token, domain *data.Domain) error
 	// SendPluginMail renders the given mail of the plugin with the given ID in the recipient's language, using the
 	// app's own email layout, and sends it out
 	SendPluginMail(pluginID string, m *intf.Mail) error
 	// SendWebhookDisabled notifies the given domain owner that a webhook has been switched off automatically
 	SendWebhookDisabled(recipient *data.User, domain *data.Domain, w *data.DomainWebhook) error
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+// mailBrand is the identity an email is sent under. The zero value stands for that of the instance, which is what mails
+// about a user's account use, as opposed to those about a website
+type mailBrand struct {
+	fromName string // Display name of the sender, empty for the instance's own
+	prefix   string // Subject prefix, empty for none
+	siteName string // Website name to show in the header. If empty, the Comentario logo is shown instead
+	siteHost string // Website host to show below the name, empty if the name is the host
+	siteURL  string // URL the header links to
+}
+
+// newSiteMailBrand returns a brand for mails about the given domain. The sender is always the domain's host: its name
+// is whatever the owner chose, and as a sender it would make it easy to impersonate someone
+func newSiteMailBrand(d *data.Domain) *mailBrand {
+	b := newSiteHostMailBrand(d)
+	b.prefix = d.DisplayName()
+	if b.prefix != d.Host {
+		b.siteName, b.siteHost = b.prefix, d.Host
+	}
+	return b
+}
+
+// newSiteHostMailBrand returns a brand for mails about the given domain that anyone can have sent to an arbitrary
+// address. They only mention the domain's host, never its name, to mitigate the risk of impersonation
+func newSiteHostMailBrand(d *data.Domain) *mailBrand {
+	return &mailBrand{fromName: d.Host, siteName: d.Host, siteURL: d.RootURL()}
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -62,27 +93,35 @@ func (svc *mailService) SendCommentNotification(kind MailNotificationKind, recip
 	i18n := Services.I18nService()
 	t := func(id string, nameValuePairs ...any) string { return i18n.Translate(lang, id, nameValuePairs...) }
 
-	// Figure out the email title/subject
-	var subject string
-	if kind == MailNotificationKindCommentStatus {
-		subject = t("commentStatusChanged")
-	} else {
-		subject = t("newCommentOn", "Page", page.DisplayTitle(domain))
+	// Figure out the email subject
+	var subjectID string
+	switch {
+	case kind == MailNotificationKindCommentStatus && comment.IsApproved:
+		subjectID = "commentApprovedOn"
+	case kind == MailNotificationKindCommentStatus:
+		subjectID = "commentRejectedOn"
+	case kind == MailNotificationKindReply:
+		subjectID = "newReplyOn"
+	case comment.IsPending:
+		subjectID = "commentPendingOn"
+	default:
+		subjectID = "newCommentOn"
 	}
+	subject := t(subjectID, "Page", page.DisplayTitle(domain))
 
 	// Figure out email reason
-	var reason string
+	var reasonID string
 	switch {
 	case kind == MailNotificationKindReply:
-		reason = t("notificationNewReply")
+		reasonID = "notificationNewReply"
 	case kind == MailNotificationKindNewPageComment:
-		reason = t("notificationNewPageComment")
+		reasonID = "notificationNewPageComment"
 	case kind == MailNotificationKindCommentStatus:
-		reason = t("notificationCommentStatus")
+		reasonID = "notificationCommentStatus"
 	case comment.IsPending:
-		reason = t("notificationModPending")
+		reasonID = "notificationModPending"
 	default:
-		reason = t("notificationModAll")
+		reasonID = "notificationModAll"
 	}
 
 	// Prepare params
@@ -90,15 +129,13 @@ func (svc *mailService) SendCommentNotification(kind MailNotificationKind, recip
 		"CanModerate":   canModerate,
 		"CommenterName": commenterName,
 		"CommentURL":    comment.URL(domain.IsHTTPS, domain.Host, page.Path),
-		"EmailReason":   reason,
+		"EmailReason":   t(reasonID, "Site", domain.DisplayNameHost()),
 		"HTML":          template.HTML(comment.HTML),
 		"IsApproved":    comment.IsApproved,
 		"IsPending":     comment.IsPending,
 		"Kind":          kind,
-		"Lang":          lang,
 		"PageTitle":     page.DisplayTitle(domain),
 		"PageURL":       domain.RootURL() + page.Path,
-		"Title":         subject,
 		"UnsubscribeURL": config.ServerConfig.URLForAPI(
 			"mail/unsubscribe",
 			map[string]string{
@@ -127,29 +164,42 @@ func (svc *mailService) SendCommentNotification(kind MailNotificationKind, recip
 	}
 
 	// Send out a notification email
-	err := svc.sendFromTemplate(lang, "", recipient.Email, subject, "comment-notification.gohtml", params)
+	err := svc.sendFromTemplate(newSiteMailBrand(domain), lang, "", recipient.Email, subject, "comment-notification.gohtml", params)
 	if err != nil {
 		logger.Warningf("Failed to send comment notification to %s: %v", recipient, err)
 	}
 	return err
 }
 
-func (svc *mailService) SendConfirmEmail(user *data.User, token *data.Token) error {
+func (svc *mailService) SendConfirmEmail(user *data.User, token *data.Token, domain *data.Domain) error {
 	i18n := Services.I18nService()
-	t := func(id string) string { return i18n.Translate(user.LangID, id) }
+	t := func(id string, nameValuePairs ...any) string {
+		return i18n.Translate(user.LangID, id, nameValuePairs...)
+	}
+
+	// A commenter knows the website they signed up on, but not necessarily Comentario
+	brand, subject, request, reason, note := &mailBrand{}, t("confirmYourEmail"), t("confirmEmailRequest"), t("confirmEmailExplanation"), ""
+	if domain != nil {
+		brand = newSiteHostMailBrand(domain)
+		subject = t("confirmYourEmailSite", "Host", domain.Host)
+		request = t("confirmEmailRequestSite", "Host", domain.Host)
+		reason = t("confirmEmailExplanationSite", "Host", domain.Host)
+		note = t("accountSharedNote")
+	}
 	return svc.sendFromTemplate(
+		brand,
 		user.LangID,
 		"",
 		user.Email,
-		t("confirmYourEmail"),
+		subject,
 		"action.gohtml",
 		map[string]any{
 			"ActionAct":     t("confirmEmailAct"),
 			"ActionButton":  t("actionConfirmEmail"),
-			"ActionRequest": t("confirmEmailRequest"),
+			"ActionNote":    note,
+			"ActionRequest": request,
 			"ActionURL":     config.ServerConfig.URLForAPI("auth/confirm", map[string]string{"access_token": token.Value}),
-			"EmailReason":   t("confirmEmailExplanation") + " " + t("ignoreEmail"),
-			"Title":         t("confirmYourEmail"),
+			"EmailReason":   reason + " " + t("ignoreEmail"),
 			"UserName":      user.Name,
 		})
 }
@@ -158,6 +208,7 @@ func (svc *mailService) SendEmailUpdateConfirmEmail(user *data.User, token *data
 	i18n := Services.I18nService()
 	t := func(id string) string { return i18n.Translate(user.LangID, id) }
 	return svc.sendFromTemplate(
+		&mailBrand{},
 		user.LangID,
 		"",
 		newEmail,
@@ -175,27 +226,39 @@ func (svc *mailService) SendEmailUpdateConfirmEmail(user *data.User, token *data
 					"hmac":         hex.EncodeToString(hmacSignature),
 				}),
 			"EmailReason": t("confirmEmailUpdateExpl") + " " + t("ignoreEmail"),
-			"Title":       t("confirmYourEmailUpdate"),
 			"UserName":    user.Name,
 		})
 }
 
-func (svc *mailService) SendPasswordReset(user *data.User, token *data.Token) error {
+func (svc *mailService) SendPasswordReset(user *data.User, token *data.Token, domain *data.Domain) error {
 	i18n := Services.I18nService()
-	t := func(id string) string { return i18n.Translate(user.LangID, id) }
+	t := func(id string, nameValuePairs ...any) string {
+		return i18n.Translate(user.LangID, id, nameValuePairs...)
+	}
+
+	// As with signing up, a commenter knows the website but not necessarily Comentario
+	brand, subject, request, reason, note := &mailBrand{}, t("resetYourPassword"), t("pwdResetRequest"), t("pwdResetExplanation"), ""
+	if domain != nil {
+		brand = newSiteHostMailBrand(domain)
+		subject = t("resetYourPasswordSite", "Host", domain.Host)
+		request = t("pwdResetRequestSite", "Host", domain.Host)
+		reason = t("pwdResetExplanationSite", "Host", domain.Host)
+		note = t("accountSharedNote")
+	}
 	return svc.sendFromTemplate(
+		brand,
 		user.LangID,
 		"",
 		user.Email,
-		t("resetYourPassword"),
+		subject,
 		"action.gohtml",
 		map[string]any{
 			"ActionAct":     t("clickButtonBelow"),
 			"ActionButton":  t("actionResetPassword"),
-			"ActionRequest": t("pwdResetRequest"),
+			"ActionNote":    note,
+			"ActionRequest": request,
 			"ActionURL":     i18n.FrontendURL(user.LangID, "", map[string]string{"passwordResetToken": token.Value}),
-			"EmailReason":   t("pwdResetExplanation") + " " + t("ignoreEmail"),
-			"Title":         t("resetYourPassword"),
+			"EmailReason":   reason + " " + t("ignoreEmail"),
 			"UserName":      user.Name,
 		})
 }
@@ -206,7 +269,7 @@ func (svc *mailService) SendPluginMail(pluginID string, m *intf.Mail) error {
 	if err != nil {
 		return err
 	}
-	err = svc.sendFromTemplate(m.Recipient.LangID, "", m.Recipient.Email, subj, "plugin-message.gohtml", d)
+	err = svc.sendFromTemplate(&mailBrand{}, m.Recipient.LangID, "", m.Recipient.Email, subj, "plugin-message.gohtml", d)
 
 	// Record whether it went out, naming the mail by its subject's ID the way the message repository knows it
 	r := m.Recipient
@@ -258,9 +321,7 @@ func pluginMailData(pluginID string, m *intf.Mail) (string, map[string]any, erro
 			"ActionButton": actLabel,
 			"ActionURL":    actURL,
 			"EmailReason":  t(m.Reason),
-			"Lang":         lang,
 			"Paragraphs":   pp,
-			"Title":        subject,
 			"UserName":     m.Recipient.Name,
 		},
 		nil
@@ -272,6 +333,7 @@ func (svc *mailService) SendWebhookDisabled(recipient *data.User, domain *data.D
 		return i18n.Translate(recipient.LangID, id, nameValuePairs...)
 	}
 	err := svc.sendFromTemplate(
+		&mailBrand{},
 		recipient.LangID,
 		"",
 		recipient.Email,
@@ -283,7 +345,6 @@ func (svc *mailService) SendWebhookDisabled(recipient *data.User, domain *data.D
 			"ActionRequest": t("webhookDisabledReason", "Webhook", w.DisplayName(), "Host", domain.Host, "Reason", w.DisabledReason),
 			"ActionURL":     i18n.FrontendURL(recipient.LangID, fmt.Sprintf("manage/domains/%s", &domain.ID), nil),
 			"EmailReason":   t("webhookDisabledExplanation"),
-			"Title":         t("webhookDisabled"),
 			"UserName":      recipient.Name,
 		})
 	if err != nil {
@@ -375,11 +436,11 @@ func (svc *mailService) parseTemplateFiles(t *template.Template, names ...string
 }
 
 // send an email
-func (svc *mailService) send(replyTo, recipient, subject, htmlMessage string, embedFiles map[string][]byte) error {
-	logger.Debugf("mailService.send(%q, %q, %q, [%d files])", replyTo, recipient, subject, len(embedFiles))
+func (svc *mailService) send(fromName, replyTo, recipient, subject, htmlMessage string, embedFiles map[string][]byte) error {
+	logger.Debugf("mailService.send(%q, %q, %q, %q, [%d files])", fromName, replyTo, recipient, subject, len(embedFiles))
 
 	// Send a new mail
-	if err := util.TheMailer.Mail(replyTo, recipient, subject, htmlMessage, embedFiles); err != nil {
+	if err := util.TheMailer.Mail(fromName, replyTo, recipient, subject, htmlMessage, embedFiles); err != nil {
 		return fmt.Errorf("failed to send email to %q: %w", recipient, err)
 	}
 
@@ -387,9 +448,21 @@ func (svc *mailService) send(replyTo, recipient, subject, htmlMessage string, em
 	return nil
 }
 
-// sendFromTemplate sends an email from the provided template
-func (svc *mailService) sendFromTemplate(lang, replyTo, recipient, subject, templateFile string, templateData map[string]any) error {
+// sendFromTemplate sends an email from the provided template under the given brand
+func (svc *mailService) sendFromTemplate(brand *mailBrand, lang, replyTo, recipient, subject, templateFile string, templateData map[string]any) error {
 	logger.Debugf("mailService.sendFromTemplate(%q, %q, %q, %q, ...)", replyTo, recipient, subject, templateFile)
+
+	// Prepend the subject with the brand's prefix, if any
+	if brand.prefix != "" {
+		subject = brand.prefix + ": " + subject
+	}
+
+	// Add the data the base template needs
+	templateData["Lang"] = lang
+	templateData["Title"] = subject
+	templateData["SiteName"] = brand.siteName
+	templateData["SiteHost"] = brand.siteHost
+	templateData["SiteURL"] = brand.siteURL
 
 	// Load and execute the template
 	body, err := svc.execTemplateFile(lang, templateFile, templateData)
@@ -397,13 +470,17 @@ func (svc *mailService) sendFromTemplate(lang, replyTo, recipient, subject, temp
 		return fmt.Errorf("failed to execute HTML template file %q: %v", templateFile, err)
 	}
 
-	// Load the logo
-	logoFN := path.Join(config.EmbedTemplatePath, "images", "logo.png")
-	logo, err := config.TemplatesFS.ReadFile(logoFN)
-	if err != nil {
-		return fmt.Errorf("failed to load logo from file %q: %w", logoFN, err)
+	// Load the logo, unless the header shows the website instead
+	var files map[string][]byte
+	if brand.siteName == "" {
+		logoFN := path.Join(config.EmbedTemplatePath, "images", "logo.png")
+		logo, err := config.TemplatesFS.ReadFile(logoFN)
+		if err != nil {
+			return fmt.Errorf("failed to load logo from file %q: %w", logoFN, err)
+		}
+		files = map[string][]byte{logoFN: logo}
 	}
 
-	// Send the mail, prepending the subject with the app name and embedding the logo
-	return svc.send(replyTo, recipient, "Comentario: "+subject, body, map[string][]byte{logoFN: logo})
+	// Send the mail
+	return svc.send(brand.fromName, replyTo, recipient, subject, body, files)
 }

@@ -157,7 +157,7 @@ Comentario can optionally send notification emails. In order for this to work, S
 
 * If `smtpServer.host` is not provided, no emails will be sent.
 * If `smtpServer.username` is not provided, Comentario will try to connect to the SMTP server without authentication.
-* `smtpServer.emailFrom` sets the sender of the emails. It can be either a bare address (`noreply@example.com`) or an address with a display name (`Comentario <noreply@example.com>`). If not provided, `smtpServer.username` is used, which must then be a valid email address.
+* `smtpServer.emailFrom` sets the sender of the emails. It can be either a bare address (`noreply@example.com`) or an address with a display name (`Comentario <noreply@example.com>`). If not provided, `smtpServer.username` is used, which must then be a valid email address. Emails about a website, such as comment notifications, show the website's host (`example.com`) as the sender name instead of the configured one; the address is always the same. Other emails use the configured name, or `Comentario` if there's none.
 
 You may also need to provide a correct SMTP server port number and the encryption used. Comentario will try to guess the encryption from the port number:
 

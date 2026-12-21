@@ -141,8 +141,10 @@ func TestIsXSRFSafe(t *testing.T) {
 
 type stubMailer struct{}
 
-func (m *stubMailer) Operational() bool                                            { return false }
-func (m *stubMailer) Mail(string, string, string, string, map[string][]byte) error { return nil }
+func (m *stubMailer) Operational() bool { return false }
+func (m *stubMailer) Mail(string, string, string, string, string, map[string][]byte) error {
+	return nil
+}
 
 func Test_configureMailer(t *testing.T) {
 	tests := []struct {

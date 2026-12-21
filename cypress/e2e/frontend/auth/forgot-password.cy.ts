@@ -1,4 +1,4 @@
-import { InstanceConfigKey, PATHS, USERS } from '../../../support/cy-utils';
+import { DOMAINS, InstanceConfigKey, PATHS, USERS } from '../../../support/cy-utils';
 
 context('Forgot password', () => {
 
@@ -41,6 +41,37 @@ context('Forgot password', () => {
         cy.get('@email').verifyEmailInputValidation();
     });
 
+    context('when requested from a website', () => {
+
+        const generic = {from: 'noreply@localhost', subject: 'Reset Your Password'};
+        [
+            {
+                name:   'names the website the user has joined',
+                domain: DOMAINS.localhost.id,
+                want:   {
+                    from:    '"localhost:8000" <noreply@localhost>',
+                    subject: 'Reset your password to comment on localhost:8000',
+                    inBody:  [
+                        'You&#39;ve received this email because you (or someone else) requested a password reset on localhost:8000.',
+                        'You recently requested to reset the password you use to comment on localhost:8000, which uses Comentario for its comments.',
+                        'Your account also works on other websites that use this Comentario service.',
+                    ],
+                },
+            },
+            {name: 'is generic for a website the user hasn\'t joined', domain: DOMAINS.office.id,                      want: generic},
+            {name: 'is generic for an unknown domain',                 domain: '11111111-2222-3333-4444-555555555555', want: generic},
+            {name: 'is generic for an invalid domain ID',              domain: 'bad',                                  want: generic},
+        ]
+            .forEach(({name, domain, want}) =>
+                it(name, () => {
+                    cy.visit(`${PATHS.auth.forgotPassword}?domain=${domain}`);
+                    cy.get('#email').setValue(USERS.commenterTwo.email).type('{enter}');
+                    cy.isAt(PATHS.home);
+                    cy.dismissNotice('pwd-reset-email-sent');
+                    cy.backendHasEmails({to: USERS.commenterTwo.email, ...want});
+                }));
+    });
+
     it('allows existing user to reset password', () => {
         cy.get('@email').setValue(USERS.commenterOne.email);
         cy.get('@submit').click();
@@ -53,7 +84,7 @@ context('Forgot password', () => {
         cy.backendHasEmails({
             to: USERS.commenterOne.email,
             from: 'noreply@localhost',
-            subject: 'Comentario: Reset Your Password',
+            subject: 'Reset Your Password',
             inBody: [
                 'You&#39;ve received this email because you (or someone else) requested a password reset in our service.',
                 'You recently initiated the procedure to reset your Comentario account password.',

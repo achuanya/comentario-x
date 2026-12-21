@@ -9,6 +9,9 @@ import (
 	"gopkg.in/gomail.v2"
 )
 
+// DefaultMailerFromName is the sender name used in emails when neither the email nor the configuration provides one
+const DefaultMailerFromName = "Comentario"
+
 // NewSMTPMailer instantiates a new Mailer capable of sending out emails using SMTP
 func NewSMTPMailer(host string, port int, username, password string, emailFrom *mail.Address, insecure, useSSL, useTLS bool) intf.Mailer {
 	m := &smtpMailer{
@@ -37,15 +40,23 @@ func (m *smtpMailer) Operational() bool {
 	return true
 }
 
-func (m *smtpMailer) Mail(replyTo, recipient, subject, htmlMessage string, embedFiles map[string][]byte) error {
-	return m.dialer.DialAndSend(m.composeMessage(replyTo, recipient, subject, htmlMessage, embedFiles))
+func (m *smtpMailer) Mail(fromName, replyTo, recipient, subject, htmlMessage string, embedFiles map[string][]byte) error {
+	return m.dialer.DialAndSend(m.composeMessage(fromName, replyTo, recipient, subject, htmlMessage, embedFiles))
 }
 
 // composeMessage creates an email message ready to be sent out
-func (m *smtpMailer) composeMessage(replyTo, recipient, subject, htmlMessage string, embedFiles map[string][]byte) *gomail.Message {
+func (m *smtpMailer) composeMessage(fromName, replyTo, recipient, subject, htmlMessage string, embedFiles map[string][]byte) *gomail.Message {
 	msg := gomail.NewMessage()
+
+	// Unless given a sender name, use the configured one, or the app's own if there's none
+	if fromName == "" {
+		if fromName = m.emailFrom.Name; fromName == "" {
+			fromName = DefaultMailerFromName
+		}
+	}
+
 	// Set the address and the name separately so that only the name gets encoded if it contains non-ASCII chars
-	msg.SetAddressHeader("From", m.emailFrom.Address, m.emailFrom.Name)
+	msg.SetAddressHeader("From", m.emailFrom.Address, fromName)
 	msg.SetHeader("To", recipient)
 	msg.SetHeader("Subject", subject)
 	msg.SetBody("text/html", htmlMessage)

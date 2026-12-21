@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"maps"
+	"net/mail"
 	"slices"
 
 	"gitlab.com/comentario/comentario/internal/intf"
@@ -26,14 +27,20 @@ func (m *e2eMailer) addFailure(email string) {
 	m.failEmail[email] = true
 }
 
-func (m *e2eMailer) Mail(replyTo, recipient, subject, htmlMessage string, embedFiles map[string][]byte) error {
+func (m *e2eMailer) Mail(fromName, replyTo, recipient, subject, htmlMessage string, embedFiles map[string][]byte) error {
 	// Verify if the email "sending" must fail
 	failure := m.failEmail[recipient]
+
+	// The sender only has a name when given one explicitly
+	from := "noreply@localhost"
+	if fromName != "" {
+		from = (&mail.Address{Name: fromName, Address: from}).String()
+	}
 
 	// Store a mock email
 	msg := &intf.MockMail{
 		Headers: map[string]string{
-			"From":    "noreply@localhost",
+			"From":    from,
 			"To":      recipient,
 			"Subject": subject,
 		},

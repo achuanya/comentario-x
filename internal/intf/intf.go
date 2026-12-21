@@ -34,13 +34,14 @@ type ReleaseMetadata interface {
 type Mailer interface {
 	// Operational returns whether the mailer is functional (used to distinguish between a "real" mailer and noOpMailer)
 	Operational() bool
-	// Mail sends an email to the specified recipient.
-	//  - replyTo:     email address/name of the sender (optional).
+	// Mail sends an email to the specified recipient. The sender's address is always that of the instance.
+	//  - fromName:    display name of the sender (optional, defaults to that of the instance).
+	//  - replyTo:     email address/name to send replies to (optional).
 	//  - recipient:   email address/name of the recipient.
 	//  - subject:     email subject.
 	//  - htmlMessage: email text in the HTML format.
 	//  - embedFiles:  filename-indexed map of binary data to be embedded in the email as files
-	Mail(replyTo, recipient, subject, htmlMessage string, embedFiles map[string][]byte) error
+	Mail(fromName, replyTo, recipient, subject, htmlMessage string, embedFiles map[string][]byte) error
 }
 
 // PathRegistry represents a list of paths. Each path entry assumes anything below it (i.e. starting with it) matches,

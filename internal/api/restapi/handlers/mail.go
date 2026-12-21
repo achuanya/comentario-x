@@ -170,8 +170,9 @@ func sendCommentStatusNotifications(domain *data.Domain, page *data.DomainPage, 
 	}
 }
 
-// sendConfirmationEmail sends an email containing a confirmation link to the given user
-func sendConfirmationEmail(tx *persistence.DatabaseTx, user *data.User) *exmodels.Error {
+// sendConfirmationEmail sends an email containing a confirmation link to the given user. domain is the one a commenter
+// signed up on, nil for a sign-up in the Administration UI
+func sendConfirmationEmail(tx *persistence.DatabaseTx, user *data.User, domain *data.Domain) *exmodels.Error {
 	// Don't bother if the user is already confirmed
 	if user.Confirmed {
 		return nil
@@ -189,7 +190,7 @@ func sendConfirmationEmail(tx *persistence.DatabaseTx, user *data.User) *exmodel
 	}
 
 	// Send a confirmation email
-	if err = svc.Services.MailService().SendConfirmEmail(user, token); err != nil {
+	if err = svc.Services.MailService().SendConfirmEmail(user, token, domain); err != nil {
 		return newError(err)
 	}
 

@@ -6,14 +6,21 @@ context('Email notifications', () => {
     const pageId = DOMAIN_PAGES.comments.id;
     const pagePath = TEST_PATHS.comments;
 
-    const subjNewComment    = 'Comentario: New comment on Comments';
-    const subjCommentStatus = 'Comentario: Comment status changed';
+    /** Sender of every notification: the domain's host, with the instance's address. */
+    const from = `"${DOMAINS.localhost.host}" <noreply@localhost>`;
 
-    const reasonModeratorsAll     = 'You&#39;ve received this email because the domain owner chose to notify moderators for all new comments by email.';
-    const reasonModeratorsPending = 'You&#39;ve received this email because the domain owner chose to notify moderators of comments pending moderation by email.';
-    const reasonReply             = 'You&#39;ve received this email because you opted in to receive email notifications for comment replies';
-    const reasonCommentStatus     = 'You&#39;ve received this email because you opted in to receive email notifications for comment status updates.';
-    const reasonNewCommentOnPage  = 'You&#39;ve received this email because you opted in to receive notifications about new comments on this page.';
+    /** Header of every notification: the website's name linking to it. */
+    const header = '<a href="http://localhost:8000" style="font-size: 20px; font-weight: bold; color: #1e2127; text-decoration: none;">Test Site</a>';
+
+    const subjNewComment     = 'Test Site: New comment on "Comments"';
+    const subjNewReply       = 'Test Site: New reply on "Comments"';
+    const subjCommentPending = 'Test Site: Comment awaiting moderation on "Comments"';
+
+    const reasonModeratorsAll     = 'You&#39;ve received this email because the owner of Test Site (localhost:8000) chose to notify moderators for all new comments by email.';
+    const reasonModeratorsPending = 'You&#39;ve received this email because the owner of Test Site (localhost:8000) chose to notify moderators of comments pending moderation by email.';
+    const reasonReply             = 'You&#39;ve received this email because you opted in to receive email notifications for comment replies on Test Site (localhost:8000).';
+    const reasonCommentStatus     = 'You&#39;ve received this email because you opted in to receive email notifications for comment status updates on Test Site (localhost:8000).';
+    const reasonNewCommentOnPage  = 'You&#39;ve received this email because you opted in to receive notifications about new comments on this page of Test Site (localhost:8000).';
 
     const textCommentPending = 'This comment is awaiting moderator approval.';
 
@@ -49,9 +56,9 @@ context('Email notifications', () => {
 
             // Expect 3 emails for other moderators
             cy.backendHasEmails(
-                {to: USERS.jack.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Anonymous Blah']},
-                {to: USERS.king.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Anonymous Blah']},
-                {to: USERS.queen.email, subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Anonymous Blah']},
+                {to: USERS.jack.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Anonymous Blah']},
+                {to: USERS.king.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Anonymous Blah']},
+                {to: USERS.queen.email, from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Anonymous Blah']},
             );
         });
 
@@ -69,10 +76,10 @@ context('Email notifications', () => {
 
             // Expect 4 emails: 1 for owner + 3 moderators
             cy.backendHasEmails(
-                {to: USERS.ace.email,   subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Pending blah']},
-                {to: USERS.jack.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Pending blah']},
-                {to: USERS.king.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Pending blah']},
-                {to: USERS.queen.email, subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Pending blah']},
+                {to: USERS.ace.email,   from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Pending blah']},
+                {to: USERS.jack.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Pending blah']},
+                {to: USERS.king.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Pending blah']},
+                {to: USERS.queen.email, from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Pending blah']},
             );
         });
 
@@ -86,10 +93,10 @@ context('Email notifications', () => {
 
             // Expect 4 emails: 1 for owner + 3 moderators
             cy.backendHasEmails(
-                {to: USERS.ace.email,   subject: subjNewComment, inBody: [reasonModeratorsAll, 'Just a comment']},
-                {to: USERS.jack.email,  subject: subjNewComment, inBody: [reasonModeratorsAll, 'Just a comment']},
-                {to: USERS.king.email,  subject: subjNewComment, inBody: [reasonModeratorsAll, 'Just a comment']},
-                {to: USERS.queen.email, subject: subjNewComment, inBody: [reasonModeratorsAll, 'Just a comment']},
+                {to: USERS.ace.email,   from, subject: subjNewComment, inBody: [header, reasonModeratorsAll, 'Just a comment']},
+                {to: USERS.jack.email,  from, subject: subjNewComment, inBody: [header, reasonModeratorsAll, 'Just a comment']},
+                {to: USERS.king.email,  from, subject: subjNewComment, inBody: [header, reasonModeratorsAll, 'Just a comment']},
+                {to: USERS.queen.email, from, subject: subjNewComment, inBody: [header, reasonModeratorsAll, 'Just a comment']},
             );
 
             // Add an anonymous root comment
@@ -98,14 +105,14 @@ context('Email notifications', () => {
 
             // Expect 8 emails now
             cy.backendHasEmails(
-                {to: USERS.ace.email,   subject: subjNewComment, inBody: [reasonModeratorsAll, 'Just a comment']},
-                {to: USERS.jack.email,  subject: subjNewComment, inBody: [reasonModeratorsAll, 'Just a comment']},
-                {to: USERS.king.email,  subject: subjNewComment, inBody: [reasonModeratorsAll, 'Just a comment']},
-                {to: USERS.queen.email, subject: subjNewComment, inBody: [reasonModeratorsAll, 'Just a comment']},
-                {to: USERS.ace.email,   subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Anon-blah']},
-                {to: USERS.jack.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Anon-blah']},
-                {to: USERS.king.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Anon-blah']},
-                {to: USERS.queen.email, subject: subjNewComment, inBody: [reasonModeratorsPending, textCommentPending, 'Anon-blah']},
+                {to: USERS.ace.email,   from, subject: subjNewComment, inBody: [header, reasonModeratorsAll, 'Just a comment']},
+                {to: USERS.jack.email,  from, subject: subjNewComment, inBody: [header, reasonModeratorsAll, 'Just a comment']},
+                {to: USERS.king.email,  from, subject: subjNewComment, inBody: [header, reasonModeratorsAll, 'Just a comment']},
+                {to: USERS.queen.email, from, subject: subjNewComment, inBody: [header, reasonModeratorsAll, 'Just a comment']},
+                {to: USERS.ace.email,   from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Anon-blah']},
+                {to: USERS.jack.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Anon-blah']},
+                {to: USERS.king.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Anon-blah']},
+                {to: USERS.queen.email, from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, textCommentPending, 'Anon-blah']},
             );
         });
     });
@@ -149,7 +156,7 @@ context('Email notifications', () => {
             cy.commentAddViaApi(domainId, pagePath, '64fb0078-92c8-419d-98ec-7f22c270ef3a', 'Chihuahua Dva');
 
             // Expect one email
-            cy.backendHasEmails({to: USERS.commenterTwo.email, subject: subjNewComment, inBody: [reasonReply, 'Chihuahua Dva']});
+            cy.backendHasEmails({to: USERS.commenterTwo.email, from, subject: subjNewReply, inBody: [header, reasonReply, 'Chihuahua Dva']});
         });
     });
 
@@ -226,7 +233,7 @@ context('Email notifications', () => {
                     cy.get('@comment').then((c: any) => cy.commentModerateViaApi(c.id, test.approve));
 
                     // Expect one email
-                    cy.backendHasEmails({to: USERS.commenterOne.email, subject: subjCommentStatus, inBody: [reasonCommentStatus, 'This is new', test.text]});
+                    cy.backendHasEmails({to: USERS.commenterOne.email, from, subject: `Test Site: Your comment on "Comments" was ${test.status}`, inBody: [header, reasonCommentStatus, 'This is new', test.text]});
                 });
             });
     });
@@ -253,8 +260,8 @@ context('Email notifications', () => {
 
             // Expect two emails
             cy.backendHasEmails(
-                {to: USERS.jack.email,         subject: subjNewComment, inBody: [reasonNewCommentOnPage, 'New on page']},
-                {to: USERS.commenterTwo.email, subject: subjNewComment, inBody: [reasonNewCommentOnPage, 'New on page']},
+                {to: USERS.jack.email,         from, subject: subjNewComment, inBody: [header, reasonNewCommentOnPage, 'New on page']},
+                {to: USERS.commenterTwo.email, from, subject: subjNewComment, inBody: [header, reasonNewCommentOnPage, 'New on page']},
             );
         });
 
@@ -281,13 +288,42 @@ context('Email notifications', () => {
 
             // Expect 5 emails
             cy.backendHasEmails(
-                {to: USERS.ace.email,            subject: subjNewComment, inBody: [reasonModeratorsAll,    'Very new!']},
-                {to: USERS.jack.email,           subject: subjNewComment, inBody: [reasonModeratorsAll,    'Very new!']},
-                {to: USERS.king.email,           subject: subjNewComment, inBody: [reasonModeratorsAll,    'Very new!']},
-                {to: USERS.queen.email,          subject: subjNewComment, inBody: [reasonModeratorsAll,    'Very new!']},
-                {to: USERS.commenterTwo.email,   subject: subjNewComment, inBody: [reasonReply,            'Very new!']},
-                {to: USERS.commenterThree.email, subject: subjNewComment, inBody: [reasonNewCommentOnPage, 'Very new!']},
+                {to: USERS.ace.email,            from, subject: subjNewComment, inBody: [header, reasonModeratorsAll,    'Very new!']},
+                {to: USERS.jack.email,           from, subject: subjNewComment, inBody: [header, reasonModeratorsAll,    'Very new!']},
+                {to: USERS.king.email,           from, subject: subjNewComment, inBody: [header, reasonModeratorsAll,    'Very new!']},
+                {to: USERS.queen.email,          from, subject: subjNewComment, inBody: [header, reasonModeratorsAll,    'Very new!']},
+                {to: USERS.commenterTwo.email,   from, subject: subjNewReply,   inBody: [header, reasonReply,            'Very new!']},
+                {to: USERS.commenterThree.email, from, subject: subjNewComment, inBody: [header, reasonNewCommentOnPage, 'Very new!']},
             );
+        });
+    });
+
+    context('website identity', () => {
+
+        beforeEach(() => cy.backendPatchDomain(domainId, {modNotifyPolicy: 'none'}));
+
+        /** Reply to Commenter Two's comment and return the resulting email. */
+        const replyMail = (subject: string) => {
+            cy.testSiteLoginViaApi(USERS.commenterOne);
+            cy.commentAddViaApi(domainId, pagePath, '64fb0078-92c8-419d-98ec-7f22c270ef3a', 'Who is it?');
+            return cy.backendHasEmails({to: USERS.commenterTwo.email, from, subject}).its(0);
+        };
+
+        it('shows the website name and host instead of the logo', () =>
+            replyMail(subjNewReply).then(m => {
+                expect(m.body)      .contains('>Test Site</a>').and.contains('>localhost:8000</div>');
+                expect(m.body)      .contains('<title>Test Site: New reply on &#34;Comments&#34;</title>');
+                expect(m.body)      .contains('Powered by Comentario');
+                expect(m.body)      .not.contains('logo.png');
+                expect(m.embedFiles).to.be.oneOf([null, undefined]);
+            }));
+
+        it('only shows the host for a domain without a name', () => {
+            cy.backendPatchDomain(domainId, {name: ''});
+            replyMail('localhost:8000: New reply on "Comments"').then(m => {
+                expect(m.body).contains('>localhost:8000</a>').and.not.contains('>localhost:8000</div>');
+                expect(m.body).contains('comment replies on localhost:8000.');
+            });
         });
     });
 
@@ -313,10 +349,10 @@ context('Email notifications', () => {
             // Add an anonymous root comment, notifying every moderator
             cy.commentAddViaApi(domainId, pagePath, undefined, 'Phase one');
             cy.backendHasEmails(
-                {to: USERS.ace.email,   subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase one']},
-                {to: USERS.jack.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase one']},
-                {to: USERS.king.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase one']},
-                {to: USERS.queen.email, subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase one']})
+                {to: USERS.ace.email,   from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase one']},
+                {to: USERS.jack.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase one']},
+                {to: USERS.king.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase one']},
+                {to: USERS.queen.email, from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase one']})
                 // Unsubscribe King via the link in their email
                 .then(mails => followUnsubscribeLink(
                     unsubscribeLink(mails.find(m => m.headers['To'] === USERS.king.email), 'moderator')));
@@ -324,13 +360,13 @@ context('Email notifications', () => {
             // Add another anonymous comment: every moderator but King gets notified
             cy.commentAddViaApi(domainId, pagePath, undefined, 'Phase two');
             cy.backendHasEmails(
-                {to: USERS.ace.email,   subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase one']},
-                {to: USERS.jack.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase one']},
-                {to: USERS.king.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase one']},
-                {to: USERS.queen.email, subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase one']},
-                {to: USERS.ace.email,   subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase two']},
-                {to: USERS.jack.email,  subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase two']},
-                {to: USERS.queen.email, subject: subjNewComment, inBody: [reasonModeratorsPending, 'Phase two']});
+                {to: USERS.ace.email,   from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase one']},
+                {to: USERS.jack.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase one']},
+                {to: USERS.king.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase one']},
+                {to: USERS.queen.email, from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase one']},
+                {to: USERS.ace.email,   from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase two']},
+                {to: USERS.jack.email,  from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase two']},
+                {to: USERS.queen.email, from, subject: subjCommentPending, inBody: [header, reasonModeratorsPending, 'Phase two']});
         });
 
         it('unsubscribes from reply notifications', () => {
@@ -342,12 +378,12 @@ context('Email notifications', () => {
             cy.commentAddViaApi(domainId, pagePath, '64fb0078-92c8-419d-98ec-7f22c270ef3a', 'Reply uno');
 
             // Expect one email and unsubscribe via its link
-            cy.backendHasEmails({to: USERS.commenterTwo.email, subject: subjNewComment, inBody: [reasonReply, 'Reply uno']})
+            cy.backendHasEmails({to: USERS.commenterTwo.email, from, subject: subjNewReply, inBody: [header, reasonReply, 'Reply uno']})
                 .then(mails => followUnsubscribeLink(unsubscribeLink(mails[0], 'reply')));
 
             // Reply again: no new email arrives
             cy.commentAddViaApi(domainId, pagePath, '64fb0078-92c8-419d-98ec-7f22c270ef3a', 'Reply dos');
-            cy.backendHasEmails({to: USERS.commenterTwo.email, subject: subjNewComment, inBody: [reasonReply, 'Reply uno']});
+            cy.backendHasEmails({to: USERS.commenterTwo.email, from, subject: subjNewReply, inBody: [header, reasonReply, 'Reply uno']});
         });
 
         it('unsubscribes from comment status notifications', () => {
@@ -361,7 +397,7 @@ context('Email notifications', () => {
             cy.get('@comment1').then((c: any) => cy.commentModerateViaApi(c.id, true));
 
             // Expect one email and unsubscribe via its link
-            cy.backendHasEmails({to: USERS.commenterOne.email, subject: subjCommentStatus, inBody: [reasonCommentStatus, 'Status uno']})
+            cy.backendHasEmails({to: USERS.commenterOne.email, from, subject: 'Test Site: Your comment on "Comments" was approved', inBody: [header, reasonCommentStatus, 'Status uno']})
                 .then(mails => followUnsubscribeLink(unsubscribeLink(mails[0], 'commentStatus')));
 
             // Repeat the exercise: no new email arrives
@@ -369,7 +405,7 @@ context('Email notifications', () => {
             cy.commentAddViaApi(domainId, pagePath, undefined, 'Status dos').its('body.comment').as('comment2');
             cy.testSiteLoginViaApi(USERS.ace);
             cy.get('@comment2').then((c: any) => cy.commentModerateViaApi(c.id, true));
-            cy.backendHasEmails({to: USERS.commenterOne.email, subject: subjCommentStatus, inBody: [reasonCommentStatus, 'Status uno']});
+            cy.backendHasEmails({to: USERS.commenterOne.email, from, subject: 'Test Site: Your comment on "Comments" was approved', inBody: [header, reasonCommentStatus, 'Status uno']});
         });
 
         it('unsubscribes from new comments on page', () => {
@@ -391,7 +427,7 @@ context('Email notifications', () => {
             cy.commentAddViaApi(domainId, pagePath, undefined, 'On-page uno');
 
             // Expect one email, whose unsubscribe link must reference the page. Unsubscribe via the link
-            cy.backendHasEmails({to: USERS.commenterTwo.email, subject: subjNewComment, inBody: [reasonNewCommentOnPage, 'On-page uno']})
+            cy.backendHasEmails({to: USERS.commenterTwo.email, from, subject: subjNewComment, inBody: [header, reasonNewCommentOnPage, 'On-page uno']})
                 .then(mails => {
                     const link = unsubscribeLink(mails[0], 'newPageComment');
                     expect(link).contains(`page=${pageId}`);
@@ -400,7 +436,7 @@ context('Email notifications', () => {
 
             // Add another comment: no new email arrives
             cy.commentAddViaApi(domainId, pagePath, undefined, 'On-page dos');
-            cy.backendHasEmails({to: USERS.commenterTwo.email, subject: subjNewComment, inBody: [reasonNewCommentOnPage, 'On-page uno']});
+            cy.backendHasEmails({to: USERS.commenterTwo.email, from, subject: subjNewComment, inBody: [header, reasonNewCommentOnPage, 'On-page uno']});
         });
 
         context('is refused', () => {
@@ -430,8 +466,8 @@ context('Email notifications', () => {
                 // The user stays subscribed: another reply triggers another email
                 cy.commentAddViaApi(domainId, pagePath, '64fb0078-92c8-419d-98ec-7f22c270ef3a', 'Another reply');
                 cy.backendHasEmails(
-                    {to: USERS.commenterTwo.email, subject: subjNewComment, inBody: [reasonReply, 'A reply']},
-                    {to: USERS.commenterTwo.email, subject: subjNewComment, inBody: [reasonReply, 'Another reply']});
+                    {to: USERS.commenterTwo.email, from, subject: subjNewReply, inBody: [header, reasonReply, 'A reply']},
+                    {to: USERS.commenterTwo.email, from, subject: subjNewReply, inBody: [header, reasonReply, 'Another reply']});
             });
 
             it('with an unknown kind', () => {

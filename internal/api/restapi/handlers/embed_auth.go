@@ -204,7 +204,7 @@ func EmbedAuthSignup(params api_embed.EmbedAuthSignupParams) middleware.Responde
 
 	// Sign-up the new user
 	if errm := svc.Services.WithTxEx(func(tx *persistence.DatabaseTx) *exmodels.Error {
-		return signupUser(tx, user, params.HTTPRequest)
+		return signupUser(tx, user, domain, params.HTTPRequest)
 	}); errm != nil {
 		return errm
 	}

@@ -1,4 +1,5 @@
 - {id: accountCreatedConfirmEmail,  translation: '账户创建成功。请检查您的邮箱并点击确认链接。'}
+- {id: accountSharedNote,           translation: '您的账户也可用于使用此Comentario服务的其他网站。'}
 - {id: actionAddComment,            translation: '添加评论'}
 - {id: actionApprove,               translation: '批准'}
 - {id: actionCancel,                translation: '取消'}
@@ -100,21 +101,26 @@
 - {id: btnUnlock,                   translation: '解锁'}
 - {id: captchaPrompt,               translation: '请确认您不是机器人。'}
 - {id: clickButtonBelow,            translation: '请点击下方按钮以完成操作。'}
+- {id: commentApprovedOn,           translation: '您在“{{ .Page }}”上的评论已被批准'}
 - {id: commentCount,                translation: '条评论'}
 - {id: commentIsApproved,           translation: '此评论已被审核员批准。'}
 - {id: commentIsPending,            translation: '此评论正在等待审核员批准。'}
 - {id: commentIsRejected,           translation: '此评论因含有垃圾信息或不当内容而被审核员拒绝。'}
 - {id: commentNotFound,             translation: '您查找的评论不存在；可能已被删除。'}
+- {id: commentPendingOn,            translation: '“{{ .Page }}”上有待审核的评论'}
+- {id: commentRejectedOn,           translation: '您在“{{ .Page }}”上的评论已被拒绝'}
 - {id: commentScore,                translation: '评论得分'}
-- {id: commentStatusChanged,        translation: '评论状态已更改'}
 - {id: confirmCommentDeletion,      translation: '您确定要删除此评论吗？'}
 - {id: confirmEmailAct,             translation: '如果您希望完成注册，请点击下方按钮。'}
 - {id: confirmEmailExplanation,     translation: '您收到此邮件是因为您（或其他人）在我们的服务中注册了此邮箱地址。'}
+- {id: confirmEmailExplanationSite, translation: '您收到此邮件是因为您（或其他人）使用此邮箱地址在{{ .Host }}上注册。'}
 - {id: confirmEmailRequest,         translation: '您最近使用此邮箱地址注册了新的Comentario账户。'}
+- {id: confirmEmailRequestSite,     translation: '您最近注册了账户，以便在{{ .Host }}上发表评论。该网站使用Comentario提供评论功能。'}
 - {id: confirmEmailUpdateAct,       translation: '若要确认更改您的邮箱，请点击下方按钮。'}
 - {id: confirmEmailUpdateExpl,      translation: '您收到此邮件是因为您（或其他人）在我们的服务中提交了更改邮箱地址的请求。'}
 - {id: confirmEmailUpdateRequest,   translation: '您最近请求更改您的Comentario邮箱至此地址。'}
 - {id: confirmYourEmail,            translation: '确认您的邮箱'}
+- {id: confirmYourEmailSite,        translation: '确认您的邮箱以在{{ .Host }}上发表评论'}
 - {id: confirmYourEmailUpdate,      translation: '确认更改您的邮箱'}
 - {id: dlgTitleCaptcha,             translation: '验证'}
 - {id: dlgTitleCommentRssFeed,      translation: '评论 RSS 订阅'}
@@ -155,23 +161,27 @@
 - {id: loginViaLocalAuth,           translation: '使用邮箱和密码登录'}
 - {id: loginWith,                   translation: '使用以下方式登录'}
 - {id: newComment,                  translation: '新评论'}
-- {id: newCommentOn,                translation: '{{ .Page }}上的新评论'}
+- {id: newCommentOn,                translation: '“{{ .Page }}”上的新评论'}
+- {id: newReplyOn,                  translation: '“{{ .Page }}”上的新回复'}
 - {id: noAccountYet,                translation: '还没有账户？'}
-- {id: notificationCommentStatus,   translation: '您收到此邮件是因为您选择接收评论状态更新的邮件通知。'}
-- {id: notificationModAll,          translation: '您收到此邮件是因为域名所有者选择邮件通知审核员所有新评论。'}
-- {id: notificationModPending,      translation: '您收到此邮件是因为域名所有者选择邮件通知审核员待审核的评论。'}
-- {id: notificationNewPageComment,  translation: '您收到此邮件是因为您选择接收此页面新评论的邮件通知。'}
-- {id: notificationNewReply,        translation: '您收到此邮件是因为您选择接收评论回复的邮件通知。'}
+- {id: notificationCommentStatus,   translation: '您收到此邮件是因为您选择接收{{ .Site }}上评论状态更新的邮件通知。'}
+- {id: notificationModAll,          translation: '您收到此邮件是因为{{ .Site }}的所有者选择邮件通知审核员所有新评论。'}
+- {id: notificationModPending,      translation: '您收到此邮件是因为{{ .Site }}的所有者选择邮件通知审核员待审核的评论。'}
+- {id: notificationNewPageComment,  translation: '您收到此邮件是因为您选择接收{{ .Site }}上此页面新评论的邮件通知。'}
+- {id: notificationNewReply,        translation: '您收到此邮件是因为您选择接收{{ .Site }}上评论回复的邮件通知。'}
 - {id: notWillingToSignup,          translation: '不愿意注册？您无需注册即可评论'}
 - {id: pageIsReadonly,              translation: '此主题已锁定。您无法添加新评论。'}
 - {id: popupWasBlocked,             translation: '弹窗被您的浏览器阻止。请允许此网站的弹窗，然后点击下方的重试按钮。'}
 - {id: poweredBy,                   translation: '由Comentario提供支持'}
 - {id: previewFailed,               translation: '预览失败'}
 - {id: pwdResetExplanation,         translation: '您收到此邮件是因为您（或其他人）在我们的服务中请求重置密码。'}
+- {id: pwdResetExplanationSite,     translation: '您收到此邮件是因为您（或其他人）在{{ .Host }}上请求重置密码。'}
 - {id: pwdResetRequest,             translation: '您最近发起了重置Comentario账户密码的流程。'}
+- {id: pwdResetRequestSite,         translation: '您最近请求重置在{{ .Host }}上发表评论所用的密码。该网站使用Comentario提供评论功能。'}
 - {id: pwdStrengthExplained,        translation: '密码必须至少8个字符长，并包含一个大写字母、一个小写字母和一个数字或符号。'}
 - {id: replies,                     translation: '回复'}
 - {id: resetYourPassword,           translation: '重置您的密码'}
+- {id: resetYourPasswordSite,       translation: '重置您的密码以在{{ .Host }}上发表评论'}
 - {id: sampleText,                  translation: '文本'}
 - {id: signUpAgreeAnd,              translation: '和'}
 - {id: signUpAgreePrivacyPolicy,    translation: '隐私政策'}

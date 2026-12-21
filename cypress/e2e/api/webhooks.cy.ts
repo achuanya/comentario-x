@@ -825,7 +825,7 @@ context('API / Webhooks', () => {
                 // Its owner has been told about it
                 cy.backendGetSentEmails().then(mails => {
                     const m = mails.filter(mail =>
-                        mail.headers['To'] === USERS.ace.email && mail.headers['Subject'] === 'Comentario: A webhook has been disabled');
+                        mail.headers['To'] === USERS.ace.email && mail.headers['Subject'] === 'A webhook has been disabled');
                     expect(m, 'Webhook disabled notification').length(1);
                     expect(m[0].body).contains('Dead endpoint');
                     expect(m[0].body).contains('2 consecutive delivery failures');

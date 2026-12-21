@@ -2,6 +2,7 @@
 # serves as fallback for every other language if a certain message isn't found there.
 
 - {id: accountCreatedConfirmEmail,  translation: 'Account is successfully created. Please check your email and click the confirmation link it contains.'}
+- {id: accountSharedNote,           translation: 'Your account also works on other websites that use this Comentario service.'}
 - {id: actionAddComment,            translation: 'Add Comment'}
 - {id: actionApprove,               translation: 'Approve'}
 - {id: actionCancel,                translation: 'Cancel'}
@@ -103,21 +104,26 @@
 - {id: btnUnlock,                   translation: 'Unlock'}
 - {id: captchaPrompt,               translation: 'Please confirm you are not a robot.'}
 - {id: clickButtonBelow,            translation: 'To do that, please click the button below.'}
+- {id: commentApprovedOn,           translation: 'Your comment on "{{ .Page }}" was approved'}
 - {id: commentCount,                translation: 'comment(s)'}
 - {id: commentIsApproved,           translation: 'This comment has been approved by a moderator.'}
 - {id: commentIsPending,            translation: 'This comment is awaiting moderator approval.'}
 - {id: commentIsRejected,           translation: 'This comment was rejected by a moderator because it''s spam or inappropriate.'}
 - {id: commentNotFound,             translation: 'The comment you''re looking for doesn''t exist; possibly it was deleted.'}
+- {id: commentPendingOn,            translation: 'Comment awaiting moderation on "{{ .Page }}"'}
+- {id: commentRejectedOn,           translation: 'Your comment on "{{ .Page }}" was rejected'}
 - {id: commentScore,                translation: 'Comment score'}
-- {id: commentStatusChanged,        translation: 'Comment status changed'}
 - {id: confirmCommentDeletion,      translation: 'Are you sure you want to delete this comment?'}
 - {id: confirmEmailAct,             translation: 'If you wish to complete registration, please click the button below.'}
 - {id: confirmEmailExplanation,     translation: 'You''ve received this email because you (or someone else) registered this email address in our service.'}
+- {id: confirmEmailExplanationSite, translation: 'You''ve received this email because you (or someone else) signed up on {{ .Host }} with this email address.'}
 - {id: confirmEmailRequest,         translation: 'You recently registered a new Comentario account with this email address.'}
+- {id: confirmEmailRequestSite,     translation: 'You recently signed up to comment on {{ .Host }}, which uses Comentario for its comments.'}
 - {id: confirmEmailUpdateAct,       translation: 'To confirm updating your email, please click the button below.'}
 - {id: confirmEmailUpdateExpl,      translation: 'You''ve received this email because you (or someone else) requested an update to your email address in our service.'}
 - {id: confirmEmailUpdateRequest,   translation: 'You recently requested updating your Comentario email to this address.'}
 - {id: confirmYourEmail,            translation: 'Confirm Your Email'}
+- {id: confirmYourEmailSite,        translation: 'Confirm your email to comment on {{ .Host }}'}
 - {id: confirmYourEmailUpdate,      translation: 'Confirm Updating Your Email'}
 - {id: dlgTitleCaptcha,             translation: 'Verification'}
 - {id: dlgTitleCommentRssFeed,      translation: 'Comment RSS feed'}
@@ -158,23 +164,27 @@
 - {id: loginViaLocalAuth,           translation: 'Log in with your email and password'}
 - {id: loginWith,                   translation: 'Log in with'}
 - {id: newComment,                  translation: 'New comment'}
-- {id: newCommentOn,                translation: 'New comment on {{ .Page }}'}
+- {id: newCommentOn,                translation: 'New comment on "{{ .Page }}"'}
+- {id: newReplyOn,                  translation: 'New reply on "{{ .Page }}"'}
 - {id: noAccountYet,                translation: 'Don''t have an account?'}
-- {id: notificationCommentStatus,   translation: 'You''ve received this email because you opted in to receive email notifications for comment status updates.'}
-- {id: notificationModAll,          translation: 'You''ve received this email because the domain owner chose to notify moderators for all new comments by email.'}
-- {id: notificationModPending,      translation: 'You''ve received this email because the domain owner chose to notify moderators of comments pending moderation by email.'}
-- {id: notificationNewPageComment,  translation: 'You''ve received this email because you opted in to receive notifications about new comments on this page.'}
-- {id: notificationNewReply,        translation: 'You''ve received this email because you opted in to receive email notifications for comment replies.'}
+- {id: notificationCommentStatus,   translation: 'You''ve received this email because you opted in to receive email notifications for comment status updates on {{ .Site }}.'}
+- {id: notificationModAll,          translation: 'You''ve received this email because the owner of {{ .Site }} chose to notify moderators for all new comments by email.'}
+- {id: notificationModPending,      translation: 'You''ve received this email because the owner of {{ .Site }} chose to notify moderators of comments pending moderation by email.'}
+- {id: notificationNewPageComment,  translation: 'You''ve received this email because you opted in to receive notifications about new comments on this page of {{ .Site }}.'}
+- {id: notificationNewReply,        translation: 'You''ve received this email because you opted in to receive email notifications for comment replies on {{ .Site }}.'}
 - {id: notWillingToSignup,          translation: 'Not willing to sign up? You can comment without registration'}
 - {id: pageIsReadonly,              translation: 'This thread is locked. You cannot add new comments.'}
 - {id: popupWasBlocked,             translation: 'Popup window was blocked by your browser. Please allow popups on this website, then click the Retry button below.'}
 - {id: poweredBy,                   translation: 'Powered by Comentario'}
 - {id: previewFailed,               translation: 'Preview failed'}
 - {id: pwdResetExplanation,         translation: 'You''ve received this email because you (or someone else) requested a password reset in our service.'}
+- {id: pwdResetExplanationSite,     translation: 'You''ve received this email because you (or someone else) requested a password reset on {{ .Host }}.'}
 - {id: pwdResetRequest,             translation: 'You recently initiated the procedure to reset your Comentario account password.'}
+- {id: pwdResetRequestSite,         translation: 'You recently requested to reset the password you use to comment on {{ .Host }}, which uses Comentario for its comments.'}
 - {id: pwdStrengthExplained,        translation: 'Password must be at least 8 characters long and contain an uppercase letter, a lowercase letter, and a digit or symbol.'}
 - {id: replies,                     translation: 'Replies'}
 - {id: resetYourPassword,           translation: 'Reset Your Password'}
+- {id: resetYourPasswordSite,       translation: 'Reset your password to comment on {{ .Host }}'}
 - {id: sampleText,                  translation: 'text'}
 - {id: signUpAgreeAnd,              translation: 'and'}
 - {id: signUpAgreePrivacyPolicy,    translation: 'Privacy Policy'}

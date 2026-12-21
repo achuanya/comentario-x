@@ -169,7 +169,7 @@ context('Login dialog', () => {
                 // Check the Forgot password link
                 cy.get('@loginDialog').contains('a', 'Forgot your password?')
                     .should('be.visible')
-                    .and('be.anchor', Cypress.config().baseUrl + PATHS.auth.forgotPassword, {newTab: true});
+                    .and('be.anchor', Cypress.config().baseUrl + `${PATHS.auth.forgotPassword}?domain=${DOMAINS.localhost.id}`, {newTab: true});
             });
 
             context('allows to login', () => {

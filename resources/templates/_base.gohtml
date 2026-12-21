@@ -2,13 +2,20 @@
 <html lang="{{ .Lang }}">
 <head>
     <meta name="viewport" content="user-scalable=no,initial-scale=1">
-    <title>Comentario: {{ .Title }}</title>
+    <title>{{ .Title }}</title>
 </head>
 <body style="font-size: 14px; background: white; font-family: sans-serif; padding: 0; margin: 0;">
 <div style="max-width: 600px; margin-top: 16px;">
     {{- block "heading" . }}
-    <div style="text-align: center; margin-top: 12px; padding: 8px; border-bottom: 1px solid #eee;">
-        <img src="cid:logo.png" alt="Comentario" style="border: 0; max-width: 100%; width: 500px; height: auto;">
+    <div style="margin-top: 12px; padding: 8px 16px; border-bottom: 1px solid #eee;">
+        {{- if .SiteName }}
+        <a href="{{ .SiteURL }}" style="font-size: 20px; font-weight: bold; color: #1e2127; text-decoration: none;">{{ .SiteName }}</a>
+        {{- with .SiteHost }}
+        <div style="font-size: 13px; color: #868e96;">{{ . }}</div>
+        {{- end }}
+        {{- else }}
+        <img src="cid:logo.png" alt="Comentario" width="160" style="border: 0; max-width: 100%; width: 160px; height: auto;">
+        {{- end }}
     </div>
     {{- end }}
 

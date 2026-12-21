@@ -1,4 +1,5 @@
 - {id: accountCreatedConfirmEmail,  translation: '帳戶創建成功。請檢查您的電子信箱並點擊確認連結。'}
+- {id: accountSharedNote,           translation: '您的帳戶也可用於使用此Comentario服務的其他網站。'}
 - {id: actionAddComment,            translation: '添加評論'}
 - {id: actionApprove,               translation: '批准'}
 - {id: actionCancel,                translation: '取消'}
@@ -100,21 +101,26 @@
 - {id: btnUnlock,                   translation: '解鎖'}
 - {id: captchaPrompt,               translation: '請確認您不是機器人。'}
 - {id: clickButtonBelow,            translation: '請點擊下方按鈕以完成操作。'}
+- {id: commentApprovedOn,           translation: '您在「{{ .Page }}」上的評論已被批准'}
 - {id: commentCount,                translation: '則評論'}
 - {id: commentIsApproved,           translation: '此評論已被審核員批准。'}
 - {id: commentIsPending,            translation: '此評論正在等待審核員批准。'}
 - {id: commentIsRejected,           translation: '此評論因含有垃圾信息或不當內容而被審核員拒絕。'}
 - {id: commentNotFound,             translation: '您查找的評論不存在；可能已被刪除。'}
+- {id: commentPendingOn,            translation: '「{{ .Page }}」上有待審核的評論'}
+- {id: commentRejectedOn,           translation: '您在「{{ .Page }}」上的評論已被拒絕'}
 - {id: commentScore,                translation: '評論得分'}
-- {id: commentStatusChanged,        translation: '評論狀態已更改'}
 - {id: confirmCommentDeletion,      translation: '您確定要刪除此評論嗎？'}
 - {id: confirmEmailAct,             translation: '如果您希望完成註冊，請點擊下方按鈕。'}
 - {id: confirmEmailExplanation,     translation: '您收到此郵件是因為您（或其他人）在我們的服務中註冊了此電子郵件位址。'}
+- {id: confirmEmailExplanationSite, translation: '您收到此郵件是因為您（或其他人）使用此電子郵件位址在{{ .Host }}上註冊。'}
 - {id: confirmEmailRequest,         translation: '您最近使用此電子郵件位址註冊了新的Comentario帳戶。'}
+- {id: confirmEmailRequestSite,     translation: '您最近註冊了帳戶，以便在{{ .Host }}上發表評論。該網站使用Comentario提供評論功能。'}
 - {id: confirmEmailUpdateAct,       translation: '若要確認更改您的電子郵件位址，請點擊下方按鈕。'}
 - {id: confirmEmailUpdateExpl,      translation: '您收到此郵件是因為您（或其他人）在我們的服務中提交了更改電子郵件位址的請求。'}
 - {id: confirmEmailUpdateRequest,   translation: '您最近請求更改您的Comentario電郵至此位址。'}
 - {id: confirmYourEmail,            translation: '確認您的電郵'}
+- {id: confirmYourEmailSite,        translation: '確認您的電郵以在{{ .Host }}上發表評論'}
 - {id: confirmYourEmailUpdate,      translation: '確認更改您的電郵'}
 - {id: dlgTitleCaptcha,             translation: '驗證'}
 - {id: dlgTitleCommentRssFeed,      translation: '評論 RSS 訂閱'}
@@ -155,23 +161,27 @@
 - {id: loginViaLocalAuth,           translation: '使用電子郵件和密碼登入'}
 - {id: loginWith,                   translation: '使用以下方式登入'}
 - {id: newComment,                  translation: '新評論'}
-- {id: newCommentOn,                translation: '{{ .Page }}上的新評論'}
+- {id: newCommentOn,                translation: '「{{ .Page }}」上的新評論'}
+- {id: newReplyOn,                  translation: '「{{ .Page }}」上的新回覆'}
 - {id: noAccountYet,                translation: '還沒有帳戶？'}
-- {id: notificationCommentStatus,   translation: '您收到此郵件是因為您選擇接收評論狀態更新的郵件通知。'}
-- {id: notificationModAll,          translation: '您收到此郵件是因為域名所有者選擇郵件通知審核員所有新評論。'}
-- {id: notificationModPending,      translation: '您收到此郵件是因為域名所有者選擇郵件通知審核員待審核的評論。'}
-- {id: notificationNewPageComment,  translation: '您收到此郵件是因為您選擇接收此頁面新評論的郵件通知。'}
-- {id: notificationNewReply,        translation: '您收到此郵件是因為您選擇接收評論回覆的郵件通知。'}
+- {id: notificationCommentStatus,   translation: '您收到此郵件是因為您選擇接收{{ .Site }}上評論狀態更新的郵件通知。'}
+- {id: notificationModAll,          translation: '您收到此郵件是因為{{ .Site }}的所有者選擇郵件通知審核員所有新評論。'}
+- {id: notificationModPending,      translation: '您收到此郵件是因為{{ .Site }}的所有者選擇郵件通知審核員待審核的評論。'}
+- {id: notificationNewPageComment,  translation: '您收到此郵件是因為您選擇接收{{ .Site }}上此頁面新評論的郵件通知。'}
+- {id: notificationNewReply,        translation: '您收到此郵件是因為您選擇接收{{ .Site }}上評論回覆的郵件通知。'}
 - {id: notWillingToSignup,          translation: '不願意註冊？您無需註冊即可評論'}
 - {id: pageIsReadonly,              translation: '此主題已鎖定。您無法添加新評論。'}
 - {id: popupWasBlocked,             translation: '彈窗被您的瀏覽器阻止。請允許此網站的彈窗，然後點擊下方的重試按鈕。'}
 - {id: poweredBy,                   translation: '由Comentario提供支持'}
 - {id: previewFailed,               translation: '預覽失敗'}
 - {id: pwdResetExplanation,         translation: '您收到此郵件是因為您（或其他人）在我們的服務中請求重置密碼。'}
+- {id: pwdResetExplanationSite,     translation: '您收到此郵件是因為您（或其他人）在{{ .Host }}上請求重置密碼。'}
 - {id: pwdResetRequest,             translation: '您最近發起了重置Comentario帳戶密碼的流程。'}
+- {id: pwdResetRequestSite,         translation: '您最近請求重置在{{ .Host }}上發表評論所用的密碼。該網站使用Comentario提供評論功能。'}
 - {id: pwdStrengthExplained,        translation: '密碼必須至少8個字符長，並包含一個大寫字母、一個小寫字母和一個數字或符號。'}
 - {id: replies,                     translation: '回覆'}
 - {id: resetYourPassword,           translation: '重置您的密碼'}
+- {id: resetYourPasswordSite,       translation: '重置您的密碼以在{{ .Host }}上發表評論'}
 - {id: sampleText,                  translation: '文本'}
 - {id: signUpAgreeAnd,              translation: '和'}
 - {id: signUpAgreePrivacyPolicy,    translation: '隱私政策'}

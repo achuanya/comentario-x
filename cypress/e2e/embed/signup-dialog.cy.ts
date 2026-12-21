@@ -179,15 +179,19 @@ context('Signup dialog', () => {
             // Fetch the sent email: there must be exactly one
             cy.backendHasEmails({
                 to:      user.email,
-                from:    'noreply@localhost',
-                subject: 'Comentario: Confirm Your Email',
+                from:    '"localhost:8000" <noreply@localhost>',
+                subject: 'Confirm your email to comment on localhost:8000',
                 inBody:  [
-                    'You&#39;ve received this email because you (or someone else) registered this email address in our service.',
-                    'You recently registered a new Comentario account with this email address.',
+                    'You&#39;ve received this email because you (or someone else) signed up on localhost:8000 with this email address.',
+                    'You recently signed up to comment on localhost:8000, which uses Comentario for its comments.',
                     'If you wish to complete registration, please click the button below.',
+                    'Your account also works on other websites that use this Comentario service.',
                 ],
             })
                 .its(0).then(m => {
+                    // The website is only identified by its host, never by the name its owner chose
+                    expect(m.body).not.contains(DOMAINS.localhost.name);
+
                     // Extract a confirmation link from the body
                     const matches = m.body.match(/http:\/\/localhost:8080\/api\/auth\/confirm\?access_token=[^"]+/g);
                     expect(matches).length(1);
@@ -217,11 +221,11 @@ context('Signup dialog', () => {
             // Fetch the sent email: there must be exactly one, and it's in Dutch
             cy.backendHasEmails({
                 to:      user.email,
-                from:    'noreply@localhost',
-                subject: 'Comentario: Bevestig je e-mailadres',
+                from:    '"localhost:8000" <noreply@localhost>',
+                subject: 'Bevestig je e-mailadres om comments te plaatsen op localhost:8000',
                 inBody:  [
-                    'Je hebt deze e-mail ontvangen omdat jij (of iemand anders) dit e-mailadres bij onze service hebt geregistreerd.',
-                    'Je hebt onlangs een nieuw Comentario-account geregistreerd met dit e-mailadres.',
+                    'Je hebt deze e-mail ontvangen omdat jij (of iemand anders) zich met dit e-mailadres heeft geregistreerd op localhost:8000.',
+                    'Je hebt je onlangs geregistreerd om comments te plaatsen op localhost:8000. Deze website gebruikt Comentario voor zijn comments.',
                     'Klik op de knop hieronder om je registratie te voltooien.',
                 ],
             })

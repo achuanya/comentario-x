@@ -80,7 +80,7 @@ context('Email update page', () => {
                         cy.backendHasEmails({
                             to:      newEmail,
                             from:    'noreply@localhost',
-                            subject: 'Comentario: Confirm Updating Your Email',
+                            subject: 'Confirm Updating Your Email',
                             inBody: [
                                 'You&#39;ve received this email because you (or someone else) requested an update to your email address in our service.',
                                 'You recently requested updating your Comentario email to this address.',
@@ -166,7 +166,7 @@ context('Email update page', () => {
                         cy.backendHasEmails({
                             to:      'correct@new.email',
                             from:    'noreply@localhost',
-                            subject: 'Comentario: Confirm Updating Your Email',
+                            subject: 'Confirm Updating Your Email',
                         })
                             // Extract a confirmation link from the email body
                             .its('0.body').invoke('match', /http:\/\/localhost:8080\/api\/user\/email\/confirm\?access_token=[^"]+/g)

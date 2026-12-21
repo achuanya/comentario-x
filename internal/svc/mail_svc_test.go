@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"gitlab.com/comentario/comentario/extend/intf"
+	"gitlab.com/comentario/comentario/internal/data"
 )
 
 // useTestI18nService substitutes the global i18n service with one preloaded with the test messages, restoring the
@@ -17,6 +18,38 @@ func useTestI18nService(t *testing.T) {
 	orig := sm.i18nSvc
 	sm.i18nSvc = newTestI18nService(t)
 	t.Cleanup(func() { sm.i18nSvc = orig })
+}
+
+func Test_newSiteMailBrand(t *testing.T) {
+	tests := []struct {
+		name     string
+		domain   data.Domain
+		want     mailBrand
+		wantHost mailBrand // Expected from newSiteHostMailBrand()
+	}{
+		{
+			name:     "with name",
+			domain:   data.Domain{Name: "My blog", Host: "example.com", IsHTTPS: true},
+			want:     mailBrand{fromName: "example.com", prefix: "My blog", siteName: "My blog", siteHost: "example.com", siteURL: "https://example.com"},
+			wantHost: mailBrand{fromName: "example.com", siteName: "example.com", siteURL: "https://example.com"},
+		},
+		{
+			name:     "without name",
+			domain:   data.Domain{Host: "example.com:8080"},
+			want:     mailBrand{fromName: "example.com:8080", prefix: "example.com:8080", siteName: "example.com:8080", siteURL: "http://example.com:8080"},
+			wantHost: mailBrand{fromName: "example.com:8080", siteName: "example.com:8080", siteURL: "http://example.com:8080"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := newSiteMailBrand(&tt.domain); *got != tt.want {
+				t.Errorf("newSiteMailBrand() = %+v, want %+v", *got, tt.want)
+			}
+			if got := newSiteHostMailBrand(&tt.domain); *got != tt.wantHost {
+				t.Errorf("newSiteHostMailBrand() = %+v, want %+v", *got, tt.wantHost)
+			}
+		})
+	}
 }
 
 func Test_pluginMailData(t *testing.T) {
@@ -51,9 +84,7 @@ func Test_pluginMailData(t *testing.T) {
 				"ActionButton": "",
 				"ActionURL":    "",
 				"EmailReason":  "Nö",
-				"Lang":         "de",
 				"Paragraphs":   []string{"Nö", "Ein Loch stopfen"},
-				"Title":        "Ein Loch stopfen",
 				"UserName":     "Sub Scriber",
 			},
 		},
@@ -69,9 +100,7 @@ func Test_pluginMailData(t *testing.T) {
 				"ActionButton": "",
 				"ActionURL":    "",
 				"EmailReason":  "",
-				"Lang":         "de",
 				"Paragraphs":   []string{},
-				"Title":        "Duct tape",
 				"UserName":     "Sub Scriber",
 			},
 		},
@@ -87,9 +116,7 @@ func Test_pluginMailData(t *testing.T) {
 				"ActionButton": "Nö",
 				"ActionURL":    "https://example.com/sub",
 				"EmailReason":  "",
-				"Lang":         "de",
 				"Paragraphs":   []string{},
-				"Title":        "Ein Loch stopfen",
 				"UserName":     "Sub Scriber",
 			},
 		},

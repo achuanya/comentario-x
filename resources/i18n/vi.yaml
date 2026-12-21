@@ -1,4 +1,5 @@
 - {id: accountCreatedConfirmEmail,  translation: 'Tài khoản của bạn đã được tạo thành công. Vui lòng kiểm tra email và nhấp vào liên kết xác nhận.'}
+- {id: accountSharedNote,           translation: 'Tài khoản của bạn cũng dùng được trên các trang web khác sử dụng dịch vụ Comentario này.'}
 - {id: actionAddComment,            translation: 'Thêm bình luận'}
 - {id: actionApprove,               translation: 'Phê duyệt'}
 - {id: actionCancel,                translation: 'Hủy'}
@@ -100,21 +101,26 @@
 - {id: btnUnlock,                   translation: 'Mở khóa'}
 - {id: captchaPrompt,               translation: 'Vui lòng xác nhận bạn không phải là robot.'}
 - {id: clickButtonBelow,            translation: 'Vui lòng nhấp vào nút bên dưới để thực hiện.'}
+- {id: commentApprovedOn,           translation: 'Bình luận của bạn về "{{ .Page }}" đã được phê duyệt'}
 - {id: commentCount,                translation: 'bình luận'}
 - {id: commentIsApproved,           translation: 'Bình luận này đã được phê duyệt bởi người kiểm duyệt.'}
 - {id: commentIsPending,            translation: 'Bình luận này đang chờ phê duyệt.'}
 - {id: commentIsRejected,           translation: 'Bình luận này bị từ chối vì nó là spam hoặc không phù hợp.'}
 - {id: commentNotFound,             translation: 'Bình luận bạn tìm kiếm không tồn tại; có thể đã bị xóa.'}
+- {id: commentPendingOn,            translation: 'Bình luận về "{{ .Page }}" đang chờ phê duyệt'}
+- {id: commentRejectedOn,           translation: 'Bình luận của bạn về "{{ .Page }}" đã bị từ chối'}
 - {id: commentScore,                translation: 'Điểm bình luận'}
-- {id: commentStatusChanged,        translation: 'Trạng thái bình luận đã thay đổi'}
 - {id: confirmCommentDeletion,      translation: 'Bạn có chắc chắn muốn xóa bình luận này không?'}
 - {id: confirmEmailAct,             translation: 'Để hoàn tất đăng ký, vui lòng nhấp vào nút bên dưới.'}
 - {id: confirmEmailExplanation,     translation: 'Bạn nhận được email này vì bạn (hoặc ai đó) đã đăng ký địa chỉ email này.'}
+- {id: confirmEmailExplanationSite, translation: 'Bạn nhận được email này vì bạn (hoặc ai đó) đã đăng ký trên {{ .Host }} bằng địa chỉ email này.'}
 - {id: confirmEmailRequest,         translation: 'Bạn đã đăng ký tài khoản Comentario mới với địa chỉ email này.'}
+- {id: confirmEmailRequestSite,     translation: 'Gần đây bạn đã đăng ký để bình luận trên {{ .Host }}, trang web sử dụng Comentario cho phần bình luận.'}
 - {id: confirmEmailUpdateAct,       translation: 'Để xác nhận cập nhật email của bạn, vui lòng nhấp vào nút bên dưới.'}
 - {id: confirmEmailUpdateExpl,      translation: 'Bạn nhận được email này vì bạn (hoặc người khác) đã yêu cầu cập nhật địa chỉ email của bạn trong dịch vụ của chúng tôi.'}
 - {id: confirmEmailUpdateRequest,   translation: 'Gần đây bạn đã yêu cầu cập nhật email Comentario của mình theo địa chỉ này.'}
 - {id: confirmYourEmail,            translation: 'Xác nhận email của bạn'}
+- {id: confirmYourEmailSite,        translation: 'Xác nhận email của bạn để bình luận trên {{ .Host }}'}
 - {id: confirmYourEmailUpdate,      translation: 'Xác nhận cập nhật email của bạn'}
 - {id: dlgTitleCaptcha,             translation: 'Xác minh'}
 - {id: dlgTitleCommentRssFeed,      translation: 'Nguồn cấp RSS bình luận'}
@@ -155,23 +161,27 @@
 - {id: loginViaLocalAuth,           translation: 'Đăng nhập bằng email và mật khẩu của bạn'}
 - {id: loginWith,                   translation: 'Đăng nhập bằng'}
 - {id: newComment,                  translation: 'Bình luận mới'}
-- {id: newCommentOn,                translation: 'Bình luận mới về {{ .Page }}'}
+- {id: newCommentOn,                translation: 'Bình luận mới về "{{ .Page }}"'}
+- {id: newReplyOn,                  translation: 'Trả lời mới về "{{ .Page }}"'}
 - {id: noAccountYet,                translation: 'Chưa có tài khoản?'}
-- {id: notificationCommentStatus,   translation: 'Bạn nhận được email này vì bạn đã chọn nhận thông báo email cho các cập nhật trạng thái bình luận.'}
-- {id: notificationModAll,          translation: 'Bạn nhận được email này vì chủ sở hữu tên miền đã chọn thông báo cho người kiểm duyệt về tất cả các bình luận mới qua email.'}
-- {id: notificationModPending,      translation: 'Bạn nhận được email này vì chủ sở hữu tên miền đã chọn thông báo cho người kiểm duyệt về các bình luận đang chờ phê duyệt qua email.'}
-- {id: notificationNewPageComment,  translation: 'Bạn nhận được email này vì bạn đã chọn nhận thông báo email về bình luận mới trên trang này.'}
-- {id: notificationNewReply,        translation: 'Bạn nhận được email này vì bạn đã chọn nhận thông báo email cho các trả lời bình luận.'}
+- {id: notificationCommentStatus,   translation: 'Bạn nhận được email này vì bạn đã chọn nhận thông báo email cho các cập nhật trạng thái bình luận trên {{ .Site }}.'}
+- {id: notificationModAll,          translation: 'Bạn nhận được email này vì chủ sở hữu {{ .Site }} đã chọn thông báo cho người kiểm duyệt về tất cả các bình luận mới qua email.'}
+- {id: notificationModPending,      translation: 'Bạn nhận được email này vì chủ sở hữu {{ .Site }} đã chọn thông báo cho người kiểm duyệt về các bình luận đang chờ phê duyệt qua email.'}
+- {id: notificationNewPageComment,  translation: 'Bạn nhận được email này vì bạn đã chọn nhận thông báo email về bình luận mới trên trang này của {{ .Site }}.'}
+- {id: notificationNewReply,        translation: 'Bạn nhận được email này vì bạn đã chọn nhận thông báo email cho các trả lời bình luận trên {{ .Site }}.'}
 - {id: notWillingToSignup,          translation: 'Không muốn đăng ký? Bạn có thể bình luận mà không cần đăng ký'}
 - {id: pageIsReadonly,              translation: 'Chủ đề này đã bị khóa. Bạn không thể thêm bình luận mới.'}
 - {id: popupWasBlocked,             translation: 'Cửa sổ bật lên đã bị trình duyệt của bạn chặn. Vui lòng cho phép cửa sổ bật lên trên trang web này, sau đó nhấp vào nút Thử lại bên dưới.'}
 - {id: poweredBy,                   translation: 'Được cung cấp bởi Comentario'}
 - {id: previewFailed,               translation: 'Xem trước thất bại'}
 - {id: pwdResetExplanation,         translation: 'Bạn nhận được email này vì bạn (hoặc ai đó) đã yêu cầu đặt lại mật khẩu.'}
+- {id: pwdResetExplanationSite,     translation: 'Bạn nhận được email này vì bạn (hoặc ai đó) đã yêu cầu đặt lại mật khẩu trên {{ .Host }}.'}
 - {id: pwdResetRequest,             translation: 'Bạn đã khởi tạo quy trình đặt lại mật khẩu tài khoản Comentario.'}
+- {id: pwdResetRequestSite,         translation: 'Gần đây bạn đã yêu cầu đặt lại mật khẩu dùng để bình luận trên {{ .Host }}, trang web sử dụng Comentario cho phần bình luận.'}
 - {id: pwdStrengthExplained,        translation: 'Mật khẩu phải dài ít nhất 8 ký tự và chứa một chữ cái viết hoa, một chữ cái viết thường và một chữ số hoặc ký hiệu.'}
 - {id: replies,                     translation: 'Trả lời'}
 - {id: resetYourPassword,           translation: 'Đặt lại mật khẩu của bạn'}
+- {id: resetYourPasswordSite,       translation: 'Đặt lại mật khẩu của bạn để bình luận trên {{ .Host }}'}
 - {id: sampleText,                  translation: 'văn bản'}
 - {id: signUpAgreeAnd,              translation: 'và'}
 - {id: signUpAgreePrivacyPolicy,    translation: 'Chính sách bảo mật'}

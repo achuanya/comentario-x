@@ -2899,6 +2899,12 @@ paths:
               email:
                 type: string
                 format: email
+              domainId:
+                description: >
+                  ID of the domain whose website the reset is requested from, if any. If the user has joined that domain,
+                  the email mentions the website
+                type: string
+                format: uuid
       responses:
         204:
           description: Reset email has been sent, if the email address is known

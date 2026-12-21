@@ -110,7 +110,7 @@ context('Signup', () => {
             cy.backendHasEmails({
                 to:      'test@example',
                 from:    'noreply@localhost',
-                subject: 'Comentario: Confirm Your Email',
+                subject: 'Confirm Your Email',
                 inBody: [
                     'You&#39;ve received this email because you (or someone else) registered this email address in our service.',
                     'You recently registered a new Comentario account with this email address.',
@@ -118,6 +118,10 @@ context('Signup', () => {
                 ],
             })
                 .its(0).then(m => {
+                    // An account email shows the Comentario logo
+                    expect(m.body).contains('<title>Confirm Your Email</title>').and.contains('cid:logo.png');
+                    expect(m.embedFiles).length(1);
+
                     // Extract a confirmation link from the body
                     const matches = m.body.match(/http:\/\/localhost:8080\/api\/auth\/confirm\?access_token=[^"]+/g);
                     expect(matches).length(1);

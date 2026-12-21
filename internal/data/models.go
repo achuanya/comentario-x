@@ -807,6 +807,15 @@ func (d *Domain) DisplayName() string {
 	return d.Host
 }
 
+// DisplayNameHost returns the domain's website name followed by the host in brackets, as names aren't unique, or only
+// the host if there's no name
+func (d *Domain) DisplayNameHost() string {
+	if d.Name != "" && d.Name != d.Host {
+		return fmt.Sprintf("%s (%s)", d.Name, d.Host)
+	}
+	return d.Host
+}
+
 // FromDTO updates this model from an API model. It omits fields that never originate from the DTO:
 //   - ID
 //   - CreatedTime

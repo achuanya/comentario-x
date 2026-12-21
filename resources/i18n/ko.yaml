@@ -1,4 +1,5 @@
 - {id: accountCreatedConfirmEmail,  translation: '계정이 생성되었습니다. 이메일을 확인하고 포함된 확인 링크를 클릭해 주세요.'}
+- {id: accountSharedNote,           translation: '이 계정은 이 Comentario 서비스를 사용하는 다른 웹사이트에서도 사용할 수 있습니다.'}
 - {id: actionAddComment,            translation: '댓글 달기'}
 - {id: actionApprove,               translation: '승인'}
 - {id: actionCancel,                translation: '취소'}
@@ -100,21 +101,26 @@
 - {id: btnUnlock,                   translation: '잠금 해제'}
 - {id: captchaPrompt,               translation: '로봇이 아님을 확인해 주세요.'}
 - {id: clickButtonBelow,            translation: '아래 버튼을 클릭하여 계속 진행해 주세요.'}
+- {id: commentApprovedOn,           translation: '"{{ .Page }}"에 작성하신 댓글이 승인되었습니다'}
 - {id: commentCount,                translation: '개의 댓글'}
 - {id: commentIsApproved,           translation: '이 댓글은 관리자에 의해 승인되었습니다.'}
 - {id: commentIsPending,            translation: '이 댓글은 관리자의 승인을 기다리고 있습니다.'}
 - {id: commentIsRejected,           translation: '이 댓글은 스팸 또는 부적절한 내용으로 관리자에 의해 거부되었습니다.'}
 - {id: commentNotFound,             translation: '찾으시는 댓글이 존재하지 않습니다. 삭제되었을 수 있습니다.'}
+- {id: commentPendingOn,            translation: '"{{ .Page }}"에 승인 대기 중인 댓글'}
+- {id: commentRejectedOn,           translation: '"{{ .Page }}"에 작성하신 댓글이 거부되었습니다'}
 - {id: commentScore,                translation: '댓글 점수'}
-- {id: commentStatusChanged,        translation: '댓글 상태 변경됨'}
 - {id: confirmCommentDeletion,      translation: '이 댓글을 정말로 삭제하시겠습니까?'}
 - {id: confirmEmailAct,             translation: '가입을 완료하려면 아래 버튼을 클릭해 주세요.'}
 - {id: confirmEmailExplanation,     translation: '본 이메일은 회원님(또는 다른 사람)이 저희 서비스에 가입할 때 이 이메일 주소를 사용했기 때문에 발송되었습니다.'}
+- {id: confirmEmailExplanationSite, translation: '본 이메일은 회원님(또는 다른 사람)이 이 이메일 주소로 {{ .Host }}에 가입했기 때문에 발송되었습니다.'}
 - {id: confirmEmailRequest,         translation: '최근에 이 이메일 주소로 Comentario 계정을 등록하셨습니다.'}
+- {id: confirmEmailRequestSite,     translation: '최근에 {{ .Host }}에 댓글을 작성하기 위해 가입하셨습니다. 이 웹사이트는 댓글 기능에 Comentario를 사용합니다.'}
 - {id: confirmEmailUpdateAct,       translation: '이메일 변경을 완료하려면 아래 버튼을 클릭해 주세요.'}
 - {id: confirmEmailUpdateExpl,      translation: '본 이메일은 회원님(또는 다른 사람)이 저희 서비스의 이메일 주소 변경을 요청했기 때문에 발송되었습니다.'}
 - {id: confirmEmailUpdateRequest,   translation: '최근에 Comentario 계정 이메일을 이 주소로 변경하도록 요청하셨습니다.'}
 - {id: confirmYourEmail,            translation: '이메일 확인'}
+- {id: confirmYourEmailSite,        translation: '{{ .Host }}에 댓글을 작성하려면 이메일을 확인하세요'}
 - {id: confirmYourEmailUpdate,      translation: '이메일 변경 확인'}
 - {id: dlgTitleCaptcha,             translation: '인증'}
 - {id: dlgTitleCommentRssFeed,      translation: '댓글 RSS 피드'}
@@ -155,23 +161,27 @@
 - {id: loginViaLocalAuth,           translation: '이메일과 비밀번호로 로그인'}
 - {id: loginWith,                   translation: '다음으로 로그인:'}
 - {id: newComment,                  translation: '새 댓글'}
-- {id: newCommentOn,                translation: '{{ .Page }}에 달린 새 댓글'}
+- {id: newCommentOn,                translation: '"{{ .Page }}"에 달린 새 댓글'}
+- {id: newReplyOn,                  translation: '"{{ .Page }}"에 달린 새 답글'}
 - {id: noAccountYet,                translation: '아직 계정이 없으신가요?'}
-- {id: notificationCommentStatus,   translation: '이 이메일은 댓글 상태 업데이트에 대한 이메일 알림을 받도록 설정하셨기 때문에 발송되었습니다.'}
-- {id: notificationModAll,          translation: '이 이메일은 도메인 소유자가 모든 새 댓글에 대해 관리자에게 이메일로 알리도록 설정했기 때문에 발송되었습니다.'}
-- {id: notificationModPending,      translation: '이 이메일은 도메인 소유자가 승인 대기 중인 댓글에 대해 관리자에게 이메일로 알리도록 설정했기 때문에 발송되었습니다.'}
-- {id: notificationNewPageComment,  translation: '이 이메일은 이 페이지의 새 댓글에 대한 이메일 알림을 받도록 설정하셨기 때문에 발송되었습니다.'}
-- {id: notificationNewReply,        translation: '이 이메일은 댓글 답글에 대한 이메일 알림을 받도록 설정하셨기 때문에 발송되었습니다.'}
+- {id: notificationCommentStatus,   translation: '이 이메일은 {{ .Site }}의 댓글 상태 업데이트에 대한 이메일 알림을 받도록 설정하셨기 때문에 발송되었습니다.'}
+- {id: notificationModAll,          translation: '이 이메일은 {{ .Site }} 소유자가 모든 새 댓글에 대해 관리자에게 이메일로 알리도록 설정했기 때문에 발송되었습니다.'}
+- {id: notificationModPending,      translation: '이 이메일은 {{ .Site }} 소유자가 승인 대기 중인 댓글에 대해 관리자에게 이메일로 알리도록 설정했기 때문에 발송되었습니다.'}
+- {id: notificationNewPageComment,  translation: '이 이메일은 {{ .Site }}에 있는 이 페이지의 새 댓글에 대한 이메일 알림을 받도록 설정하셨기 때문에 발송되었습니다.'}
+- {id: notificationNewReply,        translation: '이 이메일은 {{ .Site }}의 댓글 답글에 대한 이메일 알림을 받도록 설정하셨기 때문에 발송되었습니다.'}
 - {id: notWillingToSignup,          translation: '가입을 원하지 않으시나요? 비회원으로 댓글을 달 수 있습니다.'}
 - {id: pageIsReadonly,              translation: '이 스레드는 잠겨 있습니다. 새 댓글을 추가할 수 없습니다.'}
 - {id: popupWasBlocked,             translation: '브라우저에 의해 팝업 창이 차단되었습니다. 이 웹사이트에서 팝업을 허용한 후 아래 재시도 버튼을 클릭해 주세요.'}
 - {id: poweredBy,                   translation: 'Comentario 제공'}
 - {id: previewFailed,               translation: '미리보기에 실패했습니다'}
 - {id: pwdResetExplanation,         translation: '본 이메일은 회원님(또는 다른 사람)이 저희 서비스에서 비밀번호 재설정을 요청했기 때문에 발송되었습니다.'}
+- {id: pwdResetExplanationSite,     translation: '본 이메일은 회원님(또는 다른 사람)이 {{ .Host }}에서 비밀번호 재설정을 요청했기 때문에 발송되었습니다.'}
 - {id: pwdResetRequest,             translation: '최근에 Comentario 계정 비밀번호 재설정 절차를 시작하셨습니다.'}
+- {id: pwdResetRequestSite,         translation: '최근에 {{ .Host }}에 댓글을 작성할 때 사용하는 비밀번호의 재설정을 요청하셨습니다. 이 웹사이트는 댓글 기능에 Comentario를 사용합니다.'}
 - {id: pwdStrengthExplained,        translation: '비밀번호는 8자 이상이어야 하며, 대문자, 소문자, 숫자 또는 기호를 포함해야 합니다.'}
 - {id: replies,                     translation: '답글'}
 - {id: resetYourPassword,           translation: '비밀번호 재설정'}
+- {id: resetYourPasswordSite,       translation: '{{ .Host }}에 댓글을 작성하려면 비밀번호를 재설정하세요'}
 - {id: sampleText,                  translation: '텍스트'}
 - {id: signUpAgreeAnd,              translation: ' 및'}
 - {id: signUpAgreePrivacyPolicy,    translation: '개인정보 처리방침'}

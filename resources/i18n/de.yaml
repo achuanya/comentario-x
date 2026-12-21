@@ -1,4 +1,5 @@
 - {id: accountCreatedConfirmEmail,  translation: 'Das Konto wurde erfolgreich erstellt. Bitte prüfe deine E-Mail und klicke auf den darin enthaltenen Bestätigungslink.'}
+- {id: accountSharedNote,           translation: 'Dein Konto funktioniert auch auf anderen Websites, die diesen Comentario-Dienst nutzen.'}
 - {id: actionAddComment,            translation: 'Kommentar hinzufügen'}
 - {id: actionApprove,               translation: 'Genehmigen'}
 - {id: actionCancel,                translation: 'Abbrechen'}
@@ -100,21 +101,26 @@
 - {id: btnUnlock,                   translation: 'Entsperren'}
 - {id: captchaPrompt,               translation: 'Bitte bestätige, dass du kein Roboter bist.'}
 - {id: clickButtonBelow,            translation: 'Zum Durchführen klicke die untenstehende Schaltfläche.'}
+- {id: commentApprovedOn,           translation: 'Dein Kommentar zu „{{ .Page }}“ wurde genehmigt'}
 - {id: commentCount,                translation: 'Kommentar(e)'}
 - {id: commentIsApproved,           translation: 'Dieser Kommentar wurde von einem Moderator genehmigt.'}
 - {id: commentIsPending,            translation: 'Dieser Kommentar wartet auf die Genehmigung durch einen Moderator.'}
 - {id: commentIsRejected,           translation: 'Dieser Kommentar wurde von einem Moderator abgelehnt, weil er Spam oder unangemessen ist.'}
 - {id: commentNotFound,             translation: 'Der Kommentar den du suchst, existiert nicht. Möglicherweise wurde er gelöscht.'}
+- {id: commentPendingOn,            translation: 'Kommentar zu „{{ .Page }}“ wartet auf Moderation'}
+- {id: commentRejectedOn,           translation: 'Dein Kommentar zu „{{ .Page }}“ wurde abgelehnt'}
 - {id: commentScore,                translation: 'Kommentarbewertung'}
-- {id: commentStatusChanged,        translation: 'Kommentarstatus geändert'}
 - {id: confirmCommentDeletion,      translation: 'Bist du sicher, dass du diesen Kommentar löschen willst?'}
 - {id: confirmEmailAct,             translation: 'Wenn du die Registrierung abschließen möchtest, klicke bitte auf die Schaltfläche unten.'}
 - {id: confirmEmailExplanation,     translation: 'Du hast diese E-Mail erhalten, weil du (oder eine andere Person) diese E-Mail-Adresse in unserem Dienst registriert hast.'}
+- {id: confirmEmailExplanationSite, translation: 'Du hast diese E-Mail erhalten, weil du (oder eine andere Person) dich mit dieser E-Mail-Adresse auf {{ .Host }} registriert hast.'}
 - {id: confirmEmailRequest,         translation: 'Du hast kürzlich ein neues Comentario-Konto mit dieser E-Mail-Adresse registriert.'}
+- {id: confirmEmailRequestSite,     translation: 'Du hast dich kürzlich registriert, um auf {{ .Host }} zu kommentieren. Diese Website nutzt Comentario für ihre Kommentare.'}
 - {id: confirmEmailUpdateAct,       translation: 'Um die Aktualisierung deiner E-Mail zu bestätigen, klicke bitte auf die Schaltfläche unten.'}
 - {id: confirmEmailUpdateExpl,      translation: 'Du hast diese E-Mail erhalten, weil du (oder jemand anderes) eine Aktualisierung deiner E-Mail-Adresse in unserem Dienst angefordert hast.'}
 - {id: confirmEmailUpdateRequest,   translation: 'Du hast kürzlich darum gebeten, deine Comentario-E-Mail auf diese Adresse zu aktualisieren.'}
 - {id: confirmYourEmail,            translation: 'Bestätige deine E-Mail'}
+- {id: confirmYourEmailSite,        translation: 'Bestätige deine E-Mail, um auf {{ .Host }} zu kommentieren'}
 - {id: confirmYourEmailUpdate,      translation: 'Bestätige das Aktualisieren deiner E-Mail'}
 - {id: dlgTitleCaptcha,             translation: 'Überprüfung'}
 - {id: dlgTitleCommentRssFeed,      translation: 'Kommentar RSS-Feed'}
@@ -155,23 +161,27 @@
 - {id: loginViaLocalAuth,           translation: 'Melde dich mit deiner E-Mail und deinem Passwort an'}
 - {id: loginWith,                   translation: 'Anmelden mit'}
 - {id: newComment,                  translation: 'Neuer Kommentar'}
-- {id: newCommentOn,                translation: 'Neuer Kommentar zu {{ .Page }}'}
+- {id: newCommentOn,                translation: 'Neuer Kommentar zu „{{ .Page }}“'}
+- {id: newReplyOn,                  translation: 'Neue Antwort zu „{{ .Page }}“'}
 - {id: noAccountYet,                translation: 'Du hast noch kein Konto?'}
-- {id: notificationCommentStatus,   translation: 'Du hast diese E-Mail erhalten, weil du dich für den Erhalt von E-Mail-Benachrichtigungen über Aktualisierungen des Kommentarstatus entschieden hast.'}
-- {id: notificationModAll,          translation: 'Du hast diese E-Mail erhalten, weil der Inhaber der Domain entschieden hat, die Moderatoren über alle neuen Kommentare per E-Mail zu informieren.'}
-- {id: notificationModPending,      translation: 'Du hast diese E-Mail erhalten, weil der Inhaber der Domain sich entschieden hat, die Moderatoren per E-Mail über Kommentare zu benachrichtigen, die noch moderiert werden müssen.'}
-- {id: notificationNewPageComment,  translation: 'Du hast diese E-Mail erhalten, weil du dich dafür entschieden hast, Benachrichtigungen über neue Kommentare auf dieser Seite zu erhalten.'}
-- {id: notificationNewReply,        translation: 'Du hast diese E-Mail erhalten, weil du dich für den Erhalt von E-Mail-Benachrichtigungen über Kommentarantworten entschieden hast.'}
+- {id: notificationCommentStatus,   translation: 'Du hast diese E-Mail erhalten, weil du dich für den Erhalt von E-Mail-Benachrichtigungen über Aktualisierungen des Kommentarstatus auf {{ .Site }} entschieden hast.'}
+- {id: notificationModAll,          translation: 'Du hast diese E-Mail erhalten, weil der Inhaber von {{ .Site }} entschieden hat, die Moderatoren über alle neuen Kommentare per E-Mail zu informieren.'}
+- {id: notificationModPending,      translation: 'Du hast diese E-Mail erhalten, weil der Inhaber von {{ .Site }} sich entschieden hat, die Moderatoren per E-Mail über Kommentare zu benachrichtigen, die noch moderiert werden müssen.'}
+- {id: notificationNewPageComment,  translation: 'Du hast diese E-Mail erhalten, weil du dich dafür entschieden hast, Benachrichtigungen über neue Kommentare auf dieser Seite von {{ .Site }} zu erhalten.'}
+- {id: notificationNewReply,        translation: 'Du hast diese E-Mail erhalten, weil du dich für den Erhalt von E-Mail-Benachrichtigungen über Kommentarantworten auf {{ .Site }} entschieden hast.'}
 - {id: notWillingToSignup,          translation: 'Du willst dich nicht anmelden? Du kannst ohne Registrierung kommentieren'}
 - {id: pageIsReadonly,              translation: 'Dieses Thema ist gesperrt. Du kannst keine neuen Kommentare hinzufügen.'}
 - {id: popupWasBlocked,             translation: 'Popup-Fenster wurde von deinem Browser blockiert. Bitte lass Popups auf dieser Website zu und klicke dann auf die Schaltfläche „Erneut versuchen“ unten.'}
 - {id: poweredBy,                   translation: 'Bereitgestellt von Comentario'}
 - {id: previewFailed,               translation: 'Vorschau fehlgeschlagen'}
 - {id: pwdResetExplanation,         translation: 'Du hast diese E-Mail erhalten, weil du (oder eine andere Person) eine Passwortrücksetzung in unserem Dienst beantragt hast.'}
+- {id: pwdResetExplanationSite,     translation: 'Du hast diese E-Mail erhalten, weil du (oder eine andere Person) auf {{ .Host }} eine Passwortrücksetzung beantragt hast.'}
 - {id: pwdResetRequest,             translation: 'Du hast vor kurzem das Verfahren zum Zurücksetzen deines Comentario-Kontopassworts eingeleitet.'}
+- {id: pwdResetRequestSite,         translation: 'Du hast kürzlich beantragt, das Passwort zurückzusetzen, mit dem du auf {{ .Host }} kommentierst. Diese Website nutzt Comentario für ihre Kommentare.'}
 - {id: pwdStrengthExplained,        translation: 'Das Passwort muss mindestens 8 Zeichen lang sein und einen Großbuchstaben, einen Kleinbuchstaben und eine Ziffer oder ein Symbol enthalten.'}
 - {id: replies,                     translation: 'Antworten'}
 - {id: resetYourPassword,           translation: 'Passwort zurücksetzen'}
+- {id: resetYourPasswordSite,       translation: 'Setze dein Passwort zurück, um auf {{ .Host }} zu kommentieren'}
 - {id: sampleText,                  translation: 'Text'}
 - {id: signUpAgreeAnd,              translation: 'und'}
 - {id: signUpAgreePrivacyPolicy,    translation: 'unserer Datenschutzrichtlinie'}

@@ -1,4 +1,5 @@
 - {id: accountCreatedConfirmEmail,  translation: 'Nalog je uspešno napravljen. Proveri e-mail i klikni na link za potvrdu koji smo ti poslali.'}
+- {id: accountSharedNote,           translation: 'Tvoj nalog radi i na drugim sajtovima koji koriste ovaj Comentario servis.'}
 - {id: actionAddComment,            translation: 'Dodaj komentar'}
 - {id: actionApprove,               translation: 'Odobri'}
 - {id: actionCancel,                translation: 'Otkaži'}
@@ -100,21 +101,26 @@
 - {id: btnUnlock,                   translation: 'Otključaj'}
 - {id: captchaPrompt,               translation: 'Potvrdi da nisi robot.'}
 - {id: clickButtonBelow,            translation: 'Za to klikni na dugme ispod.'}
+- {id: commentApprovedOn,           translation: 'Tvoj komentar na stranici „{{ .Page }}“ je odobren'}
 - {id: commentCount,                translation: 'komentar(a)'}
 - {id: commentIsApproved,           translation: 'Moderator je odobrio ovaj komentar.'}
 - {id: commentIsPending,            translation: 'Ovaj komentar čeka odobrenje moderatora.'}
 - {id: commentIsRejected,           translation: 'Moderator je odbio ovaj komentar jer je neprikladan ili je spam.'}
 - {id: commentNotFound,             translation: 'Komentar koji tražiš ne postoji; moguće je da je obrisan.'}
+- {id: commentPendingOn,            translation: 'Komentar na stranici „{{ .Page }}“ čeka moderaciju'}
+- {id: commentRejectedOn,           translation: 'Tvoj komentar na stranici „{{ .Page }}“ je odbijen'}
 - {id: commentScore,                translation: 'Ocena komentara'}
-- {id: commentStatusChanged,        translation: 'Status komentara je promenjen'}
 - {id: confirmCommentDeletion,      translation: 'Da li sigurno želiš da obrišeš ovaj komentar?'}
 - {id: confirmEmailAct,             translation: 'Ako želiš da završiš registraciju, klikni na dugme ispod.'}
 - {id: confirmEmailExplanation,     translation: 'Ovaj e-mail si dobio jer si ti (ili neko drugi) registrovao ovu e-mail adresu u našem servisu.'}
+- {id: confirmEmailExplanationSite, translation: 'Ovaj e-mail si dobio jer si se ti (ili neko drugi) registrovao na sajtu {{ .Host }} sa ovom e-mail adresom.'}
 - {id: confirmEmailRequest,         translation: 'Nedavno si sa ovom e-mail adresom napravio novi Comentario nalog.'}
+- {id: confirmEmailRequestSite,     translation: 'Nedavno si se registrovao da bi komentarisao na sajtu {{ .Host }}, koji za komentare koristi Comentario.'}
 - {id: confirmEmailUpdateAct,       translation: 'Da bi potvrdio promenu e-maila, klikni na dugme ispod.'}
 - {id: confirmEmailUpdateExpl,      translation: 'Ovaj e-mail si dobio jer si ti (ili neko drugi) zatražio promenu e-mail adrese u našem servisu.'}
 - {id: confirmEmailUpdateRequest,   translation: 'Nedavno si zatražio da se e-mail tvog Comentario naloga promeni na ovu adresu.'}
 - {id: confirmYourEmail,            translation: 'Potvrdi e-mail'}
+- {id: confirmYourEmailSite,        translation: 'Potvrdi e-mail da bi komentarisao na {{ .Host }}'}
 - {id: confirmYourEmailUpdate,      translation: 'Potvrdi promenu e-maila'}
 - {id: dlgTitleCaptcha,             translation: 'Provera'}
 - {id: dlgTitleCommentRssFeed,      translation: 'RSS feed komentara'}
@@ -155,23 +161,27 @@
 - {id: loginViaLocalAuth,           translation: 'Prijavi se e-mailom i lozinkom'}
 - {id: loginWith,                   translation: 'Prijavi se preko'}
 - {id: newComment,                  translation: 'Novi komentar'}
-- {id: newCommentOn,                translation: 'Novi komentar na {{ .Page }}'}
+- {id: newCommentOn,                translation: 'Novi komentar na stranici „{{ .Page }}“'}
+- {id: newReplyOn,                  translation: 'Novi odgovor na stranici „{{ .Page }}“'}
 - {id: noAccountYet,                translation: 'Nemaš nalog?'}
-- {id: notificationCommentStatus,   translation: 'Ovaj e-mail si dobio jer si se prijavio za obaveštenja o promeni statusa komentara.'}
-- {id: notificationModAll,          translation: 'Ovaj e-mail si dobio jer je vlasnik domena odlučio da moderatore obaveštava e-mailom o svim novim komentarima.'}
-- {id: notificationModPending,      translation: 'Ovaj e-mail si dobio jer je vlasnik domena odlučio da moderatore obaveštava e-mailom o komentarima koji čekaju moderaciju.'}
-- {id: notificationNewPageComment,  translation: 'Ovaj e-mail si dobio jer si se prijavio za obaveštenja o novim komentarima na ovoj stranici.'}
-- {id: notificationNewReply,        translation: 'Ovaj e-mail si dobio jer si se prijavio za e-mail obaveštenja o odgovorima na komentare.'}
+- {id: notificationCommentStatus,   translation: 'Ovaj e-mail si dobio jer si se prijavio za obaveštenja o promeni statusa komentara na sajtu {{ .Site }}.'}
+- {id: notificationModAll,          translation: 'Ovaj e-mail si dobio jer je vlasnik sajta {{ .Site }} odlučio da moderatore obaveštava e-mailom o svim novim komentarima.'}
+- {id: notificationModPending,      translation: 'Ovaj e-mail si dobio jer je vlasnik sajta {{ .Site }} odlučio da moderatore obaveštava e-mailom o komentarima koji čekaju moderaciju.'}
+- {id: notificationNewPageComment,  translation: 'Ovaj e-mail si dobio jer si se prijavio za obaveštenja o novim komentarima na ovoj stranici sajta {{ .Site }}.'}
+- {id: notificationNewReply,        translation: 'Ovaj e-mail si dobio jer si se prijavio za e-mail obaveštenja o odgovorima na komentare na sajtu {{ .Site }}.'}
 - {id: notWillingToSignup,          translation: 'Ne želiš da se registruješ? Možeš komentarisati i bez registracije'}
 - {id: pageIsReadonly,              translation: 'Ova diskusija je zaključana. Ne možeš dodavati nove komentare.'}
 - {id: popupWasBlocked,             translation: 'Tvoj pregledač je blokirao iskačući prozor. Dozvoli iskačuće prozore na ovom sajtu, pa klikni na dugme „Pokušaj ponovo“ ispod.'}
 - {id: poweredBy,                   translation: 'Pokreće Comentario'}
 - {id: previewFailed,               translation: 'Pregled nije uspeo'}
 - {id: pwdResetExplanation,         translation: 'Ovaj e-mail si dobio jer si ti (ili neko drugi) zatražio resetovanje lozinke u našem servisu.'}
+- {id: pwdResetExplanationSite,     translation: 'Ovaj e-mail si dobio jer si ti (ili neko drugi) zatražio resetovanje lozinke na sajtu {{ .Host }}.'}
 - {id: pwdResetRequest,             translation: 'Nedavno si pokrenuo resetovanje lozinke za svoj Comentario nalog.'}
+- {id: pwdResetRequestSite,         translation: 'Nedavno si zatražio resetovanje lozinke kojom komentarišeš na sajtu {{ .Host }}, koji za komentare koristi Comentario.'}
 - {id: pwdStrengthExplained,        translation: 'Lozinka mora imati najmanje 8 znakova i sadržati veliko slovo, malo slovo i cifru ili simbol.'}
 - {id: replies,                     translation: 'Odgovori'}
 - {id: resetYourPassword,           translation: 'Resetuj lozinku'}
+- {id: resetYourPasswordSite,       translation: 'Resetuj lozinku da bi komentarisao na {{ .Host }}'}
 - {id: sampleText,                  translation: 'tekst'}
 - {id: signUpAgreeAnd,              translation: 'i'}
 - {id: signUpAgreePrivacyPolicy,    translation: 'politikom privatnosti'}

@@ -105,7 +105,7 @@ export class LoginDialog extends Dialog {
                         // Forgot password link
                         UIToolkit.div('dialog-centered')
                             .append(
-                                UIToolkit.a(this.t('forgotPasswordLink'), `${this.baseUrl}/en/auth/forgotPassword`)
+                                UIToolkit.a(this.t('forgotPasswordLink'), `${this.baseUrl}/en/auth/forgotPassword?domain=${this.pageInfo.domainId}`)
                                     .append(UIToolkit.icon('newTab').classes('ms-1')))));
         }
 

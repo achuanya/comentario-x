@@ -1,4 +1,5 @@
 - {id: accountCreatedConfirmEmail,  translation: 'Аккаунт успешно зарегистрирован. Мы отправили вам емэйл, пожалуйста, подтвердите свой адрес, перейдя по содержащейся в нём ссылке.'}
+- {id: accountSharedNote,           translation: 'Ваш аккаунт работает и на других сайтах, использующих этот сервис Comentario.'}
 - {id: actionAddComment,            translation: 'Добавить комментарий'}
 - {id: actionApprove,               translation: 'Утвердить'}
 - {id: actionCancel,                translation: 'Отмена'}
@@ -100,21 +101,26 @@
 - {id: btnUnlock,                   translation: 'Разблокировать'}
 - {id: captchaPrompt,               translation: 'Пожалуйста, подтвердите, что вы не робот.'}
 - {id: clickButtonBelow,            translation: 'Чтобы сделать это, кликните по кнопке ниже.'}
+- {id: commentApprovedOn,           translation: 'Ваш комментарий на странице «{{ .Page }}» утверждён'}
 - {id: commentCount,                translation: 'комментариев'}
 - {id: commentIsApproved,           translation: 'Этот комментарий утверждён модератором.'}
 - {id: commentIsPending,            translation: 'Этот комментарий ожидает утверждения модератором.'}
 - {id: commentIsRejected,           translation: 'Этот комментарий отклонён модератором, так как содержит спам или иной недопустимый контент.'}
 - {id: commentNotFound,             translation: 'Указанный комментарий не найден; возможно, он был удалён.'}
+- {id: commentPendingOn,            translation: 'Комментарий на странице «{{ .Page }}» ожидает модерации'}
+- {id: commentRejectedOn,           translation: 'Ваш комментарий на странице «{{ .Page }}» отклонён'}
 - {id: commentScore,                translation: 'Оценка комментария'}
-- {id: commentStatusChanged,        translation: 'Статус комментария поменялся'}
 - {id: confirmCommentDeletion,      translation: 'Вы уверены, что хотите удалить этот комментарий?'}
 - {id: confirmEmailAct,             translation: 'Если вы желаете завершить регистрацию, кликните по кнопке ниже.'}
 - {id: confirmEmailExplanation,     translation: 'Вы получили это письмо, потому что вы (или кто-то ещё) зарегистрировался с этим емэйлом в нашем сервисе.'}
+- {id: confirmEmailExplanationSite, translation: 'Вы получили это письмо, потому что вы (или кто-то ещё) зарегистрировались на сайте {{ .Host }} с этим емэйлом.'}
 - {id: confirmEmailRequest,         translation: 'Вы только что зарегистрировали новый аккаунт в Comentario с этим емэйлом.'}
+- {id: confirmEmailRequestSite,     translation: 'Вы только что зарегистрировались, чтобы оставлять комментарии на сайте {{ .Host }}. Для комментирования используется сервис Comentario.'}
 - {id: confirmEmailUpdateAct,       translation: 'Чтобы подтвердить смену вашего емэйла, кликните по кнопке ниже.'}
 - {id: confirmEmailUpdateExpl,      translation: 'Вы получили это письмо, потому что вы (или кто-то ещё) запросили смену вашего емэйл-адреса в нашем сервисе.'}
 - {id: confirmEmailUpdateRequest,   translation: 'Вы только что запросили изменение вашего емэйла в Comentario на данный адрес.'}
 - {id: confirmYourEmail,            translation: 'Подтверждение емэйла'}
+- {id: confirmYourEmailSite,        translation: 'Подтвердите ваш емэйл, чтобы комментировать на {{ .Host }}'}
 - {id: confirmYourEmailUpdate,      translation: 'Подтверждение смены емэйла'}
 - {id: dlgTitleCaptcha,             translation: 'Проверка'}
 - {id: dlgTitleCommentRssFeed,      translation: 'RSS-лента комментариев'}
@@ -155,23 +161,27 @@
 - {id: loginViaLocalAuth,           translation: 'Вход с емэйлом и паролем'}
 - {id: loginWith,                   translation: 'Вход через'}
 - {id: newComment,                  translation: 'Новый комментарий'}
-- {id: newCommentOn,                translation: 'Новый комментарий на {{ .Page }}'}
+- {id: newCommentOn,                translation: 'Новый комментарий на странице «{{ .Page }}»'}
+- {id: newReplyOn,                  translation: 'Новый ответ на странице «{{ .Page }}»'}
 - {id: noAccountYet,                translation: 'Ещё нет аккаунта?'}
-- {id: notificationCommentStatus,   translation: 'Вы получили это письмо, потому что включили емэйл-уведомления об изменениях статуса ваших комментариев.'}
-- {id: notificationModAll,          translation: 'Вы получили это письмо, потому что владелец домена решил уведомлять модераторов о каждом новом комментарии.'}
-- {id: notificationModPending,      translation: 'Вы получили это письмо, потому что владелец домена решил уведомлять модераторов о комментариях, ожидающих модерации.'}
-- {id: notificationNewPageComment,  translation: 'Вы получили это письмо, потому что включили емэйл-уведомления о новых комментариях на данной странице.'}
-- {id: notificationNewReply,        translation: 'Вы получили это письмо, потому что включили емэйл-уведомления о новых ответах на ваши комментарии.'}
+- {id: notificationCommentStatus,   translation: 'Вы получили это письмо, потому что включили емэйл-уведомления об изменениях статуса ваших комментариев на сайте {{ .Site }}.'}
+- {id: notificationModAll,          translation: 'Вы получили это письмо, потому что владелец сайта {{ .Site }} решил уведомлять модераторов о каждом новом комментарии.'}
+- {id: notificationModPending,      translation: 'Вы получили это письмо, потому что владелец сайта {{ .Site }} решил уведомлять модераторов о комментариях, ожидающих модерации.'}
+- {id: notificationNewPageComment,  translation: 'Вы получили это письмо, потому что включили емэйл-уведомления о новых комментариях на данной странице сайта {{ .Site }}.'}
+- {id: notificationNewReply,        translation: 'Вы получили это письмо, потому что включили емэйл-уведомления о новых ответах на ваши комментарии на сайте {{ .Site }}.'}
 - {id: notWillingToSignup,          translation: 'Неохота регистрироваться? Комментируйте без создания аккаунта'}
 - {id: pageIsReadonly,              translation: 'Комментарии на этой странице заблокированы, добавление комментариев недоступно.'}
 - {id: popupWasBlocked,             translation: 'Всплывающее окно было заблокировано браузером. Разрешите открывать всплывающие окна на этом сайте в настройках браузера, после чего нажмите кнопку «Попробовать снова» ниже.'}
 - {id: poweredBy,                   translation: 'Работает на Comentario'}
 - {id: previewFailed,               translation: 'Ошибка предпросмотра'}
 - {id: pwdResetExplanation,         translation: 'Вы получили это письмо, потому что вы (или кто-то другой) запросили сброс пароля в нашем сервисе.'}
+- {id: pwdResetExplanationSite,     translation: 'Вы получили это письмо, потому что вы (или кто-то другой) запросили сброс пароля на сайте {{ .Host }}.'}
 - {id: pwdResetRequest,             translation: 'Вы только что запустили процедуру сброса пароля от вашего аккаунта Comentario.'}
+- {id: pwdResetRequestSite,         translation: 'Вы только что запросили сброс пароля, с которым вы комментируете на сайте {{ .Host }}, использующем сервис Comentario.'}
 - {id: pwdStrengthExplained,        translation: 'Пароль должен иметь в длину не менее 8 символов и содержать заглавную букву, строчную букву и цифру или спецсимвол.'}
 - {id: replies,                     translation: 'Ответы'}
 - {id: resetYourPassword,           translation: 'Сброс пароля'}
+- {id: resetYourPasswordSite,       translation: 'Сбросьте ваш пароль, чтобы комментировать на {{ .Host }}'}
 - {id: sampleText,                  translation: 'текст'}
 - {id: signUpAgreeAnd,              translation: 'и'}
 - {id: signUpAgreePrivacyPolicy,    translation: 'Политикой приватности'}
