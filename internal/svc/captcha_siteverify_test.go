@@ -87,14 +87,13 @@ func Test_siteverifyProvider_Verify(t *testing.T) {
 			}
 			err := p.Verify(v)
 
-			var failed *CaptchaFailedError
 			switch tt.wantErr {
 			case "":
 				if err != nil {
 					t.Errorf("Verify() = %v, want no error", err)
 				}
 			case "failed":
-				if !errors.As(err, &failed) {
+				if _, ok := errors.AsType[*CaptchaFailedError](err); !ok {
 					t.Errorf("Verify() = %v, want a CaptchaFailedError", err)
 				}
 			case "unavailable":
@@ -118,7 +117,7 @@ func Test_siteverifyProvider_InstanceKey(t *testing.T) {
 		{"empty   ", config.KeySecret{}, false},
 		{"key only", config.KeySecret{Key: "k"}, false},
 		{"both    ", config.KeySecret{Key: "k", Secret: "s"}, true},
-		{"disabled", config.KeySecret{Key: "k", Secret: "s", Disableable: config.Disableable{Disable: true}}, false},
+		{"disabled", config.KeySecret{Key: "k", Secret: "s", Disable: true}, false},
 	}
 	for _, tt := range tests {
 		t.Run(strings.TrimSpace(tt.name), func(t *testing.T) {
