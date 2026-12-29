@@ -21,8 +21,7 @@ languages:
 
 module:
   hugoVersion:
-    extended: true
-    min: "0.169.0"
+    min: "0.173.2"
   mounts:
     - source: ../node_modules
       target: assets/node_modules

@@ -52,9 +52,13 @@
     ],
     "customManagers": [
         {
+            "description": "Hugo version: the one Netlify builds the docs with, and the minimum the docs config requires, move together",
             "customType": "regex",
-            "managerFilePatterns": ["/^netlify\\.toml$/"],
-            "matchStrings": ["HUGO_VERSION = \"(?<currentValue>[^\"]+)\""],
+            "managerFilePatterns": ["/^netlify\\.toml$/", "/^docs/config/_default/hugo\\.yaml$/"],
+            "matchStrings": [
+                "HUGO_VERSION = \"(?<currentValue>[^\"]+)\"",
+                "hugoVersion:\\s+min: \"(?<currentValue>[^\"]+)\""
+            ],
             "depNameTemplate": "gohugoio/hugo",
             "datasourceTemplate": "github-releases",
             "extractVersionTemplate": "^v(?<version>.*)$"
